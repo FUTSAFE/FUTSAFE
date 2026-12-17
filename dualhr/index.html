@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DualHR – monitor FC</title>
+<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton), con grafico live e tempi in zona Z1–Z5.">
+<meta name="theme-color" content="#0F1115">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%2315181D'/%3E%3Cg transform='translate(22.8 31.43) scale(1.85)'%3E%3Cpath fill='%239887EF' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/g%3E%3Cg transform='translate(40.8 33.43) scale(1.85)'%3E%3Cpath fill='%23E76624' stroke='%2315181D' stroke-width='1.4' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/g%3E%3Cpath d='M23 57h16l4.5-8 5.5 17 6-23 5.5 17 3.5-3h21' fill='none' stroke='%23F2F4F7' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0F1115;--s1:#15181D;--s2:#1D2128;--line:#2A2F38;--ink:#F2F4F7;--ink2:#A3ABB8;--ink3:#7D8594;--a:#9887EF;--b:#E76624;--on:#0F1115;--good:#0AAC23;--warn:#FBB315;--crit:#DC3C3D;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;max-width:760px;margin:0 auto}
+header h1{margin:0;font-size:22px;line-height:1;font-weight:700}
+header small{color:var(--ink3);font-size:13px;flex:1}
+.pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--s2);color:var(--ink2);font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inset-bottom))}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.lbl{font-size:13px;font-weight:600;color:var(--ink2)}
+.btn{min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;padding:8px 14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.fill{border-color:transparent;color:var(--on)}
+.btn.soft{background:var(--s2);border-color:transparent}
+.btn:disabled{opacity:.4;cursor:default}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.banner{margin-top:12px;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4}
+.banner.warn{background:#2a2412;border:1px solid #5c4a12;color:#f5e3b0}
+.banner.info{background:#1c1a2e;border:1px solid #3b3566;color:#d9d4fb}
+.banner button{margin-top:10px}
+</style>
+<header>
+  <h1>DualHR</h1>
+  <small>monitor FC</small>
+  <span class="pill" id="chip">Pronta</span>
+</header>
+
+<main>
+
+<div id="warn" class="banner warn" hidden></div>
+<div id="demoNote" class="banner info" hidden>Demo attiva: i dati delle due fasce sono simulati. <button class="btn soft" id="demoStop" type="button">Esci dalla demo</button></div>
+
+<!-- ================= LIVE ================= -->
+<section id="p-live" class="page">
+<style>
+.sensors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sc{padding:14px;display:flex;flex-direction:column;gap:10px}
+.sc .hd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.sc .bat{margin-left:auto;font-size:12px;font-weight:500;color:var(--ink3)}
+.sc .nm{font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .val{display:flex;align-items:baseline;gap:4px}
+.sc .bpm{font-size:clamp(42px,13vw,60px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sc .unit{font-size:14px;color:var(--ink3)}
+.sc .zn{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.sc .st{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:var(--ink2);min-height:34px}
+.sc .st .dot{width:7px;height:7px;margin-top:5px}
+.ses .top{display:flex;align-items:flex-end;gap:12px}
+.ses .timer{font-size:42px;font-weight:700;line-height:1;margin-top:8px;font-variant-numeric:tabular-nums}
+.ses .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.ses .btns.one{grid-template-columns:minmax(0,1fr)}
+.chhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chhead h2{margin:0;font-size:16px;flex:1;white-space:nowrap}
+.lg{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink2);max-width:46%}
+.lg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 6px}
+.wins button{min-height:40px;border-radius:999px;border:1px solid transparent;background:none;color:var(--ink3);font-weight:600;font-size:14px}
+.wins button[aria-pressed=true]{background:var(--s2);border-color:var(--line);color:var(--ink)}
+#chart{display:block;width:100%;height:250px;touch-action:pan-y}
+.hint{font-size:12px;color:var(--ink3);margin-top:6px}
+.dist .r{display:grid;grid-template-columns:auto 1.5em minmax(0,1fr) 4.6em;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.dist .r b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.stack{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;background:var(--s2)}
+.stack.has{background:var(--s1)}
+.stack i{display:block;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--ink3)}
+.key span{display:flex;align-items:center;gap:5px}
+.key .dot{width:8px;height:8px}
+.dist .more{float:right;font-size:13px;color:var(--ink2);background:none;border:0;padding:0;min-height:24px}
+</style>
+
+<div class="sensors" id="sensors"></div>
+
+<div class="card ses">
+  <div class="top">
+    <div style="flex:1">
+      <div class="lbl">Sessione</div>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+    <span class="pill" id="sPill">Pronta</span>
+  </div>
+  <div class="btns" id="sBtns">
+    <button class="btn fill" id="b1" type="button" style="background:var(--a)">Avvia sessione</button>
+    <button class="btn" id="b2" type="button" hidden>Stop</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="chhead">
+    <h2>Frequenza cardiaca</h2>
+    <span class="lg"><i class="dot" style="background:var(--a);width:8px;height:8px"></i><span id="lg0">A</span></span>
+    <span class="lg"><i class="dot" style="background:var(--b);width:8px;height:8px"></i><span id="lg1">B</span></span>
+  </div>
+  <div class="wins" id="wins" role="group" aria-label="Finestra del grafico">
+    <button type="button" data-w="0" aria-pressed="false">1′</button>
+    <button type="button" data-w="1" aria-pressed="true">5′</button>
+    <button type="button" data-w="2" aria-pressed="false">10′</button>
+    <button type="button" data-w="3" aria-pressed="false">30′</button>
+    <button type="button" data-w="4" aria-pressed="false">Tutto</button>
+  </div>
+  <canvas id="chart" role="img" aria-label="Grafico della frequenza cardiaca"></canvas>
+  <div class="hint" id="hint"></div>
+</div>
+
+<div class="card dist">
+  <span class="lbl">Tempo in zona</span>
+  <button class="more" id="toZone" type="button">Dettagli ›</button>
+  <div class="r"><i class="dot" style="background:var(--a);width:8px;height:8px"></i><span id="dl0">A</span><div class="stack" id="ds0"></div><b id="dm0">—</b></div>
+  <div class="r"><i class="dot" style="background:var(--b);width:8px;height:8px"></i><span id="dl1">B</span><div class="stack" id="ds1"></div><b id="dm1">—</b></div>
+  <div class="key" id="key"></div>
+</div>
+
+<div class="card" id="demoBox">
+  <div class="lbl">Nessuna fascia a portata di mano?</div>
+  <p style="margin:6px 0 12px;color:var(--ink2);font-size:14px">Avvia la demo: due fasce simulate (allenamento a intervalli) per provare grafico, zone ed esportazione.</p>
+  <button class="btn soft" id="demoStart" type="button">Prova la demo</button>
+</div>
+</section>
+
+<!-- ================= ZONE ================= -->
+<section id="p-zone" class="page" hidden>
+<style>
+.zhead .dur{font-size:36px;font-weight:700;line-height:1;margin-top:8px;font-variant-numeric:tabular-nums}
+.zhead p{margin:8px 0 0;color:var(--ink2);font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.ch .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+.ch .t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .sub{font-size:12px;color:var(--ink3);margin:2px 0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--ink3)}
+.ch .stack{height:14px;margin:16px 0 4px}
+.zr{display:grid;grid-template-columns:3.1em minmax(0,1fr) 3em;gap:12px;align-items:center;margin-top:12px}
+.zr .pill{color:var(--on);padding:4px 0}
+.zr .l1{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.zr .l1 b{font-size:15px;color:var(--ink);font-weight:600}
+.zr .l1 b.zero{color:var(--ink3)}
+.bar{height:6px;border-radius:3px;background:var(--s2);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.zr .p{text-align:right;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--ink3);margin-top:12px}
+.kv{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px;color:var(--ink2)}
+.kv b{color:var(--ink);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+</style>
+
+<div class="card zhead">
+  <div class="lbl">Sessione</div>
+  <div class="dur" id="zDur">00:00</div>
+  <p id="zInfo"></p>
+  <div class="g2">
+    <button class="btn" id="xCsv" type="button">Esporta CSV</button>
+    <button class="btn" id="xRr" type="button">Esporta RR</button>
+  </div>
+  <div class="g2" style="margin-top:10px">
+    <button class="btn soft" id="xShare" type="button">Condividi</button>
+    <button class="btn soft" id="xCopy" type="button">Copia riepilogo</button>
+  </div>
+</div>
+<div class="card ch" id="ch0"></div>
+<div class="card ch" id="ch1"></div>
+<div class="card" id="agree" hidden>
+  <div class="lbl">Concordanza tra i sensori (A − B)</div>
+  <div id="agreeRows" style="margin-top:4px"></div>
+  <div class="note">Bland–Altman sui campioni a 1 Hz in cui entrambe le fasce hanno un dato valido.</div>
+</div>
+</section>
+
+<!-- ================= IMPOSTAZIONI ================= -->
+<section id="p-set" class="page" hidden>
+<style>
+.f{display:flex;align-items:center;gap:10px;margin-top:10px}
+.f label{flex:1;color:var(--ink2);font-size:14px}
+.f span{width:2.4em;color:var(--ink3);font-size:14px}
+input[type=text],input[type=number]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--s2);padding:0 12px;font-size:16px;text-align:center;width:6em}
+input[type=text]{text-align:left;width:11em}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rad{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:none}
+.thr{display:grid;grid-template-columns:3.1em 5.2em 2.4em minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+.thr .pill{color:var(--on);padding:4px 0}
+.thr input{width:100%}
+.thr .u{color:var(--ink2);font-size:14px}
+.thr .res{text-align:right;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+.pv{font-size:12px;color:var(--ink3);margin-top:12px}
+.pv.bad{color:var(--warn)}
+.link{background:none;border:0;color:var(--a);font-weight:600;padding:10px 0 2px;min-height:44px}
+.tgl{display:flex;align-items:flex-start;gap:12px;margin-top:12px}
+.tgl:first-of-type{margin-top:8px}
+.tgl div{flex:1}
+.tgl b{display:block;font-weight:600;font-size:15px}
+.tgl small{display:block;color:var(--ink3);font-size:12px;margin-top:2px}
+.sw{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:999px;background:#3a404b;position:relative;flex:none;margin:2px 0 0;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#e8ebef;transition:transform .15s}
+.sw:checked{background:var(--a)}
+.sw:checked::after{transform:translateX(20px)}
+.about{font-size:12px;color:var(--ink3);margin:16px 2px 8px}
+</style>
+<div class="card" id="pf0"></div>
+<div class="card">
+  <label class="tgl"><div><b>Stesso atleta su entrambi i sensori</b><small>Attivo: due fasce sulla stessa persona (confronto Polar vs Bryton). Disattivo: due atleti, ciascuno con le sue zone.</small></div><input type="checkbox" class="sw" id="same"></label>
+</div>
+<div class="card" id="pf1"></div>
+<div class="card">
+  <div class="lbl">Durante la registrazione</div>
+  <label class="tgl"><div><b>Schermo sempre acceso</b><small>Consigliato: a schermo spento o con Chrome in background il telefono può sospendere la pagina e i dati di quel periodo risultano mancanti.</small></div><input type="checkbox" class="sw" id="awake"></label>
+  <label class="tgl"><div><b>Mostra tutti i dispositivi nella ricerca</b><small>Solo se la tua fascia non compare nell'elenco di Chrome.</small></div><input type="checkbox" class="sw" id="all"></label>
+</div>
+<button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
+<p class="about">DualHR · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu ⋮ › Installa app (oppure Aggiungi a schermata Home). I dati restano su questo telefono.</p>
+</section>
+
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--s1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;min-height:58px;color:var(--ink3);font-weight:600;font-size:14px;position:relative}
+nav button[aria-selected=true]{color:var(--ink)}
+nav button[aria-selected=true]::before{content:"";position:absolute;top:0;left:50%;width:32px;height:3px;margin-left:-16px;border-radius:0 0 3px 3px;background:var(--a)}
+dialog{background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 8px;font-size:18px}
+dialog p{margin:0;color:var(--ink2);white-space:pre-line;font-size:15px}
+dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+#toast{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b303a;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 32px);z-index:7}
+#toast.on{opacity:1}
+</style>
+<nav role="tablist" aria-label="Schede">
+  <button type="button" role="tab" id="t-live" aria-selected="true">Live</button>
+  <button type="button" role="tab" id="t-zone" aria-selected="false">Zone</button>
+  <button type="button" role="tab" id="t-set" aria-selected="false">Impostazioni</button>
+</nav>
+<dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT"></h3><p id="dlgM"></p><div class="acts" id="dlgA"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script id="logic">
+/* ===== Logica pura: zone, parsing Bluetooth, sessione, statistiche, CSV (testabile senza DOM) ===== */
+const ZONES = 5, MIN_BPM = 25, MAX_BPM = 250;
+
+function defaultProfile(name) {
+  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171]};
+}
+function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
+/* Limite inferiore (incluso) di Z1..Z5. Modelli: 0 = % FCmax, 1 = % FC di riserva (Karvonen), 2 = bpm. */
+function lowerBounds(z) {
+  const lb = [];
+  for (let k = 0; k < ZONES; k++) {
+    if (z.model === 1) lb.push(Math.round(z.hrRest + (z.hrMax - z.hrRest) * z.pct[k] / 100));
+    else if (z.model === 2) lb.push(z.bpm[k]);
+    else lb.push(Math.round(z.hrMax * z.pct[k] / 100));
+  }
+  return lb;
+}
+/* -1 = dato assente, 0 = sotto Z1, 1..5 = zona (oltre l'ultima soglia resta Z5). */
+function zoneOf(v, lb) {
+  if (!validBpm(v)) return -1;
+  for (let k = ZONES - 1; k >= 0; k--) if (v >= lb[k]) return k + 1;
+  return 0;
+}
+function intensity(z, v) {
+  if (!validBpm(v)) return -1;
+  if (z.model === 1) { const r = z.hrMax - z.hrRest; return r > 0 ? Math.round((v - z.hrRest) * 100 / r) : -1; }
+  return z.hrMax > 0 ? Math.round(v * 100 / z.hrMax) : -1;
+}
+function intensityLabel(z) { return z.model === 1 ? 'FCR' : 'FCmax'; }
+function modelName(z) { return ['% FCmax', '% FC di riserva (Karvonen)', 'Soglie personalizzate (bpm)'][z.model] || '% FCmax'; }
+function zoneName(z) { return z <= 0 ? '< Z1' : 'Z' + z; }
+function rangeLabel(lb, zone) {
+  if (zone <= 0) return '< ' + lb[0] + ' bpm';
+  const lo = lb[zone - 1];
+  return zone < ZONES ? lo + '–' + (lb[zone] - 1) + ' bpm' : '≥ ' + lo + ' bpm';
+}
+function thresholdsSummary(z) { return lowerBounds(z).map((v, k) => 'Z' + (k + 1) + ' ' + v).join(' · ') + ' bpm'; }
+function validateProfile(z) {
+  if (!Number.isInteger(z.hrMax) || z.hrMax < 100 || z.hrMax > 240) return 'La FCmax deve essere compresa tra 100 e 240 bpm.';
+  if (z.model === 1 && (!Number.isInteger(z.hrRest) || z.hrRest < 30 || z.hrRest > z.hrMax - 40)) return 'La FC a riposo deve essere compresa tra 30 e ' + (z.hrMax - 40) + ' bpm.';
+  const arr = z.model === 2 ? z.bpm : z.pct;
+  if (!Array.isArray(arr) || arr.length !== ZONES || !arr.every(Number.isInteger)) return 'Compila tutte le soglie.';
+  if (z.model === 2) { if (z.bpm.some(v => v < 40 || v > 240)) return 'Le soglie in bpm devono essere comprese tra 40 e 240.'; }
+  else if (z.pct.some(v => v < 20 || v > 100)) return 'Le percentuali devono essere comprese tra 20 e 100.';
+  const lb = lowerBounds(z);
+  for (let k = 1; k < ZONES; k++) if (lb[k] <= lb[k - 1]) return 'Le soglie devono essere crescenti (Z1 < Z2 < Z3 < Z4 < Z5).';
+  return null;
+}
+
+/* Heart Rate Measurement (0x2A37), formato Bluetooth SIG. dv: DataView. */
+function parseHr(dv) {
+  if (!dv || dv.byteLength < 2) return null;
+  const f = dv.getUint8(0);
+  let i, bpm;
+  if (f & 0x01) { if (dv.byteLength < 3) return null; bpm = dv.getUint16(1, true); i = 3; }
+  else { bpm = dv.getUint8(1); i = 2; }
+  const contact = (f & 0x04) ? ((f & 0x02) ? 1 : 0) : -1;   // -1 = non dichiarato
+  let energy = -1;
+  if (f & 0x08) { if (dv.byteLength >= i + 2) energy = dv.getUint16(i, true); i += 2; }
+  const rr = [];
+  if ((f & 0x10) && dv.byteLength >= i + 2) for (; i + 1 < dv.byteLength; i += 2) rr.push(Math.round(dv.getUint16(i, true) * 1000 / 1024));
+  return {bpm, contact, energy, rr};
+}
+
+/* Percentuali intere che sommano a 100 (metodo dei resti più grandi). */
+function percents(parts) {
+  const total = parts.reduce((s, p) => s + Math.max(0, p), 0);
+  const out = parts.map(() => 0);
+  if (total <= 0) return out;
+  const rem = parts.map((p, i) => { const e = Math.max(0, p) * 100 / total; out[i] = Math.floor(e); return e - out[i]; });
+  let left = 100 - out.reduce((s, v) => s + v, 0);
+  while (left-- > 0) {
+    let best = -1;
+    for (let i = 0; i < parts.length; i++) if (parts[i] > 0 && (best < 0 || rem[i] > rem[best])) best = i;
+    if (best < 0) break;
+    out[best]++; rem[best] = -1;
+  }
+  return out;
+}
+function two(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtDur(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h > 0 ? h + ':' + two(m) + ':' + two(x) : two(m) + ':' + two(x);
+}
+function fmtAxis(s) {
+  if (s < 3600) return Math.floor(s / 60) + ':' + two(s % 60);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return m ? h + 'h' + two(m) : h + 'h';
+}
+function dec(v, d) { const r = Number(v.toFixed(d)); return (r === 0 ? 0 : r).toFixed(d).replace('.', ','); }
+function signed(v, d) { const s = dec(v, d); return Number(v.toFixed(d)) > 0 ? '+' + s : s; }
+function thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fmtDateTime(ms, withMs) {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds())
+    + (withMs ? '.' + String(d.getMilliseconds()).padStart(3, '0') : '');
+}
+function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear() + ' alle ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+
+/* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
+function newSession() {
+  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], recovered: false};
+}
+function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
+function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
+function sesAdd(s, a, b, dt, wall) {
+  if (s.state !== 'rec') return;
+  s.a.push(a); s.b.push(b); s.dt.push(dt); s.wall.push(wall); s.activeMs += dt;
+}
+function sesAddRr(s, ch, vals, wall) {
+  if (s.state !== 'rec') return;
+  for (const v of vals) if (v >= 200 && v <= 3000) { s.rr[ch].push(v); s.rrT[ch].push(wall); }
+}
+function chStats(s, ch, lb) {
+  const arr = ch ? s.b : s.a;
+  const st = {totalMs: 0, validMs: 0, avg: -1, max: -1, min: -1, zoneMs: [0, 0, 0, 0, 0, 0]};
+  let w = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr[i], d = s.dt[i];
+    st.totalMs += d;
+    const z = zoneOf(v, lb);
+    if (z < 0) continue;
+    st.validMs += d; st.zoneMs[z] += d; w += v * d;
+    if (st.max < 0 || v > st.max) st.max = v;
+    if (st.min < 0 || v < st.min) st.min = v;
+  }
+  if (st.validMs > 0) st.avg = Math.round(w / st.validMs);
+  return st;
+}
+function agreement(s) {
+  const g = {n: 0, bias: 0, sd: 0, loaLow: 0, loaHigh: 0, mae: 0, r: NaN};
+  let sd = 0, sd2 = 0, sabs = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0;
+  for (let i = 0; i < s.a.length; i++) {
+    const a = s.a[i], b = s.b[i];
+    if (!validBpm(a) || !validBpm(b)) continue;
+    const d = a - b;
+    n++; sd += d; sd2 += d * d; sabs += Math.abs(d); sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
+  }
+  g.n = n;
+  if (!n) return g;
+  g.bias = sd / n; g.mae = sabs / n;
+  g.sd = n > 1 ? Math.sqrt(Math.max(0, (sd2 - n * g.bias * g.bias) / (n - 1))) : 0;
+  g.loaLow = g.bias - 1.96 * g.sd; g.loaHigh = g.bias + 1.96 * g.sd;
+  const cov = sab - sa * sb / n, va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+  if (va > 0 && vb > 0) g.r = cov / Math.sqrt(va * vb);
+  return g;
+}
+/* CSV a 1 Hz, separatore ';' (si apre direttamente in Excel con impostazioni italiane). */
+function samplesCsv(s, zA, zB) {
+  const la = lowerBounds(zA), lb = lowerBounds(zB), cell = v => validBpm(v) ? String(v) : '', zc = (v, l) => { const z = zoneOf(v, l); return z < 0 ? '' : String(z); };
+  const out = ['tempo_s;data_ora;fc_A_bpm;fc_B_bpm;zona_A;zona_B'];
+  let t = 0;
+  for (let i = 0; i < s.a.length; i++) {
+    t += s.dt[i];
+    out.push(Math.round(t / 1000) + ';' + fmtDateTime(s.wall[i]) + ';' + cell(s.a[i]) + ';' + cell(s.b[i]) + ';' + zc(s.a[i], la) + ';' + zc(s.b[i], lb));
+  }
+  return out.join('\n') + '\n';
+}
+/* CSV degli intervalli RR (ms) per l'analisi HRV, es. Kubios. */
+function rrCsv(s) {
+  const out = ['sensore;data_ora;rr_ms'];
+  for (let c = 0; c < 2; c++) for (let i = 0; i < s.rr[c].length; i++) out.push((c ? 'B' : 'A') + ';' + fmtDateTime(s.rrT[c][i], true) + ';' + s.rr[c][i]);
+  return out.join('\n') + '\n';
+}
+function summaryText(s, zA, zB, same) {
+  const lines = ['DualHR – sessione del ' + fmtIt(s.startWall), 'Durata: ' + fmtDur(s.activeMs)];
+  const zc = [zA, zB];
+  for (let c = 0; c < 2; c++) {
+    const st = chStats(s, c, lowerBounds(zc[c]));
+    if (st.validMs <= 0) continue;
+    lines.push('', (c ? 'B' : 'A') + (s.names[c] ? ' · ' + s.names[c] : '') + (!same || c === 0 ? ' (' + zc[c].athlete + ')' : ''));
+    lines.push('FC media ' + st.avg + ' · max ' + st.max + ' · min ' + st.min + ' bpm');
+    const p = percents(st.zoneMs), parts = [];
+    for (let z = 5; z >= 1; z--) parts.push('Z' + z + ' ' + fmtDur(st.zoneMs[z]) + ' (' + p[z] + '%)');
+    if (st.zoneMs[0] > 0) parts.push('sotto Z1 ' + fmtDur(st.zoneMs[0]) + ' (' + p[0] + '%)');
+    lines.push(parts.join(' · '));
+    lines.push('Zone ' + modelName(zc[c]) + ': ' + thresholdsSummary(zc[c]));
+  }
+  if (same) {
+    const g = agreement(s);
+    if (g.n >= 30) lines.push('', 'Concordanza A − B (n = ' + g.n + '): bias ' + signed(g.bias, 1) + ' bpm · LoA 95% ' + signed(g.loaLow, 1) + ' / ' + signed(g.loaHigh, 1)
+      + ' bpm · MAE ' + dec(g.mae, 1) + ' bpm' + (isNaN(g.r) ? '' : ' · r ' + dec(g.r, 3)));
+  }
+  return lines.join('\n') + '\n';
+}
+/* Ripristino di una sessione salvata: una sessione interrotta mentre era attiva torna come terminata. */
+function sesRestore(o) {
+  if (!o || !Array.isArray(o.a) || !o.a.length) return null;
+  const n = o.a.length;
+  if (![o.b, o.dt, o.wall].every(x => Array.isArray(x) && x.length === n)) return null;
+  const s = Object.assign(newSession(), o);
+  if (!Array.isArray(s.rr) || s.rr.length !== 2) { s.rr = [[], []]; s.rrT = [[], []]; }
+  if (!Array.isArray(s.names) || s.names.length !== 2) s.names = ['', ''];
+  if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; }
+  s.state = 'stop';
+  return s;
+}
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const HR = 'heart_rate', HRM = 'heart_rate_measurement', BAT = 'battery_service', BATL = 'battery_level';
+const ZC = ['#4A515C', '#94A3B8', '#338CED', '#00A888', '#F2A600', '#EB4B4C'];
+const SC = ['#9887EF', '#E76624'];
+const C = {s1: '#15181D', s2: '#1D2128', grid: '#242932', ink: '#F2F4F7', ink2: '#A3ABB8', ink3: '#7D8594', on: '#0F1115', good: '#0AAC23', warn: '#FBB315', crit: '#DC3C3D', rec: '#EB4B4C'};
+const L = i => i ? 'B' : 'A';
+const STALE = 3000;
+const WINS = [60, 300, 600, 1800, 0];
+const K = {cfg: 'dualhr.cfg.v1', ses: 'dualhr.session.v1', dev: 'dualhr.devices.v1'};
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* niente da fare */ } }
+};
+
+/* ---------- stato ---------- */
+const cfg = loadCfg();
+function loadCfg() {
+  const d = {same: true, awake: true, all: false, win: 1, prof: [defaultProfile('Atleta'), defaultProfile('Atleta 2')]};
+  const c = store.get(K.cfg, null);
+  if (!c || typeof c !== 'object') return d;
+  const out = Object.assign({}, d, c);
+  const ints5 = a => Array.isArray(a) && a.length === 5 && a.every(Number.isInteger);
+  out.prof = [0, 1].map(i => {
+    const def = defaultProfile(d.prof[i].athlete), saved = (c.prof || [])[i] || {};
+    const p = Object.assign({}, def, saved);
+    p.athlete = typeof p.athlete === 'string' && p.athlete.trim() ? p.athlete.trim().slice(0, 40) : def.athlete;
+    if (![0, 1, 2].includes(p.model)) p.model = 0;
+    if (!ints5(p.pct)) p.pct = def.pct.slice();
+    if (!ints5(p.bpm)) p.bpm = def.bpm.slice();
+    return validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
+  });
+  out.win = Number(out.win);
+  if (!(Number.isInteger(out.win) && out.win >= 0 && out.win < WINS.length)) out.win = 1;
+  out.same = out.same !== false; out.awake = out.awake !== false; out.all = out.all === true;
+  return out;
+}
+const zones = i => cfg.prof[cfg.same ? 0 : i];
+const sensors = [0, 1].map(i => ({slot: i, device: null, ch: null, batCh: null, name: '', state: 'idle', wanted: false, battery: -1, bpm: 0,
+  contact: -1, rx: 0, rr: false, error: '', tries: 0, gen: 0, rt: 0, demo: false, onHr: null, onDisc: null, batAt: 0}));
+let ses = sesRestore(store.get(K.ses, null)) || newSession();
+const live = {a: [], b: []};
+let tab = 'live';
+let permitted = [];
+let demo = null;
+
+/* ---------- utilità interfaccia ---------- */
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+/* Dialogo: buttons = [{t: 'Annulla'}, {t: 'OK', f: fn, main: true}] */
+function dialog(title, msg, buttons) {
+  const d = $('dlg');
+  $('dlgT').textContent = title;
+  $('dlgM').textContent = msg;
+  const box = $('dlgA');
+  box.innerHTML = '';
+  for (const b of buttons) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'btn' + (b.main ? ' fill' : '');
+    if (b.main) el.style.background = 'var(--a)';
+    el.textContent = b.t;
+    el.addEventListener('click', () => { d.close(); if (b.f) b.f(); });
+    box.appendChild(el);
+  }
+  if (!d.open) d.showModal();
+}
+const info = (title, msg) => dialog(title, msg, [{t: 'OK', main: true}]);
+const ask = (title, msg, ok, f) => dialog(title, msg, [{t: 'Annulla'}, {t: ok, f, main: true}]);
+
+/* ---------- Bluetooth ---------- */
+function btIssue() {
+  if (!window.isSecureContext) return 'Per usare il Bluetooth DualHR va aperta da un indirizzo https:// (per esempio GitHub Pages o Netlify) con Chrome.';
+  if (!navigator.bluetooth) return 'Questo browser non può usare il Bluetooth. Apri DualHR con Chrome su Android: nell’anteprima dentro altre app e su iPhone il Bluetooth web non è disponibile.';
+  return '';
+}
+function setSt(i, st) { sensors[i].state = st; renderCard(i); renderLegend(); renderDemoUi(); }
+function rememberDevice(i, dev) {
+  const saved = store.get(K.dev, [null, null]);
+  saved[i] = {id: dev.id, name: dev.name || ''};
+  store.set(K.dev, saved);
+  if (!permitted.includes(dev)) permitted.push(dev);
+}
+function lastSaved(i) { const s = store.get(K.dev, [null, null]); return (s && s[i]) || null; }
+
+async function onSensorButton(i) {
+  const s = sensors[i];
+  if (s.wanted) {
+    if (s.demo) { stopDemo(i); return; }
+    if (ses.state === 'rec' && s.state === 'streaming') {
+      ask('Disconnettere il sensore ' + L(i) + '?', 'La sessione è in registrazione: da ora i dati di questa fascia risulteranno mancanti.', 'Disconnetti', () => disconnect(i));
+    } else disconnect(i);
+    return;
+  }
+  const issue = btIssue();
+  if (issue) {
+    dialog('Bluetooth non disponibile', issue, [{t: 'Chiudi'}, {t: 'Prova la demo', f: startDemo, main: true}]);
+    return;
+  }
+  const saved = lastSaved(i);
+  const other = sensors[1 - i];
+  const known = saved && permitted.find(d => d.id === saved.id && !(other.device && other.device.id === d.id && other.wanted));
+  if (known) {
+    dialog('Sensore ' + L(i), 'Vuoi ricollegare l’ultima fascia usata su questo sensore?', [
+      {t: 'Cerca un’altra', f: () => choose(i)},
+      {t: 'Ricollega ' + (known.name || 'fascia'), f: () => attach(i, known), main: true}]);
+    return;
+  }
+  choose(i);
+}
+async function choose(i) {
+  const opts = cfg.all ? {acceptAllDevices: true, optionalServices: [HR, BAT]}
+    : {filters: [{services: [HR]}, {namePrefix: 'Polar'}, {namePrefix: 'Bryton'}], optionalServices: [HR, BAT]};
+  let dev;
+  try { dev = await navigator.bluetooth.requestDevice(opts); }
+  catch (e) {
+    if (e && e.name === 'NotFoundError') return;   // elenco chiuso senza scegliere
+    info('Ricerca non riuscita', (e && e.message) || String(e));
+    return;
+  }
+  const other = sensors[1 - i];
+  if (other.wanted && other.device && other.device.id === dev.id) {
+    info('Fascia già in uso', 'Questa fascia è già collegata al sensore ' + L(1 - i) + '.');
+    return;
+  }
+  attach(i, dev);
+}
+function attach(i, dev) {
+  detach(i);
+  const s = sensors[i];
+  Object.assign(s, {device: dev, name: dev.name || 'Fascia senza nome', wanted: true, tries: 0, error: '', battery: -1, bpm: 0, rx: 0, rr: false, contact: -1, demo: false});
+  s.onDisc = () => onDisconnected(i, dev);
+  dev.addEventListener('gattserverdisconnected', s.onDisc);
+  rememberDevice(i, dev);
+  if (sesActive(ses)) ses.names[i] = s.name;
+  openGatt(i);
+}
+function detach(i) {
+  const s = sensors[i];
+  s.gen++;
+  clearTimeout(s.rt);
+  if (s.ch && s.onHr) { try { s.ch.removeEventListener('characteristicvaluechanged', s.onHr); } catch (e) { /* già chiusa */ } }
+  if (s.device) {
+    if (s.onDisc) s.device.removeEventListener('gattserverdisconnected', s.onDisc);
+    try { if (s.device.gatt && s.device.gatt.connected) s.device.gatt.disconnect(); } catch (e) { /* già disconnessa */ }
+  }
+  Object.assign(s, {device: null, ch: null, batCh: null, onHr: null, onDisc: null, bpm: 0});
+}
+function disconnect(i) {
+  const s = sensors[i];
+  s.wanted = false;
+  detach(i);
+  s.error = '';
+  setSt(i, 'idle');
+}
+async function openGatt(i) {
+  const s = sensors[i], dev = s.device;
+  if (!dev || !s.wanted) return;
+  const gen = ++s.gen;
+  setSt(i, s.tries ? 'reconnecting' : 'connecting');
+  try {
+    const server = await dev.gatt.connect();
+    if (gen !== s.gen) {
+      // l'utente ha annullato o cambiato fascia mentre la connessione era in corso
+      if (s.device !== dev || !s.wanted) { try { dev.gatt.disconnect(); } catch (x) { /* niente */ } }
+      return;
+    }
+    setSt(i, 'setup');
+    const svc = await server.getPrimaryService(HR);
+    const ch = await svc.getCharacteristic(HRM);
+    if (gen !== s.gen) return;
+    if (s.ch && s.onHr) s.ch.removeEventListener('characteristicvaluechanged', s.onHr);
+    s.ch = ch;
+    s.onHr = ev => { if (gen === s.gen) { const r = parseHr(ev.target.value); if (r) ingest(i, r); } };
+    ch.addEventListener('characteristicvaluechanged', s.onHr);
+    await ch.startNotifications();
+    if (gen !== s.gen) return;
+    readBattery(i, server, gen);
+  } catch (e) {
+    if (gen !== s.gen) return;
+    if (e && e.name === 'NotFoundError') {           // servizio FC assente
+      s.wanted = false;
+      s.error = 'Questo dispositivo non trasmette la frequenza cardiaca (servizio 0x180D assente).';
+      detach(i);
+      setSt(i, 'idle');
+      return;
+    }
+    try { if (dev.gatt.connected) dev.gatt.disconnect(); } catch (x) { /* niente */ }
+    scheduleReconnect(i);
+  }
+}
+async function readBattery(i, server, gen) {
+  const s = sensors[i];
+  try {
+    const bs = await server.getPrimaryService(BAT);
+    const c = await bs.getCharacteristic(BATL);
+    if (gen !== s.gen) return;
+    s.batCh = c;
+    const v = await c.readValue();
+    if (gen !== s.gen) return;
+    s.battery = Math.min(100, v.getUint8(0));
+    s.batAt = performance.now();
+    renderCard(i);
+  } catch (e) { /* batteria facoltativa */ }
+}
+function onDisconnected(i, dev) {
+  const s = sensors[i];
+  if (s.device !== dev) return;
+  s.bpm = 0;
+  if (s.wanted) scheduleReconnect(i); else setSt(i, 'idle');
+}
+function scheduleReconnect(i) {
+  const s = sensors[i];
+  if (!s.wanted || !s.device) { setSt(i, 'idle'); return; }
+  s.tries++;
+  setSt(i, 'reconnecting');
+  clearTimeout(s.rt);
+  s.rt = setTimeout(() => openGatt(i), s.tries <= 3 ? 1500 : 5000);
+}
+function ingest(i, r) {
+  const s = sensors[i];
+  s.bpm = r.bpm; s.contact = r.contact; s.rx = performance.now(); s.tries = 0;
+  if (r.rr.length) { s.rr = true; sesAddRr(ses, i, r.rr, Date.now()); }
+  if (s.state !== 'streaming') setSt(i, 'streaming'); else renderCard(i);
+}
+function current(i, now) {
+  const s = sensors[i];
+  if (s.state !== 'streaming' || (now || performance.now()) - s.rx > STALE || s.contact === 0) return 0;
+  return validBpm(s.bpm) ? s.bpm : 0;
+}
+const stale = i => sensors[i].state === 'streaming' && performance.now() - sensors[i].rx > STALE;
+
+/* ---------- demo: due fasce simulate ---------- */
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function demoTarget(t) {
+  const m = t / 60;
+  if (m < 4) return 100 + m / 4 * 45;                 // riscaldamento
+  if (m < 16) return (m - 4) % 3 < 2 ? 174 : 136;    // 4 × (2′ forte + 1′ recupero)
+  if (m < 24) return 152;                             // medio continuo
+  if (m < 28) return 152 - (m - 24) / 4 * 47;         // defaticamento
+  return 105;
+}
+function startDemo() {
+  if (demo) return;
+  for (const i of [0, 1]) {
+    if (sensors[i].wanted) disconnect(i);
+    Object.assign(sensors[i], {demo: true, wanted: true, name: i ? 'Demo · Bryton HRM' : 'Demo · Polar H10', battery: i ? 64 : 87, error: '', tries: 0, rr: false, contact: -1});
+    setSt(i, 'setup');
+  }
+  demo = {t0: performance.now(), hr: 96, timer: setInterval(demoStep, 1000)};
+  renderDemoUi();
+}
+function demoStep() {
+  const t = (performance.now() - demo.t0) / 1000;
+  demo.hr += (demoTarget(t) - demo.hr) / 12 + gauss() * 1.1;
+  const a = Math.round(demo.hr), b = Math.round(demo.hr + 1 + gauss() * 1.2);
+  if (sensors[0].demo) ingest(0, {bpm: a, contact: 1, rr: [Math.round(60000 / a + gauss() * 15)]});
+  if (sensors[1].demo) ingest(1, {bpm: b, contact: 1, rr: [Math.round(60000 / b + gauss() * 15)]});
+}
+function stopDemo(only) {
+  for (const i of [0, 1]) {
+    if (only !== undefined && only !== i) continue;
+    if (sensors[i].demo) { Object.assign(sensors[i], {demo: false, wanted: false, bpm: 0, battery: -1}); setSt(i, 'idle'); }
+  }
+  if (demo && !sensors[0].demo && !sensors[1].demo) { clearInterval(demo.timer); demo = null; }
+  renderDemoUi();
+}
+
+/* ---------- sessione ---------- */
+let tBase = performance.now(), tN = 0, lastTick = performance.now(), saveCount = 0;
+function tick() {
+  const now = performance.now(), wall = Date.now();
+  const a = current(0, now), b = current(1, now);
+  live.a.push(a); live.b.push(b);
+  if (live.a.length > 1800) { live.a.shift(); live.b.shift(); }
+  if (ses.state === 'rec') {
+    let gap = now - lastTick;
+    if (gap > 2500) {                                   // pagina sospesa: secondi senza dati
+      const k = Math.min(Math.round(gap / 1000) - 1, 4 * 3600);
+      for (let j = k; j >= 1; j--) sesAdd(ses, 0, 0, 1000, wall - j * 1000);
+      gap -= k * 1000;
+    }
+    sesAdd(ses, a, b, Math.max(0, Math.min(5000, Math.round(gap))), wall);
+    if (++saveCount >= 30) { saveCount = 0; saveSession(); }
+  }
+  lastTick = now;
+  for (const s of sensors) {                            // batteria: rilettura ogni 5 minuti
+    if (s.batCh && s.state === 'streaming' && now - s.batAt > 300000) {
+      s.batAt = now;
+      s.batCh.readValue().then(v => { s.battery = Math.min(100, v.getUint8(0)); renderCard(s.slot); }).catch(() => {});
+    }
+  }
+  onTickUi();
+  tN++;
+  let next = tBase + (tN + 1) * 1000;
+  if (next <= now) { tBase = now; tN = 0; next = now + 1000; }
+  setTimeout(tick, next - now);
+}
+function saveSession() { if (ses.a.length && !store.set(K.ses, ses)) toast('Memoria piena: esporta i dati della sessione'); }
+function startIfReady() {
+  if (!sensors.some(s => s.wanted)) { info('Nessuna fascia collegata', 'Collega almeno una fascia con “Connetti”, poi avvia la sessione.'); return; }
+  sesStart(ses, Date.now());
+  sensors.forEach((s, i) => { if (s.wanted) ses.names[i] = s.name; });
+  lastTick = performance.now();
+  saveCount = 0;
+  store.del(K.ses);
+  sessionChanged();
+}
+function onPrimary() {
+  if (ses.state === 'rec') { ses.state = 'pause'; saveSession(); }
+  else if (ses.state === 'pause') { ses.state = 'rec'; lastTick = performance.now(); }
+  else if (ses.state === 'stop') {
+    ask('Nuova sessione?', 'I dati della sessione terminata verranno eliminati. Esportali prima dalla scheda Zone, se ti servono.', 'Nuova sessione', () => { ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
+    return;
+  } else { startIfReady(); return; }
+  sessionChanged();
+}
+function onSecondary() {
+  if (ses.state === 'stop') { go('zone'); return; }
+  if (sesActive(ses)) ask('Terminare la sessione?', 'Potrai consultare i tempi in zona ed esportare i dati.', 'Termina', () => {
+    ses.state = 'stop'; ses.endWall = Date.now(); saveSession(); sessionChanged(); go('zone');
+  });
+}
+function sessionChanged() { updateWake(); renderSession(); renderZone(); renderChip(); scheduleDraw(); renderDist(); }
+
+let wake = null;
+async function updateWake() {
+  const need = cfg.awake && sesActive(ses) && document.visibilityState === 'visible';
+  try {
+    if (need && !wake && navigator.wakeLock) {
+      const w = await navigator.wakeLock.request('screen');
+      wake = w;
+      w.addEventListener('release', () => { if (wake === w) wake = null; });
+    } else if (!need && wake) { const w = wake; wake = null; await w.release(); }
+  } catch (e) { wake = null; }
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenAt = performance.now(); if (sesActive(ses)) saveSession(); return; }
+  updateWake();
+  renderAll();
+  if (ses.state === 'rec' && hiddenAt && performance.now() - hiddenAt > 5000) toast('Pagina in background: eventuali secondi persi sono segnati come dati mancanti');
+  hiddenAt = 0;
+});
+addEventListener('pagehide', () => { if (ses.a.length) saveSession(); });
+addEventListener('beforeunload', e => { if (sesActive(ses)) { saveSession(); e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- esportazione ---------- */
+function stamp(t) { const d = new Date(t); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()); }
+function exportName(rr) {
+  const a = (zones(0).athlete || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return 'DualHR' + (a ? '_' + a : '') + '_' + stamp(ses.startWall || Date.now()) + (rr ? '_RR' : '') + '.csv';
+}
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+  toast('File salvato: ' + name);
+}
+const summaryNow = () => summaryText(ses, zones(0), zones(1), cfg.same);
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Riepilogo copiato'); }
+  catch (e) { info('Riepilogo', t); }
+}
+async function share() {
+  const text = summaryNow();
+  const file = new File([samplesCsv(ses, zones(0), zones(1))], exportName(false), {type: 'text/csv'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({title: 'Sessione DualHR', text, files: [file]}); return; }
+    if (navigator.share) { await navigator.share({title: 'Sessione DualHR', text}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  copyText(text);
+}
+
+/* ---------- rendering: schede dei sensori ---------- */
+function buildSensors() {
+  $('sensors').innerHTML = [0, 1].map(i => `
+  <div class="card sc" id="sc${i}">
+    <div class="hd"><i class="dot" style="background:${SC[i]}"></i><span>Sensore ${L(i)}</span><span class="bat num" id="bat${i}"></span></div>
+    <div class="nm" id="nm${i}"></div>
+    <div class="val"><span class="bpm" id="bpm${i}">—</span><span class="unit">bpm</span></div>
+    <span class="pill zn" id="zn${i}">Zona —</span>
+    <div class="st"><i class="dot" id="sd${i}"></i><span id="st${i}">Non connesso</span></div>
+    <button class="btn" id="act${i}" type="button">Connetti</button>
+  </div>`).join('');
+  for (const i of [0, 1]) $('act' + i).addEventListener('click', () => onSensorButton(i));
+}
+function renderCard(i) {
+  const s = sensors[i], z = zones(i), v = current(i);
+  const saved = lastSaved(i);
+  $('nm' + i).textContent = s.wanted ? s.name : (saved && saved.name ? 'Ultima: ' + saved.name : (i ? 'es. Bryton' : 'es. Polar'));
+  $('nm' + i).style.color = s.wanted ? 'var(--ink)' : 'var(--ink3)';
+  const bat = $('bat' + i);
+  bat.textContent = s.wanted && s.battery >= 0 ? 'Batt. ' + s.battery + '%' : '';
+  bat.style.color = s.battery >= 0 && s.battery <= 15 ? 'var(--warn)' : '';
+  const bpm = $('bpm' + i);
+  bpm.textContent = v > 0 ? v : '—';
+  bpm.style.color = v > 0 ? 'var(--ink)' : 'var(--ink3)';
+  const zn = $('zn' + i);
+  if (v > 0) {
+    const zz = zoneOf(v, lowerBounds(z));
+    zn.textContent = zoneName(zz) + ' · ' + intensity(z, v) + '% ' + intensityLabel(z);
+    zn.style.background = ZC[zz]; zn.style.color = zz === 0 ? C.ink : C.on;
+  } else { zn.textContent = 'Zona —'; zn.style.background = C.s2; zn.style.color = C.ink3; }
+  let text, color, label;
+  switch (s.state) {
+    case 'connecting': text = 'Connessione…'; color = C.warn; label = 'Annulla'; break;
+    case 'setup': text = 'Connesso, in attesa dei dati…'; color = C.warn; label = 'Disconnetti'; break;
+    case 'reconnecting': text = 'Segnale perso, riconnessione…'; color = C.warn; label = 'Disconnetti'; break;
+    case 'streaming':
+      if (stale(i)) { text = 'Nessun dato ricevuto'; color = C.warn; }
+      else if (s.contact === 0) { text = 'Contatto assente: inumidisci la fascia'; color = C.warn; }
+      else { text = s.demo ? 'Simulato' : (s.rr ? 'Connesso · RR' : 'Connesso'); color = C.good; }
+      label = s.demo ? 'Ferma demo' : 'Disconnetti';
+      break;
+    default:
+      if (s.error) { text = s.error; color = C.crit; } else { text = 'Non connesso'; color = C.ink3; }
+      label = 'Connetti';
+  }
+  $('st' + i).textContent = text;
+  $('sd' + i).style.background = color;
+  const act = $('act' + i);
+  act.textContent = label;
+  const connect = label === 'Connetti';
+  act.classList.toggle('fill', connect);
+  act.style.background = connect ? SC[i] : '';
+  $('sc' + i).setAttribute('aria-label', 'Sensore ' + L(i) + ': ' + (v > 0 ? v + ' battiti al minuto' : 'nessun dato') + ', ' + text);
+}
+function shortName(i) {
+  const s = sensors[i];
+  const n = s.wanted ? s.name : (ses.names[i] || '');
+  if (!n) return L(i);
+  const w = n.replace(/^Demo · /, '').split(' ')[0];
+  return w.length > 12 ? w.slice(0, 12) : w;
+}
+function renderLegend() { for (const i of [0, 1]) { $('lg' + i).textContent = shortName(i); $('dl' + i).textContent = L(i); } }
+function renderDemoUi() {
+  $('demoNote').hidden = !demo;
+  $('demoBox').hidden = !!demo || sensors.some(s => s.wanted) || ses.state !== 'idle';
+}
+function renderWarn() {
+  const w = $('warn'), issue = btIssue();
+  w.hidden = !issue;
+  w.textContent = issue ? issue + ' Intanto puoi provare la demo.' : '';
+}
+
+/* ---------- rendering: sessione, intestazione, distribuzione ---------- */
+function renderSession() {
+  $('timer').textContent = fmtDur(ses.activeMs);
+  const p = $('sPill'), b1 = $('b1'), b2 = $('b2');
+  const set = (t, bg, fg) => { p.textContent = t; p.style.background = bg; p.style.color = fg; };
+  switch (ses.state) {
+    case 'rec': set('● Registrazione', C.rec, C.on); b1.textContent = 'Pausa'; b2.textContent = 'Stop'; break;
+    case 'pause': set('In pausa', C.warn, C.on); b1.textContent = 'Riprendi'; b2.textContent = 'Stop'; break;
+    case 'stop': set(ses.recovered ? 'Recuperata' : 'Terminata', C.s2, C.ink2); b1.textContent = 'Nuova sessione'; b2.textContent = 'Vedi zone'; break;
+    default: set('Pronta', C.s2, C.ink2); b1.textContent = 'Avvia sessione';
+  }
+  b2.hidden = ses.state === 'idle';
+  $('sBtns').classList.toggle('one', ses.state === 'idle');
+  $('hint').textContent = ses.state === 'idle'
+    ? 'Anteprima degli ultimi minuti: avvia una sessione per registrare tempi in zona e dati.'
+    : 'Tocca e trascina il grafico per leggere i valori.';
+}
+function renderChip() {
+  const c = $('chip');
+  const set = (t, bg, fg) => { c.textContent = t; c.style.background = bg; c.style.color = fg; };
+  if (ses.state === 'rec') set('● REC ' + fmtDur(ses.activeMs), C.rec, C.on);
+  else if (ses.state === 'pause') set('Pausa ' + fmtDur(ses.activeMs), C.warn, C.on);
+  else if (ses.state === 'stop') set('Terminata', C.s2, C.ink2);
+  else set('Pronta', C.s2, C.ink2);
+}
+function stackHtml(ms) {
+  const tot = ms.reduce((s, v) => s + v, 0);
+  if (!tot) return '';
+  return ms.map((v, z) => v > 0 ? `<i style="width:${(v / tot * 100).toFixed(3)}%;background:${ZC[z]}" title="${zoneName(z)}"></i>` : '').join('');
+}
+function renderDist() {
+  for (const i of [0, 1]) {
+    const st = chStats(ses, i, lowerBounds(zones(i)));
+    const el = $('ds' + i);
+    el.innerHTML = stackHtml(st.zoneMs);
+    el.classList.toggle('has', st.validMs > 0);
+    if (st.validMs <= 0) { $('dm' + i).textContent = '—'; continue; }
+    let best = 0;
+    for (let z = 1; z <= 5; z++) if (st.zoneMs[z] > st.zoneMs[best]) best = z;
+    $('dm' + i).textContent = zoneName(best) + ' ' + percents(st.zoneMs)[best] + '%';
+  }
+}
+
+/* ---------- grafico ---------- */
+const chart = {t0: 0, px: 1, first: 0, last: -1, left: 0, touch: -1, timer: 0, queued: false, down: false};
+function scheduleDraw() {
+  if (chart.queued) return;
+  chart.queued = true;
+  requestAnimationFrame(() => { chart.queued = false; drawChart(); });
+}
+function chartSrc() {
+  return ses.state !== 'idle'
+    ? {n: ses.a.length, v: (c, i) => (c ? ses.b : ses.a)[i], rel: false}
+    : {n: live.a.length, v: (c, i) => (c ? live.b : live.a)[i], rel: true};
+}
+function rrect(g, x, y, w, h, r) {
+  if (h <= 0 || w <= 0) return false;
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  return true;
+}
+function drawChart() {
+  const cv = $('chart');
+  if (tab !== 'live' || document.visibilityState !== 'visible') return;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1, bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const src = chartSrc(), n = src.n, win = WINS[cfg.win] || 0;
+  const lb = cfg.same ? lowerBounds(zones(0)) : null;
+  const left = 34, right = W - (lb ? 32 : 8), top = 10, bottom = H - 22, pw = right - left, ph = bottom - top;
+  if (pw <= 0 || ph <= 0) return;
+  // la finestra si adatta ai dati finché non è piena (minimo 1′), poi scorre
+  const span = Math.max(60, Math.min(win > 0 ? win : Infinity, n - 1)), t0 = Math.max(0, n - 1 - span);
+  Object.assign(chart, {t0, px: pw / span, first: t0, last: n - 1, left});
+  const X = i => left + (i - t0) * chart.px;
+
+  let lo = Infinity, hi = -Infinity;
+  for (let c = 0; c < 2; c++) for (let i = chart.first; i <= chart.last; i++) { const v = src.v(c, i); if (v > 0) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  const has = lo !== Infinity;
+  let yMin, yMax;
+  if (has) { yMin = lo - 8; yMax = hi + 8; } else if (lb) { yMin = lb[0] - 15; yMax = lb[4] + 25; } else { yMin = 60; yMax = 180; }
+  if (yMax - yMin < 40) { const m = Math.floor((yMax + yMin) / 2); yMin = m - 20; yMax = m + 20; }
+  yMin = Math.max(30, Math.floor(yMin / 10) * 10);
+  yMax = Math.min(240, Math.max(yMin + 40, Math.ceil(yMax / 10) * 10));
+  const ys = ph / (yMax - yMin), Y = v => bottom - (v - yMin) * ys;
+
+  // griglia ed etichette bpm
+  g.lineWidth = 1; g.strokeStyle = C.grid; g.fillStyle = C.ink3;
+  g.font = '10px system-ui,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  const step = yMax - yMin <= 80 ? 10 : 20;
+  for (let v = Math.ceil(yMin / step) * step; v <= yMax; v += step) {
+    const y = Math.round(Y(v)) + .5;
+    g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke();
+    g.fillText(String(v), left - 6, y);
+  }
+  // soglie tratteggiate e righello delle zone
+  if (lb) {
+    g.setLineDash([4, 4]);
+    for (let k = 0; k < 5; k++) {
+      const v = lb[k];
+      if (v > yMin && v < yMax) { const y = Math.round(Y(v)) + .5; g.strokeStyle = ZC[k + 1] + '66'; g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke(); }
+    }
+    g.setLineDash([]);
+    const rx = right + 6;
+    g.textAlign = 'left'; g.font = '600 10px system-ui,sans-serif';
+    for (let z = 0; z <= 5; z++) {
+      const a = Math.max(z ? lb[z - 1] : -1e9, yMin), b = Math.min(z < 5 ? lb[z] : 1e9, yMax);
+      if (b <= a) continue;
+      const yt = Y(b), yb = Y(a);
+      g.fillStyle = ZC[z];
+      if (rrect(g, rx, yt + 1, 4, yb - yt - 2, 2)) g.fill();
+      if (z && yb - yt >= 12) { g.fillStyle = C.ink2; g.fillText('Z' + z, rx + 7, (yt + yb) / 2); }
+    }
+  }
+  // asse dei tempi
+  const steps = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
+  let tstep = steps[steps.length - 1];
+  for (const s of steps) if (span / s <= 5) { tstep = s; break; }
+  g.fillStyle = C.ink3; g.strokeStyle = C.grid; g.font = '10px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const label = (x, txt) => {
+    const w = g.measureText(txt).width;
+    g.beginPath(); g.moveTo(Math.round(x) + .5, bottom); g.lineTo(Math.round(x) + .5, bottom + 3); g.stroke();
+    g.fillText(txt, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 15);
+  };
+  if (src.rel) {
+    if (n) for (let back = 0; back <= span; back += tstep) { const x = X(n - 1 - back); if (x < left - 1) break; label(x, back ? '−' + fmtAxis(back) : 'ora'); }
+  } else {
+    for (let t = Math.ceil(Math.max(0, t0) / tstep) * tstep; t <= t0 + span; t += tstep) { const x = X(t); if (x > right + 1) break; label(x, fmtAxis(t)); }
+  }
+  if (!has) {
+    g.fillStyle = C.ink3; g.font = '13px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(n ? 'Nessun dato nella finestra' : 'In attesa di dati dalle fasce', left + pw / 2, top + ph / 2);
+    return;
+  }
+  series(g, src, 1, SC[1], X, Y, 3.4);   // B sotto, più spessa
+  series(g, src, 0, SC[0], X, Y, 1.8);   // A sopra: dove coincidono si vede il bordo arancio
+
+  if (chart.touch >= chart.first && chart.touch <= chart.last) crosshair(g, src, X, Y, left, right, top, bottom, n);
+  const a = current(0), b = current(1);
+  $('chart').setAttribute('aria-label', 'Grafico frequenza cardiaca. A ' + (a ? a + ' bpm' : 'nessun dato') + ', B ' + (b ? b + ' bpm' : 'nessun dato'));
+}
+function series(g, src, c, color, X, Y, width) {
+  const {first, last, px} = chart;
+  if (last < first) return;
+  const bucket = Math.max(1, Math.ceil(1 / px));
+  g.beginPath();
+  let pen = false, pts = 0, sx = 0, sy = 0;
+  const dots = [];
+  for (let i = first; i <= last; i += bucket) {
+    const e = Math.min(last, i + bucket - 1);
+    let sum = 0, k = 0;
+    for (let j = i; j <= e; j++) { const v = src.v(c, j); if (v > 0) { sum += v; k++; } }
+    if (!k) { if (pen && pts === 1) dots.push([sx, sy]); pen = false; pts = 0; continue; }
+    const x = X((i + e) / 2), y = Y(sum / k);
+    if (!pen) { g.moveTo(x, y); pen = true; } else g.lineTo(x, y);
+    pts++; sx = x; sy = y;
+  }
+  if (pen && pts === 1) dots.push([sx, sy]);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = color; g.lineWidth = width; g.stroke();
+  g.fillStyle = color;
+  for (const [x, y] of dots) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+  const lv = src.v(c, last);
+  if (lv > 0) {
+    const x = X(last), y = Y(lv);
+    g.fillStyle = C.s1; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill();
+    g.fillStyle = color; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
+  }
+}
+function crosshair(g, src, X, Y, left, right, top, bottom, n) {
+  const i = chart.touch, x = X(i), a = src.v(0, i), b = src.v(1, i);
+  g.strokeStyle = C.ink2; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(Math.round(x) + .5, top); g.lineTo(Math.round(x) + .5, bottom); g.stroke();
+  [a, b].forEach((v, c) => {
+    if (v > 0) { const y = Y(v); g.fillStyle = C.s1; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.fillStyle = SC[c]; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); }
+  });
+  const time = src.rel ? (i === n - 1 ? 'ora' : '−' + fmtAxis(n - 1 - i)) : fmtAxis(i);
+  const rows = ['A  ' + (a > 0 ? a + ' bpm' : '—'), 'B  ' + (b > 0 ? b + ' bpm' : '—')];
+  g.font = '600 12px system-ui,sans-serif';
+  const tw = Math.max(g.measureText(time).width, ...rows.map(r => g.measureText(r).width));
+  const bw = tw + 30, lh = 17, bh = lh * 3 + 12;
+  let bx = x + 10;
+  if (bx + bw > right) bx = x - 10 - bw;
+  bx = Math.max(left, bx);
+  const by = top + 4;
+  g.fillStyle = 'rgba(29,33,40,.94)';
+  if (rrect(g, bx, by, bw, bh, 8)) g.fill();
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = C.ink2; g.fillText(time, bx + 10, by + 6 + lh * .8);
+  rows.forEach((r, c) => {
+    const ly = by + 6 + lh * (c + 1.8);
+    g.fillStyle = SC[c]; g.beginPath(); g.arc(bx + 14, ly - 4, 4, 0, 7); g.fill();
+    g.fillStyle = C.ink; g.fillText(r, bx + 24, ly);
+  });
+}
+function chartPoint(e) {
+  const n = chartSrc().n;
+  if (!n || chart.last < chart.first) return;
+  const r = $('chart').getBoundingClientRect();
+  clearTimeout(chart.timer);
+  chart.touch = Math.max(chart.first, Math.min(chart.last, Math.round(chart.t0 + (e.clientX - r.left - chart.left) / chart.px)));
+  scheduleDraw();
+}
+function chartRelease(delay) {
+  clearTimeout(chart.timer);
+  chart.timer = setTimeout(() => { chart.touch = -1; scheduleDraw(); }, delay);
+}
+
+/* ---------- rendering: scheda Zone ---------- */
+function renderZone() {
+  if (tab !== 'zone') return;
+  $('zDur').textContent = fmtDur(ses.activeMs);
+  let infoText;
+  if (ses.state === 'idle') infoText = 'Nessuna sessione registrata. Avviala dalla scheda Live: i tempi in zona compariranno qui.';
+  else infoText = 'Iniziata il ' + fmtIt(ses.startWall) + ' · ' + ({rec: 'in registrazione', pause: 'in pausa'}[ses.state]
+    || (ses.recovered ? 'recuperata dopo la chiusura della pagina' : 'terminata'));
+  $('zInfo').textContent = infoText;
+  const hasData = ses.a.length > 0, hasRr = ses.rr[0].length + ses.rr[1].length > 0;
+  $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData;
+  for (const i of [0, 1]) renderChannel(i);
+  const g = agreement(ses), show = cfg.same && g.n >= 30;
+  $('agree').hidden = !show;
+  if (show) {
+    const rows = [['Campioni appaiati', thousands(g.n) + ' (' + fmtDur(g.n * 1000) + ')'], ['Bias medio', signed(g.bias, 1) + ' bpm'],
+      ['Limiti di concordanza 95%', signed(g.loaLow, 1) + ' / ' + signed(g.loaHigh, 1) + ' bpm'], ['Errore medio assoluto', dec(g.mae, 1) + ' bpm'],
+      ['Correlazione (r)', isNaN(g.r) ? '—' : dec(g.r, 3)]];
+    $('agreeRows').innerHTML = rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  }
+}
+function renderChannel(i) {
+  const z = zones(i), lb = lowerBounds(z), st = chStats(ses, i, lb), p = percents(st.zoneMs);
+  const s = sensors[i];
+  const device = ses.names[i] || (s.wanted ? s.name : '');
+  const who = cfg.same && i === 1 ? 'stesso atleta di A' : z.athlete;
+  const sub = who + ' · ' + modelName(z) + (z.model !== 2 ? ' · FCmax ' + z.hrMax : '') + (z.model === 1 ? ' · FC riposo ' + z.hrRest : '');
+  const max = Math.max(...st.zoneMs);
+  const rows = [5, 4, 3, 2, 1, 0].map(k => `
+    <div class="zr">
+      <span class="pill" style="background:${ZC[k]};${k ? '' : 'color:var(--ink)'}">${zoneName(k)}</span>
+      <div><div class="l1"><span>${rangeLabel(lb, k)}</span><b class="${st.zoneMs[k] ? '' : 'zero'}">${fmtDur(st.zoneMs[k])}</b></div>
+      <div class="bar"><i style="width:${max ? (st.zoneMs[k] / max * 100).toFixed(2) : 0}%;background:${ZC[k]}"></i></div></div>
+      <span class="p">${p[k]}%</span>
+    </div>`).join('');
+  let note = '';
+  if (ses.state !== 'idle' && st.validMs === 0) note = 'Nessun dato valido registrato da questa fascia.';
+  else if (st.totalMs > 0 && st.validMs / st.totalMs < 0.95) note = 'Dati mancanti per ' + fmtDur(st.totalMs - st.validMs) + ' (fascia scollegata, senza contatto o pagina sospesa): esclusi dai tempi in zona.';
+  $('ch' + i).innerHTML = `
+    <div class="t"><i class="dot" style="background:${SC[i]}"></i><span>Sensore ${L(i)}${device ? ' · ' + esc(device) : ''}</span></div>
+    <div class="sub">${esc(sub)}</div>
+    <div class="stats">
+      <div><b>${st.avg > 0 ? st.avg : '—'}</b><span>Media</span></div>
+      <div><b>${st.max > 0 ? st.max : '—'}</b><span>Max</span></div>
+      <div><b>${st.min > 0 ? st.min : '—'}</b><span>Min</span></div>
+      <div><b>${st.totalMs ? Math.round(st.validMs / st.totalMs * 100) + '%' : '—'}</b><span>Dati validi</span></div>
+    </div>
+    <div class="stack${st.validMs ? ' has' : ''}">${stackHtml(st.zoneMs)}</div>
+    ${rows}
+    ${note ? `<div class="note">${esc(note)}</div>` : ''}`;
+}
+
+/* ---------- impostazioni ---------- */
+const form = [0, 1].map(() => ({model: 0, pct: [], bpm: []}));
+function buildProfile(i) {
+  const models = ['% FCmax', '% FC di riserva (Karvonen)', 'Soglie personalizzate in bpm (es. da test)'];
+  $('pf' + i).innerHTML = `
+    <div class="lbl" id="pt${i}"></div>
+    <div class="f"><label for="n${i}">Nome</label><input type="text" id="n${i}" autocomplete="off" maxlength="40"></div>
+    <div class="f"><label for="mx${i}">FC massima</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
+    <div class="f" id="rr${i}"><label for="rs${i}">FC a riposo</label><input type="number" id="rs${i}" inputmode="numeric" min="30" max="200"><span>bpm</span></div>
+    <div class="lbl" style="margin-top:16px">Modello delle zone</div>
+    ${models.map((m, k) => `<label class="rad"><input type="radio" name="m${i}" id="m${i}_${k}" value="${k}">${m}</label>`).join('')}
+    <div class="lbl" style="margin-top:14px">Limite inferiore di ogni zona</div>
+    ${[0, 1, 2, 3, 4].map(k => `<div class="thr"><span class="pill" style="background:${ZC[k + 1]}">Z${k + 1}</span>
+      <input type="number" id="t${i}_${k}" inputmode="numeric" aria-label="Limite inferiore Z${k + 1}"><span class="u" id="u${i}_${k}">%</span><span class="res" id="r${i}_${k}"></span></div>`).join('')}
+    <div class="pv" id="pv${i}"></div>
+    <button class="link" id="rst${i}" type="button">Ripristina valori predefiniti</button>`;
+  for (let k = 0; k < 3; k++) $('m' + i + '_' + k).addEventListener('change', () => switchModel(i, k));
+  ['mx', 'rs', 'n'].concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => {
+    const el = $(id.startsWith('t') ? id : id + i);
+    el.addEventListener('input', () => preview(i));
+  });
+  $('rst' + i).addEventListener('click', () => fillProfile(i, Object.assign(defaultProfile(), {athlete: $('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta')})));
+}
+function fillProfile(i, z) {
+  $('n' + i).value = z.athlete;
+  $('mx' + i).value = z.hrMax;
+  $('rs' + i).value = z.hrRest;
+  Object.assign(form[i], {model: z.model, pct: z.pct.slice(), bpm: z.bpm.slice()});
+  $('m' + i + '_' + z.model).checked = true;
+  fillThr(i);
+  preview(i);
+}
+function fillThr(i) {
+  const f = form[i], arr = f.model === 2 ? f.bpm : f.pct;
+  for (let k = 0; k < 5; k++) { $('t' + i + '_' + k).value = arr[k]; $('u' + i + '_' + k).textContent = f.model === 2 ? 'bpm' : '%'; }
+  $('rr' + i).hidden = f.model !== 1;
+}
+function readInt(id) { const v = $(id).value.trim(); return /^\d+$/.test(v) ? parseInt(v, 10) : NaN; }
+function readThr(i) { const out = []; for (let k = 0; k < 5; k++) { const v = readInt('t' + i + '_' + k); if (isNaN(v)) return null; out.push(v); } return out; }
+function readProfile(i) {
+  const f = form[i], z = defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'));
+  z.model = f.model;
+  const mx = readInt('mx' + i), rs = readInt('rs' + i), t = readThr(i);
+  if (isNaN(mx) || !t || (f.model === 1 && isNaN(rs))) return null;
+  z.hrMax = mx;
+  z.hrRest = isNaN(rs) ? 60 : rs;
+  if (f.model === 2) { z.bpm = t; z.pct = f.pct.slice(); } else { z.pct = t; z.bpm = f.bpm.slice(); }
+  return z;
+}
+function switchModel(i, m) {
+  const f = form[i];
+  if (m === f.model) return;
+  const cur = readThr(i);
+  if (cur) { if (f.model === 2) f.bpm = cur; else f.pct = cur; }
+  if (m === 2) { const tmp = readProfile(i); if (tmp && !validateProfile(tmp)) f.bpm = lowerBounds(tmp); }
+  f.model = m;
+  fillThr(i);
+  preview(i);
+}
+function preview(i) {
+  const z = readProfile(i), err = z ? validateProfile(z) : 'Compila tutti i campi.';
+  const pv = $('pv' + i);
+  pv.classList.toggle('bad', !!err);
+  if (err) { pv.textContent = err; for (let k = 0; k < 5; k++) $('r' + i + '_' + k).textContent = ''; return; }
+  const lb = lowerBounds(z);
+  for (let k = 0; k < 5; k++) $('r' + i + '_' + k).textContent = z.model === 2 ? rangeLabel(lb, k + 1) : '→ ' + rangeLabel(lb, k + 1);
+  pv.textContent = 'Sotto ' + lb[0] + ' bpm il tempo è conteggiato come “sotto Z1”.';
+}
+function loadSettings() {
+  fillProfile(0, cfg.prof[0]);
+  fillProfile(1, cfg.prof[1]);
+  $('same').checked = cfg.same;
+  $('awake').checked = cfg.awake;
+  $('all').checked = cfg.all;
+  updateSameUi();
+}
+function updateSameUi() {
+  const same = $('same').checked;
+  $('pt0').textContent = same ? 'Atleta (sensori A e B)' : 'Atleta del sensore A';
+  $('pt1').textContent = 'Atleta del sensore B';
+  $('pf1').hidden = same;
+}
+function saveSettings() {
+  const same = $('same').checked;
+  const a = readProfile(0), errA = a ? validateProfile(a) : 'Compila tutti i campi numerici.';
+  if (errA) { info(same ? 'Zone non valide' : 'Zone dell’atleta A non valide', errA); return; }
+  let b = null;
+  if (!same) {
+    b = readProfile(1);
+    const errB = b ? validateProfile(b) : 'Compila tutti i campi numerici.';
+    if (errB) { info('Zone dell’atleta B non valide', errB); return; }
+  }
+  cfg.prof[0] = a;
+  if (b) cfg.prof[1] = b;
+  cfg.same = same; cfg.awake = $('awake').checked; cfg.all = $('all').checked;
+  if (!store.set(K.cfg, cfg)) toast('Impostazioni applicate, ma non salvate su questo browser');
+  else toast('Impostazioni salvate');
+  updateWake();
+  renderAll();
+}
+
+/* ---------- navigazione e rendering generale ---------- */
+function go(t) {
+  tab = t;
+  for (const x of ['live', 'zone', 'set']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
+  if (t === 'set') loadSettings();
+  if (t === 'zone') renderZone();
+  if (t === 'live') scheduleDraw();
+  window.scrollTo(0, 0);
+}
+function renderWins() { $('wins').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === cfg.win))); }
+function renderKey() { $('key').innerHTML = [0, 1, 2, 3, 4, 5].map(z => `<span><i class="dot" style="background:${ZC[z]}"></i>${zoneName(z)}</span>`).join(''); }
+function renderAll() {
+  renderWarn(); renderDemoUi();
+  sensors.forEach((s, i) => renderCard(i));
+  renderLegend(); renderSession(); renderChip(); renderDist(); renderZone(); renderWins();
+  scheduleDraw();
+}
+function onTickUi() {
+  if (document.visibilityState !== 'visible') return;
+  renderCard(0); renderCard(1);
+  $('timer').textContent = fmtDur(ses.activeMs);
+  if (sesActive(ses)) renderChip();
+  if (tab === 'live') { scheduleDraw(); renderDist(); }
+  if (tab === 'zone') renderZone();
+}
+
+/* ---------- avvio ---------- */
+buildSensors();
+buildProfile(0);
+buildProfile(1);
+renderKey();
+$('t-live').addEventListener('click', () => go('live'));
+$('t-zone').addEventListener('click', () => go('zone'));
+$('t-set').addEventListener('click', () => go('set'));
+$('b1').addEventListener('click', onPrimary);
+$('b2').addEventListener('click', onSecondary);
+$('toZone').addEventListener('click', () => go('zone'));
+$('demoStart').addEventListener('click', startDemo);
+$('demoStop').addEventListener('click', () => stopDemo());
+$('wins').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  cfg.win = +b.dataset.w;
+  store.set(K.cfg, cfg);
+  chart.touch = -1;
+  renderWins(); scheduleDraw();
+});
+$('same').addEventListener('change', updateSameUi);
+$('save').addEventListener('click', saveSettings);
+$('xCsv').addEventListener('click', () => download(exportName(false), samplesCsv(ses, zones(0), zones(1))));
+$('xRr').addEventListener('click', () => download(exportName(true), rrCsv(ses)));
+$('xShare').addEventListener('click', share);
+$('xCopy').addEventListener('click', () => copyText(summaryNow()));
+const cv = $('chart');
+cv.addEventListener('pointerdown', e => { chart.down = true; chartPoint(e); });
+cv.addEventListener('pointermove', e => { if (chart.down || e.pointerType === 'mouse') chartPoint(e); });
+cv.addEventListener('pointerup', () => { chart.down = false; chartRelease(2500); });
+cv.addEventListener('pointercancel', () => { chart.down = false; chartRelease(0); });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') chartRelease(300); });
+new ResizeObserver(() => scheduleDraw()).observe(cv);
+if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(d => { permitted = d; }).catch(() => {});
+if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluetooth.addEventListener('availabilitychanged', renderWarn);
+if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+renderAll();
+setTimeout(tick, 1000);
+}
+</script>
+</body>
+</html>
