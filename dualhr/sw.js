@@ -1,5 +1,5 @@
 // DualHR: funzionamento offline. Rete prima (così gli aggiornamenti arrivano subito), copia locale se offline.
-const CACHE = 'dualhr-v2';
+const CACHE = 'dualhr-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

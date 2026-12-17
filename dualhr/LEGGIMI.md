@@ -1,6 +1,6 @@
 # DualHR – web app installabile
 
-Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar + Bryton): valori live, grafici di analisi, tempi in Z1–Z5, TRIMP, HRV e concordanza tra i due sensori. Funziona con Chrome su Android.
+Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar + Bryton): valori live, grafici di analisi, tempi in Z1–Z5, TRIMP, HRV, stima di glicogeno, grassi e proteine consumati e concordanza tra i due sensori. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/dualhr/
 
@@ -11,9 +11,21 @@ Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a
 ## Schede
 
 - **Live**: le due fasce con FC, zona, % FCmax o % FCR, batteria e HRV (RMSSD sugli ultimi 60 s, se la fascia trasmette gli RR). Sessione con avvio, pausa e stop; riepilogo rapido A/B con FC media, massima, TRIMP e tempo in Z4–Z5; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
-- **Grafici**: zone minuto per minuto (fascia A o B), distribuzione della FC a classi di 5 bpm, TRIMP cumulativo, HRV (RR battito per battito oppure RMSSD su 60 s), differenza A − B nel tempo e Bland–Altman. Gli ultimi due compaiono quando le fasce sono sullo stesso atleta.
-- **Zone**: tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5, TRIMP di Edwards e di Banister, calorie stimate (Keytel), RMSSD della sessione, concordanza A − B. **Esporta CSV**, **Esporta RR** (per Kubios), **Condividi**, **Copia riepilogo**.
-- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso ed età (facoltativi, per calorie e TRIMP di Banister), un profilo o due atleti, schermo sempre acceso, carattere.
+- **Grafici**: zone minuto per minuto (fascia A o B), substrati energetici, distribuzione della FC a classi di 5 bpm, TRIMP cumulativo, HRV (RR battito per battito oppure RMSSD su 60 s), differenza A − B nel tempo e Bland–Altman (bolle con area proporzionale al tempo). Gli ultimi due compaiono quando le fasce sono sullo stesso atleta. Tieni premuto e scorri su un grafico per leggere i valori.
+- **Zone**: tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5, TRIMP di Edwards e di Banister, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, concordanza A − B. **Esporta CSV**, **Esporta RR** (per Kubios), **Condividi**, **Copia riepilogo**.
+- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante), un profilo o due atleti, schermo sempre acceso, carattere.
+
+## Substrati energetici (stima)
+
+La scheda **Grafici › Substrati energetici** stima quanti grammi di carboidrati (soprattutto glicogeno), grassi e proteine sono stati ossidati, con l'andamento nel tempo (kcal/min, g/min o totale). Servono peso ed età; VO2max e alimentazione sono facoltativi ma rendono la stima più aderente.
+
+1. Energia dalla FC: equazioni di Keytel et al. (2005), con il VO2max se inserito.
+2. Intensità: %FCR = %VO2R (Swain e Leutholtz, 1997); VO2max inserito o stimato da FCmax/FC a riposo (Uth et al., 2004).
+3. RER dal modello II di Rothschild et al. (2022, *Sports Medicine*): intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max; oltre, la quota di carboidrati sale fino al 100% al VO2max.
+4. RER convertito in quote di energia di carboidrati e grassi secondo Gan et al. (2025), coerente con la tabella di Péronnet e Massicotte.
+5. Proteine: 5% dell'energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.
+
+È una stima, non una misura: il modello spiega circa il 39% della variabilità del RER ed è stato sviluppato su ciclismo a intensità costante.
 
 ## Schermo intero
 

@@ -56,7 +56,30 @@ main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inse
 .fsb{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:none;display:inline-grid;place-items:center;color:var(--ink2);flex:none;padding:0}
 .fsb svg{width:20px;height:20px}
 .sum{font-size:15px;color:var(--ink2);margin-top:8px;min-height:1.2em}
-.cv{display:block;width:100%;height:230px;margin-top:8px}
+.cv{display:block;width:100%;height:230px;margin-top:8px;touch-action:pan-y}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.segbar{display:flex;gap:2px;height:28px;margin-top:14px}
+.segbar i{display:flex;align-items:center;min-width:0;padding:0 8px;border-radius:4px;font-style:normal;font-weight:700;font-size:15px;color:var(--on);white-space:nowrap}
+.sublg{display:grid;gap:6px;margin-top:10px}
+.sublg .li{display:grid;grid-template-columns:10px minmax(0,1fr) auto 4.6em;align-items:center;gap:8px;font-size:16px;color:var(--ink2)}
+.sublg .li i{width:10px;height:10px;border-radius:2px}
+.sublg .li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sublg .li b{color:var(--ink);font-weight:700;font-size:18px}
+.sublg .li small{font-size:14px;color:var(--ink3);text-align:right}
+details.method ul{margin:2px 0 6px;padding-left:18px;font-size:14px;color:var(--ink2);line-height:1.45}
+details.method li{margin-top:6px}
+@media (orientation:landscape){
+  #cc-sub:fullscreen,#cc-sub.max{display:grid;grid-template-columns:minmax(240px,34%) minmax(0,1fr);column-gap:22px;align-content:stretch;
+    grid-template-areas:"head head" "tools chart" "bar chart" "lg chart" "sum chart" "det chart";grid-template-rows:auto auto auto auto auto minmax(0,1fr)}
+  #cc-sub:fullscreen .ch-h,#cc-sub.max .ch-h{grid-area:head}
+  #cc-sub:fullscreen .tools,#cc-sub.max .tools{grid-area:tools}
+  #cc-sub:fullscreen .segbar,#cc-sub.max .segbar{grid-area:bar}
+  #cc-sub:fullscreen .sublg,#cc-sub.max .sublg{grid-area:lg}
+  #cc-sub:fullscreen .sum,#cc-sub.max .sum{grid-area:sum}
+  #cc-sub:fullscreen details,#cc-sub.max details{grid-area:det;align-self:start}
+  #cc-sub:fullscreen canvas,#cc-sub.max canvas{grid-area:chart;height:100%!important;min-height:0;margin-top:10px}
+}
+.chartcard:fullscreen .segbar,.chartcard.max .segbar,.chartcard:fullscreen .sublg,.chartcard.max .sublg,.chartcard:fullscreen details,.chartcard.max details{flex:none}
 .chartcard:fullscreen,.chartcard.max{position:fixed;inset:0;z-index:30;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;
   padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));background:var(--bg);overflow:auto}
 .chartcard:fullscreen canvas,.chartcard.max canvas{flex:1 1 auto;height:auto!important;min-height:180px}
@@ -109,7 +132,7 @@ main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inse
 .hint{font-size:14px;color:var(--ink3);margin-top:6px}
 .dist .r{display:grid;grid-template-columns:auto 1.4em minmax(0,1fr) 4.8em;align-items:center;gap:8px;margin-top:12px;font-size:16px;color:var(--ink2)}
 .dist .r b{font-weight:700;text-align:right}
-.stack{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden;background:var(--s2)}
+.stack{display:flex;gap:2px;height:10px;border-radius:999px;overflow:hidden;background:var(--s2)}
 .stack.has{background:var(--s1)}
 .stack i{display:block;height:100%}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:14px;color:var(--ink3)}
@@ -187,6 +210,28 @@ main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inse
   <div class="key" id="key-min"></div>
 </div>
 
+<div class="card chartcard" id="cc-sub">
+  <div class="ch-h"><h2>Substrati energetici</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="ch-t tools">
+    <span class="seg" id="subSeg" role="group" aria-label="Fascia"><button type="button" data-v="0" aria-pressed="true">Fascia A</button><button type="button" data-v="1" aria-pressed="false">Fascia B</button></span>
+    <span class="seg" id="subView" role="group" aria-label="Vista"><button type="button" data-v="kcal" aria-pressed="true">kcal/min</button><button type="button" data-v="rate" aria-pressed="false">g/min</button><button type="button" data-v="cum" aria-pressed="false">Totale</button></span>
+  </div>
+  <div class="segbar" id="sub-bar" role="img" hidden></div>
+  <div class="sublg" id="sub-lg" hidden></div>
+  <div class="sum" id="sum-sub"></div>
+  <canvas class="cv" id="cv-sub" role="img" aria-label="Consumo stimato di carboidrati, grassi e proteine nel tempo"></canvas>
+  <details class="more method">
+    <summary>Come viene stimato</summary>
+    <ul>
+      <li>Energia dalla FC con le equazioni di Keytel et al. (2005); se inserisci il VO2max si usa la versione che lo comprende.</li>
+      <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza VO2max inserito, lo si stima dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
+      <li>Rapporto carboidrati/grassi: RER dal modello II di Rothschild et al. (2022), che considera intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max: oltre, la quota di carboidrati sale fino al 100% al VO2max. RER convertito in quote di energia secondo Gan et al. (2025).</li>
+      <li>Proteine: 5% dell’energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.</li>
+      <li>È una stima, non una misura: i fattori del modello spiegano circa il 39% della variabilità del RER, che è stato sviluppato su ciclismo a intensità costante.</li>
+    </ul>
+  </details>
+</div>
+
 <div class="card chartcard" id="cc-hist">
   <div class="ch-h"><h2>Distribuzione della FC</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
   <div class="sum" id="sum-hist"></div>
@@ -232,7 +277,7 @@ main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inse
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .stats b{display:block;font-size:26px;line-height:1.1}
 .stats span{font-size:14px;color:var(--ink3)}
-.ch .stack{height:16px;margin:16px 0 4px}
+.ch .stack{height:10px;margin:18px 0 6px}
 .zr{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3em;gap:12px;align-items:center;margin-top:12px}
 .zr .pill{color:var(--on);padding:3px 0}
 .zr .l1{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:var(--ink2)}
@@ -244,6 +289,7 @@ main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inse
 .note{font-size:14px;color:var(--ink3);margin-top:12px}
 .kv{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:16px;color:var(--ink2)}
 .kv b{color:var(--ink);font-weight:700;text-align:right}
+.kv .swc{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:1px}
 .adv{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 
@@ -274,10 +320,16 @@ main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inse
 <style>
 .f{display:flex;align-items:center;gap:10px;margin-top:10px}
 .f label{flex:1;color:var(--ink2);font-size:16px}
-.f span{width:2.6em;color:var(--ink3);font-size:16px}
+.f span{min-width:4.2em;color:var(--ink3);font-size:16px}
+details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}
+details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--ink2);list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin:-4px 0 0 auto;transition:transform .15s}
+details.more[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .help{font-size:14px;color:var(--ink3);margin-top:4px}
 input[type=text],input[type=number]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--s2);padding:0 12px;font-size:18px;text-align:center;width:6em;font-weight:700}
 input[type=text]{text-align:left;width:11em}
+input[type=text].num{text-align:center;width:6em}
 input[type=number]{-moz-appearance:textfield}
 input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input::placeholder{color:var(--ink3);font-weight:500}
@@ -325,7 +377,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">DualHR · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: equazione di Keytel et al. (2005), stima indicativa. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">DualHR · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -385,7 +437,8 @@ dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin
 const ZONES = 5, MIN_BPM = 25, MAX_BPM = 250;
 
 function defaultProfile(name) {
-  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null};
+  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null,
+    vo2max: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
 }
 function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
 /* Limite inferiore (incluso) di Z1..Z5. Modelli: 0 = % FCmax, 1 = % FC di riserva (Karvonen), 2 = bpm. */
@@ -430,6 +483,12 @@ function validateProfile(z) {
   if (z.sex !== 'M' && z.sex !== 'F') return 'Indica il sesso: serve per il TRIMP di Banister e le calorie.';
   if (z.weight != null && (!Number.isInteger(z.weight) || z.weight < 30 || z.weight > 250)) return 'Il peso deve essere compreso tra 30 e 250 kg, oppure lascia il campo vuoto.';
   if (z.age != null && (!Number.isInteger(z.age) || z.age < 10 || z.age > 100)) return 'L’età deve essere compresa tra 10 e 100 anni, oppure lascia il campo vuoto.';
+  const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+  if (z.vo2max != null && !num(z.vo2max, 20, 95)) return 'Il VO2max deve essere compreso tra 20 e 95 ml/kg/min, oppure lascia il campo vuoto.';
+  if (!num(z.choDay, 0, 15)) return 'I carboidrati giornalieri devono essere compresi tra 0 e 15 g/kg.';
+  if (!num(z.fatDay, 0, 5)) return 'I grassi giornalieri devono essere compresi tra 0 e 5 g/kg.';
+  if (!num(z.choPre, 0, 400)) return 'I carboidrati nelle 4 ore prima devono essere compresi tra 0 e 400 g.';
+  if (!num(z.choDuring, 0, 150)) return 'I carboidrati durante l’esercizio devono essere compresi tra 0 e 150 g/h.';
   return null;
 }
 
@@ -544,13 +603,64 @@ function kcalKeytel(s, ch, p) {
   if (p.weight == null || p.age == null) return null;
   const arr = ch ? s.b : s.a;
   let kcal = 0;
-  for (let i = 0; i < arr.length; i++) {
-    const v = arr[i];
-    if (!validBpm(v)) continue;
-    const kj = p.sex === 'F' ? -20.4022 + 0.4472 * v - 0.1263 * p.weight + 0.074 * p.age : -55.0969 + 0.6309 * v + 0.1988 * p.weight + 0.2017 * p.age;
-    if (kj > 0) kcal += kj / 4.184 * s.dt[i] / 60000;
-  }
+  for (let i = 0; i < arr.length; i++) if (validBpm(arr[i])) kcal += kcalMin(p, arr[i]) * s.dt[i] / 60000;
   return kcal;
+}
+/* kcal/min dalla FC (Keytel et al., 2005): con il VO2max inserito usa l'equazione che lo comprende. */
+function kcalMin(p, hr) {
+  let kj;
+  if (p.vo2max != null) kj = p.sex === 'F' ? -59.3954 + 0.45 * hr + 0.380 * p.vo2max + 0.103 * p.weight + 0.274 * p.age
+    : -95.7735 + 0.634 * hr + 0.404 * p.vo2max + 0.394 * p.weight + 0.271 * p.age;
+  else kj = p.sex === 'F' ? -20.4022 + 0.4472 * hr - 0.1263 * p.weight + 0.074 * p.age : -55.0969 + 0.6309 * hr + 0.1988 * p.weight + 0.2017 * p.age;
+  return kj > 0 ? kj / 4.184 : 0;
+}
+
+/* ===== Substrati energetici: stima di carboidrati (glicogeno), grassi e proteine ossidati =====
+   1) energia: Keytel et al. (2005);  2) %VO2max dalla FC: %FCR = %VO2R (Swain e Leutholtz, 1997), VO2 a riposo 3,5 ml/kg/min,
+   VO2max inserito o stimato con il rapporto FCmax/FCriposo (Uth et al., 2004; 2005);  3) RER: modello II di Rothschild et al. (2022)
+   (intensità, durata, sesso, età, VO2max, alimentazione), valido fino al 75% VO2max: oltre, la quota di carboidrati sale
+   linearmente fino al 100% al VO2max;  4) RER → quota energetica dei carboidrati: Gan et al. (2025), tabella di Péronnet e
+   Massicotte;  5) proteine: 5% dell'energia (1–6% in letteratura);  6) grammi: 4,1 kcal/g carboidrati e proteine, 9,4 kcal/g grassi. */
+const VO2_REST = 3.5, PROT_SHARE = 0.05, KCAL_G = {cho: 4.1, fat: 9.4, prot: 4.1};
+function vo2maxEst(p) { return (p.sex === 'F' ? 14.5 : 15.3) * p.hrMax / p.hrRest; }
+function vo2maxOf(p) { return p.vo2max != null ? p.vo2max : vo2maxEst(p); }
+function pctVo2max(p, hr) {
+  const vm = vo2maxOf(p), r = Math.min(1, Math.max(0, (hr - p.hrRest) / (p.hrMax - p.hrRest)));
+  return 100 * (VO2_REST + r * (vm - VO2_REST)) / vm;
+}
+function rerModel(p, pct, min) {
+  const m = p.sex === 'F' ? 0 : 1, d = Math.min(180, Math.max(0, min)), c = p.choDuring;
+  return 0.912 + 0.0058 * p.choDay - 0.0129 * p.fatDay + 0.0002 * p.choPre + 0.0007 * c - 0.0004 * d + 0.0008 * Math.min(75, pct)
+    + 0.0328 * m - 0.0012 * p.age - 0.0013 * vo2maxOf(p) + 6.0e-7 * d * c - 0.0004 * m * c;
+}
+function choFromRer(rer) { return Math.min(1, Math.max(0, 15.307 * (rer - 0.7036) / (3.4825 + rer))); }
+function rerFromCho(f) { return (f * 3.4825 + 15.307 * 0.7036) / (15.307 - f); }
+function choShare(p, pct, min) {
+  const sh = choFromRer(rerModel(p, pct, min));
+  return pct <= 75 ? sh : sh + (1 - sh) * Math.min(1, (pct - 75) / 25);
+}
+/* Totali (g, kcal) e velocità per campione (kcal/min per substrato; NaN = dato assente). null senza peso o età. */
+function substrates(s, ch, p) {
+  if (p.weight == null || p.age == null) return null;
+  const arr = ch ? s.b : s.a, n = arr.length;
+  const o = {kcal: 0, choKcal: 0, fatKcal: 0, protKcal: 0, cho: 0, fat: 0, prot: 0, rer: -1, pct: -1, vo2max: vo2maxOf(p), est: p.vo2max == null,
+    kc: new Float64Array(n), kf: new Float64Array(n), kp: new Float64Array(n), pv: new Float64Array(n)};
+  let t = 0, wPct = 0, wMin = 0;
+  for (let i = 0; i < n; i++) {
+    t += s.dt[i];
+    const v = arr[i];
+    if (!validBpm(v)) { o.kc[i] = o.kf[i] = o.kp[i] = o.pv[i] = NaN; continue; }
+    const k = kcalMin(p, v), pct = pctVo2max(p, v), sh = choShare(p, pct, t / 60000), min = s.dt[i] / 60000;
+    const kp = k * PROT_SHARE, kc = (k - kp) * sh, kf = k - kp - kc;
+    o.kc[i] = kc; o.kf[i] = kf; o.kp[i] = kp; o.pv[i] = pct;
+    o.kcal += k * min; o.choKcal += kc * min; o.fatKcal += kf * min; o.protKcal += kp * min;
+    wPct += pct * min; wMin += min;
+  }
+  o.cho = o.choKcal / KCAL_G.cho; o.fat = o.fatKcal / KCAL_G.fat; o.prot = o.protKcal / KCAL_G.prot;
+  const np = o.choKcal + o.fatKcal;
+  if (np > 0) o.rer = rerFromCho(o.choKcal / np);
+  if (wMin > 0) o.pct = wPct / wMin;
+  return o;
 }
 /* HRV nel dominio del tempo: RMSSD con filtro artefatti (RR 300–2000 ms, variazione tra battiti ≤ 20%). */
 function hrvStats(rr) {
@@ -678,6 +788,8 @@ function summaryText(s, zA, zB, same) {
     lines.push(parts.join(' · '));
     const kc = kcalKeytel(s, c, zc[c]);
     lines.push('TRIMP Edwards ' + Math.round(trimpEdwards(st.zoneMs)) + ' · Banister ' + Math.round(trimpBanister(s, c, zc[c])) + (kc != null ? ' · ' + Math.round(kc) + ' kcal (stima)' : ''));
+    const sb = substrates(s, c, zc[c]);
+    if (sb && sb.kcal > 0) lines.push('Substrati (stima): carboidrati ' + Math.round(sb.cho) + ' g · grassi ' + Math.round(sb.fat) + ' g · proteine ' + Math.round(sb.prot) + ' g · RER medio ' + dec(sb.rer, 2));
     const h = hrvStats(s.rr[c]);
     if (h.rmssd >= 0) lines.push('RMSSD sessione ' + Math.round(h.rmssd) + ' ms · RR medio ' + Math.round(h.meanRR) + ' ms');
     lines.push('Zone ' + modelName(zc[c]) + ': ' + thresholdsSummary(zc[c]));
@@ -710,7 +822,7 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 const HR = 'heart_rate', HRM = 'heart_rate_measurement', BAT = 'battery_service', BATL = 'battery_level';
 const ZC = ['#4A515C', '#94A3B8', '#338CED', '#00A888', '#F2A600', '#EB4B4C'];
 const SC = ['#9887EF', '#E76624'];
-const C = {bg: '#0B0D11', s1: '#13161B', s2: '#1C2027', grid: '#232831', ink: '#ECEFF3', ink2: '#A3ABB8', ink3: '#7D8594', on: '#0B0D11', good: '#0AAC23', warn: '#FBB315', crit: '#DC3C3D', rec: '#EB4B4C'};
+const C = {bg: '#0B0D11', s1: '#13161B', s2: '#1C2027', grid: '#232831', axis: '#353B46', ink: '#ECEFF3', ink2: '#A3ABB8', ink3: '#7D8594', on: '#0B0D11', good: '#0AAC23', warn: '#FBB315', crit: '#DC3C3D', rec: '#EB4B4C'};
 const L = i => i ? 'B' : 'A';
 const sg = (v, d) => signed(v, d).replace('-', '−');   // segno meno tipografico, solo per l'interfaccia
 const STALE = 3000;
@@ -751,6 +863,9 @@ function loadCfg() {
     if (!ints5(p.bpm)) p.bpm = def.bpm.slice();
     if (p.sex !== 'F') p.sex = 'M';
     p.weight = intOrNull(p.weight); p.age = intOrNull(p.age);
+    const fin = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
+    p.vo2max = typeof p.vo2max === 'number' && isFinite(p.vo2max) ? p.vo2max : null;
+    p.choDay = fin(p.choDay, def.choDay); p.fatDay = fin(p.fatDay, def.fatDay); p.choPre = fin(p.choPre, def.choPre); p.choDuring = fin(p.choDuring, def.choDuring);
     return validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
   });
   out.win = Number(out.win);
@@ -1249,6 +1364,10 @@ function renderChartsNote() { $('chartEmpty').hidden = ses.a.length > 0; }
 function readFont() { FONT = getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'system-ui, sans-serif'; }
 const cf = (px, w) => (w || 500) + ' ' + Math.round(px) + 'px ' + FONT;
 const isFs = el => { const c = el.closest('.chartcard'); return !!c && (document.fullscreenElement === c || c.classList.contains('max')); };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+const SUB = ['#338CED', '#D28E05', '#E24D8B'];   // carboidrati, grassi, proteine (palette verificata sul fondo scuro)
+const SUBN = ['Carboidrati', 'Grassi', 'Proteine'];
+const DIFF = '#338CED';
 function canDraw(cv) {
   if (document.visibilityState !== 'visible') return false;
   if (isFs(cv)) return true;
@@ -1263,7 +1382,8 @@ function setup(cv) {
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  return {g, W, H, k: isFs(cv) ? 1.35 : 1};
+  const fs = isFs(cv);
+  return {g, W, H, k: fs ? 1.35 : 1, surf: fs ? C.bg : C.s1, id: cv.id};
 }
 function hline(g, x1, y, x2) { g.beginPath(); g.moveTo(x1, y); g.lineTo(x2, y); g.stroke(); }
 function vline(g, x, y1, y2) { g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y2); g.stroke(); }
@@ -1275,6 +1395,15 @@ function rrect(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   return true;
 }
+/* Barra: estremità dei dati arrotondata, base squadrata sulla linea di base. */
+function capRect(g, x, y, w, h, r) {
+  if (h <= 0 || w <= 0) return false;
+  r = Math.min(r, w / 2, h);
+  g.beginPath();
+  g.moveTo(x, y + h); g.lineTo(x, y + r); g.arcTo(x, y, x + r, y, r); g.lineTo(x + w - r, y);
+  g.arcTo(x + w, y, x + w, y + r, r); g.lineTo(x + w, y + h); g.closePath();
+  return true;
+}
 function emptyMsg(c, msg) {
   const {g, W, H, k} = c;
   g.fillStyle = C.ink3; g.font = cf(15 * k); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1282,7 +1411,7 @@ function emptyMsg(c, msg) {
   let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > W - 40 && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur);
-  const lh = 19 * k, y0 = H / 2 - (lines.length - 1) * lh / 2;
+  const lh = 20 * k, y0 = H / 2 - (lines.length - 1) * lh / 2;
   lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
 }
 function niceStep(range, target) {
@@ -1291,61 +1420,214 @@ function niceStep(range, target) {
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
 }
 function timeStep(span) { for (const s of [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400]) if (span / s <= 5) return s; return 14400; }
-/* Cornice di un grafico xy: griglia, etichette, funzioni di conversione. */
+/* Chiave di legenda: tratto per le linee, quadratino per barre e aree. Restituisce la larghezza. */
+function key(g, x, y, color, kind, k) {
+  if (kind === 'rect') { g.fillStyle = color; if (rrect(g, x, y - 5 * k, 10 * k, 10 * k, 2 * k)) g.fill(); return 10 * k; }
+  g.strokeStyle = color; g.lineWidth = 2.5 * k; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x + 1.5 * k, y); g.lineTo(x + 12.5 * k, y); g.stroke();
+  return 14 * k;
+}
+/* Cornice di un grafico xy: griglia a linee sottili, etichette, legenda e unità sopra l'area dei dati. */
 function frame(c, o) {
   const {g, W, H, k} = c;
-  const head = o.legend || o.unit, left = (o.left || 38) * k, right = W - (o.right || 10) * k, top = (head ? 32 : 12) * k, bottom = H - 24 * k;
+  const head = o.legend || o.unit, left = (o.left || 38) * k, right = W - (o.right || 10) * k, top = (head ? 34 : 12) * k, bottom = H - 24 * k;
   if (right - left < 30 || bottom - top < 30) return null;
   const X = v => left + (v - o.x0) / (o.x1 - o.x0) * (right - left);
   const Y = v => bottom - (v - o.y0) / (o.y1 - o.y0) * (bottom - top);
-  g.lineWidth = 1; g.strokeStyle = C.grid; g.fillStyle = C.ink3; g.font = cf(12 * k);
+  g.lineWidth = 1; g.fillStyle = C.ink3; g.font = cf(12 * k);
   g.textAlign = 'right'; g.textBaseline = 'middle';
   const ys = o.yStep || niceStep(o.y1 - o.y0, 4), yFmt = o.yFmt || (v => ys < 1 ? dec(v, 1) : String(Math.round(v)));
   for (let v = Math.ceil(o.y0 / ys - 1e-9) * ys; v <= o.y1 + 1e-9; v += ys) {
     const y = Math.round(Y(v)) + .5;
+    g.strokeStyle = Math.abs(v) < 1e-9 ? C.axis : C.grid;
     hline(g, left, y, right);
-    g.fillText(yFmt(v), left - 6 * k, y);
+    g.fillText(yFmt(Math.abs(v) < 1e-9 ? 0 : v), left - 6 * k, y);
   }
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.strokeStyle = C.axis; hline(g, left, Math.round(bottom) + .5, right);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = C.ink3;
   const xs = o.xStep || niceStep(o.x1 - o.x0, 5);
   for (let v = Math.ceil(o.x0 / xs - 1e-9) * xs; v <= o.x1 + 1e-9; v += xs) {
     const x = X(v), t = (o.xFmt || String)(v), w = g.measureText(t).width;
-    vline(g, Math.round(x) + .5, bottom, bottom + 3 * k);
     g.fillText(t, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 17 * k);
   }
   if (head) {
-    const yl = 14 * k;
-    g.textBaseline = 'middle';
+    const yl = 15 * k;
     let x = left;
-    g.font = cf(13 * k, 700); g.textAlign = 'left';
-    for (const [text, color] of (o.legend || [])) {
-      g.fillStyle = color; g.beginPath(); g.arc(x + 5 * k, yl, 5 * k, 0, 7); g.fill();
-      g.fillStyle = C.ink2; g.fillText(text, x + 14 * k, yl);
-      x += g.measureText(text).width + 30 * k;
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    for (const [text, color, kind] of (o.legend || [])) {
+      x += key(g, x, yl, color, kind || 'line', k) + 6 * k;
+      g.font = cf(13 * k, 700); g.fillStyle = C.ink2; g.fillText(text, x, yl);
+      x += g.measureText(text).width + 16 * k;
     }
-    if (o.unit) { g.font = cf(12 * k); g.fillStyle = C.ink3; g.textAlign = 'right'; g.fillText(o.unit, right, yl); }
+    if (o.unit) {
+      g.font = cf(12 * k); g.fillStyle = C.ink3; g.textAlign = 'right';
+      if (g.measureText(o.unit).width < right - x) g.fillText(o.unit, right, yl);
+    }
   }
-  return {g, W, H, k, X, Y, left, right, top, bottom};
+  return {g, W, H, k, X, Y, left, right, top, bottom, surf: c.surf, id: c.id, o};
 }
-/* Spezzata con interruzioni dove manca il dato (NaN), media per pixel se i punti sono tanti. */
-function polyline(f, xs, ys, color, width) {
-  const {g} = f;
-  const n = xs.length;
-  if (!n) return;
-  const span = Math.max(1, f.right - f.left), bucket = Math.max(1, Math.floor(n / span));
-  g.beginPath();
-  let pen = false;
-  for (let i = 0; i < n; i += bucket) {
-    let sx = 0, sy = 0, k = 0;
-    for (let j = i; j < Math.min(n, i + bucket); j++) if (!isNaN(ys[j])) { sx += xs[j]; sy += ys[j]; k++; }
-    if (!k) { pen = false; continue; }
-    const x = f.X(sx / k), y = f.Y(sy / k);
-    if (!pen) { g.moveTo(x, y); pen = true; } else g.lineTo(x, y);
+/* Medie per colonna di pixel su dati con passo di 1 s: [{x, v}], NaN dove manca il dato. */
+function columns(f, n, get) {
+  const per = Math.max(1, Math.floor(n / Math.max(1, f.right - f.left))), out = [];
+  for (let i = 0; i < n; i += per) {
+    const e = Math.min(n, i + per);
+    let s = 0, m = 0;
+    for (let j = i; j < e; j++) { const v = get(j); if (!isNaN(v)) { s += v; m++; } }
+    out.push({x: f.X((i + e - 1) / 2), v: m ? s / m : NaN});
   }
-  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = color; g.lineWidth = width; g.stroke();
+  return out;
 }
+/* Punti sparsi [x dati, y] raccolti per colonna di pixel; la linea si interrompe dove mancano dati per più di gapX. */
+function colsFromPoints(f, pts, gapX) {
+  const out = [];
+  let px = -1, acc = 0, m = 0, last = -Infinity, cx = 0;
+  const flush = () => { if (m) out.push({x: cx / m, v: acc / m}); acc = 0; m = 0; cx = 0; };
+  for (const [x, y] of pts) {
+    const col = Math.round(f.X(x));
+    if (x - last > gapX) { flush(); if (out.length) out.push({x: f.X(x), v: NaN}); px = col; }
+    else if (col !== px) { flush(); px = col; }
+    acc += y; cx += f.X(x); m++; last = x;
+  }
+  flush();
+  return out;
+}
+/* Tracciato: spezzata o curva di Hermite monotona (Fritsch–Butland), che non oscilla oltre i dati. */
+function trace(g, pts, smooth, cont) {
+  if (cont) g.lineTo(pts[0][0], pts[0][1]); else g.moveTo(pts[0][0], pts[0][1]);
+  const n = pts.length;
+  if (!smooth || n < 3) { for (let i = 1; i < n; i++) g.lineTo(pts[i][0], pts[i][1]); return; }
+  const m = new Array(n - 1), t = new Array(n);
+  for (let i = 0; i < n - 1; i++) m[i] = (pts[i + 1][1] - pts[i][1]) / ((pts[i + 1][0] - pts[i][0]) || 1e-6);
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    const h0 = pts[i][0] - pts[i - 1][0], h1 = pts[i + 1][0] - pts[i][0];
+    t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / m[i - 1] + (h1 + 2 * h0) / m[i]);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const h = pts[i + 1][0] - pts[i][0];
+    g.bezierCurveTo(pts[i][0] + h / 3, pts[i][1] + t[i] * h / 3, pts[i + 1][0] - h / 3, pts[i + 1][1] - t[i + 1] * h / 3, pts[i + 1][0], pts[i + 1][1]);
+  }
+}
+function runsOf(f, cols) {
+  const segs = [];
+  let seg = [];
+  for (const p of cols) { if (isNaN(p.v)) { if (seg.length) segs.push(seg); seg = []; } else seg.push([p.x, f.Y(p.v)]); }
+  if (seg.length) segs.push(seg);
+  return segs;
+}
+const sparse = segs => segs.some(s => s.length > 2 && (s[s.length - 1][0] - s[0][0]) / (s.length - 1) >= 3);
+function drawLine(f, cols, color, width, smooth) {
+  const g = f.g, segs = runsOf(f, cols), sm = smooth !== false && sparse(segs);
+  g.strokeStyle = color; g.fillStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const s of segs) {
+    if (s.length === 1) { g.beginPath(); g.arc(s[0][0], s[0][1], Math.max(1.6, width * 0.8), 0, 7); g.fill(); continue; }
+    g.beginPath(); trace(g, s, sm); g.stroke();
+  }
+}
+/* Velatura sotto una linea (tinta della serie al 10%). */
+function drawArea(f, cols, color, a) {
+  const g = f.g, segs = runsOf(f, cols), sm = sparse(segs);
+  g.fillStyle = rgba(color, a);
+  for (const s of segs) {
+    if (s.length < 2) continue;
+    g.beginPath(); trace(g, s, sm); g.lineTo(s[s.length - 1][0], f.bottom); g.lineTo(s[0][0], f.bottom); g.closePath(); g.fill();
+  }
+}
+/* Strato tra due serie (aree impilate): stesse colonne per le due serie. */
+function drawBand(f, lo, hi, color, a) {
+  const g = f.g;
+  g.fillStyle = rgba(color, a);
+  let seg = [];
+  const flush = () => {
+    if (seg.length > 1) {
+      g.beginPath();
+      trace(g, seg.map(p => [p.x, f.Y(p.hi)]), false);
+      trace(g, seg.slice().reverse().map(p => [p.x, f.Y(p.lo)]), false, true);
+      g.closePath(); g.fill();
+    }
+    seg = [];
+  };
+  for (let i = 0; i < hi.length; i++) {
+    if (isNaN(hi[i].v) || isNaN(lo[i].v)) flush(); else seg.push({x: hi[i].x, hi: hi[i].v, lo: lo[i].v});
+  }
+  flush();
+}
+/* Punto finale o evidenziato: almeno 8 px, con anello di 2 px nel colore del fondo. */
+function ringDot(f, x, y, color) {
+  const g = f.g, k = f.k;
+  g.fillStyle = f.surf; g.beginPath(); g.arc(x, y, 6 * k, 0, 7); g.fill();
+  g.fillStyle = color; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill();
+}
+/* Linee di riferimento (media, limiti): tratteggio 1,5 px nel colore del testo secondario, con nome e valore. */
+function refLines(f, list) {
+  const {g, k} = f;
+  const items = list.map(([v, text]) => ({y: Math.round(f.Y(v)) + .5, text})).sort((a, b) => a.y - b.y);
+  g.setLineDash([6 * k, 4 * k]); g.strokeStyle = C.ink2; g.lineWidth = 1.5;
+  for (const it of items) hline(g, f.left, it.y, f.right);
+  g.setLineDash([]);
+  g.font = cf(12 * k, 700); g.textAlign = 'right'; g.textBaseline = 'middle';
+  let prev = -Infinity;
+  for (const it of items) {
+    let ly = it.y - 10 * k;
+    if (ly - prev < 15 * k) ly = it.y + 10 * k;
+    if (ly < f.top + 6 * k) ly = it.y + 10 * k;
+    const w = g.measureText(it.text).width;
+    g.fillStyle = rgba(f.surf, .85); g.fillRect(f.right - w - 8 * k, ly - 8 * k, w + 8 * k, 16 * k);
+    g.fillStyle = C.ink2; g.fillText(it.text, f.right - 4 * k, ly);
+    prev = ly;
+  }
+}
+/* Tooltip: valore in evidenza, nome secondario, chiave a tratto (o quadratino per barre e aree). */
+function tipBox(f, ax, title, rows) {
+  const {g, k} = f, pad = 10 * k, lh = 20 * k;
+  g.font = cf(13 * k, 700);
+  const vw = Math.max(0, ...rows.map(r => g.measureText(r.v).width));
+  g.font = cf(13 * k);
+  const lw = Math.max(0, ...rows.map(r => g.measureText(r.l || '').width)), tw = g.measureText(title).width;
+  const keyW = rows.some(r => r.color) ? 20 * k : 0;
+  const bw = Math.max(tw, keyW + vw + (lw ? 8 * k + lw : 0)) + 2 * pad, bh = 2 * pad + lh * rows.length + 16 * k;
+  let bx = ax + 14 * k;
+  if (bx + bw > f.right) bx = ax - 14 * k - bw;
+  bx = Math.max(2, Math.min(bx, f.W - bw - 2));
+  const by = f.top + 2;
+  g.fillStyle = 'rgba(28,32,39,.97)';
+  if (rrect(g, bx, by, bw, bh, 8 * k)) { g.fill(); g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1; g.stroke(); }
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  let y = by + pad + 6 * k;
+  g.font = cf(13 * k); g.fillStyle = C.ink2; g.fillText(title, bx + pad, y);
+  y += 4 * k;
+  for (const r of rows) {
+    y += lh;
+    let x = bx + pad;
+    if (r.color) { key(g, x, y, r.color, r.kind || 'line', k); x += keyW; }
+    g.font = cf(13 * k, 700); g.fillStyle = C.ink; g.fillText(r.v, x, y);
+    if (r.l) { g.font = cf(13 * k); g.fillStyle = C.ink2; g.fillText(r.l, x + vw + 8 * k, y); }
+  }
+}
+function crossLine(f, x) { f.g.strokeStyle = 'rgba(236,239,243,.45)'; f.g.lineWidth = 1; vline(f.g, Math.round(x) + .5, f.top, f.bottom); }
+
+/* ---------- tocco sui grafici: tieni premuto e scorri per leggere i valori ---------- */
+const hov = {};
+function bindHover(id) {
+  const cv = $(id);
+  let down = false, timer = 0;
+  const set = e => { const r = cv.getBoundingClientRect(); hov[id] = {x: e.clientX - r.left, y: e.clientY - r.top}; clearTimeout(timer); sched(id); };
+  const release = d => { down = false; clearTimeout(timer); timer = setTimeout(() => { delete hov[id]; sched(id); }, d); };
+  cv.addEventListener('pointerdown', e => { down = true; set(e); });
+  cv.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse') set(e); });
+  cv.addEventListener('pointerup', () => release(2500));
+  cv.addEventListener('pointercancel', () => release(0));
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') release(300); });
+}
+/* Coordinata dei dati sotto il dito (null se il dito non è sull'area del grafico). */
+function hovX(f) {
+  const h = hov[f.id];
+  if (!h || h.x < f.left - 12 || h.x > f.right + 12) return null;
+  return f.o.x0 + (Math.min(f.right, Math.max(f.left, h.x)) - f.left) / (f.right - f.left) * (f.o.x1 - f.o.x0);
+}
+
 /* ---------- grafico live della FC ---------- */
-const chart = {t0: 0, px: 1, first: 0, last: -1, left: 0, touch: -1, timer: 0, down: false};
+const chart = {t0: 0, px: 1, first: 0, last: -1, left: 0};
 function chartSrc() {
   return ses.state !== 'idle'
     ? {n: ses.a.length, v: (c, i) => (c ? ses.b : ses.a)[i], rel: false}
@@ -1372,14 +1654,19 @@ function drawChart(cv) {
   yMin = Math.max(30, Math.floor(yMin / 10) * 10);
   yMax = Math.min(240, Math.max(yMin + 40, Math.ceil(yMax / 10) * 10));
   const ys = ph / (yMax - yMin), Y = v => bottom - (v - yMin) * ys;
+  const f = {g, W, H, k, X, Y, left, right, top, bottom, surf: c.surf, id: 'chart', o: {x0: t0, x1: t0 + span}};
+  if (lb) {                                              // fasce delle zone, appena velate
+    for (let z = 0; z <= 5; z++) {
+      const a = Math.max(z ? lb[z - 1] : -1e9, yMin), b = Math.min(z < 5 ? lb[z] : 1e9, yMax);
+      if (b > a) { g.fillStyle = rgba(ZC[z], z ? 0.085 : 0.05); g.fillRect(left, Y(b), pw, Y(a) - Y(b)); }
+    }
+  }
   g.lineWidth = 1; g.strokeStyle = C.grid; g.fillStyle = C.ink3;
   g.font = cf(12 * k); g.textAlign = 'right'; g.textBaseline = 'middle';
   const step = yMax - yMin <= 80 ? 10 : 20;
   for (let v = Math.ceil(yMin / step) * step; v <= yMax; v += step) { const y = Math.round(Y(v)) + .5; hline(g, left, y, right); g.fillText(String(v), left - 6 * k, y); }
+  g.strokeStyle = C.axis; hline(g, left, Math.round(bottom) + .5, right);
   if (lb) {
-    g.setLineDash([4 * k, 4 * k]);
-    for (let z = 0; z < 5; z++) { const v = lb[z]; if (v > yMin && v < yMax) { const y = Math.round(Y(v)) + .5; g.strokeStyle = ZC[z + 1] + '66'; hline(g, left, y, right); } }
-    g.setLineDash([]);
     const rx = right + 6 * k;
     g.textAlign = 'left'; g.font = cf(12 * k, 700);
     for (let z = 0; z <= 5; z++) {
@@ -1392,81 +1679,41 @@ function drawChart(cv) {
     }
   }
   const tstep = timeStep(span);
-  g.fillStyle = C.ink3; g.strokeStyle = C.grid; g.font = cf(12 * k); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  const label = (x, txt) => { const w = g.measureText(txt).width; vline(g, Math.round(x) + .5, bottom, bottom + 3 * k); g.fillText(txt, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 17 * k); };
+  g.fillStyle = C.ink3; g.font = cf(12 * k); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const label = (x, txt) => { const w = g.measureText(txt).width; g.fillText(txt, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 17 * k); };
   if (src.rel) { if (n) for (let back = 0; back <= span; back += tstep) { const x = X(n - 1 - back); if (x < left - 1) break; label(x, back ? '−' + fmtAxis(back) : 'ora'); } }
   else for (let t = Math.ceil(t0 / tstep) * tstep; t <= t0 + span; t += tstep) { const x = X(t); if (x > right + 1) break; label(x, fmtAxis(t)); }
   if (!has) { emptyMsg(c, n ? 'Nessun dato nella finestra' : 'In attesa di dati dalle fasce'); return; }
-  liveSeries(g, src, 1, SC[1], X, Y, 3.4 * k);
-  liveSeries(g, src, 0, SC[0], X, Y, 1.8 * k);
-  if (chart.touch >= chart.first && chart.touch <= chart.last) crosshair(g, src, X, Y, left, right, top, bottom, n, k);
+  liveSeries(f, src, 1, SC[1], 3.4 * k);
+  liveSeries(f, src, 0, SC[0], 2 * k);
+  const hx = hovX(f);
+  if (hx != null) {
+    const i = Math.max(chart.first, Math.min(chart.last, Math.round(hx)));
+    crossLine(f, X(i));
+    const rows = [];
+    for (const ch of [1, 0]) { const v = src.v(ch, i); if (v > 0) ringDot(f, X(i), Y(v), SC[ch]); }
+    for (const ch of [0, 1]) {
+      const v = src.v(ch, i);
+      rows.push({v: v > 0 ? v + ' bpm' : '—', l: shortName(ch) + (v > 0 ? ' · ' + zoneName(zoneOf(v, lowerBounds(zones(ch)))) : ''), color: SC[ch]});
+    }
+    tipBox(f, X(i), src.rel ? (i === n - 1 ? 'ora' : '−' + fmtAxis(n - 1 - i)) : fmtAxis(i), rows);
+  }
   const a = current(0), b = current(1);
   cv.setAttribute('aria-label', 'Grafico frequenza cardiaca. A ' + (a ? a + ' bpm' : 'nessun dato') + ', B ' + (b ? b + ' bpm' : 'nessun dato'));
 }
-function liveSeries(g, src, c, color, X, Y, width) {
+function liveSeries(f, src, c, color, width) {
   const {first, last, px} = chart;
   if (last < first) return;
-  const bucket = Math.max(1, Math.ceil(1 / px));
-  g.beginPath();
-  let pen = false, pts = 0, sx = 0, sy = 0;
-  const dots = [];
-  for (let i = first; i <= last; i += bucket) {
-    const e = Math.min(last, i + bucket - 1);
-    let sum = 0, k = 0;
-    for (let j = i; j <= e; j++) { const v = src.v(c, j); if (v > 0) { sum += v; k++; } }
-    if (!k) { if (pen && pts === 1) dots.push([sx, sy]); pen = false; pts = 0; continue; }
-    const x = X((i + e) / 2), y = Y(sum / k);
-    if (!pen) { g.moveTo(x, y); pen = true; } else g.lineTo(x, y);
-    pts++; sx = x; sy = y;
+  const per = Math.max(1, Math.ceil(1 / px)), cols = [];
+  for (let i = first; i <= last; i += per) {
+    const e = Math.min(last, i + per - 1);
+    let s = 0, m = 0;
+    for (let j = i; j <= e; j++) { const v = src.v(c, j); if (v > 0) { s += v; m++; } }
+    cols.push({x: f.X((i + e) / 2), v: m ? s / m : NaN});
   }
-  if (pen && pts === 1) dots.push([sx, sy]);
-  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = color; g.lineWidth = width; g.stroke();
-  g.fillStyle = color;
-  for (const [x, y] of dots) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+  drawLine(f, cols, color, width);
   const lv = src.v(c, last);
-  if (lv > 0) {
-    const x = X(last), y = Y(lv);
-    g.fillStyle = C.s1; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill();
-    g.fillStyle = color; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
-  }
-}
-function crosshair(g, src, X, Y, left, right, top, bottom, n, k) {
-  const i = chart.touch, x = X(i), a = src.v(0, i), b = src.v(1, i);
-  g.strokeStyle = C.ink2; g.lineWidth = 1;
-  vline(g, Math.round(x) + .5, top, bottom);
-  [a, b].forEach((v, c) => {
-    if (v > 0) { const y = Y(v); g.fillStyle = C.s1; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.fillStyle = SC[c]; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); }
-  });
-  const time = src.rel ? (i === n - 1 ? 'ora' : '−' + fmtAxis(n - 1 - i)) : fmtAxis(i);
-  const rows = ['A  ' + (a > 0 ? a + ' bpm' : '—'), 'B  ' + (b > 0 ? b + ' bpm' : '—')];
-  g.font = cf(14 * k, 700);
-  const tw = Math.max(g.measureText(time).width, ...rows.map(r => g.measureText(r).width));
-  const bw = tw + 32 * k, lh = 19 * k, bh = lh * 3 + 12 * k;
-  let bx = x + 10;
-  if (bx + bw > right) bx = x - 10 - bw;
-  bx = Math.max(left, bx);
-  const by = top + 4;
-  g.fillStyle = 'rgba(28,32,39,.95)';
-  if (rrect(g, bx, by, bw, bh, 8)) g.fill();
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillStyle = C.ink2; g.fillText(time, bx + 10 * k, by + 6 * k + lh * .8);
-  rows.forEach((r, c) => {
-    const ly = by + 6 * k + lh * (c + 1.8);
-    g.fillStyle = SC[c]; g.beginPath(); g.arc(bx + 15 * k, ly - 5 * k, 4.5 * k, 0, 7); g.fill();
-    g.fillStyle = C.ink; g.fillText(r, bx + 26 * k, ly);
-  });
-}
-function chartPoint(e) {
-  const n = chartSrc().n;
-  if (!n || chart.last < chart.first) return;
-  const r = $('chart').getBoundingClientRect();
-  clearTimeout(chart.timer);
-  chart.touch = Math.max(chart.first, Math.min(chart.last, Math.round(chart.t0 + (e.clientX - r.left - chart.left) / chart.px)));
-  sched('chart');
-}
-function chartRelease(delay) {
-  clearTimeout(chart.timer);
-  chart.timer = setTimeout(() => { chart.touch = -1; sched('chart'); }, delay);
+  if (lv > 0) ringDot(f, f.X(last), f.Y(lv), color);
 }
 
 /* ---------- grafici di analisi ---------- */
@@ -1478,20 +1725,28 @@ function drawMin(cv) {
   const n = mz.length, x1 = Math.max(n, 5);
   const f = frame(c, {x0: 0, x1, y0: 0, y1: 60, yStep: 15, yFmt: v => v + '″', xStep: Math.max(1, niceStep(x1, 6)), xFmt: v => v + '′', unit: 'secondi in ogni zona, per minuto'});
   if (!f) return;
-  const {g} = f, bw = (f.right - f.left) / x1, gap = bw > 5 ? 2 : 0, ph = f.bottom - f.top;
+  const {g, k} = f, slot = (f.right - f.left) / x1, gap = slot >= 6 ? 2 : 0, ph = f.bottom - f.top;
+  const bw = Math.max(1, Math.min(24 * k, slot - (slot >= 6 ? 4 * k : 1)));
+  const hx = hovX(f), hm = hx == null ? -1 : Math.min(n - 1, Math.max(0, Math.floor(hx)));
   for (let m = 0; m < n; m++) {
+    const x = f.X(m) + (slot - bw) / 2, segs = [];
+    for (let z = 0; z <= 5; z++) { const sec = mz[m][z] / 1000; if (sec > 0) segs.push([z, sec / 60 * ph]); }
     let y = f.bottom;
-    for (let z = 0; z <= 5; z++) {
-      const sec = mz[m][z] / 1000;
-      if (sec <= 0) continue;
-      const h = sec / 60 * ph;
+    segs.forEach(([z, h], j) => {
       g.fillStyle = ZC[z];
-      g.fillRect(f.X(m) + gap / 2, y - h, Math.max(1, bw - gap), h);
+      if (j === segs.length - 1) { if (capRect(g, x, y - h, bw, h, 4 * k)) g.fill(); }
+      else if (h - gap > 0) g.fillRect(x, y - h + gap, bw, h - gap);
       y -= h;
-    }
+    });
+    if (m === hm) { g.fillStyle = 'rgba(255,255,255,.18)'; if (capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill(); }
+  }
+  if (hm >= 0) {
+    const rows = [];
+    for (let z = 5; z >= 0; z--) if (mz[hm][z] > 0) rows.push({v: Math.round(mz[hm][z] / 1000) + '″', l: zoneName(z), color: ZC[z], kind: 'rect'});
+    tipBox(f, f.X(hm + 0.5), 'Minuto ' + (hm + 1), rows.length ? rows : [{v: '—', l: 'nessun dato'}]);
   }
   const hi = mz.filter(m => m[4] + m[5] > 30000).length;
-  $('sum-min').textContent = 'Fascia ' + L(minCh) + ': ' + n + (n === 1 ? ' minuto' : ' minuti') + ' · ' + hi + ' con più di 30″ in Z4–Z5. Ogni barra è un minuto.';
+  $('sum-min').textContent = 'Fascia ' + L(minCh) + ': ' + n + (n === 1 ? ' minuto' : ' minuti') + ' · ' + hi + ' con più di 30″ in Z4–Z5. Tocca una barra per i dettagli.';
 }
 function drawHist(cv) {
   const c = setup(cv);
@@ -1500,23 +1755,30 @@ function drawHist(cv) {
   if (!h.bins.length) { emptyMsg(c, 'Nessun dato: avvia una sessione.'); $('sum-hist').textContent = ''; return; }
   const nb = h.bins.length, maxMin = Math.max(...h.a, ...h.b) / 60000;
   const yFmt = v => v === 0 ? '0' : v < 1 ? Math.round(v * 60) + '″' : dec(v, v % 1 ? 1 : 0) + '′';
-  const f = frame(c, {x0: 0, x1: nb, y0: 0, y1: Math.max(maxMin * 1.12, 0.1), yFmt, xStep: Math.max(1, Math.ceil(nb / 7)), xFmt: v => String(h.bins[0] + v * w), legend: [['A', SC[0]], ['B', SC[1]]], unit: 'x bpm · y tempo'});
+  const f = frame(c, {x0: 0, x1: nb, y0: 0, y1: Math.max(maxMin * 1.12, 0.1), yFmt, xStep: Math.max(1, Math.ceil(nb / 7)), xFmt: v => String(h.bins[0] + v * w),
+    legend: [['A', SC[0], 'rect'], ['B', SC[1], 'rect']], unit: 'tempo per classe di 5 bpm'});
   if (!f) return;
-  const {g, k} = f, bw = (f.right - f.left) / nb;
+  const {g, k} = f, slot = (f.right - f.left) / nb, bw = Math.max(1, Math.min(24 * k, (slot - (slot > 10 ? 6 * k : 1)) / 2));
   const lb = cfg.same ? lowerBounds(zones(0)) : null;
   $('key-hist').hidden = !lb;
+  const hx = hovX(f), hb = hx == null ? -1 : Math.min(nb - 1, Math.max(0, Math.floor(hx)));
   for (let i = 0; i < nb; i++) {
-    const x = f.X(i);
+    const cx = f.X(i + 0.5);
     [h.a[i], h.b[i]].forEach((ms, ch) => {
       if (!ms) return;
-      const y = f.Y(ms / 60000), bx = x + bw * (ch ? 0.52 : 0.1), bwid = Math.max(1, bw * 0.38);
+      const x = ch ? cx + 1 * k : cx - 1 * k - bw, y = f.Y(ms / 60000);
       g.fillStyle = SC[ch];
-      g.fillRect(bx, y, bwid, f.bottom - y);
+      if (capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill();
+      if (i === hb) { g.fillStyle = 'rgba(255,255,255,.18)'; if (capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill(); }
     });
-    if (lb) { const z = zoneOf(h.bins[i] + w / 2, lb); g.fillStyle = ZC[Math.max(0, z)]; g.fillRect(x + 1, f.bottom + 1, Math.max(1, bw - 2), 3 * k); }
+    if (lb) { g.fillStyle = ZC[Math.max(0, zoneOf(h.bins[i] + w / 2, lb))]; if (rrect(g, f.X(i) + 1, f.bottom + 4 * k, slot - 2, 3 * k, 1.5 * k)) g.fill(); }
+  }
+  if (hb >= 0) {
+    const lo = h.bins[hb], title = lo + '–' + (lo + w - 1) + ' bpm' + (lb ? ' · ' + zoneName(zoneOf(lo + w / 2, lb)) : '');
+    tipBox(f, f.X(hb + 0.5), title, [0, 1].map(ch => ({v: fmtDur((ch ? h.b : h.a)[hb]), l: L(ch), color: SC[ch], kind: 'rect'})));
   }
   const mode = arr => { let bi = -1; arr.forEach((v, i) => { if (v > 0 && (bi < 0 || v > arr[bi])) bi = i; }); return bi < 0 ? '—' : h.bins[bi] + '–' + (h.bins[bi] + w - 1); };
-  $('sum-hist').textContent = 'FC più frequente: A ' + mode(h.a) + ' · B ' + mode(h.b) + ' bpm (classi di 5 bpm' + (lb ? ', striscia = zona' : '') + ').';
+  $('sum-hist').textContent = 'FC più frequente: A ' + mode(h.a) + ' · B ' + mode(h.b) + ' bpm' + (lb ? '. La striscia sotto le barre indica la zona.' : '.');
 }
 function drawTrimp(cv) {
   const c = setup(cv);
@@ -1526,13 +1788,107 @@ function drawTrimp(cv) {
   const ea = n ? ta[n - 1] : 0, eb = n ? tb[n - 1] : 0;
   if (!n || (ea <= 0 && eb <= 0)) { emptyMsg(c, 'Nessun carico registrato: avvia una sessione.'); $('sum-trimp').textContent = ''; return; }
   const span = Math.max(60, n - 1);
-  const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Math.max(ea, eb, 1) * 1.1, xStep: timeStep(span), xFmt: fmtAxis, legend: [['A', SC[0]], ['B', SC[1]]], unit: 'TRIMP Edwards (UA)'});
+  const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Math.max(ea, eb, 1) * 1.12, xStep: timeStep(span), xFmt: fmtAxis, legend: [['A', SC[0]], ['B', SC[1]]], unit: 'TRIMP di Edwards (UA)'});
   if (!f) return;
-  const xs = ta.map((_, i) => i);
-  polyline(f, xs, tb, SC[1], 3 * f.k);
-  polyline(f, xs, ta, SC[0], 2 * f.k);
+  const k = f.k, ca = columns(f, n, i => ta[i]), cb = columns(f, n, i => tb[i]);
+  drawArea(f, ca, SC[0], 0.10);
+  drawLine(f, cb, SC[1], 3.5 * k, false);
+  drawLine(f, ca, SC[0], 2 * k, false);
+  ringDot(f, f.X(n - 1), f.Y(tb[n - 1]), SC[1]);
+  ringDot(f, f.X(n - 1), f.Y(ta[n - 1]), SC[0]);
+  const hx = hovX(f);
+  if (hx != null) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(hx)));
+    crossLine(f, f.X(i));
+    ringDot(f, f.X(i), f.Y(tb[i]), SC[1]); ringDot(f, f.X(i), f.Y(ta[i]), SC[0]);
+    tipBox(f, f.X(i), fmtAxis(i), [{v: dec(ta[i], 1), l: 'A', color: SC[0]}, {v: dec(tb[i], 1), l: 'B', color: SC[1]}]);
+  }
   const ba = trimpBanister(ses, 0, zones(0)), bb = trimpBanister(ses, 1, zones(1));
-  $('sum-trimp').textContent = 'Edwards A ' + Math.round(ea) + ' · B ' + Math.round(eb) + ' — Banister A ' + Math.round(ba) + ' · B ' + Math.round(bb) + ' (UA)';
+  $('sum-trimp').textContent = 'Edwards A ' + Math.round(ea) + ' · B ' + Math.round(eb) + ' — Banister A ' + Math.round(ba) + ' · B ' + Math.round(bb) + ' (unità arbitrarie)';
+}
+
+/* Media mobile centrata su w campioni, che salta i dati mancanti e lascia i buchi dove manca il dato. */
+function movAvg(a, w) {
+  const n = a.length, out = new Float64Array(n), h = Math.floor(w / 2);
+  let s = 0, m = 0, lo = 0, hi = -1;
+  for (let i = 0; i < n; i++) {
+    const L0 = Math.max(0, i - h), R = Math.min(n - 1, i + h);
+    while (hi < R) { hi++; if (!isNaN(a[hi])) { s += a[hi]; m++; } }
+    while (lo < L0) { if (!isNaN(a[lo])) { s -= a[lo]; m--; } lo++; }
+    out[i] = !isNaN(a[i]) && m >= (R - L0 + 1) / 2 ? s / m : NaN;
+  }
+  return out;
+}
+let subCh = 0, subMode = 'kcal';
+function renderSubInfo(sb) {
+  const bar = $('sub-bar'), lg = $('sub-lg'), sum = $('sum-sub'), ok = !!sb && sb.kcal > 0;
+  bar.hidden = !ok; lg.hidden = !ok;
+  if (!ok) { sum.textContent = sb ? '' : 'Inserisci peso ed età in Impostazioni per stimare glicogeno, grassi e proteine.'; return; }
+  const kcal = [sb.choKcal, sb.fatKcal, sb.protKcal], p = percents(kcal), grams = [sb.cho, sb.fat, sb.prot], w = bar.clientWidth || 300;
+  bar.innerHTML = kcal.map((v, j) => v > 0 ? `<i style="flex:${v.toFixed(3)} 1 0;background:${SUB[j]}">${p[j] / 100 * w >= 46 ? p[j] + '%' : ''}</i>` : '').join('');
+  bar.setAttribute('aria-label', 'Energia: carboidrati ' + p[0] + '%, grassi ' + p[1] + '%, proteine ' + p[2] + '%');
+  lg.innerHTML = ['Carboidrati (glicogeno)', 'Grassi', 'Proteine'].map((nm, j) =>
+    `<div class="li"><i style="background:${SUB[j]}"></i><span>${nm}</span><b>${Math.round(grams[j])} g</b><small>${Math.round(kcal[j])} kcal</small></div>`).join('');
+  sum.textContent = 'Totale ' + Math.round(sb.kcal) + ' kcal · RER medio stimato ' + dec(sb.rer, 2) + ' · intensità media ' + Math.round(sb.pct) + '% del VO2max ('
+    + dec(sb.vo2max, 1) + ' ml/kg/min' + (sb.est ? ', stimato' : '') + ')';
+}
+function drawSub(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const z = zones(subCh), sb = substrates(ses, subCh, z);
+  renderSubInfo(sb);
+  if (!sb) { emptyMsg(c, 'Servono peso ed età (Impostazioni › Dati per calorie e substrati).'); return; }
+  if (!(sb.kcal > 0)) { emptyMsg(c, 'Nessun dato della fascia ' + L(subCh) + ': avvia una sessione con la fascia collegata.'); return; }
+  const n = ses.a.length, span = Math.max(60, n - 1), k = c.k;
+  const kc = movAvg(sb.kc, 30), kf = movAvg(sb.kf, 30), kp = movAvg(sb.kp, 30);
+  const base = {x0: 0, x1: span, y0: 0, xStep: timeStep(span), xFmt: fmtAxis};
+  if (subMode === 'kcal') {
+    const tot = i => kc[i] + kf[i] + kp[i];
+    let mx = 0;
+    for (let i = 0; i < n; i++) { const t = tot(i); if (t > mx) mx = t; }
+    const f = frame(c, Object.assign({y1: Math.max(1, mx * 1.12), legend: SUBN.map((nm, j) => [nm, SUB[j], 'rect']), unit: 'kcal/min'}, base));
+    if (!f) return;
+    const l1 = columns(f, n, i => kc[i]), l2 = columns(f, n, i => kc[i] + kf[i]), l3 = columns(f, n, tot), l0 = l1.map(p => ({x: p.x, v: isNaN(p.v) ? NaN : 0}));
+    drawBand(f, l0, l1, SUB[0], 0.30); drawBand(f, l1, l2, SUB[1], 0.30); drawBand(f, l2, l3, SUB[2], 0.30);
+    drawLine(f, l1, SUB[0], 2 * k, false); drawLine(f, l2, SUB[1], 2 * k, false); drawLine(f, l3, SUB[2], 2 * k, false);
+    const hx = hovX(f);
+    if (hx != null) {
+      const i = Math.max(0, Math.min(n - 1, Math.round(hx)));
+      crossLine(f, f.X(i));
+      if (isNaN(tot(i))) tipBox(f, f.X(i), fmtAxis(i), [{v: '—', l: 'dato mancante'}]);
+      else tipBox(f, f.X(i), fmtAxis(i) + ' · ' + Math.round(sb.pv[i]) + '% VO2max', [
+        {v: dec(kc[i], 1) + ' kcal/min', l: 'carboidrati · ' + dec(kc[i] / KCAL_G.cho, 2) + ' g/min', color: SUB[0], kind: 'rect'},
+        {v: dec(kf[i], 1) + ' kcal/min', l: 'grassi · ' + dec(kf[i] / KCAL_G.fat, 2) + ' g/min', color: SUB[1], kind: 'rect'},
+        {v: dec(kp[i], 1) + ' kcal/min', l: 'proteine · ' + dec(kp[i] / KCAL_G.prot, 2) + ' g/min', color: SUB[2], kind: 'rect'}]);
+    }
+    return;
+  }
+  const dens = [KCAL_G.cho, KCAL_G.fat, KCAL_G.prot], src = [kc, kf, kp], raw = [sb.kc, sb.kf, sb.kp];
+  let ser;
+  if (subMode === 'rate') ser = src.map((a, j) => Float64Array.from(a, v => v / dens[j]));
+  else ser = raw.map((a, j) => { let t = 0; return Float64Array.from(a, (v, i) => { if (!isNaN(v)) t += v * ses.dt[i] / 60000 / dens[j]; return t; }); });
+  let mx = 0;
+  for (const a of ser) for (const v of a) if (v > mx) mx = v;
+  const unit = subMode === 'rate' ? 'g/min' : 'grammi';
+  const f = frame(c, Object.assign({y1: Math.max(subMode === 'rate' ? 0.5 : 5, mx * 1.12), legend: SUBN.map((nm, j) => [nm, SUB[j]]), unit}, base));
+  if (!f) return;
+  const cols = ser.map(a => columns(f, n, i => a[i]));
+  [2, 1, 0].forEach(j => drawLine(f, cols[j], SUB[j], 2 * k, false));
+  if (subMode === 'cum') {
+    const ends = [0, 1, 2].map(j => ({j, y: f.Y(ser[j][n - 1])})).sort((a, b) => a.y - b.y);
+    for (const e of ends) ringDot(f, f.X(n - 1), e.y, SUB[e.j]);
+    f.g.font = cf(13 * k, 700); f.g.textAlign = 'right'; f.g.textBaseline = 'bottom'; f.g.fillStyle = C.ink;
+    for (const e of ends) if (ends.every(o => o === e || Math.abs(o.y - e.y) >= 18 * k)) f.g.fillText(Math.round(ser[e.j][n - 1]) + ' g', f.X(n - 1) - 9 * k, e.y - 6 * k);
+  }
+  const hx = hovX(f);
+  if (hx != null) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(hx)));
+    crossLine(f, f.X(i));
+    for (const j of [2, 1, 0]) if (!isNaN(ser[j][i])) ringDot(f, f.X(i), f.Y(ser[j][i]), SUB[j]);
+    const fmt = v => isNaN(v) ? '—' : subMode === 'rate' ? dec(v, 2) + ' g/min' : Math.round(v) + ' g';
+    tipBox(f, f.X(i), fmtAxis(i) + (isNaN(sb.pv[i]) ? '' : ' · ' + Math.round(sb.pv[i]) + '% VO2max'),
+      [0, 1, 2].map(j => ({v: fmt(ser[j][i]), l: SUBN[j].toLowerCase(), color: SUB[j]})));
+  }
 }
 function drawHrv(cv) {
   const c = setup(cv);
@@ -1542,29 +1898,60 @@ function drawHrv(cv) {
   const hs = [0, 1].map(ch => hrvStats(ses.rr[ch]));
   $('sum-hrv').textContent = 'RMSSD sessione A ' + (hs[0].rmssd >= 0 ? Math.round(hs[0].rmssd) : '—') + ' · B ' + (hs[1].rmssd >= 0 ? Math.round(hs[1].rmssd) : '—')
     + ' ms · RR medio A ' + (hs[0].meanRR > 0 ? Math.round(hs[0].meanRR) : '—') + ' · B ' + (hs[1].meanRR > 0 ? Math.round(hs[1].meanRR) : '—') + ' ms';
+  const base = {x0: 0, x1: span, xStep: timeStep(span), xFmt: fmtAxis, legend: [['A', SC[0]], ['B', SC[1]]]};
   if (hrvMode === 'rmssd') {
     const ser = [0, 1].map(ch => rmssdSeries(ses, ch, 60, 10));
     const all = ser[0].concat(ser[1]);
     if (!all.length) { emptyMsg(c, 'Servono almeno 60 secondi di intervalli RR puliti per l’RMSSD a finestra mobile.'); return; }
-    const ymax = Math.max(...all.map(p => p.y)) * 1.15;
-    const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Math.max(10, ymax), xStep: timeStep(span), xFmt: fmtAxis, legend: [['A', SC[0]], ['B', SC[1]]], unit: 'RMSSD su 60″ (ms)'});
+    const f = frame(c, Object.assign({y0: 0, y1: Math.max(10, Math.max(...all.map(p => p.y)) * 1.15), unit: 'RMSSD su 60″ (ms)'}, base));
     if (!f) return;
-    [1, 0].forEach(ch => polyline(f, ser[ch].map(p => p.x), ser[ch].map(p => p.y), SC[ch], (ch ? 3 : 2) * f.k));
+    const cols = ser.map(s => colsFromPoints(f, s.map(p => [p.x, p.y]), 25));
+    drawArea(f, cols[0], SC[0], 0.10);
+    drawLine(f, cols[1], SC[1], 3.5 * f.k); drawLine(f, cols[0], SC[0], 2 * f.k);
+    const hx = hovX(f);
+    if (hx != null) {
+      const near = s => { let b = null; for (const p of s) if (!b || Math.abs(p.x - hx) < Math.abs(b.x - hx)) b = p; return b && Math.abs(b.x - hx) <= 10 ? b : null; };
+      const pa = near(ser[0]), pb = near(ser[1]), at = (pa || pb || {x: Math.round(hx)}).x;
+      crossLine(f, f.X(at));
+      if (pb) ringDot(f, f.X(pb.x), f.Y(pb.y), SC[1]);
+      if (pa) ringDot(f, f.X(pa.x), f.Y(pa.y), SC[0]);
+      tipBox(f, f.X(at), fmtAxis(at), [{v: pa ? Math.round(pa.y) + ' ms' : '—', l: 'A', color: SC[0]}, {v: pb ? Math.round(pb.y) + ' ms' : '—', l: 'B', color: SC[1]}]);
+    }
     return;
   }
   const pts = [0, 1].map(ch => {
-    const out = [], rr = ses.rr[ch], tt = ses.rrT[ch], stepK = Math.max(1, Math.ceil(rr.length / 3000));
-    for (let j = 0; j < rr.length; j += stepK) if (rr[j] >= 300 && rr[j] <= 2000) out.push([activeIndex(ses, tt[j]), rr[j]]);
+    const out = [], rr = ses.rr[ch], tt = ses.rrT[ch];
+    for (let j = 0; j < rr.length; j++) if (rr[j] >= 300 && rr[j] <= 2000) out.push([activeIndex(ses, tt[j]), rr[j]]);
     return out;
   });
   const ys = pts[0].concat(pts[1]).map(p => p[1]);
   if (!ys.length) { emptyMsg(c, 'Intervalli RR fuori dai limiti fisiologici.'); return; }
-  let lo = Math.min(...ys), hi = Math.max(...ys);
+  let lo = Infinity, hi = -Infinity;
+  for (const v of ys) { if (v < lo) lo = v; if (v > hi) hi = v; }
   const pad = Math.max(20, (hi - lo) * 0.08);
-  const f = frame(c, {x0: 0, x1: span, y0: Math.max(250, lo - pad), y1: hi + pad, xStep: timeStep(span), xFmt: fmtAxis, legend: [['A', SC[0]], ['B', SC[1]]], unit: 'intervallo RR (ms)'});
+  const f = frame(c, Object.assign({y0: Math.max(250, lo - pad), y1: hi + pad, unit: 'intervallo RR (ms)'}, base));
   if (!f) return;
   const {g, k} = f;
-  [1, 0].forEach(ch => { g.fillStyle = SC[ch] + 'B3'; for (const [x, y] of pts[ch]) g.fillRect(f.X(x) - 1.2 * k, f.Y(y) - 1.2 * k, 2.4 * k, 2.4 * k); });
+  [1, 0].forEach(ch => {
+    const p = pts[ch], step = Math.max(1, Math.ceil(p.length / 3000));
+    g.fillStyle = rgba(SC[ch], 0.45);
+    for (let j = 0; j < p.length; j += step) { g.beginPath(); g.arc(f.X(p[j][0]), f.Y(p[j][1]), 1.4 * k, 0, 7); g.fill(); }
+  });
+  [1, 0].forEach(ch => {                                  // media mobile su 15 battiti
+    const p = pts[ch], ma = [];
+    let s = 0;
+    for (let j = 0; j < p.length; j++) { s += p[j][1]; if (j >= 15) s -= p[j - 15][1]; if (j >= 14) ma.push([p[j - 7][0], s / 15]); }
+    drawLine(f, colsFromPoints(f, ma, 6), SC[ch], (ch ? 3.5 : 2) * k, false);
+  });
+  const hx = hovX(f);
+  if (hx != null) {
+    const near = p => { let b = null; for (const q of p) if (!b || Math.abs(q[0] - hx) < Math.abs(b[0] - hx)) b = q; return b && Math.abs(b[0] - hx) <= 3 ? b : null; };
+    const qa = near(pts[0]), qb = near(pts[1]), at = (qa || qb || [Math.round(hx)])[0];
+    crossLine(f, f.X(at));
+    if (qb) ringDot(f, f.X(qb[0]), f.Y(qb[1]), SC[1]);
+    if (qa) ringDot(f, f.X(qa[0]), f.Y(qa[1]), SC[0]);
+    tipBox(f, f.X(at), fmtAxis(at), [{v: qa ? qa[1] + ' ms' : '—', l: 'A', color: SC[0]}, {v: qb ? qb[1] + ' ms' : '—', l: 'B', color: SC[1]}]);
+  }
 }
 function needSame(c, id) {
   if (cfg.same) return false;
@@ -1577,68 +1964,84 @@ function drawDiff(cv) {
   if (!c || needSame(c, 'sum-diff')) return;
   const ag = agreement(ses);
   if (ag.n < 2) { emptyMsg(c, 'Servono dati contemporanei da entrambe le fasce.'); $('sum-diff').textContent = ''; return; }
-  const n = ses.a.length, d = new Array(n);
+  const n = ses.a.length, d = new Float64Array(n);
   let lo = ag.loaLow, hi = ag.loaHigh;
   for (let i = 0; i < n; i++) {
     const ok = validBpm(ses.a[i]) && validBpm(ses.b[i]);
     d[i] = ok ? ses.a[i] - ses.b[i] : NaN;
     if (ok) { if (d[i] < lo) lo = d[i]; if (d[i] > hi) hi = d[i]; }
   }
-  const ma = d.map((_, i) => { let s = 0, k = 0; for (let j = Math.max(0, i - 7); j <= Math.min(n - 1, i + 7); j++) if (!isNaN(d[j])) { s += d[j]; k++; } return k ? s / k : NaN; });
-  const span = Math.max(60, n - 1);
-  const f = frame(c, {x0: 0, x1: span, y0: Math.floor(lo) - 1, y1: Math.ceil(hi) + 1, yStep: Math.max(1, niceStep(hi - lo + 2, 4)), xStep: timeStep(span), xFmt: fmtAxis, yFmt: v => sg(v, 0), unit: 'A − B (bpm)'});
+  const ma = movAvg(d, 15), span = Math.max(60, n - 1);
+  const f = frame(c, {x0: 0, x1: span, y0: Math.floor(lo) - 1, y1: Math.ceil(hi) + 1, yStep: Math.max(1, niceStep(hi - lo + 2, 4)), xStep: timeStep(span), xFmt: fmtAxis,
+    yFmt: v => sg(v, 0), legend: [['media mobile 15″', DIFF]], unit: 'A − B (bpm)'});
   if (!f) return;
   const {g, k} = f;
-  g.fillStyle = 'rgba(251,179,21,.08)';
+  g.fillStyle = 'rgba(236,239,243,.045)';
   g.fillRect(f.left, f.Y(ag.loaHigh), f.right - f.left, f.Y(ag.loaLow) - f.Y(ag.loaHigh));
-  g.strokeStyle = C.ink3; g.lineWidth = 1; hline(g, f.left, Math.round(f.Y(0)) + .5, f.right);
-  g.fillStyle = 'rgba(236,239,243,.30)';
-  const stepK = Math.max(1, Math.ceil(n / 3000));
-  for (let i = 0; i < n; i += stepK) if (!isNaN(d[i])) g.fillRect(f.X(i) - 1, f.Y(d[i]) - 1, 2, 2);
-  polyline(f, d.map((_, i) => i), ma, C.ink, 2 * k);
-  baLines(f, ag);
-  $('sum-diff').textContent = 'Bias ' + sg(ag.bias, 1) + ' bpm · LoA 95% ' + sg(ag.loaLow, 1) + ' / ' + sg(ag.loaHigh, 1) + ' bpm · linea = media mobile 15″';
-}
-function baLines(f, ag) {
-  const {g, k} = f;
-  const lines = [[ag.bias, C.ink2, [], 'bias ' + sg(ag.bias, 1)], [ag.loaHigh, C.warn, [5 * k, 4 * k], '+1,96 DS ' + sg(ag.loaHigh, 1)], [ag.loaLow, C.warn, [5 * k, 4 * k], '−1,96 DS ' + sg(ag.loaLow, 1)]];
-  g.font = cf(12 * k, 700); g.textAlign = 'right'; g.textBaseline = 'bottom';
-  for (const [v, color, dash, text] of lines) {
-    const y = Math.round(f.Y(v)) + .5;
-    g.setLineDash(dash); g.strokeStyle = color; g.lineWidth = 1.5; hline(g, f.left, y, f.right); g.setLineDash([]);
-    const w = g.measureText(text).width;
-    g.fillStyle = 'rgba(11,13,17,.8)'; g.fillRect(f.right - w - 8 * k, y - 16 * k, w + 6 * k, 14 * k);
-    g.fillStyle = color; g.fillText(text, f.right - 4 * k, y - 2 * k);
+  g.fillStyle = rgba(DIFF, 0.28);
+  const step = Math.max(1, Math.ceil(n / 3000));
+  for (let i = 0; i < n; i += step) if (!isNaN(d[i])) g.fillRect(f.X(i) - 1 * k, f.Y(d[i]) - 1 * k, 2 * k, 2 * k);
+  refLines(f, [[ag.bias, 'bias ' + sg(ag.bias, 1)], [ag.loaHigh, '+1,96 DS ' + sg(ag.loaHigh, 1)], [ag.loaLow, '−1,96 DS ' + sg(ag.loaLow, 1)]]);
+  drawLine(f, columns(f, n, i => ma[i]), DIFF, 2 * k, false);
+  const hx = hovX(f);
+  if (hx != null) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(hx)));
+    crossLine(f, f.X(i));
+    if (!isNaN(ma[i])) ringDot(f, f.X(i), f.Y(ma[i]), DIFF);
+    tipBox(f, f.X(i), fmtAxis(i), [{v: isNaN(d[i]) ? '—' : sg(d[i], 0) + ' bpm', l: 'A − B'}, {v: isNaN(ma[i]) ? '—' : sg(ma[i], 1) + ' bpm', l: 'media 15″', color: DIFF}]);
   }
+  $('sum-diff').textContent = 'Bias ' + sg(ag.bias, 1) + ' bpm · limiti di concordanza 95% ' + sg(ag.loaLow, 1) + ' / ' + sg(ag.loaHigh, 1) + ' bpm';
 }
 function drawBA(cv) {
   const c = setup(cv);
   if (!c || needSame(c, 'sum-ba')) return;
   const ag = agreement(ses);
   if (ag.n < 2) { emptyMsg(c, 'Servono dati contemporanei da entrambe le fasce.'); $('sum-ba').textContent = ''; return; }
-  const pts = [];
   let xl = Infinity, xh = -Infinity, yl = ag.loaLow, yh = ag.loaHigh;
   for (let i = 0; i < ses.a.length; i++) {
     const a = ses.a[i], b = ses.b[i];
     if (!validBpm(a) || !validBpm(b)) continue;
     const x = (a + b) / 2, y = a - b;
-    pts.push([x, y]);
     if (x < xl) xl = x; if (x > xh) xh = x; if (y < yl) yl = y; if (y > yh) yh = y;
   }
-  const f = frame(c, {x0: Math.floor(xl) - 3, x1: Math.ceil(xh) + 3, y0: Math.floor(yl) - 2, y1: Math.ceil(yh) + 2, yStep: Math.max(1, niceStep(yh - yl + 4, 4)), xStep: Math.max(1, niceStep(xh - xl + 6, 5)), yFmt: v => sg(v, 0), xFmt: v => String(Math.round(v)), unit: 'x media (A+B)/2 · y A − B (bpm)'});
+  const f = frame(c, {x0: Math.floor(xl) - 3, x1: Math.ceil(xh) + 3, y0: Math.floor(yl) - 2, y1: Math.ceil(yh) + 2, yStep: Math.max(1, niceStep(yh - yl + 4, 4)),
+    xStep: Math.max(1, niceStep(xh - xl + 6, 5)), yFmt: v => sg(v, 0), xFmt: v => String(Math.round(v)), unit: 'x media (A+B)/2 · y A − B (bpm)'});
   if (!f) return;
   const {g, k} = f;
-  g.strokeStyle = C.ink3; g.lineWidth = 1; hline(g, f.left, Math.round(f.Y(0)) + .5, f.right);
-  g.fillStyle = 'rgba(152,135,239,.35)';
-  const stepK = Math.max(1, Math.ceil(pts.length / 4000));
-  for (let i = 0; i < pts.length; i += stepK) { g.beginPath(); g.arc(f.X(pts[i][0]), f.Y(pts[i][1]), 2.4 * k, 0, 7); g.fill(); }
-  baLines(f, ag);
-  $('sum-ba').textContent = 'n = ' + thousands(ag.n) + ' coppie · MAE ' + dec(ag.mae, 1) + ' bpm' + (isNaN(ag.r) ? '' : ' · r ' + dec(ag.r, 3));
+  // secondi con la stessa differenza raccolti per classi di media larghe almeno 10 px: area della bolla = tempo
+  const bwx = Math.max(1, Math.ceil(10 * k / ((f.right - f.left) / (f.o.x1 - f.o.x0)))), map = new Map();
+  for (let i = 0; i < ses.a.length; i++) {
+    const a = ses.a[i], b = ses.b[i];
+    if (!validBpm(a) || !validBpm(b)) continue;
+    const q = Math.floor((a + b) / 2 / bwx) + ':' + (a - b);
+    map.set(q, (map.get(q) || 0) + 1);
+  }
+  let mmax = 1;
+  const pts = [...map].map(([q, m]) => { const [bi, dd] = q.split(':').map(Number); if (m > mmax) mmax = m; return {lo: bi * bwx, x: (bi + 0.5) * bwx, y: dd, m}; });
+  const rad = m => (1.8 + 3.2 * Math.sqrt(m / mmax)) * k;
+  pts.sort((p, q) => q.m - p.m);
+  for (const p of pts) {
+    const x = f.X(p.x), y = f.Y(p.y), r = rad(p.m);
+    g.fillStyle = f.surf; g.beginPath(); g.arc(x, y, r + 1.5 * k, 0, 7); g.fill();
+    g.fillStyle = rgba(DIFF, 0.85); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  refLines(f, [[ag.bias, 'bias ' + sg(ag.bias, 1)], [ag.loaHigh, '+1,96 DS ' + sg(ag.loaHigh, 1)], [ag.loaLow, '−1,96 DS ' + sg(ag.loaLow, 1)]]);
+  const h = hov[f.id];
+  if (h) {
+    let best = null, bd = 24 * k;
+    for (const p of pts) { const dd = Math.hypot(f.X(p.x) - h.x, f.Y(p.y) - h.y); if (dd < bd) { bd = dd; best = p; } }
+    if (best) {
+      const x = f.X(best.x), y = f.Y(best.y);
+      g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, rad(best.m) + 1, 0, 7); g.stroke();
+      tipBox(f, x, 'Media ' + best.lo + '–' + (best.lo + bwx) + ' bpm', [{v: sg(best.y, 0) + ' bpm', l: 'A − B', color: DIFF}, {v: fmtDur(best.m * 1000), l: 'tempo'}]);
+    }
+  }
+  $('sum-ba').textContent = 'n = ' + thousands(ag.n) + ' coppie · MAE ' + dec(ag.mae, 1) + ' bpm' + (isNaN(ag.r) ? '' : ' · r ' + dec(ag.r, 3)) + ' · area della bolla = tempo';
 }
 
 /* ---------- programmazione dei disegni ---------- */
-const CHART_IDS = ['cv-min', 'cv-hist', 'cv-trimp', 'cv-hrv', 'cv-diff', 'cv-ba'];
-const DRAW = {'chart': drawChart, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-trimp': drawTrimp, 'cv-hrv': drawHrv, 'cv-diff': drawDiff, 'cv-ba': drawBA};
+const CHART_IDS = ['cv-min', 'cv-sub', 'cv-hist', 'cv-trimp', 'cv-hrv', 'cv-diff', 'cv-ba'];
+const DRAW = {'chart': drawChart, 'cv-min': drawMin, 'cv-sub': drawSub, 'cv-hist': drawHist, 'cv-trimp': drawTrimp, 'cv-hrv': drawHrv, 'cv-diff': drawDiff, 'cv-ba': drawBA};
 const pend = new Set();
 let raf = 0;
 function sched(...ids) {
@@ -1774,6 +2177,12 @@ function renderChannel(i) {
   const has = st.validMs > 0;
   const p1 = peakAvg(arr, 60), p5 = peakAvg(arr, 300), hiMs = st.zoneMs[4] + st.zoneMs[5];
   const kc = has ? kcalKeytel(ses, i, z) : null, hv = hrvStats(ses.rr[i]);
+  const sb = has ? substrates(ses, i, z) : null, sk = sb && sb.kcal > 0 ? percents([sb.choKcal, sb.fatKcal, sb.protKcal]) : null;
+  const subRows = !has ? [] : !sk ? [['Glicogeno, grassi e proteine', 'inserisci peso ed età']] : [
+    ['Carboidrati (glicogeno)', Math.round(sb.cho) + ' g · ' + sk[0] + '%', SUB[0]],
+    ['Grassi', Math.round(sb.fat) + ' g · ' + sk[1] + '%', SUB[1]],
+    ['Proteine', Math.round(sb.prot) + ' g · ' + sk[2] + '%', SUB[2]],
+    ['RER medio stimato', dec(sb.rer, 2)]];
   const adv = [
     ['Intensità media', has ? intensity(z, st.avg) + '% ' + intensityLabel(z) : '—'],
     ['Picco media 1′ / 5′', (p1 > 0 ? p1 : '—') + ' / ' + (p5 > 0 ? p5 : '—') + ' bpm'],
@@ -1781,9 +2190,10 @@ function renderChannel(i) {
     ['TRIMP Edwards', has ? String(Math.round(trimpEdwards(st.zoneMs))) : '—'],
     ['TRIMP Banister', has ? String(Math.round(trimpBanister(ses, i, z))) : '—'],
     ['Calorie (stima Keytel)', !has ? '—' : kc == null ? 'inserisci peso ed età' : Math.round(kc) + ' kcal'],
+    ...subRows,
     ['RMSSD sessione', hv.rmssd >= 0 ? Math.round(hv.rmssd) + ' ms' : '—'],
     ['Intervalli RR', hv.n ? thousands(hv.n) + ' · medio ' + Math.round(hv.meanRR) + ' ms' : '—']
-  ].map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  ].map(([k, v, col]) => `<div class="kv"><span>${col ? `<i class="swc" style="background:${col}"></i>` : ''}${k}</span><b>${esc(v)}</b></div>`).join('');
   $('ch' + i).innerHTML = `
     <div class="t"><i class="dot" style="background:${SC[i]}"></i><span>Sensore ${L(i)}${device ? ' · ' + esc(device) : ''}</span></div>
     <div class="sub">${esc(sub)}</div>
@@ -1815,14 +2225,23 @@ function buildProfile(i) {
     ${[0, 1, 2, 3, 4].map(k => `<div class="thr"><span class="pill" style="background:${ZC[k + 1]}">Z${k + 1}</span>
       <input type="number" id="t${i}_${k}" inputmode="numeric" aria-label="Limite inferiore Z${k + 1}"><span class="u" id="u${i}_${k}">%</span><span class="res" id="r${i}_${k}"></span></div>`).join('')}
     <div class="pv" id="pv${i}"></div>
-    <div class="sub2">Dati per TRIMP e calorie</div>
+    <div class="sub2">Dati per calorie e substrati</div>
     <div class="radrow"><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_M" value="M">Uomo</label><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_F" value="F">Donna</label></div>
     <div class="f"><label for="wt${i}">Peso</label><input type="number" id="wt${i}" inputmode="numeric" min="30" max="250" placeholder="—"><span>kg</span></div>
     <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
-    <div class="help">Facoltativi: servono solo per la stima delle calorie (Keytel). Il sesso cambia il coefficiente del TRIMP di Banister.</div>
+    <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="stima" autocomplete="off"><span>ml/kg/min</span></div>
+    <div class="help">Peso ed età servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
+    <details class="more">
+      <summary>Alimentazione (per la stima dei substrati)</summary>
+      <div class="f"><label for="cd${i}">Carboidrati al giorno</label><input type="text" class="num" id="cd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
+      <div class="f"><label for="fd${i}">Grassi al giorno</label><input type="text" class="num" id="fd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
+      <div class="f"><label for="cp${i}">Carboidrati nelle 4 h prima</label><input type="text" class="num" id="cp${i}" inputmode="decimal" autocomplete="off"><span>g</span></div>
+      <div class="f"><label for="cr${i}">Carboidrati durante</label><input type="text" class="num" id="cr${i}" inputmode="decimal" autocomplete="off"><span>g/h</span></div>
+      <div class="help">Spostano il rapporto tra carboidrati e grassi (modello di Rothschild et al., 2022). Puoi cambiarli anche dopo la sessione: la stima si aggiorna.</div>
+    </details>
     <button class="link" id="rst${i}" type="button">Ripristina valori predefiniti</button>`;
   for (let k = 0; k < 3; k++) $('m' + i + '_' + k).addEventListener('change', () => switchModel(i, k));
-  ['mx', 'rs', 'n', 'wt', 'ag'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
+  ['mx', 'rs', 'n', 'wt', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
   ['M', 'F'].forEach(x => $('sx' + i + '_' + x).addEventListener('change', () => preview(i)));
   $('rst' + i).addEventListener('click', () => fillProfile(i, defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'))));
 }
@@ -1832,6 +2251,9 @@ function fillProfile(i, z) {
   $('rs' + i).value = z.hrRest;
   $('wt' + i).value = z.weight == null ? '' : z.weight;
   $('ag' + i).value = z.age == null ? '' : z.age;
+  const it = v => String(v).replace('.', ',');
+  $('vo' + i).value = z.vo2max == null ? '' : it(z.vo2max);
+  $('cd' + i).value = it(z.choDay); $('fd' + i).value = it(z.fatDay); $('cp' + i).value = it(z.choPre); $('cr' + i).value = it(z.choDuring);
   $('sx' + i + '_' + (z.sex === 'F' ? 'F' : 'M')).checked = true;
   Object.assign(form[i], {model: z.model, pct: z.pct.slice(), bpm: z.bpm.slice()});
   $('m' + i + '_' + z.model).checked = true;
@@ -1844,6 +2266,8 @@ function fillThr(i) {
 }
 function readInt(id) { const v = $(id).value.trim(); return /^\d+$/.test(v) ? parseInt(v, 10) : NaN; }
 function readOpt(id) { const v = $(id).value.trim(); return v === '' ? null : (/^\d+$/.test(v) ? parseInt(v, 10) : NaN); }
+/* Numero decimale con virgola o punto; vuoto = null. */
+function readDec(id) { const v = $(id).value.trim(); return v === '' ? null : (/^\d+([.,]\d+)?$/.test(v) ? parseFloat(v.replace(',', '.')) : NaN); }
 function readThr(i) { const out = []; for (let k = 0; k < 5; k++) { const v = readInt('t' + i + '_' + k); if (isNaN(v)) return null; out.push(v); } return out; }
 function readProfile(i) {
   const f = form[i], z = defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'));
@@ -1855,6 +2279,10 @@ function readProfile(i) {
   z.sex = $('sx' + i + '_F').checked ? 'F' : 'M';
   z.weight = readOpt('wt' + i);
   z.age = readOpt('ag' + i);
+  z.vo2max = readDec('vo' + i);
+  const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
+  z.choDay = orDef(readDec('cd' + i), 'choDay'); z.fatDay = orDef(readDec('fd' + i), 'fatDay');
+  z.choPre = orDef(readDec('cp' + i), 'choPre'); z.choDuring = orDef(readDec('cr' + i), 'choDuring');
   return z;
 }
 function switchModel(i, m) {
@@ -2006,11 +2434,13 @@ $('wins').addEventListener('click', e => {
   if (!b) return;
   cfg.win = +b.dataset.w;
   store.set(K.cfg, cfg);
-  chart.touch = -1;
+  delete hov.chart;
   renderWins(); sched('chart');
 });
 segBind('minSeg', v => { minCh = +v; sched('cv-min'); });
 segBind('hrvSeg', v => { hrvMode = v; sched('cv-hrv'); });
+segBind('subSeg', v => { subCh = +v; sched('cv-sub'); });
+segBind('subView', v => { subMode = v; sched('cv-sub'); });
 $('same').addEventListener('change', updateSameUi);
 $('save').addEventListener('click', saveSettings);
 $('fontFile').addEventListener('change', onFontFile);
@@ -2020,12 +2450,7 @@ $('xCsv').addEventListener('click', () => download(exportName(false), samplesCsv
 $('xRr').addEventListener('click', () => download(exportName(true), rrCsv(ses)));
 $('xShare').addEventListener('click', share);
 $('xCopy').addEventListener('click', () => copyText(summaryNow()));
-const cv = $('chart');
-cv.addEventListener('pointerdown', e => { chart.down = true; chartPoint(e); });
-cv.addEventListener('pointermove', e => { if (chart.down || e.pointerType === 'mouse') chartPoint(e); });
-cv.addEventListener('pointerup', () => { chart.down = false; chartRelease(2500); });
-cv.addEventListener('pointercancel', () => { chart.down = false; chartRelease(0); });
-cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') chartRelease(300); });
+['chart', ...CHART_IDS].forEach(bindHover);
 const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.target.id); });
 ['chart', ...CHART_IDS].forEach(id => ro.observe($(id)));
 readFont();
