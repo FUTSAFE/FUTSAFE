@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DualHR – monitor FC</title>
+<meta name="application-name" content="DualHR 1.0">
 <meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): grafici live, tempi in zona Z1–Z5, TRIMP, HRV e concordanza tra sensori.">
 <meta name="theme-color" content="#0B0D11">
 <meta name="color-scheme" content="dark">
@@ -403,7 +404,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">DualHR · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">DualHR 1.0 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -576,7 +577,7 @@ function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two
 
 /* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
 function newSession() {
-  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false};
+  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: ''};
 }
 function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
 function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
@@ -843,7 +844,7 @@ function sesRestore(o) {
   if (!Array.isArray(s.rr) || s.rr.length !== 2) { s.rr = [[], []]; s.rrT = [[], []]; }
   if (!Array.isArray(s.names) || s.names.length !== 2) s.names = ['', ''];
   s.has = [s.a.some(validBpm), s.b.some(validBpm)];
-  if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; }
+  if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; s.wasState = o.state; }
   s.state = 'stop';
   return s;
 }
@@ -1239,17 +1240,34 @@ function startIfReady() {
   keepStart();
   sessionChanged();
 }
+/* Una sessione interrotta mentre registrava (pagina chiusa) si può continuare entro 4 ore. */
+const canContinue = () => ses.state === 'stop' && ses.recovered && ses.wall.length > 0 && Date.now() - ses.wall[ses.wall.length - 1] < 4 * 3600e3;
+function newSessionFlow() {
+  ask('Nuova sessione?', 'I dati della sessione ' + (ses.recovered ? 'interrotta' : 'terminata') + ' verranno eliminati. Esportali prima dalla scheda Zone, se ti servono.', 'Nuova sessione',
+    () => { ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
+}
+function continueSession() {
+  if (!sensors.some(x => x.wanted)) { info('Nessuna fascia collegata', 'Ricollega la fascia con “Connetti”, poi continua la sessione. I secondi persi restano segnati come dati mancanti.'); return; }
+  const last = ses.wall[ses.wall.length - 1], paused = ses.wasState === 'pause';
+  ses.recovered = false; ses.endWall = 0; ses.wasState = '';
+  sensors.forEach((x, i) => { if (x.wanted && !ses.names[i]) ses.names[i] = x.name; });
+  saveCount = 0;
+  if (paused) ses.state = 'pause';
+  else { ses.state = 'rec'; clk.next = last + 1000; flush(); }   // i secondi dall'interruzione a ora restano senza dato
+  keepStart();
+  saveSession();
+  sessionChanged();
+  toast(paused ? 'Sessione recuperata in pausa: tocca Riprendi' : 'Sessione ripresa: ' + fmtDur(Date.now() - last) + ' segnati come dati mancanti');
+}
 function onPrimary() {
   if (ses.state === 'rec') { flush(); ses.state = 'pause'; saveSession(); }
   else if (ses.state === 'pause') { ses.state = 'rec'; clk.next = nextSecond(); keepStart(); }
-  else if (ses.state === 'stop') {
-    ask('Nuova sessione?', 'I dati della sessione terminata verranno eliminati. Esportali prima dalla scheda Zone, se ti servono.', 'Nuova sessione', () => { ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
-    return;
-  } else { startIfReady(); return; }
+  else if (ses.state === 'stop') { if (canContinue()) continueSession(); else newSessionFlow(); return; }
+  else { startIfReady(); return; }
   sessionChanged();
 }
 function onSecondary() {
-  if (ses.state === 'stop') { go('zone'); return; }
+  if (ses.state === 'stop') { if (canContinue()) newSessionFlow(); else go('zone'); return; }
   if (sesActive(ses)) ask('Terminare la sessione?', 'Potrai consultare grafici e tempi in zona ed esportare i dati.', 'Termina', () => {
     flush(); ses.state = 'stop'; ses.endWall = Date.now(); saveSession(); keepStop(); sessionChanged(); go('zone');
   });
@@ -1484,7 +1502,10 @@ function renderSession() {
   switch (ses.state) {
     case 'rec': set('● Registrazione', C.rec, C.on); b1.textContent = 'Pausa'; b2.textContent = 'Stop'; break;
     case 'pause': set('In pausa', C.warn, C.on); b1.textContent = 'Riprendi'; b2.textContent = 'Stop'; break;
-    case 'stop': set(ses.recovered ? 'Recuperata' : 'Terminata', C.s2, C.ink2); b1.textContent = 'Nuova sessione'; b2.textContent = 'Vedi zone'; break;
+    case 'stop': set(ses.recovered ? 'Interrotta' : 'Terminata', C.s2, C.ink2);
+      if (canContinue()) { b1.textContent = 'Continua sessione'; b2.textContent = 'Nuova sessione'; }
+      else { b1.textContent = 'Nuova sessione'; b2.textContent = 'Vedi zone'; }
+      break;
     default: set('Pronta', C.s2, C.ink2); b1.textContent = 'Avvia sessione';
   }
   b2.hidden = ses.state === 'idle';
@@ -1499,7 +1520,7 @@ function renderChip() {
   const set = (t, bg, fg) => { c.textContent = t; c.style.background = bg; c.style.color = fg; };
   if (ses.state === 'rec') set('● REC ' + fmtDur(ses.activeMs), C.rec, C.on);
   else if (ses.state === 'pause') set('Pausa ' + fmtDur(ses.activeMs), C.warn, C.on);
-  else if (ses.state === 'stop') set('Terminata', C.s2, C.ink2);
+  else if (ses.state === 'stop') set(ses.recovered ? 'Interrotta' : 'Terminata', C.s2, C.ink2);
   else set('Pronta', C.s2, C.ink2);
 }
 function stackHtml(ms) {
@@ -2389,7 +2410,7 @@ function renderZone() {
   let infoText;
   if (ses.state === 'idle') infoText = 'Nessuna sessione registrata. Avviala dalla scheda Live: i tempi in zona compariranno qui.';
   else infoText = 'Iniziata il ' + fmtIt(ses.startWall) + ' · ' + ({rec: 'in registrazione', pause: 'in pausa'}[ses.state]
-    || (ses.recovered ? 'recuperata dopo la chiusura della pagina' : 'terminata'));
+    || (ses.recovered ? 'interrotta dalla chiusura della pagina' + (canContinue() ? ': puoi continuarla dalla scheda Live' : '') : 'terminata'));
   $('zInfo').textContent = infoText;
   const hasData = ses.a.length > 0, hasRr = ses.rr[0].length + ses.rr[1].length > 0;
   $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData;
@@ -2709,6 +2730,7 @@ if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.g
 if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluetooth.addEventListener('availabilitychanged', renderWarn);
 if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 renderAll();
+if (canContinue()) toast('Sessione interrotta: ricollega la fascia e tocca “Continua sessione”');
 setTimeout(tick, 1000);
 }
 </script>

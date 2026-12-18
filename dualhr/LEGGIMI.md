@@ -1,4 +1,4 @@
-# DualHR – web app installabile
+# DualHR 1.0 – web app installabile
 
 Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar + Bryton): valori live, grafici di analisi, tempi in Z1–Z5, TRIMP, HRV, stima di glicogeno, grassi e proteine consumati e concordanza tra i due sensori. Funziona con Chrome su Android.
 
@@ -16,6 +16,8 @@ Con una sola fascia collegata l'app mostra solo quella: scheda grande con la FC,
 
 Con **Impostazioni › Registra anche a schermo spento** (attiva di serie), durante la sessione l'app riproduce una traccia audio inudibile: Android la tratta come un lettore musicale e non sospende la pagina. Compare la notifica DualHR con la FC aggiornata ogni 5 secondi, da cui puoi anche mettere in pausa e riprendere. I campioni a 1 Hz vengono ricostruiti dalle notifiche delle fasce, quindi anche se Android rallenta i timer i secondi non vanno persi. Quando riaccendi lo schermo l'app dice quanta parte del tempo è stata registrata.
 
+Se Android chiude comunque la pagina, la sessione non va persa: riaprendo DualHR compare come **Interrotta**. Entro 4 ore puoi ricollegare la fascia e toccare **Continua sessione**: i secondi tra la chiusura e la ripresa restano segnati come dati mancanti.
+
 - Per la massima affidabilità: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».
 - Se avvii musica, video o una chiamata da un'altra app, Android interrompe la traccia e a schermo spento possono mancare dati. In quel caso tieni lo schermo acceso.
 
@@ -24,7 +26,7 @@ Con **Impostazioni › Registra anche a schermo spento** (attiva di serie), dura
 - **Live**: le due fasce con FC, zona, % FCmax o % FCR, batteria e HRV (RMSSD sugli ultimi 60 s, se la fascia trasmette gli RR). Sessione con avvio, pausa e stop; riepilogo rapido A/B con FC media, massima, TRIMP e tempo in Z4–Z5; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
 - **Grafici**: zone minuto per minuto (fascia A o B), substrati energetici, distribuzione della FC a classi di 5 bpm, TRIMP cumulativo, HRV (RR battito per battito oppure RMSSD su 60 s), differenza A − B nel tempo e Bland–Altman (bolle con area proporzionale al tempo). Gli ultimi due compaiono quando le fasce sono sullo stesso atleta. Tieni premuto e scorri su un grafico per leggere i valori.
 - **Zone**: tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5, TRIMP di Edwards e di Banister, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, concordanza A − B. **Esporta CSV**, **Esporta RR** (per Kubios), **Condividi**, **Copia riepilogo**.
-- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante), un profilo o due atleti, schermo sempre acceso, carattere.
+- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante), un profilo o due atleti, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
 
 ## Substrati energetici (stima)
 
@@ -48,11 +50,11 @@ L'app usa **DualHR Condensed**, un carattere condensato simile a Juventus Fans, 
 
 ## Uso
 
-1. **Live › Connetti** sul sensore A: Chrome mostra l'elenco delle fasce (inumidisci gli elettrodi e indossala). Ripeti per il sensore B. La volta successiva propone di ricollegare l'ultima fascia.
-2. **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa. Durante la sessione lo schermo resta acceso: tieni Chrome in primo piano.
+1. **Live › Connetti**: Chrome mostra l'elenco delle fasce (inumidisci gli elettrodi e indossala). Per la seconda fascia tocca **+ Collega la seconda fascia**. La volta successiva l'app propone di ricollegare l'ultima fascia usata.
+2. **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa. Puoi spegnere lo schermo con il tasto di accensione: la registrazione continua (vedi *Registrazione a schermo spento*).
 3. Alla fine, **Stop**: grafici e tempi in zona restano consultabili ed esportabili.
 
-La sessione viene salvata sul telefono ogni 30 secondi: se chiudi la pagina per errore, la ritrovi riaprendola. Se la pagina resta sospesa (schermo spento, altra app in primo piano), quei secondi risultano come dati mancanti e non entrano nei tempi in zona.
+La sessione viene salvata sul telefono ogni 30 secondi: se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
 
 ## Pubblicarla altrove
 
