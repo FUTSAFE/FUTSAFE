@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DualHR – monitor FC</title>
-<meta name="application-name" content="DualHR 1.1">
+<meta name="application-name" content="DualHR 1.1.1">
 <meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): tempi in zona Z1–Z5, curva dei picchi, recuperi, carico interno, HRV con DFA α1 e concordanza tra sensori.">
 <meta name="theme-color" content="#0B0D11">
 <meta name="color-scheme" content="dark">
@@ -548,7 +548,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">DualHR 1.1 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">DualHR 1.1.1 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -657,9 +657,9 @@ function validateProfile(z) {
   const lb = lowerBounds(z);
   for (let k = 1; k < ZONES; k++) if (lb[k] <= lb[k - 1]) return 'Le soglie devono essere crescenti (Z1 < Z2 < Z3 < Z4 < Z5).';
   if (z.sex !== 'M' && z.sex !== 'F') return 'Indica il sesso: serve per il TRIMP di Banister e le calorie.';
-  if (z.weight != null && (!Number.isInteger(z.weight) || z.weight < 30 || z.weight > 250)) return 'Il peso deve essere compreso tra 30 e 250 kg, oppure lascia il campo vuoto.';
-  if (z.age != null && (!Number.isInteger(z.age) || z.age < 10 || z.age > 100)) return 'L’età deve essere compresa tra 10 e 100 anni, oppure lascia il campo vuoto.';
   const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+  if (z.weight != null && !num(z.weight, 30, 250)) return 'Il peso deve essere compreso tra 30 e 250 kg (anche con i decimali, es. 72,5), oppure lascia il campo vuoto.';
+  if (z.age != null && (!Number.isInteger(z.age) || z.age < 10 || z.age > 100)) return 'L’età deve essere un numero intero tra 10 e 100 anni, oppure lascia il campo vuoto.';
   if (z.vo2max != null && !num(z.vo2max, 20, 95)) return 'Il VO2max deve essere compreso tra 20 e 95 ml/kg/min, oppure lascia il campo vuoto.';
   if (!num(z.choDay, 0, 15)) return 'I carboidrati giornalieri devono essere compresi tra 0 e 15 g/kg.';
   if (!num(z.fatDay, 0, 5)) return 'I grassi giornalieri devono essere compresi tra 0 e 5 g/kg.';
@@ -3362,7 +3362,7 @@ function buildProfile(i) {
     <div class="pv" id="pv${i}"></div>
     <div class="sub2">Dati per calorie e substrati</div>
     <div class="radrow"><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_M" value="M">Uomo</label><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_F" value="F">Donna</label></div>
-    <div class="f"><label for="wt${i}">Peso</label><input type="number" id="wt${i}" inputmode="numeric" min="30" max="250" placeholder="—"><span>kg</span></div>
+    <div class="f"><label for="wt${i}">Peso</label><input type="text" class="num" id="wt${i}" inputmode="decimal" autocomplete="off" placeholder="—"><span>kg</span></div>
     <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
     <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="stima" autocomplete="off"><span>ml/kg/min</span></div>
     <div class="help">Peso ed età servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
@@ -3384,9 +3384,9 @@ function fillProfile(i, z) {
   $('n' + i).value = z.athlete;
   $('mx' + i).value = z.hrMax;
   $('rs' + i).value = z.hrRest;
-  $('wt' + i).value = z.weight == null ? '' : z.weight;
-  $('ag' + i).value = z.age == null ? '' : z.age;
   const it = v => String(v).replace('.', ',');
+  $('wt' + i).value = z.weight == null ? '' : it(z.weight);
+  $('ag' + i).value = z.age == null ? '' : z.age;
   $('vo' + i).value = z.vo2max == null ? '' : it(z.vo2max);
   $('cd' + i).value = it(z.choDay); $('fd' + i).value = it(z.fatDay); $('cp' + i).value = it(z.choPre); $('cr' + i).value = it(z.choDuring);
   $('sx' + i + '_' + (z.sex === 'F' ? 'F' : 'M')).checked = true;
@@ -3412,7 +3412,8 @@ function readProfile(i) {
   z.hrMax = mx; z.hrRest = rs;
   if (f.model === 2) { z.bpm = t; z.pct = f.pct.slice(); } else { z.pct = t; z.bpm = f.bpm.slice(); }
   z.sex = $('sx' + i + '_F').checked ? 'F' : 'M';
-  z.weight = readOpt('wt' + i);
+  z.weight = readDec('wt' + i);
+  if (z.weight != null && isFinite(z.weight)) z.weight = Math.round(z.weight * 10) / 10;
   z.age = readOpt('ag' + i);
   z.vo2max = readDec('vo' + i);
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
@@ -3439,6 +3440,8 @@ function preview(i) {
   for (let k = 0; k < 5; k++) $('r' + i + '_' + k).textContent = z.model === 2 ? rangeLabel(lb, k + 1) : '→ ' + rangeLabel(lb, k + 1);
   pv.textContent = 'Sotto ' + lb[0] + ' bpm il tempo è conteggiato come “sotto Z1”.';
 }
+let setSnap = '';
+const formState = () => JSON.stringify([readProfile(0), readProfile(1), $('same').checked, $('awake').checked, $('bg').checked, $('all').checked]);
 function loadSettings() {
   fillProfile(0, cfg.prof[0]);
   fillProfile(1, cfg.prof[1]);
@@ -3448,6 +3451,7 @@ function loadSettings() {
   $('all').checked = cfg.all;
   updateSameUi();
   renderFontInfo();
+  setSnap = formState();
 }
 function updateSameUi() {
   const same = $('same').checked;
@@ -3458,12 +3462,12 @@ function updateSameUi() {
 function saveSettings() {
   const same = $('same').checked;
   const a = readProfile(0), errA = a ? validateProfile(a) : 'Compila FC massima, FC a riposo e tutte le soglie.';
-  if (errA) { info(same ? 'Dati non validi' : 'Dati dell’atleta A non validi', errA); return; }
+  if (errA) { info(same ? 'Dati non validi: non salvati' : 'Dati dell’atleta A non validi: non salvati', errA); return false; }
   let b = null;
   if (!same) {
     b = readProfile(1);
     const errB = b ? validateProfile(b) : 'Compila FC massima, FC a riposo e tutte le soglie.';
-    if (errB) { info('Dati dell’atleta B non validi', errB); return; }
+    if (errB) { info('Dati dell’atleta B non validi: non salvati', errB); return false; }
   }
   cfg.prof[0] = a;
   if (b) cfg.prof[1] = b;
@@ -3472,7 +3476,9 @@ function saveSettings() {
   if (!store.set(K.cfg, cfg)) toast('Impostazioni applicate, ma non salvate su questo browser');
   else toast('Impostazioni salvate');
   updateWake();
+  setSnap = formState();
   renderAll();
+  return true;
 }
 
 /* ---------- carattere ---------- */
@@ -3507,6 +3513,7 @@ async function onFontFile(e) {
 
 /* ---------- navigazione e rendering generale ---------- */
 function go(t) {
+  if (tab === 'set' && t !== 'set' && formState() !== setSnap && !saveSettings()) return;   // modifiche salvate uscendo, o si resta per correggerle
   tab = t;
   for (const x of ['live', 'chart', 'zone', 'set']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
   if (t === 'set') loadSettings();
