@@ -1,6 +1,6 @@
-# DualHR 1.2 – web app installabile
+# DualHR 1.3 – web app installabile
 
-Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar + Bryton): valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra i due sensori con le statistiche di uno studio di validazione, storico delle sessioni con carico nel tempo (ACWR, monotonia, strain, forma e fatica) e test HRV a riposo per la prontezza. Funziona con Chrome su Android.
+Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar + Bryton), con un elenco di atleti e il tipo di allenamento di ogni sessione: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra i due sensori con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV a riposo per la prontezza. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/dualhr/
 
@@ -11,6 +11,16 @@ Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a
 ## Una o due fasce
 
 Con una sola fascia collegata l'app mostra solo quella: scheda grande con la FC, la zona e una scala delle zone, grafico con la linea colorata per zona, statistiche e grafici solo per quella fascia (niente confronti A − B). Con **+ Collega la seconda fascia** torni alla vista a due fasce.
+
+## Atleti e tipi di allenamento
+
+Nella scheda **Live**, sotto il timer, scegli l'**Atleta** e il tipo di **Allenamento**. Con due fasce su due persone diverse compaiono **Atleta A** e **Atleta B**. I tipi pronti sono Allenamento, Partita, Tecnico-tattico, Small-sided games, HIIT / intermittente, Ripetute, Corsa continua, Forza, Prevenzione, Riatletizzazione, Recupero, Test incrementale e Test submassimale; **＋ Nuovo tipo…** ne aggiunge altri.
+
+**＋ Nuovo atleta…** aggiunge una persona all'elenco. FCmax, FC a riposo, zone, peso ed età si impostano in **Impostazioni**, dove scegli l'atleta da modificare, ne crei uno nuovo o lo elimini. Ogni atleta ha il suo profilo, e zone e carico di una sessione usano quello dell'atleta associato. Due atleti non possono avere lo stesso nome.
+
+Durante la registrazione le due scelte valgono per la sessione in corso, quindi puoi correggerle senza fermarla. Prima dell'avvio e dopo **Stop** valgono per la prossima sessione: quella appena terminata compare sopra, con **Modifica** per cambiarne atleta o tipo.
+
+Se elimini un atleta, le sue sessioni e i suoi test restano nello Storico sotto il suo nome. Aggiornando dalla 1.2, i profili A e B diventano i primi due atleti dell'elenco e le sessioni già archiviate restano sotto il nome con cui erano state registrate.
 
 ## Registrazione a schermo spento
 
@@ -23,7 +33,7 @@ Se Android chiude comunque la pagina, la sessione non va persa: riaprendo DualHR
 
 ## Schede
 
-- **Live**: le due fasce con FC, zona, % FCmax o % FCR, batteria e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido A/B con FC media, massima, TRIMP e tempo in Z4–Z5; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
+- **Live**: atleta e tipo di allenamento della sessione; le due fasce con FC, zona, % FCmax o % FCR, batteria e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido A/B con FC media, massima, TRIMP e tempo in Z4–Z5; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
 - **Grafici**, divisa in sezioni; con due fasce scegli in alto quale analizzare (**A** o **B**):
   - **Intensità**: curva dei picchi di FC, giri ed esercizi (carico, FC media e % FCmax di ciascuno; tocca il nome per rinominarlo), zone minuto per minuto, distribuzione della FC a classi di 5 bpm, recupero della FC dopo i picchi (curve sovrapposte o andamento nella sessione).
   - **Carico**: carico interno cumulativo diviso per zona, con il metodo scelto toccando i riquadri (Edwards, Stagno, Banister), e RPE della sessione per il carico sRPE.
@@ -33,8 +43,8 @@ Se Android chiude comunque la pagina, la sessione non va persa: riaprendo DualHR
 
   Ogni grafico ha in alto i suoi indicatori principali. Tieni premuto e scorri su un grafico per leggere i valori.
 - **Zone**: tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza A − B. **Esporta CSV** (con il giro di ogni secondo), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
-- **Storico**: sessioni archiviate (si salvano da sole con Stop) da riaprire o eliminare, carico nel tempo per atleta e test HRV a riposo; esportazione e importazione dell'archivio in un file .json.
-- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante), un profilo o due atleti, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
+- **Storico**: per ogni atleta, sessioni archiviate (si salvano da sole con Stop) da riaprire, modificare o eliminare, filtro per tipo di allenamento, carico nel tempo e per tipo, test HRV a riposo; esportazione e importazione dell'archivio in un file .json.
+- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta o due atleti diversi sulle due fasce, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
 
 ## Substrati energetici (stima)
 
@@ -62,19 +72,22 @@ La scheda **Grafici › Substrati energetici** stima quanti grammi di carboidrat
 
 ## Storico e monitoraggio nel tempo
 
-Ogni sessione terminata finisce nello **Storico** con i suoi indicatori. Per ogni atleta, con il carico misurato a scelta con Edwards, Stagno, Banister o sRPE:
+Ogni sessione terminata finisce nello **Storico** con i suoi indicatori, l'atleta e il tipo di allenamento. In alto scegli l'atleta e, se vuoi, un tipo di allenamento: il filtro vale per l'elenco delle sessioni e per gli indicatori nel tempo, così confronti sessioni simili. Carico giornaliero, ACWR, forma e fatica e settimane contano sempre tutte le sessioni dell'atleta, perché il carico che sostiene è uno solo. Il carico si misura a scelta con Edwards, Stagno, Banister o sRPE:
 
 - **Carico giornaliero** con medie mobili esponenziali a 7 giorni (acuto) e 28 giorni (cronico), λ = 2/(N+1) (Williams et al., 2017), partendo dal giorno della prima sessione.
 - **ACWR** = acuto ÷ cronico, con la fascia 0,8–1,3 e la soglia 1,5 (Gabbett, 2016). È un indicatore molto discusso come predittore di infortunio (Impellizzeri et al., 2020): usalo per descrivere le variazioni di carico. Il tratto grigio indica meno di 4 settimane di dati.
 - **Forma e fatica**: fitness e fatica come medie esponenziali a 42 e 7 giorni, forma = fitness − fatica del giorno prima.
 - **Settimane**: carico, monotonia (media ÷ DS dei 7 carichi giornalieri) e strain (carico × monotonia) secondo Foster (1998).
+- **Carico per tipo di allenamento**: numero di sessioni, carico e quota del totale di ogni tipo nelle ultime 4 settimane.
 - **Indicatori nel tempo**: HRR60 medio, picco su 5′, HRVT1 da DFA α1 e intensità media di ogni sessione, con la tendenza.
 
-Le sessioni restano nella memoria del browser di quel telefono: **Esporta archivio** crea una copia di sicurezza in .json, **Importa archivio** la ricarica (anche su un altro telefono). Riaprendo una sessione, le zone usano il profilo attuale.
+**Modifica** su una sessione cambia l'atleta di ogni fascia e il tipo di allenamento. Se cambi atleta, zone e carico si ricalcolano con il profilo del nuovo atleta; se cambi solo il tipo, resta il profilo salvato con la sessione.
+
+Le sessioni restano nella memoria del browser di quel telefono: **Esporta archivio** crea una copia di sicurezza in .json, **Importa archivio** la ricarica (anche su un altro telefono). Riaprendo una sessione, le zone usano il profilo attuale dell'atleta associato, o quello salvato con la sessione se l'atleta è stato eliminato.
 
 ## Test HRV a riposo (prontezza)
 
-**Storico › HRV a riposo**: scegli la posizione e la durata, poi **Avvia il test HRV** con una fascia che trasmette gli RR. Dopo 1′ di stabilizzazione registra 1′ (sufficiente per lnRMSSD secondo Esco e Flatt, 2014) o 5′. Calcola RMSSD (battiti persi o in più esclusi), lnRMSSD, SDNN e FC. Conta il primo test di ogni giorno: media mobile su 7 giorni e suo CV (Plews et al., 2013), con la fascia normale = media ± 0,5 DS dei test delle 4 settimane prima della settimana in corso (Vesterinen et al., 2016). Una media sotto la fascia suggerisce fatica. Fai il test al risveglio, sempre nella stessa posizione.
+**Storico › HRV a riposo**: scegli la posizione e la durata, poi **Avvia il test HRV** con una fascia che trasmette gli RR. Dopo 1′ di stabilizzazione registra 1′ (sufficiente per lnRMSSD secondo Esco e Flatt, 2014) o 5′. Calcola RMSSD (battiti persi o in più esclusi), lnRMSSD, SDNN e FC. Conta il primo test di ogni giorno: media mobile su 7 giorni e suo CV (Plews et al., 2013), con la fascia normale = media ± 0,5 DS dei test delle 4 settimane prima della settimana in corso (Vesterinen et al., 2016). Una media sotto la fascia suggerisce fatica. Il test va all'atleta scelto per quella fascia nella scheda Live. Fallo al risveglio, sempre nella stessa posizione.
 
 ## Concordanza tra le due fasce
 
@@ -91,8 +104,8 @@ L'app usa **DualHR Condensed**, un carattere condensato simile a Juventus Fans, 
 ## Uso
 
 1. **Live › Connetti**: Chrome mostra l'elenco delle fasce (inumidisci gli elettrodi e indossala). Per la seconda fascia tocca **+ Collega la seconda fascia**. La volta successiva l'app propone di ricollegare l'ultima fascia usata.
-2. **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa; **⚑ Nuovo giro** segna l'inizio di un nuovo esercizio. Puoi spegnere lo schermo con il tasto di accensione: la registrazione continua (vedi *Registrazione a schermo spento*).
-3. Alla fine, **Stop**: la sessione va nello Storico, e grafici e tempi in zona restano consultabili ed esportabili. Inserisci l'RPE in **Grafici › Carico** circa 30′ dopo.
+2. Scegli atleta e tipo di allenamento, poi **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa; **⚑ Nuovo giro** segna l'inizio di un nuovo esercizio. Puoi spegnere lo schermo con il tasto di accensione: la registrazione continua (vedi *Registrazione a schermo spento*).
+3. Alla fine, **Stop**: la sessione va nello Storico dell'atleta, e grafici e tempi in zona restano consultabili ed esportabili. Inserisci l'RPE in **Grafici › Carico** circa 30′ dopo.
 
 La sessione viene salvata sul telefono ogni 30 secondi: se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
 

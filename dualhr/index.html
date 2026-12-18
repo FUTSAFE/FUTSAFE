@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DualHR – monitor FC</title>
-<meta name="application-name" content="DualHR 1.2">
-<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): zone, giri, picchi, recuperi, carico interno e nel tempo, HRV con DFA α1, prontezza e concordanza tra sensori.">
+<meta name="application-name" content="DualHR 1.3">
+<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#0B0D11">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -108,6 +108,24 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
 .rpe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:15px;color:var(--ink2);font-weight:700}
 .rpe select{font:inherit;font-weight:700;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;max-width:58%}
 .sum sup,.method sup{line-height:0}
+.assign{display:grid;gap:8px;margin:12px 0 2px}
+.af{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--ink2);font-weight:700}
+.af select,.athrow select,.dlgf select{font:inherit;font-weight:700;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px}
+.af select{width:64%;max-width:64%}
+.adone{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--s2);font-size:15px;font-weight:700;color:var(--ink)}
+.adone .btn{flex:none;min-height:40px;font-size:15px;padding:0 14px;background:var(--s1);border-color:var(--line)}
+#aNext{margin:6px 0 -2px}
+.athrow{display:flex;gap:8px;margin:10px 0 4px}
+.athrow select{flex:1;min-width:0}
+.athrow .btn{min-height:42px;font-size:15px;padding:0 12px}
+.dlgf{display:grid;gap:6px;margin-top:12px;font-size:15px;color:var(--ink2);font-weight:700}
+.dlgf select{width:100%}
+.htype{display:grid;gap:8px;margin-top:6px}
+.ht{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}
+.ht b{color:var(--ink)}
+.ht span{color:var(--ink2);text-align:right;white-space:nowrap}
+.ht .bar{grid-column:1 / -1;margin-top:0}
+.hit .tp{color:var(--ink2)}
 .lapb{width:100%;margin-top:10px}
 .laps{margin-top:6px}
 .lp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
@@ -221,6 +239,13 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
     </div>
     <span class="pill" id="sPill">Pronta</span>
     <button class="fsb" id="dispOpen" type="button" aria-label="Display a schermo intero" title="Display a schermo intero"></button>
+  </div>
+  <div class="assign" id="assign">
+    <div class="adone" id="aDone" hidden><span id="aDoneT"></span><button class="btn soft" id="aEdit" type="button">Modifica</button></div>
+    <div class="lbl" id="aNext" hidden>Prossima sessione</div>
+    <div class="af"><label for="aSel0" id="aLbl0">Atleta</label><select id="aSel0"></select></div>
+    <div class="af" id="aRow1" hidden><label for="aSel1">Atleta B</label><select id="aSel1"></select></div>
+    <div class="af"><label for="tSel">Allenamento</label><select id="tSel"></select></div>
   </div>
   <div class="btns" id="sBtns">
     <button class="btn fill" id="b1" type="button" style="background:var(--a)">Avvia sessione</button>
@@ -514,19 +539,20 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
 <section id="p-hist" class="page" hidden>
 <style>
 .hhead .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hhead .hrow .hsel{width:62%}
 .hsel,.tstart select{font:inherit;font-weight:700;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;max-width:65%}
 #hMeth{display:flex;width:100%}
 #hMeth button{flex:1;padding:0 6px}
 .tstart{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
 .tstart .btn{flex:1 1 100%}
-.hi{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.hi{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
 .hi:first-child{border-top:0}
 .hi.cur .hit b::after{content:" · aperta";color:var(--ink3);font-weight:500}
-.hit{flex:1;min-width:0;display:grid;gap:2px}
+.hit{min-width:0;display:grid;gap:2px}
 .hit b{font-size:16px}
 .hit span{font-size:14px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hib{display:grid;gap:6px;flex:none}
-.hib .btn{min-height:36px;font-size:15px;padding:0 12px}
+.hib{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hib .btn{min-height:40px;font-size:15px;padding:0 8px}
 .key .swc{display:inline-block;width:16px;height:9px;border-radius:2px;background:rgba(236,239,243,.2)}
 .hrvtest{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
 .ht-in{width:min(440px,100%);text-align:center;display:grid;gap:14px}
@@ -541,6 +567,7 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
 </style>
 <div class="card hhead">
   <div class="hrow"><label class="lbl" for="hAth">Atleta</label><select id="hAth" class="hsel"></select></div>
+  <div class="hrow" style="margin-top:8px"><label class="lbl" for="hType">Allenamento</label><select id="hType" class="hsel"></select></div>
   <div class="ch-t"><span class="seg" id="hMeth" role="group" aria-label="Misura del carico"><button type="button" data-v="edw" aria-pressed="true">Edwards</button><button type="button" data-v="stg" aria-pressed="false">Stagno</button><button type="button" data-v="ban" aria-pressed="false">Banister</button><button type="button" data-v="srpe" aria-pressed="false">sRPE</button></span></div>
   <div class="kpis" id="k-load"></div>
   <div class="sum" id="sum-load"></div>
@@ -574,6 +601,10 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
   <canvas class="cv" id="cv-week" role="img" aria-label="Carico settimanale"></canvas>
   <div class="sum" id="sum-week"></div>
 </div>
+<div class="card" id="hTypeCard">
+  <div class="lbl">Carico per tipo di allenamento · ultime 4 settimane</div>
+  <div class="htype" id="hTypes"></div>
+</div>
 <div class="card chartcard kp" id="cc-trend">
   <div class="ch-h"><h2>Indicatori nel tempo</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
   <div class="ch-t"><span class="seg" id="trendSeg" role="group" aria-label="Indicatore"><button type="button" data-v="hrr60" aria-pressed="true">HRR60</button><button type="button" data-v="p5" aria-pressed="false">Picco 5′</button><button type="button" data-v="hrvt1" aria-pressed="false">HRVT1</button><button type="button" data-v="pct" aria-pressed="false">Intensità</button></span></div>
@@ -602,7 +633,7 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
   </details>
 </div>
 <div class="card" id="hListCard">
-  <div class="lbl">Sessioni archiviate</div>
+  <div class="lbl" id="hListT">Sessioni archiviate</div>
   <div id="hList"></div>
   <div class="g2"><button class="btn soft" id="hExp" type="button">Esporta archivio</button><button class="btn soft" id="hImp" type="button">Importa archivio</button></div>
   <input type="file" id="hFile" accept=".json,application/json" hidden>
@@ -686,7 +717,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">DualHR 1.2 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">DualHR 1.3 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -861,7 +892,7 @@ function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two
 
 /* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
 function newSession() {
-  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: '', rpe: [null, null], laps: [], lapNames: []};
+  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: '', rpe: [null, null], laps: [], lapNames: [], ath: null, athName: ['', ''], same: null, type: '', prof: null};
 }
 function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
 function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
@@ -1104,6 +1135,7 @@ function rrCsv(s) {
 }
 function summaryText(s, zA, zB, same) {
   const lines = ['DualHR – sessione del ' + fmtIt(s.startWall), 'Durata: ' + fmtDur(s.activeMs)];
+  if (s.type) lines.push('Allenamento: ' + s.type);
   const zc = [zA, zB];
   for (let c = 0; c < 2; c++) {
     const st = chStats(s, c, lowerBounds(zc[c]));
@@ -1442,7 +1474,7 @@ function sessionSummary(s, ch, p) {
     if (th.ok) { hrvt1 = th.hr1 > 0 ? th.hr1 : null; hrvt2 = th.hr2 > 0 ? th.hr2 : null; }
   }
   const rpe = s.rpe ? s.rpe[ch] : null;
-  return {athlete: p.athlete, t: s.startWall, dur: s.activeMs, valid: st.validMs, avg: st.avg, max: st.max, pct: intensity(p, st.avg), zoneMs: st.zoneMs,
+  return {athlete: p.athlete, aid: p.id || null, t: s.startWall, dur: s.activeMs, valid: st.validMs, avg: st.avg, max: st.max, pct: intensity(p, st.avg), zoneMs: st.zoneMs,
     edw: trimpEdwards(st.zoneMs), stg: trimpStagno(s, ch, p), ban: trimpBanister(s, ch, p), rpe, srpe: srpeLoad(rpe, s.activeMs),
     p1: pk(60), p5: pk(300), hi90: timeAtLeast(s, ch, 0.9 * p.hrMax), nRec: rc.length, hrr30: mean(rc, r => r.hrr30), hrr60: mean(r60, r => r.hrr60),
     rmssd: hv.rmssd >= 0 ? hv.rmssd : null, hrvt1, hrvt2};
@@ -1452,8 +1484,8 @@ function athleteEntries(idx) {
   const out = [];
   for (const r of idx) {
     const s0 = r.sum[0], s1 = r.sum[1];
-    if (r.same) { const b = !s0 ? s1 : !s1 ? s0 : s1.valid > s0.valid ? s1 : s0; if (b) out.push({id: r.id, t: r.t, sum: b}); }
-    else for (const sm of [s0, s1]) if (sm) out.push({id: r.id, t: r.t, sum: sm});
+    if (r.same) { const b = !s0 ? s1 : !s1 ? s0 : s1.valid > s0.valid ? s1 : s0; if (b) out.push({id: r.id, t: r.t, sum: b, type: r.type || ''}); }
+    else for (const sm of [s0, s1]) if (sm) out.push({id: r.id, t: r.t, sum: sm, type: r.type || ''});
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -1570,6 +1602,11 @@ function sesRestore(o) {
   s.rpe = [0, 1].map(c => Array.isArray(o.rpe) && Number.isInteger(o.rpe[c]) && o.rpe[c] >= 0 && o.rpe[c] <= 10 ? o.rpe[c] : null);
   s.laps = Array.isArray(o.laps) ? o.laps.filter(i => Number.isInteger(i) && i > 0 && i < n).sort((x, y) => x - y) : [];
   s.lapNames = Array.isArray(o.lapNames) ? o.lapNames.map(v => typeof v === 'string' ? v.slice(0, 40) : '') : [];
+  s.ath = Array.isArray(o.ath) && o.ath.length === 2 && o.ath.every(v => typeof v === 'string') ? o.ath.slice() : null;
+  s.athName = Array.isArray(o.athName) && o.athName.length === 2 ? o.athName.map(v => typeof v === 'string' ? v.slice(0, 40) : '') : ['', ''];
+  s.same = typeof o.same === 'boolean' ? o.same : null;
+  s.type = typeof o.type === 'string' ? o.type.slice(0, 40) : '';
+  s.prof = Array.isArray(o.prof) && o.prof.length === 2 && o.prof.every(z => z && typeof z === 'object' && !validateProfile(z)) ? o.prof.map(z => Object.assign({}, z)) : null;
   s.has = [s.a.some(validBpm), s.b.some(validBpm)];
   if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; s.wasState = o.state; }
   s.state = 'stop';
@@ -1620,33 +1657,72 @@ const idb = {
 
 /* ---------- stato ---------- */
 const cfg = loadCfg();
+/* Profilo salvato ripulito: valori fuori scala tornano ai predefiniti; il peso può avere i decimali. */
+function cleanProfile(saved, name) {
+  const def = defaultProfile(name), p = Object.assign({}, def, saved || {});
+  const ints5 = a => Array.isArray(a) && a.length === 5 && a.every(Number.isInteger), fin = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
+  p.athlete = typeof p.athlete === 'string' && p.athlete.trim() ? p.athlete.trim().slice(0, 40) : def.athlete;
+  if (![0, 1, 2].includes(p.model)) p.model = 0;
+  if (!ints5(p.pct)) p.pct = def.pct.slice();
+  if (!ints5(p.bpm)) p.bpm = def.bpm.slice();
+  if (p.sex !== 'F') p.sex = 'M';
+  p.weight = typeof p.weight === 'number' && isFinite(p.weight) ? Math.round(p.weight * 10) / 10 : null;
+  p.age = Number.isInteger(p.age) ? p.age : null;
+  p.vo2max = typeof p.vo2max === 'number' && isFinite(p.vo2max) ? p.vo2max : null;
+  p.choDay = fin(p.choDay, def.choDay); p.fatDay = fin(p.fatDay, def.fatDay); p.choPre = fin(p.choPre, def.choPre); p.choDuring = fin(p.choDuring, def.choDuring);
+  const out = validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
+  out.id = typeof saved?.id === 'string' && saved.id ? saved.id.slice(0, 24) : '';
+  return out;
+}
+const newAthId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function loadCfg() {
-  const d = {same: true, awake: true, all: false, bg: true, win: 1, prof: [defaultProfile('Atleta'), defaultProfile('Atleta 2')]};
-  const c = store.get(K.cfg, null);
-  if (!c || typeof c !== 'object') return d;
-  const out = Object.assign({}, d, c);
-  const ints5 = a => Array.isArray(a) && a.length === 5 && a.every(Number.isInteger);
-  const intOrNull = v => Number.isInteger(v) ? v : null;
-  out.prof = [0, 1].map(i => {
-    const def = defaultProfile(d.prof[i].athlete), saved = (c.prof || [])[i] || {};
-    const p = Object.assign({}, def, saved);
-    p.athlete = typeof p.athlete === 'string' && p.athlete.trim() ? p.athlete.trim().slice(0, 40) : def.athlete;
-    if (![0, 1, 2].includes(p.model)) p.model = 0;
-    if (!ints5(p.pct)) p.pct = def.pct.slice();
-    if (!ints5(p.bpm)) p.bpm = def.bpm.slice();
-    if (p.sex !== 'F') p.sex = 'M';
-    p.weight = intOrNull(p.weight); p.age = intOrNull(p.age);
-    const fin = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
-    p.vo2max = typeof p.vo2max === 'number' && isFinite(p.vo2max) ? p.vo2max : null;
-    p.choDay = fin(p.choDay, def.choDay); p.fatDay = fin(p.fatDay, def.fatDay); p.choPre = fin(p.choPre, def.choPre); p.choDuring = fin(p.choDuring, def.choDuring);
-    return validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
-  });
+  const d = {same: true, awake: true, all: false, bg: true, win: 1, athletes: [], sel: ['a1', 'a2'], type: '', types: []};
+  const c = store.get(K.cfg, null) || {};
+  const out = Object.assign({}, d, typeof c === 'object' ? c : {});
+  delete out.prof;
+  // atleti: dall'elenco salvato o, dalle versioni precedenti, dai due profili A e B
+  const src = Array.isArray(c.athletes) && c.athletes.length ? c.athletes : [Object.assign({id: 'a1'}, (c.prof || [])[0] || {athlete: 'Atleta'}), Object.assign({id: 'a2'}, (c.prof || [])[1] || {athlete: 'Atleta 2'})];
+  const seen = new Set();
+  out.athletes = src.slice(0, 60).map((a, k) => { const p = cleanProfile(a, 'Atleta ' + (k + 1)); if (!p.id || seen.has(p.id)) p.id = newAthId() + k; seen.add(p.id); return p; });
+  // nomi unici: nello Storico le sessioni salvate prima della 1.3 si riconoscono dal nome
+  const names = new Set();
+  for (const a of out.athletes) { let n = a.athlete, k = 2; while (names.has(n.toLowerCase())) n = a.athlete.slice(0, 34) + ' (' + k++ + ')'; a.athlete = n; names.add(n.toLowerCase()); }
+  const ids = out.athletes.map(a => a.id);
+  out.sel = [0, 1].map(i => Array.isArray(c.sel) && ids.includes(c.sel[i]) ? c.sel[i] : ids[Math.min(i, ids.length - 1)]);
+  out.types = Array.isArray(c.types) ? [...new Set(c.types.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim().slice(0, 40)))].slice(0, 30) : [];
+  out.type = typeof c.type === 'string' ? c.type.slice(0, 40) : '';
   out.win = Number(out.win);
   if (!(Number.isInteger(out.win) && out.win >= 0 && out.win < WINS.length)) out.win = 1;
   out.same = out.same !== false; out.awake = out.awake !== false; out.all = out.all === true; out.bg = out.bg !== false;
   return out;
 }
-const zones = i => cfg.prof[cfg.same ? 0 : i];
+/* Atleta di ciascuna fascia: quello associato alla sessione (anche riaperta dallo Storico) o, prima di iniziare, quello scelto ora. */
+const athById = id => cfg.athletes.find(a => a.id === id) || null;
+const sesSame = () => ses.state !== 'idle' && typeof ses.same === 'boolean' ? ses.same : cfg.same;
+function athIdOf(i) { const j = sesSame() ? 0 : i; return ses.state !== 'idle' && Array.isArray(ses.ath) ? ses.ath[j] : cfg.sel[j]; }
+/* Profilo per l'analisi di una fascia: quello attuale dell'atleta associato; se l'atleta non è più in elenco, la copia salvata con la sessione. */
+function zones(i) {
+  const a = athById(athIdOf(i));
+  if (a) return a;
+  const j = sesSame() ? 0 : i;
+  if (ses.state !== 'idle' && Array.isArray(ses.prof) && ses.prof[j]) return ses.prof[j];
+  return athById(cfg.sel[j]) || cfg.athletes[0];
+}
+const athByName = n => { const k = String(n || '').trim().toLowerCase(); return k ? cfg.athletes.find(a => a.athlete.toLowerCase() === k) || null : null; };
+const typeName = t => t || 'Non specificato';
+const clone = o => JSON.parse(JSON.stringify(o));
+/* Nuovo atleta nell'elenco; con un nome già presente si usa l'atleta esistente. Restituisce [profilo, creato]. */
+function createAthlete(name) {
+  const ex = athByName(name);
+  if (ex) return [ex, false];
+  const p = defaultProfile(name);
+  p.id = newAthId();
+  cfg.athletes.push(p); store.set(K.cfg, cfg);
+  return [p, true];
+}
+function addType(t) { if (t && !allTypes().includes(t)) { cfg.types.push(t); store.set(K.cfg, cfg); } }
+const TYPES = ['Allenamento', 'Partita', 'Tecnico-tattico', 'Small-sided games', 'HIIT / intermittente', 'Ripetute', 'Corsa continua', 'Forza', 'Prevenzione', 'Riatletizzazione', 'Recupero', 'Test incrementale', 'Test submassimale'];
+const allTypes = () => [...new Set(TYPES.concat(cfg.types))];
 const sensors = [0, 1].map(i => ({slot: i, device: null, ch: null, batCh: null, name: '', state: 'idle', wanted: false, battery: -1, bpm: 0,
   contact: -1, rx: 0, rr: false, rrBuf: [], hist: [], error: '', tries: 0, gen: 0, rt: 0, demo: false, onHr: null, onDisc: null, batAt: 0}));
 let ses = sesRestore(store.get(K.ses, null)) || newSession();
@@ -1713,7 +1789,8 @@ function renderLayout() {
   $('gnavCmp').hidden = act.length < 2;
   if (act.length < 2 && gSec === 'cmp') setSec('int');
   renderChSeg();
-  const pair = act.length === 2 && cfg.same;
+  const pair = act.length === 2 && sesSame();
+  renderAssign();
   $('cc-diff').hidden = !pair;
   $('cc-ba').hidden = !pair;
 }
@@ -2003,6 +2080,10 @@ function startIfReady() {
   if (!sensors.some(s => s.wanted)) { info('Nessuna fascia collegata', 'Collega almeno una fascia con “Connetti”, poi avvia la sessione.'); return; }
   sesStart(ses, Date.now());
   sensors.forEach((s, i) => { if (s.wanted) ses.names[i] = s.name; });
+  ses.ath = cfg.sel.slice(); ses.same = cfg.same; ses.type = cfg.type;
+  ses.prof = [0, 1].map(i => clone(zones(i)));
+  ses.athName = ses.prof.map(z => z.athlete);
+  hAth = 'id:' + athIdOf(activeChs()[0] ?? 0); hTypeF = '*'; histAll = false;
   clk.next = nextSecond();
   saveCount = 0;
   store.del(K.ses);
@@ -2159,7 +2240,7 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 15000);
   toast('File salvato: ' + name);
 }
-const summaryNow = () => summaryText(ses, zones(0), zones(1), cfg.same);
+const summaryNow = () => summaryText(ses, zones(0), zones(1), sesSame());
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('Riepilogo copiato'); }
   catch (e) { info('Riepilogo', t); }
@@ -2292,6 +2373,7 @@ function renderSession() {
     default: set('Pronta', C.s2, C.ink2); b1.textContent = 'Avvia sessione';
   }
   b2.hidden = ses.state === 'idle';
+  renderAssign();
   $('bLap').hidden = ses.state !== 'rec';
   $('bLap').textContent = '⚑ Nuovo giro · ora giro ' + ((ses.laps || []).length + 1);
   $('dLap').hidden = ses.state !== 'rec';
@@ -2300,6 +2382,72 @@ function renderSession() {
     ? 'Anteprima degli ultimi minuti: avvia una sessione per registrare tempi in zona e dati.'
     : 'Tocca e trascina il grafico per leggere i valori. ⤢ per lo schermo intero.';
   renderDisplay();
+}
+/* Riquadro «Atleta · Allenamento» della scheda Live. Durante la registrazione vale per la sessione in corso; prima dell'avvio
+   e a sessione terminata vale per la prossima sessione, mentre quella terminata si corregge con «Modifica». */
+let aMap = [0];
+function renderAssign() {
+  const live = sesActive(ses), same = live ? sesSame() : cfg.same, chs = live ? activeChs() : [0, 1].filter(i => sensors[i].wanted);
+  aMap = same ? [0] : chs.length === 2 ? [0, 1] : [chs.length ? chs[0] : 0];
+  aMap.forEach((i, k) => {
+    const el = $('aSel' + k), j = same ? 0 : i, cur = live ? athIdOf(i) : cfg.sel[j];
+    const lost = cur && !athById(cur) ? `<option value="${esc(cur)}">${esc(ses.athName[j] || 'Atleta eliminato')} (non più in elenco)</option>` : '';
+    const h = lost + cfg.athletes.map(a => `<option value="${esc(a.id)}">${esc(a.athlete)}</option>`).join('') + '<option value="__new">＋ Nuovo atleta…</option>';
+    if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+    el.value = cur;
+  });
+  $('aRow1').hidden = aMap.length < 2;
+  $('aLbl0').textContent = aMap.length === 2 ? 'Atleta A' : 'Atleta';
+  const cur = live ? ses.type : cfg.type, types = allTypes();
+  const th = '<option value="">Non specificato</option>' + types.map(t => `<option>${esc(t)}</option>`).join('') + (cur && !types.includes(cur) ? `<option>${esc(cur)}</option>` : '') + '<option value="__new">＋ Nuovo tipo…</option>';
+  const ts = $('tSel');
+  if (ts.dataset.h !== th) { ts.innerHTML = th; ts.dataset.h = th; }
+  ts.value = cur;
+  const done = ses.state === 'stop' && ses.a.length > 0;
+  $('aDone').hidden = !done; $('aNext').hidden = !done;
+  if (done) $('aDoneT').textContent = (ses.recovered ? 'Sessione interrotta' : 'Sessione terminata') + ' · ' + sesWho() + ' · ' + typeName(ses.type);
+}
+/* Nomi degli atleti della sessione mostrata. */
+function sesWho() {
+  const chs = [0, 1].filter(k => ses.has[k]);
+  if (sesSame() || chs.length < 2) return zones(chs.length ? chs[0] : 0).athlete;
+  return 'A ' + zones(0).athlete + ', B ' + zones(1).athlete;
+}
+/* Associa un atleta a una fascia: durante la registrazione alla sessione in corso, altrimenti alla prossima. */
+function assignAth(i, id) {
+  const live = sesActive(ses), same = live ? sesSame() : cfg.same, j = same ? 0 : i;
+  cfg.sel[j] = id; store.set(K.cfg, cfg);
+  if (live) {
+    if (!Array.isArray(ses.ath)) ses.ath = cfg.sel.slice();
+    if (same) ses.ath = [id, id]; else ses.ath[j] = id;
+    ses.prof = [0, 1].map(k => clone(zones(k)));
+    ses.athName = ses.prof.map(z => z.athlete);
+    hAth = 'id:' + athIdOf(activeChs()[0] ?? 0); hTypeF = '*';
+    saveSession();
+  }
+  renderAll();
+}
+function pickAthlete(k) {
+  const el = $('aSel' + k), i = aMap[k] ?? k;
+  if (el.value !== '__new') { assignAth(i, el.value); return; }
+  renderAssign();
+  askText('Nuovo atleta', '', name => {
+    if (!name) return;
+    const [p, fresh] = createAthlete(name);
+    assignAth(i, p.id);
+    toast(fresh ? 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni' : p.athlete + ' era già nell’elenco degli atleti');
+  });
+}
+function setType(t) {
+  cfg.type = t; store.set(K.cfg, cfg);
+  if (sesActive(ses)) { ses.type = t; saveSession(); }
+  renderAssign(); renderZone();
+}
+function pickType() {
+  const el = $('tSel');
+  if (el.value !== '__new') { setType(el.value); return; }
+  renderAssign();
+  askText('Nuovo tipo di allenamento', '', t => { if (t) { addType(t); setType(t); } });
 }
 function renderChip() {
   const c = $('chip');
@@ -2626,7 +2774,7 @@ function drawChart(cv) {
   if (!c) return;
   const {g, W, H, k} = c;
   const src = chartSrc(), n = src.n, win = WINS[cfg.win] || 0;
-  const lb = cfg.same ? lowerBounds(zones(0)) : null;
+  const lb = sesSame() ? lowerBounds(zones(0)) : null;
   const badges = isFs(cv) && sensors.some(x => x.wanted);
   const left = 36 * k, right = W - (lb ? 34 : 8) * k, top = (badges ? 64 : 10) * k, bottom = H - 24 * k, pw = right - left, ph = bottom - top;
   if (pw <= 0 || ph <= 0) return;
@@ -2822,7 +2970,7 @@ function drawHist(cv) {
   if (!f) return;
   const {g, k} = f, slot = (f.right - f.left) / nb, gapPx = slot > 10 ? 4 * k : 1;
   const bw = solo >= 0 ? Math.max(1, Math.min(24 * k, slot - gapPx)) : Math.max(1, Math.min(24 * k, (slot - gapPx - 2 * k) / 2));
-  const lb = solo >= 0 ? lowerBounds(zones(solo)) : cfg.same ? lowerBounds(zones(0)) : null;
+  const lb = solo >= 0 ? lowerBounds(zones(solo)) : sesSame() ? lowerBounds(zones(0)) : null;
   $('key' + sfx).hidden = !lb;
   const hx = hovX(f), hb = hx == null ? -1 : Math.min(nb - 1, Math.max(0, Math.floor(hx)));
   for (let i = 0; i < nb; i++) {
@@ -3006,7 +3154,7 @@ function drawHrv(cv) {
 }
 
 function needSame(c, id) {
-  if (cfg.same) return false;
+  if (sesSame()) return false;
   emptyMsg(c, 'Disponibile quando le due fasce sono sullo stesso atleta (Impostazioni).');
   $(id).textContent = '';
   return true;
@@ -3181,9 +3329,9 @@ function drawPeak(cv) {
       {v: fv(valAt(gCh, 600)), u: 'bpm', l: 'Picco 10′'}, {v: ses.a.length ? fmtDur(hiMs) : '—', l: '≥ 90% FCmax'}]);
   }
   if (!all.length) { emptyMsg(c, ses.a.length ? 'Servono almeno 5 secondi di dati validi.' : 'Nessun dato: avvia una sessione.'); $(sumId).textContent = ''; return; }
-  const p = zones(chs[0]), lb = both && !cfg.same ? null : lowerBounds(p), vs = all.map(q => q.v), dMax = Math.max(60, ...all.map(q => q.d));
+  const p = zones(chs[0]), lb = both && !sesSame() ? null : lowerBounds(p), vs = all.map(q => q.v), dMax = Math.max(60, ...all.map(q => q.d));
   let lo = Math.min(...vs), hi = Math.max(...vs);
-  const showMax = (!both || cfg.same) && p.hrMax >= hi - 2 && p.hrMax - hi <= 25;
+  const showMax = (!both || sesSame()) && p.hrMax >= hi - 2 && p.hrMax - hi <= 25;
   if (showMax) hi = Math.max(hi, p.hrMax);
   const y0 = Math.max(30, Math.floor((lo - 8) / 5) * 5), y1 = Math.ceil((hi + 6) / 5) * 5;
   const f = frame(c, {x0: Math.log10(5), x1: Math.log10(dMax), y0, y1, right: lb ? 34 : 10, xTicks: PEAK_TICKS.map(([d, t]) => [Math.log10(d), t]), xGrid: true,
@@ -3512,8 +3660,8 @@ function addLap() {
   toast('Giro ' + (ses.laps.length + 1) + ' iniziato · il giro ' + ses.laps.length + ' è durato ' + fmtDur((i - last) * 1000));
   renderSession(); sched('chart', 'cv-laps');
 }
-function askText(title, value, onOk) {
-  dialog(title, '', [{t: 'Annulla'}, {t: 'Salva', main: true, f: () => onOk(inp.value.trim().slice(0, 40))}]);
+function askText(title, value, onOk, onCancel) {
+  dialog(title, '', [{t: 'Annulla', f: onCancel}, {t: 'Salva', main: true, f: () => onOk(inp.value.trim().slice(0, 40))}]);
   const inp = document.createElement('input');
   inp.type = 'text'; inp.value = value; inp.maxLength = 40; inp.className = 'dlgin'; inp.setAttribute('aria-label', title);
   $('dlgM').appendChild(inp);
@@ -3566,18 +3714,20 @@ function drawLaps(cv) {
 
 /* ---------- archivio (IndexedDB) ---------- */
 const arch = {idx: [], tests: [], ready: false, err: false};
-let archT = 0, hAth = '', hMeth = 'edw', trendKey = 'hrr60', restDur = 60, histAll = false, hv = null;
+let archT = 0, hAth = '', hTypeF = '*', hMeth = 'edw', trendKey = 'hrr60', restDur = 60, histAll = false, hv = null;
 async function archLoad() {
   try { arch.idx = await idb.all('idx'); arch.tests = await idb.all('hrv'); } catch (e) { arch.err = true; }
   arch.ready = true;
   if (ses.state === 'stop' && ses.a.length && !arch.idx.some(r => r.id === ses.startWall)) await archiveSession(ses);
   renderHist();
 }
+/* Riepilogo di una sessione per lo Storico (una voce per fascia, col profilo usato per quella fascia). */
+const idxOf = (id, s, same, prof) => ({id, t: id, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, type: s.type || '', sum: [0, 1].map(ch => sessionSummary(s, ch, prof[same ? 0 : ch]))});
 async function archiveSession(s) {
   if (!s || !s.a || !s.a.length || !s.startWall || arch.err) return;
-  const prof = [zones(0), zones(1)].map(z => JSON.parse(JSON.stringify(z))), same = cfg.same;
+  const prof = [zones(0), zones(1)].map(z => JSON.parse(JSON.stringify(z))), same = sesSame();
   const rec = {v: 1, id: s.startWall, t: s.startWall, same, prof, s: JSON.parse(JSON.stringify(s))};
-  const ix = {id: rec.id, t: rec.t, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, sum: [0, 1].map(ch => sessionSummary(s, ch, prof[same ? 0 : ch]))};
+  const ix = idxOf(rec.id, s, same, prof);
   try { await idb.set(rec.id, rec, 'ses'); await idb.set(rec.id, ix, 'idx'); }
   catch (e) { toast('Archivio non disponibile su questo browser: esporta i dati dalla scheda Zone'); return; }
   arch.idx = arch.idx.filter(r => r.id !== ix.id).concat([ix]);
@@ -3593,8 +3743,14 @@ async function openArchived(id) {
   const s2 = rec && sesRestore(rec.s);
   if (!s2) { info('Sessione non leggibile', 'Questa sessione dell’archivio non si può aprire.'); return; }
   s2.recovered = false; s2.wasState = '';
+  if (s2.same == null) s2.same = !!rec.same;
+  const rp = Array.isArray(rec.prof) && rec.prof.length === 2 ? rec.prof : null;
+  if (!s2.prof && rp) s2.prof = rp.map(z => cleanProfile(z, z && z.athlete));
+  if (!s2.ath && rp) { const m = [0, 1].map(k => (athByName((rp[s2.same ? 0 : k] || {}).athlete) || {}).id || ''); if (m.some(x => x)) s2.ath = m; }
+  if (!s2.athName[0] && !s2.athName[1] && rp) s2.athName = rp.map(z => (z && z.athlete) || '');
   ses = s2; saveSession(); sessionChanged(); go('chart');
-  toast('Aperta la sessione del ' + fmtIt(ses.startWall) + ' · le zone usano il profilo attuale');
+  const known = [0, 1].filter(k => ses.has[k]).every(k => athById(athIdOf(k)));
+  toast('Aperta la sessione del ' + fmtIt(ses.startWall) + (known ? ' · zone con il profilo attuale dell’atleta' : ' · zone con il profilo salvato nella sessione'));
 }
 function deleteArchived(id) {
   const r = arch.idx.find(x => x.id === id);
@@ -3621,7 +3777,7 @@ async function importArchive(e) {
     const s2 = rec && rec.s && sesRestore(rec.s);
     if (!s2 || !Array.isArray(rec.prof) || rec.prof.length !== 2 || rec.prof.some(z => validateProfile(Object.assign(defaultProfile(), z)))) continue;
     const prof = rec.prof.map(z => Object.assign(defaultProfile(), z)), same = !!rec.same, id = s2.startWall;
-    const ix = {id, t: id, same, dur: s2.activeMs, names: s2.names.slice(), laps: s2.laps.length, sum: [0, 1].map(ch => sessionSummary(s2, ch, prof[same ? 0 : ch]))};
+    const ix = idxOf(id, s2, same, prof);
     try { await idb.set(id, {v: 1, id, t: id, same, prof, s: JSON.parse(JSON.stringify(s2))}, 'ses'); await idb.set(id, ix, 'idx'); ns++; } catch (err) { break; }
   }
   for (const t of Array.isArray(o.hrv) ? o.hrv : []) {
@@ -3637,7 +3793,7 @@ let htest = null, htWake = null;
 function startHrvTest() {
   const ch = [0, 1].find(i => sensors[i].state === 'streaming' && sensors[i].rr && !stale(i));
   if (ch == null) { info('Serve una fascia con gli intervalli RR', 'Collega e indossa una fascia che trasmette gli RR battito per battito (es. Polar H10), aspetta che compaia l’HRV sulla scheda Live e riprova.'); return; }
-  htest = {ch, t0: performance.now(), stab: 60000, dur: restDur * 1000, rr: [], pos: $('hPos').value, athlete: zones(ch).athlete, timer: 0};
+  htest = {ch, t0: performance.now(), stab: 60000, dur: restDur * 1000, rr: [], pos: $('hPos').value, athlete: zones(ch).athlete, aid: zones(ch).id, timer: 0};
   $('htWho').textContent = (htest.athlete || 'Atleta') + ' · fascia ' + L(ch) + ' · ' + $('hPos').selectedOptions[0].textContent.toLowerCase() + ' · ' + (restDur / 60) + '′ di misura';
   $('hrvTest').hidden = false; document.body.classList.add('noscroll');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { htWake = w; }).catch(() => {});
@@ -3670,11 +3826,11 @@ async function finishHrvTest() {
     info('Test da ripetere', 'Battiti puliti ' + r.n + ' (ne servono almeno ' + need + '), artefatti ' + dec(r.art * 100, 1) + '%. Inumidisci gli elettrodi, resta fermo e ripeti il test.');
     return;
   }
-  const rec = {id: Date.now(), t: Date.now(), athlete: t.athlete, pos: t.pos, dur: t.dur / 1000, rmssd: r.rmssd, ln: r.ln, hr: r.hr, sdnn: r.sdnn, n: r.n, art: r.art};
+  const rec = {id: Date.now(), t: Date.now(), athlete: t.athlete, aid: t.aid, pos: t.pos, dur: t.dur / 1000, rmssd: r.rmssd, ln: r.ln, hr: r.hr, sdnn: r.sdnn, n: r.n, art: r.art};
   try { await idb.set(rec.id, rec, 'hrv'); } catch (e) { toast('Test non salvato: archivio non disponibile'); }
   arch.tests.push(rec);
-  hAth = rec.athlete;
-  const rd = readiness(arch.tests.filter(x => x.athlete === rec.athlete && x.pos === rec.pos), dayNum(rec.t));
+  hAth = 'id:' + rec.aid;
+  const rd = readiness(arch.tests.filter(x => (x.aid ? x.aid === rec.aid : x.athlete === rec.athlete) && x.pos === rec.pos), dayNum(rec.t));
   info('Test HRV completato', 'lnRMSSD ' + dec(r.ln, 2) + ' (RMSSD ' + Math.round(r.rmssd) + ' ms) · FC ' + Math.round(r.hr) + ' bpm · SDNN ' + Math.round(r.sdnn) + ' ms · artefatti ' + dec(r.art * 100, 1) + '%.\n' + readinessText(rd));
   renderHist();
 }
@@ -3685,7 +3841,7 @@ function readinessText(rd) {
     + (rd.status === 'sotto' ? 'sotto la norma, segnale di fatica: valuta una seduta leggera.' : rd.status === 'sopra' ? 'sopra la norma.' : 'nella norma.');
 }
 async function deleteLastTest() {
-  const list = arch.tests.filter(x => x.athlete === hAth).sort((a, b) => b.t - a.t);
+  const list = (hv ? hv.tests : []).slice().sort((a, b) => b.t - a.t);
   if (!list.length) return;
   const t = list[0];
   ask('Eliminare l’ultimo test HRV?', 'Test del ' + fmtIt(t.t) + ' (lnRMSSD ' + dec(t.ln, 2) + ').', 'Elimina', async () => {
@@ -3698,47 +3854,124 @@ async function deleteLastTest() {
 const HIST_IDS = ['cv-day', 'cv-acwr', 'cv-pmc', 'cv-week', 'cv-trend', 'cv-rest'];
 const LOAD_NAME = {edw: 'TRIMP di Edwards', stg: 'TRIMP di Stagno', ban: 'TRIMP di Banister', srpe: 'sRPE'};
 const POS_NAME = {sup: 'supino', sed: 'seduto', pie: 'in piedi'};
+/* Atleti dello Storico: quelli dell'elenco e, per i dati vecchi o di atleti eliminati, i nomi salvati nell'archivio. */
+function histAthletes() {
+  const list = cfg.athletes.map(a => ({key: 'id:' + a.id, id: a.id, name: a.athlete}));
+  const orphan = n => n && !list.some(x => x.name === n || x.legacy === n);
+  for (const e of athleteEntries(arch.idx)) if ((!e.sum.aid || !athById(e.sum.aid)) && orphan(e.sum.athlete)) list.push({key: 'nm:' + e.sum.athlete, id: null, name: e.sum.athlete + ' (archivio)', legacy: e.sum.athlete});
+  for (const t of arch.tests) if ((!t.aid || !athById(t.aid)) && orphan(t.athlete)) list.push({key: 'nm:' + t.athlete, id: null, name: t.athlete + ' (archivio)', legacy: t.athlete});
+  return list;
+}
+/* Una sessione o un test appartiene all'atleta scelto per id oppure, se non ha id o l'atleta non c'è più, per nome. */
+function ofAth(sel, aid, name) {
+  if (!sel) return false;
+  if (sel.id) return aid ? aid === sel.id : name === sel.name;
+  return (!aid || !athById(aid)) && name === sel.legacy;
+}
 function renderHist() {
   if (tab !== 'hist') return;
   if (!arch.ready) { $('histEmpty').hidden = false; $('histEmpty').textContent = 'Caricamento dello Storico…'; return; }
-  const all = athleteEntries(arch.idx), names = [...new Set(all.map(e => e.sum.athlete).concat(arch.tests.map(t => t.athlete)))].filter(Boolean);
-  if (!hAth || !names.includes(hAth)) hAth = names.includes(zones(0).athlete) ? zones(0).athlete : names[0] || zones(0).athlete;
-  const sel = $('hAth');
-  const opts = (names.length ? names : [hAth]).map(n => `<option${n === hAth ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  if (sel.dataset.o !== opts) { sel.innerHTML = opts; sel.dataset.o = opts; }
-  sel.value = hAth;
+  const aths = histAthletes();
+  if (!aths.some(x => x.key === hAth)) hAth = 'id:' + cfg.sel[0];
+  const sa = aths.find(x => x.key === hAth) || aths[0], selEl = $('hAth');
+  const opts = aths.map(x => `<option value="${esc(x.key)}">${esc(x.name)}</option>`).join('');
+  if (selEl.dataset.o !== opts) { selEl.innerHTML = opts; selEl.dataset.o = opts; }
+  selEl.value = sa.key;
   $('hMeth').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hMeth)));
-  const ents = all.filter(e => e.sum.athlete === hAth), tests = arch.tests.filter(t => t.athlete === hAth);
+  const all = athleteEntries(arch.idx), ents = all.filter(e => ofAth(sa, e.sum.aid, e.sum.athlete)), tests = arch.tests.filter(t => ofAth(sa, t.aid, t.athlete));
+  const present = [...new Set(ents.map(e => e.type))].sort((x, y) => typeName(x).localeCompare(typeName(y))), tEl = $('hType');
+  if (hTypeF !== '*' && !present.includes(hTypeF)) hTypeF = '*';
+  const topts = '<option value="*">Tutti i tipi</option>' + present.map(t => `<option value="${esc(t)}">${esc(typeName(t))}</option>`).join('');
+  if (tEl.dataset.o !== topts) { tEl.innerHTML = topts; tEl.dataset.o = topts; }
+  tEl.value = hTypeF;
+  const fents = hTypeF === '*' ? ents : ents.filter(e => e.type === hTypeF);
   $('histEmpty').hidden = !!(arch.idx.length || arch.tests.length);
-  $('histEmpty').textContent = arch.err ? 'Lo Storico non è disponibile su questo browser (memoria del sito bloccata).' : 'Qui trovi le sessioni terminate e il carico nel tempo: ogni sessione si salva da sola quando tocchi Stop. Per la prontezza fai un test HRV a riposo al mattino.';
+  $('histEmpty').textContent = arch.err ? 'Lo Storico non è disponibile su questo browser (memoria del sito bloccata).' : 'Qui trovi le sessioni terminate e il carico nel tempo per ogni atleta: ogni sessione si salva da sola quando tocchi Stop, con l’atleta e il tipo di allenamento scelti nella scheda Live.';
   const today = dayNum(Date.now()), first = ents.length ? dayNum(ents[0].t) : today, d0 = Math.min(first, today - 55);
   const series = dailySeries(ents, hMeth, d0, today), ff = fitnessFatigue(series), last = series.length - 1, off = first - d0;
   const ewA = new Float64Array(series.length).fill(NaN), ewC = new Float64Array(series.length).fill(NaN);   // medie dal giorno della prima sessione
   ewA.set(ewmaSeries(series.subarray(off), 7), off); ewC.set(ewmaSeries(series.subarray(off), 28), off);
   const acwr = Array.from(ewA, (v, i) => ewC[i] > 0 ? v / ewC[i] : NaN), mo = monotony(series, last), n7 = ents.filter(e => dayNum(e.t) > today - 7).length;
-  hv = {d0, today, first, series, ewA, ewC, acwr, ff, ents, tests};
+  hv = {d0, today, first, series, ewA, ewC, acwr, ff, ents, fents, tests, sa};
   const has = ents.length > 0, f0 = v => has ? Math.round(v) : '—';
   setKpis('k-load', [{v: f0(ewA[last]), u: 'UA', l: 'Acuto (7 g)'}, {v: f0(ewC[last]), u: 'UA', l: 'Cronico (28 g)'}, {v: has && isFinite(acwr[last]) ? dec(acwr[last], 2) : '—', l: 'ACWR'},
     {v: has && mo.mono != null ? dec(mo.mono, 2) : '—', l: 'Monotonia (7 g)'}, {v: has && mo.strain != null ? Math.round(mo.strain) : '—', u: 'UA', l: 'Strain (7 g)'}, {v: n7, l: 'Sessioni (7 g)'}]);
-  const days = today - first + 1;
-  $('sum-load').textContent = !has ? 'Nessuna sessione di ' + hAth + ' nello Storico.' : 'Carico misurato con ' + LOAD_NAME[hMeth] + ' su ' + ents.length + (ents.length === 1 ? ' sessione' : ' sessioni') + ' dal ' + fmtIt(ents[0].t).split(' alle')[0]
-    + '.' + (hMeth === 'srpe' && ents.some(e => e.sum.srpe == null) ? ' Le sessioni senza RPE contano zero.' : '') + (days < 28 ? ' Il carico cronico diventa affidabile dopo 4 settimane di dati (ora ' + days + (days === 1 ? ' giorno' : ' giorni') + ').' : '');
-  // elenco delle sessioni
-  const list = arch.idx.slice().sort((a, b) => b.t - a.t), shown = histAll ? list : list.slice(0, 15);
-  $('hList').innerHTML = !list.length ? '<p class="note">Nessuna sessione archiviata.</p>' : shown.map(r => {
-    const sm = r.sum.filter(Boolean), who = [...new Set(sm.map(x => x.athlete))].join(' · '), a = sm[0];
-    return `<div class="hi${r.id === ses.startWall ? ' cur' : ''}"><div class="hit"><b>${esc(fmtIt(r.t))}</b><span>${esc(who)} · ${fmtDur(r.dur)}${r.laps ? ' · ' + (r.laps + 1) + ' giri' : ''}</span>
-      <span>${a ? 'FC media ' + a.avg + ' · Edwards ' + Math.round(a.edw) + ' · Stagno ' + Math.round(a.stg) + (a.srpe != null ? ' · sRPE ' + Math.round(a.srpe) : '') : 'nessun dato'}</span></div>
-      <div class="hib"><button type="button" class="btn soft" data-open="${r.id}">Apri</button><button type="button" class="btn" data-del="${r.id}" aria-label="Elimina la sessione del ${esc(fmtIt(r.t))}">Elimina</button></div></div>`;
+  const days = today - first + 1, nm = sa.legacy || sa.name;
+  $('sum-load').textContent = !has ? 'Nessuna sessione di ' + nm + ' nello Storico.' : 'Carico misurato con ' + LOAD_NAME[hMeth] + ' su ' + ents.length + (ents.length === 1 ? ' sessione' : ' sessioni') + ' dal ' + fmtIt(ents[0].t).split(' alle')[0]
+    + ', con tutti i tipi di allenamento: il filtro vale per l’elenco e gli indicatori nel tempo.' + (hMeth === 'srpe' && ents.some(e => e.sum.srpe == null) ? ' Le sessioni senza RPE contano zero.' : '')
+    + (days < 28 ? ' Il carico cronico diventa affidabile dopo 4 settimane di dati (ora ' + days + (days === 1 ? ' giorno' : ' giorni') + ').' : '');
+  // carico per tipo nelle ultime 4 settimane
+  const by = new Map();
+  for (const e of ents) { if (dayNum(e.t) <= today - 28) continue; const v = e.sum[hMeth] || 0, o = by.get(e.type) || {n: 0, load: 0}; o.n++; o.load += v; by.set(e.type, o); }
+  const rows = [...by].sort((x, y) => y[1].load - x[1].load), tot = rows.reduce((t, r) => t + r[1].load, 0), pc = percents(rows.map(r => r[1].load));
+  $('hTypes').innerHTML = !rows.length ? '<p class="note">Nessuna sessione nelle ultime 4 settimane.</p>' : rows.map(([t, o], k) => `<div class="ht"><b>${esc(typeName(t))}</b><span>${o.n} ${o.n === 1 ? 'sessione' : 'sessioni'} · ${Math.round(o.load)} UA · ${pc[k]}%</span>
+    <div class="bar"><i style="width:${tot ? (o.load / tot * 100).toFixed(1) : 0}%;background:var(--a)"></i></div></div>`).join('');
+  // elenco delle sessioni dell'atleta (con il filtro del tipo)
+  const list = fents.slice().sort((x, y) => y.t - x.t), shown = histAll ? list : list.slice(0, 15);
+  $('hListT').textContent = 'Sessioni di ' + nm + (hTypeF === '*' ? '' : ' · ' + typeName(hTypeF));
+  $('hList').innerHTML = !list.length ? '<p class="note">Nessuna sessione archiviata.</p>' : shown.map(e => {
+    const a = e.sum, laps = (arch.idx.find(r => r.id === e.id) || {}).laps || 0;
+    return `<div class="hi${e.id === ses.startWall ? ' cur' : ''}"><div class="hit"><b>${esc(fmtIt(e.t))}</b><span class="tp">${esc(typeName(e.type))} · ${fmtDur(a.dur)}${laps ? ' · ' + (laps + 1) + ' giri' : ''}</span>
+      <span>FC media ${a.avg} · Edwards ${Math.round(a.edw)} · Stagno ${Math.round(a.stg)}${a.srpe != null ? ' · sRPE ' + Math.round(a.srpe) : ''}</span></div>
+      <div class="hib"><button type="button" class="btn soft" data-open="${e.id}">Apri</button><button type="button" class="btn soft" data-edit="${e.id}">Modifica</button><button type="button" class="btn" data-del="${e.id}" aria-label="Elimina la sessione del ${esc(fmtIt(e.t))}">Elimina</button></div></div>`;
   }).join('') + (list.length > shown.length ? `<button type="button" class="btn soft" id="hMore" style="width:100%;margin-top:10px">Mostra tutte (${list.length})</button>` : '');
   // prontezza
-  const pos = $('hPos').value, tp = tests.filter(t => t.pos === pos), rd = readiness(tp, today), lastT = tp.slice().sort((a, b) => b.t - a.t)[0];
+  const pos = $('hPos').value, tp = tests.filter(t => t.pos === pos), rd = readiness(tp, today), lastT = tp.slice().sort((x, y) => y.t - x.t)[0];
   setKpis('k-rest', [{v: lastT ? dec(lastT.ln, 2) : '—', l: lastT ? 'lnRMSSD · ' + dayDate(dayNum(lastT.t)) : 'lnRMSSD'}, {v: rd.m7 != null ? dec(rd.m7, 2) : '—', l: 'Media 7 giorni'},
     {v: rd.cv7 != null ? dec(rd.cv7, 1) : '—', u: '%', l: 'CV 7 giorni'}, {v: rd.status === 'sotto' ? 'Sotto' : rd.status === 'sopra' ? 'Sopra' : rd.status === 'norma' ? 'Nella norma' : '—', l: 'Rispetto alla norma'}]);
   $('hDelT').hidden = !tests.length;
-  $('sum-rest').textContent = tp.length ? readinessText(rd) + ' Posizione: ' + POS_NAME[pos] + ', ' + tp.length + (tp.length === 1 ? ' test.' : ' test.') : 'Nessun test HRV ' + POS_NAME[pos] + ' per ' + hAth + '. Fallo al risveglio, sempre nella stessa posizione.';
+  $('sum-rest').textContent = tp.length ? readinessText(rd) + ' Posizione: ' + POS_NAME[pos] + ', ' + tp.length + ' test.' : 'Nessun test HRV ' + POS_NAME[pos] + ' per ' + nm + '. Fallo al risveglio, sempre nella stessa posizione, con la fascia della persona scelta come atleta nella scheda Live.';
   document.querySelectorAll('#restDur button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === restDur)));
   sched(...HIST_IDS);
+}
+/* Dialogo con menu a tendina. Una voce «＋ Nuovo…» chiede il nome e poi riapre il dialogo con le scelte fatte. */
+function formDialog(title, msg, fields, okText, onOk, onAdd) {
+  const vals = () => Object.fromEntries(fields.map(f => [f.k, $('fd_' + f.k).value]));
+  dialog(title, msg, [{t: 'Annulla'}, {t: okText, main: true, f: () => onOk(vals())}]);
+  const box = document.createElement('div');
+  box.innerHTML = fields.map(f => `<label class="dlgf"><span>${esc(f.l)}</span><select id="fd_${f.k}">${f.o.map(([v, t]) => `<option value="${esc(v)}"${v === f.v ? ' selected' : ''}>${esc(t)}</option>`).join('')}${f.add ? `<option value="__new">＋ ${esc(f.add)}…</option>` : ''}</select></label>`).join('');
+  $('dlgM').appendChild(box);
+  for (const f of fields) if (f.add) $('fd_' + f.k).addEventListener('change', e => { if (e.target.value === '__new') { const v = vals(); v[f.k] = f.v; onAdd(f, v); } });
+}
+/* Modifica di una sessione: atleta di ogni fascia e tipo di allenamento. Per le fasce con un altro atleta zone e carico
+   si ricalcolano col suo profilo; le altre tengono il profilo salvato con la sessione. */
+async function editArchived(id, pre) {
+  const live = ses.state === 'stop' && ses.startWall === id;
+  if (live) await archiveNow();
+  const read = async () => { try { return await idb.get(id, 'ses'); } catch (e) { return null; } };
+  let rec = await read();
+  if (!rec && live && ses.a.length && !arch.err) { await archiveSession(ses); rec = await read(); }
+  const s2 = rec ? sesRestore(rec.s) : live ? ses : null;
+  if (!s2) { info('Sessione non leggibile', 'Questa sessione non si può modificare.'); return; }
+  const same = rec ? !!rec.same : sesSame(), prof0 = rec && Array.isArray(rec.prof) && rec.prof.length === 2 ? rec.prof : [zones(0), zones(1)];
+  const chs = [0, 1].filter(k => s2.has[k]), two = !same && chs.length === 2, ks = same ? [0] : two ? [0, 1] : [chs.length ? chs[0] : 0];
+  // atleta di ogni fascia: quello associato, altrimenti quello con il nome del profilo salvato ('' = non più in elenco)
+  const cur = [0, 1].map(k => { const j = same ? 0 : k, a = Array.isArray(s2.ath) ? s2.ath[j] : ''; return a && athById(a) ? a : (athByName((prof0[j] || {}).athlete) || {}).id || ''; });
+  const v0 = Object.assign({t: s2.type}, ...ks.map(k => ({['a' + k]: cur[k]})), pre || {}), types = allTypes(), roster = cfg.athletes.map(a => [a.id, a.athlete]);
+  const fields = ks.map(k => ({k: 'a' + k, l: two ? 'Atleta della fascia ' + 'AB'[k] : 'Atleta', add: 'Nuovo atleta', v: v0['a' + k],
+    o: (cur[k] ? [] : [['', ((prof0[same ? 0 : k] || {}).athlete || 'Atleta') + ' (non più in elenco)']]).concat(roster)}));
+  fields.push({k: 't', l: 'Tipo di allenamento', add: 'Nuovo tipo', v: v0.t, o: [['', 'Non specificato']].concat(types.map(t => [t, t]), v0.t && !types.includes(v0.t) ? [[v0.t, v0.t]] : [])});
+  const onAdd = (f, v) => askText(f.k === 't' ? 'Nuovo tipo di allenamento' : 'Nuovo atleta', '', name => {
+    if (name) { if (f.k === 't') { addType(name); v.t = name; } else { const [p, fresh] = createAthlete(name); v[f.k] = p.id; if (fresh) toast('Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni'); } }
+    editArchived(id, v);
+  }, () => editArchived(id, v));
+  formDialog('Sessione del ' + fmtIt(id), 'Se cambi atleta, zone e carico si ricalcolano con il suo profilo.', fields, 'Salva', async v => {
+    const nid = [0, 1].map(k => { const j = same ? 0 : k; return ('a' + j) in v ? v['a' + j] : cur[j]; });
+    if (two && nid[0] && nid[0] === nid[1]) { info('Stesso atleta su A e B', 'In questa sessione le due fasce erano su due persone diverse: scegli due atleti diversi.'); return; }
+    const prof = [0, 1].map(k => { const j = same ? 0 : k, a = athById(nid[j]), z = clone(nid[j] && nid[j] !== cur[j] && a ? a : prof0[j] || a || cfg.athletes[0]); if (nid[j]) z.id = nid[j]; return z; });
+    const ath = nid.some(x => x) ? nid.map(x => x || '') : null, athName = prof.map(z => z.athlete);
+    const apply = x => { x.ath = ath && ath.slice(); x.athName = athName.slice(); x.type = v.t; x.same = same; x.prof = clone(prof); };
+    apply(s2);
+    if (live) { if (s2 !== ses) apply(ses); saveSession(); hAth = 'id:' + (nid[same ? 0 : ks[0]] || cfg.sel[0]); hTypeF = '*'; sessionChanged(); }
+    if (s2.a.length && !arch.err) {
+      const nrec = {v: 1, id, t: id, same, prof, s: clone(s2)};
+      const ix = idxOf(id, s2, same, prof);
+      try { await idb.set(id, nrec, 'ses'); await idb.set(id, ix, 'idx'); } catch (e) { toast('Modifica non salvata nello Storico: archivio non disponibile'); return; }
+      arch.idx = arch.idx.filter(r => r.id !== id).concat([ix]);
+    }
+    renderHist();
+    toast('Sessione aggiornata: ' + (same || !two ? athName[same ? 0 : ks[0]] : athName.join(' e ')) + ' · ' + typeName(v.t));
+  }, onAdd);
 }
 /* Asse del tempo in giorni: etichette sui lunedì. */
 function dayTicks(d0, d1) {
@@ -3861,8 +4094,8 @@ const TREND = {hrr60: ['HRR60 medio', 'bpm', 0], p5: ['Picco 5′', 'bpm', 0], h
 function drawTrend(cv) {
   const c = setup(cv);
   if (!c || !hv) return;
-  const [nm, un] = TREND[trendKey], pts = hv.ents.filter(e => e.sum[trendKey] != null).map(e => ({x: e.t / DAY, y: e.sum[trendKey], e}));
-  if (pts.length < 2) { histEmptyMsg(c, pts.length ? 'Serve almeno un’altra sessione con questo indicatore.' : 'Nessuna sessione con questo indicatore per ' + hAth + '.'); $('sum-trend').textContent = ''; return; }
+  const [nm, un] = TREND[trendKey], pts = hv.fents.filter(e => e.sum[trendKey] != null).map(e => ({x: e.t / DAY, y: e.sum[trendKey], e}));
+  if (pts.length < 2) { histEmptyMsg(c, pts.length ? 'Serve almeno un’altra sessione con questo indicatore.' : 'Nessuna sessione con questo indicatore per ' + (hv.sa.legacy || hv.sa.name) + (hTypeF === '*' ? '' : ' (' + typeName(hTypeF) + ')') + '.'); $('sum-trend').textContent = ''; return; }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(2, (hi - lo) * 0.2);
   const f = frame(c, {x0, x1, y0: Math.floor(lo - pad), y1: Math.ceil(hi + pad), xTicks: dayTicks(x0, x1), xGrid: true, unit: nm + ' (' + un + ')'});
   if (!f) return;
@@ -3879,7 +4112,8 @@ function drawTrend(cv) {
     for (const p of pts) { const dd = Math.hypot(f.X(p.x) - h.x, f.Y(p.y) - h.y); if (dd < bd) { bd = dd; b = p; } }
     if (b) { g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(f.X(b.x), f.Y(b.y), 7 * k, 0, 7); g.stroke(); tipBox(f, f.X(b.x), fmtIt(b.e.t), [{v: dec(b.y, un === '%' ? 0 : 1) + ' ' + un, l: nm, color: SC[0]}, {v: fmtDur(b.e.sum.dur), l: 'durata'}]); }
   }
-  $('sum-trend').textContent = fit && pts.length >= 3 ? 'Tendenza ' + sg(fit.b * 28, 1) + ' ' + un + ' ogni 4 settimane su ' + pts.length + ' sessioni (r ' + dec(fit.r, 2) + '). Confronta sessioni simili tra loro.' : pts.length + ' sessioni.';
+  $('sum-trend').textContent = (fit && pts.length >= 3 ? 'Tendenza ' + sg(fit.b * 28, 1) + ' ' + un + ' ogni 4 settimane su ' + pts.length + ' sessioni (r ' + dec(fit.r, 2) + ').' : pts.length + ' sessioni.')
+    + (hTypeF === '*' ? ' Filtra per tipo di allenamento per confrontare sessioni simili.' : ' Solo ' + typeName(hTypeF) + '.');
 }
 function drawRest(cv) {
   const c = setup(cv);
@@ -4005,7 +4239,7 @@ function renderDisplay() {
     if (hv >= 0) m += (m ? ' · ' : '') + 'RMSSD ' + hv + ' ms';
     $('xm' + i).textContent = m;
   }
-  $('dFoot').textContent = cfg.same && act.length > 1 && vals[0] > 0 && vals[1] > 0 ? 'Differenza A − B: ' + sg(vals[0] - vals[1], 0) + ' bpm' : '';
+  $('dFoot').textContent = sesSame() && act.length > 1 && vals[0] > 0 && vals[1] > 0 ? 'Differenza A − B: ' + sg(vals[0] - vals[1], 0) + ' bpm' : '';
   document.querySelector('.dgrid').classList.toggle('one', act.length === 1);
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = document.querySelector('.chartcard.max'); if (m) exitFs(m); } });
@@ -4017,13 +4251,13 @@ function renderZone() {
   $('zDur').textContent = fmtDur(ses.activeMs);
   let infoText;
   if (ses.state === 'idle') infoText = 'Nessuna sessione registrata. Avviala dalla scheda Live: i tempi in zona compariranno qui.';
-  else infoText = 'Iniziata il ' + fmtIt(ses.startWall) + ' · ' + ({rec: 'in registrazione', pause: 'in pausa'}[ses.state]
+  else infoText = 'Iniziata il ' + fmtIt(ses.startWall) + ' · ' + (ses.type ? ses.type + ' · ' : '') + ({rec: 'in registrazione', pause: 'in pausa'}[ses.state]
     || (ses.recovered ? 'interrotta dalla chiusura della pagina' + (canContinue() ? ': puoi continuarla dalla scheda Live' : '') : 'terminata'));
   $('zInfo').textContent = infoText;
   const hasData = ses.a.length > 0, hasRr = ses.rr[0].length + ses.rr[1].length > 0;
   $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData; $('xTcx').disabled = !hasData;
   for (const i of [0, 1]) renderChannel(i);
-  const g = agreement(ses), show = cfg.same && g.n >= 30;
+  const g = agreement(ses), show = sesSame() && g.n >= 30;
   $('agree').hidden = !show;
   if (show) {
     const rows = [['Campioni appaiati', thousands(g.n) + ' (' + fmtDur(g.n * 1000) + ')'], ['Bias medio', sg(g.bias, 1) + ' bpm'],
@@ -4037,7 +4271,7 @@ function renderChannel(i) {
   const z = zones(i), lb = lowerBounds(z), st = chStats(ses, i, lb), p = percents(st.zoneMs);
   const s = sensors[i], arr = i ? ses.b : ses.a;
   const device = ses.names[i] || (s.wanted ? s.name : '');
-  const who = cfg.same && i === 1 ? 'stesso atleta di A' : z.athlete;
+  const who = sesSame() && i === 1 ? 'stesso atleta di A' : z.athlete;
   const sub = who + ' · ' + modelName(z) + (z.model !== 2 ? ' · FCmax ' + z.hrMax : '') + ' · FC riposo ' + z.hrRest;
   const max = Math.max(...st.zoneMs);
   const rows = [5, 4, 3, 2, 1, 0].map(k => `
@@ -4094,11 +4328,12 @@ function renderChannel(i) {
 }
 
 /* ---------- impostazioni ---------- */
-const form = [0, 1].map(() => ({model: 0, pct: [], bpm: []}));
+const form = [0, 1].map(() => ({model: 0, pct: [], bpm: [], id: ''}));
 function buildProfile(i) {
   const models = ['% FCmax', '% FC di riserva (Karvonen)', 'Soglie personalizzate in bpm (es. da test)'];
   $('pf' + i).innerHTML = `
     <div class="lbl" id="pt${i}"></div>
+    <div class="athrow"><select id="as${i}" aria-label="Atleta da modificare"></select><button class="btn soft" id="an${i}" type="button">＋ Nuovo</button><button class="btn" id="ad${i}" type="button">Elimina</button></div>
     <div class="f"><label for="n${i}">Nome</label><input type="text" id="n${i}" autocomplete="off" maxlength="40"></div>
     <div class="f"><label for="mx${i}">FC massima</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
     <div class="f"><label for="rs${i}">FC a riposo</label><input type="number" id="rs${i}" inputmode="numeric" min="30" max="200"><span>bpm</span></div>
@@ -4128,6 +4363,40 @@ function buildProfile(i) {
   ['mx', 'rs', 'n', 'wt', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
   ['M', 'F'].forEach(x => $('sx' + i + '_' + x).addEventListener('change', () => preview(i)));
   $('rst' + i).addEventListener('click', () => fillProfile(i, defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'))));
+  $('as' + i).addEventListener('change', () => pickFormAthlete(i));
+  $('an' + i).addEventListener('click', () => newAthleteFromSettings(i));
+  $('ad' + i).addEventListener('click', () => deleteAthlete(i));
+}
+function fillAthSelect(i) {
+  $('as' + i).innerHTML = cfg.athletes.map(a => `<option value="${esc(a.id)}"${a.id === form[i].id ? ' selected' : ''}>${esc(a.athlete)}</option>`).join('');
+  $('ad' + i).disabled = cfg.athletes.length <= 1;
+}
+/* Cambio dell'atleta da modificare: prima si salvano le modifiche in corso (se valide), poi si carica l'altro profilo. */
+function pickFormAthlete(i) {
+  const id = $('as' + i).value;
+  if (formState() !== setSnap && !saveSettings()) { $('as' + i).value = form[i].id; return; }
+  cfg.sel[i] = id; store.set(K.cfg, cfg);
+  loadSettings(); renderAll();
+}
+function newAthleteFromSettings(i) {
+  if (formState() !== setSnap && !saveSettings()) return;
+  askText('Nuovo atleta', '', name => {
+    if (!name) return;
+    const [p, fresh] = createAthlete(name);
+    cfg.sel[i] = p.id; store.set(K.cfg, cfg);
+    loadSettings(); renderAll();
+    toast(fresh ? 'Atleta creato: imposta FCmax, FC a riposo e zone' : p.athlete + ' era già nell’elenco: aperto il suo profilo');
+  });
+}
+function deleteAthlete(i) {
+  const a = athById(form[i].id);
+  if (!a || cfg.athletes.length <= 1) return;
+  ask('Eliminare ' + a.athlete + '?', 'Il profilo viene tolto dall’elenco. Le sessioni e i test già salvati nello Storico restano, con il suo nome.', 'Elimina', () => {
+    cfg.athletes = cfg.athletes.filter(x => x.id !== a.id);
+    cfg.sel = cfg.sel.map(id => id === a.id ? cfg.athletes[0].id : id);
+    store.set(K.cfg, cfg);
+    loadSettings(); renderAll();
+  });
 }
 function fillProfile(i, z) {
   $('n' + i).value = z.athlete;
@@ -4168,6 +4437,7 @@ function readProfile(i) {
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
   z.choDay = orDef(readDec('cd' + i), 'choDay'); z.fatDay = orDef(readDec('fd' + i), 'fatDay');
   z.choPre = orDef(readDec('cp' + i), 'choPre'); z.choDuring = orDef(readDec('cr' + i), 'choDuring');
+  z.id = form[i].id;
   return z;
 }
 function switchModel(i, m) {
@@ -4192,8 +4462,7 @@ function preview(i) {
 let setSnap = '';
 const formState = () => JSON.stringify([readProfile(0), readProfile(1), $('same').checked, $('awake').checked, $('bg').checked, $('all').checked]);
 function loadSettings() {
-  fillProfile(0, cfg.prof[0]);
-  fillProfile(1, cfg.prof[1]);
+  for (const i of [0, 1]) { form[i].id = cfg.sel[i]; fillProfile(i, athById(cfg.sel[i]) || cfg.athletes[0]); fillAthSelect(i); }
   $('same').checked = cfg.same;
   $('awake').checked = cfg.awake;
   $('bg').checked = cfg.bg;
@@ -4217,9 +4486,13 @@ function saveSettings() {
     b = readProfile(1);
     const errB = b ? validateProfile(b) : 'Compila FC massima, FC a riposo e tutte le soglie.';
     if (errB) { info('Dati dell’atleta B non validi: non salvati', errB); return false; }
+    if (b.id === a.id) { info('Stesso atleta su A e B', 'Scegli due atleti diversi per le fasce A e B, oppure attiva «Stesso atleta su entrambi i sensori».'); return false; }
   }
-  cfg.prof[0] = a;
-  if (b) cfg.prof[1] = b;
+  const low = z => z.athlete.trim().toLowerCase(), dup = z => cfg.athletes.some(x => x.id !== z.id && low(x) === low(z));
+  if (dup(a) || (b && (dup(b) || low(a) === low(b)))) { info('Nome già usato', 'C’è già un atleta con questo nome: scegline uno diverso, così nello Storico le persone restano distinte.'); return false; }
+  const put = z => { const k = cfg.athletes.findIndex(x => x.id === z.id); if (k >= 0) cfg.athletes[k] = z; else cfg.athletes.push(z); };
+  put(a); cfg.sel[0] = a.id;
+  if (b) { put(b); cfg.sel[1] = b.id; }
   cfg.same = same; cfg.awake = $('awake').checked; cfg.all = $('all').checked; cfg.bg = $('bg').checked;
   if (cfg.bg) keepStart(); else keepStop();
   if (!store.set(K.cfg, cfg)) toast('Impostazioni applicate, ma non salvate su questo browser');
@@ -4345,7 +4618,7 @@ $('rpeSel').addEventListener('change', e => {
   const v = e.target.value === '' ? null : +e.target.value;
   if (!ses.rpe) ses.rpe = [null, null];
   ses.rpe[gCh] = v;
-  if (cfg.same) ses.rpe[1 - gCh] = v;
+  if (sesSame()) ses.rpe[1 - gCh] = v;
   saveSession(); sched('cv-trimp'); renderZone();
   if (ses.state === 'stop') archiveSoon();
 });
@@ -4359,15 +4632,20 @@ $('xRr').addEventListener('click', () => download(exportName(true), rrCsv(ses)))
 $('xShare').addEventListener('click', share);
 $('xCopy').addEventListener('click', () => copyText(summaryNow()));
 $('xTcx').addEventListener('click', () => {
-  const chs = [0, 1].filter(ch => ses.has[ch]), list = cfg.same ? chs.slice(0, 1) : chs;
+  const chs = [0, 1].filter(ch => ses.has[ch]), list = sesSame() ? chs.slice(0, 1) : chs;
   for (const ch of list) download(exportName(false).replace(/\.csv$/, '_' + L(ch) + '.tcx'), tcxFile(ses, ch, zones(ch)), 'application/vnd.garmin.tcx+xml');
 });
 // giri
 $('bLap').addEventListener('click', addLap);
+$('aSel0').addEventListener('change', () => pickAthlete(0));
+$('aSel1').addEventListener('change', () => pickAthlete(1));
+$('tSel').addEventListener('change', pickType);
+$('aEdit').addEventListener('click', () => editArchived(ses.startWall));
 $('dLap').addEventListener('click', addLap);
 $('lapList').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) renameLap(+b.dataset.k); });
 // storico
-$('hAth').addEventListener('change', e => { hAth = e.target.value; renderHist(); });
+$('hAth').addEventListener('change', e => { hAth = e.target.value; hTypeF = '*'; histAll = false; renderHist(); });
+$('hType').addEventListener('change', e => { hTypeF = e.target.value; histAll = false; renderHist(); });
 segBind('hMeth', v => { hMeth = v; renderHist(); });
 segBind('trendSeg', v => { trendKey = v; delete hov['cv-trend']; sched('cv-trend'); });
 segBind('restDur', v => { restDur = +v; });
@@ -4379,8 +4657,9 @@ $('hExp').addEventListener('click', exportArchive);
 $('hImp').addEventListener('click', () => $('hFile').click());
 $('hFile').addEventListener('change', importArchive);
 $('hList').addEventListener('click', e => {
-  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]'), ed = e.target.closest('[data-edit]');
   if (o) openArchived(+o.dataset.open);
+  else if (ed) editArchived(+ed.dataset.edit);
   else if (d) deleteArchived(+d.dataset.del);
   else if (e.target.closest('#hMore')) { histAll = true; renderHist(); }
 });
