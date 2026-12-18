@@ -1,7 +1,7 @@
 {
   "name": "DualHR – monitor FC",
   "short_name": "DualHR",
-  "description": "Frequenza cardiaca da due fasce Bluetooth in contemporanea: tempi in zona Z1–Z5, curva dei picchi, recuperi, carico interno, HRV con DFA α1 e concordanza tra sensori.",
+  "description": "Frequenza cardiaca da due fasce Bluetooth: zone, giri, picchi, recuperi, carico interno e nel tempo (ACWR, forma e fatica), HRV con DFA α1, prontezza e validazione tra sensori.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
