@@ -8,6 +8,17 @@ Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/dualhr/
 
 Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a schermata Home*). Si apre con la sua icona e funziona anche offline (il Bluetooth va comunque acceso). Il Bluetooth dal browser funziona solo da un indirizzo `https://` in Chrome: non dall'anteprima dentro altre app né su iPhone/iPad.
 
+## Una o due fasce
+
+Con una sola fascia collegata l'app mostra solo quella: scheda grande con la FC, la zona e una scala delle zone, grafico con la linea colorata per zona, statistiche e grafici solo per quella fascia (niente confronti A − B). Con **+ Collega la seconda fascia** torni alla vista a due fasce.
+
+## Registrazione a schermo spento
+
+Con **Impostazioni › Registra anche a schermo spento** (attiva di serie), durante la sessione l'app riproduce una traccia audio inudibile: Android la tratta come un lettore musicale e non sospende la pagina. Compare la notifica DualHR con la FC aggiornata ogni 5 secondi, da cui puoi anche mettere in pausa e riprendere. I campioni a 1 Hz vengono ricostruiti dalle notifiche delle fasce, quindi anche se Android rallenta i timer i secondi non vanno persi. Quando riaccendi lo schermo l'app dice quanta parte del tempo è stata registrata.
+
+- Per la massima affidabilità: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».
+- Se avvii musica, video o una chiamata da un'altra app, Android interrompe la traccia e a schermo spento possono mancare dati. In quel caso tieni lo schermo acceso.
+
 ## Schede
 
 - **Live**: le due fasce con FC, zona, % FCmax o % FCR, batteria e HRV (RMSSD sugli ultimi 60 s, se la fascia trasmette gli RR). Sessione con avvio, pausa e stop; riepilogo rapido A/B con FC media, massima, TRIMP e tempo in Z4–Z5; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
