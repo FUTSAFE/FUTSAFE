@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DualHR – monitor FC</title>
-<meta name="application-name" content="DualHR 1.1.1">
-<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): tempi in zona Z1–Z5, curva dei picchi, recuperi, carico interno, HRV con DFA α1 e concordanza tra sensori.">
+<meta name="application-name" content="DualHR 1.2">
+<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): zone, giri, picchi, recuperi, carico interno e nel tempo, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#0B0D11">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -108,6 +108,15 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
 .rpe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:15px;color:var(--ink2);font-weight:700}
 .rpe select{font:inherit;font-weight:700;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;max-width:58%}
 .sum sup,.method sup{line-height:0}
+.lapb{width:100%;margin-top:10px}
+.laps{margin-top:6px}
+.lp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.lp span{text-align:right;white-space:nowrap}
+.lp small{color:var(--ink3)}
+.lph{font-size:13px;color:var(--ink3);border-top:0}
+.lpn{display:flex;align-items:center;gap:7px;background:none;border:0;padding:4px 0;text-align:left;font-weight:700;color:var(--ink);min-width:0}
+.lpn .dot{flex:none}
+.dlgin{display:block;width:100%;margin-top:12px;font:inherit;font-size:18px;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .key .grad{display:inline-block;width:30px;height:5px;border-radius:3px;background:linear-gradient(90deg,rgb(91,82,153),rgb(214,208,255))}
 .key .ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--ink)}
 .key .ln.dash{background:repeating-linear-gradient(90deg,var(--ink2) 0 5px,transparent 5px 8px)}
@@ -217,6 +226,7 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
     <button class="btn fill" id="b1" type="button" style="background:var(--a)">Avvia sessione</button>
     <button class="btn" id="b2" type="button" hidden>Stop</button>
   </div>
+  <button class="btn soft lapb" id="bLap" type="button" hidden>⚑ Nuovo giro</button>
   <table class="qs" id="qs" hidden>
     <thead><tr><th></th><th>Media</th><th>Max</th><th>TRIMP</th><th>Z4–Z5</th></tr></thead>
     <tbody>
@@ -282,6 +292,12 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
     <li>Le bande colorate sono le zone del profilo, la linea tratteggiata la FCmax impostata. Tocca un punto per vedere in che minuti è avvenuto il picco.</li>
     </ul>
   </details>
+</div>
+<div class="card chartcard kp" id="cc-laps">
+  <div class="ch-h"><h2>Giri ed esercizi</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-laps" role="img" aria-label="Carico e intensità di ogni giro"></canvas>
+  <div class="laps" id="lapList"></div>
+  <div class="sum" id="sum-laps"></div>
 </div>
 <div class="card chartcard kp" id="cc-min">
   <div class="ch-h"><h2>Zone minuto per minuto</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
@@ -426,10 +442,19 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
   <canvas class="cv" id="cv-diff" role="img" aria-label="Differenza tra le due fasce nel tempo"></canvas>
   <div class="sum" id="sum-diff"></div>
 </div>
-<div class="card chartcard" id="cc-ba">
+<div class="card chartcard kp" id="cc-ba">
   <div class="ch-h"><h2>Bland–Altman (A − B)</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="kpis" id="k-ba"></div>
   <canvas class="cv" id="cv-ba" role="img" aria-label="Grafico di Bland-Altman"></canvas>
   <div class="sum" id="sum-ba"></div>
+  <details class="more method">
+    <summary>Come viene calcolato</summary>
+    <ul>
+    <li>Secondi in cui entrambe le fasce hanno un dato. Bias = media di A − B; limiti di concordanza = bias ± 1,96 DS (Bland e Altman, 1986).</li>
+    <li>CCC di Lin (1989): concordanza con la retta di identità, quasi perfetta sopra 0,99, sostanziale 0,95–0,99, moderata 0,90–0,95, scarsa sotto (McBride, 2005). MAPE: errore percentuale medio assoluto rispetto ad A. Errore tipico = DS delle differenze ÷ √2 (Hopkins, 2000).</li>
+    <li>Bias proporzionale: pendenza della differenza sulla media (linea tratteggiata). Gli intervalli di confidenza trattano i secondi come indipendenti, quindi sono più stretti del reale.</li>
+    </ul>
+  </details>
 </div>
 </div>
 </section>
@@ -474,6 +499,7 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
     <button class="btn soft" id="xShare" type="button">Condividi</button>
     <button class="btn soft" id="xCopy" type="button">Copia riepilogo</button>
   </div>
+  <button class="btn soft" id="xTcx" type="button" style="width:100%;margin-top:10px">Esporta TCX (TrainingPeaks, Golden Cheetah, Strava)</button>
 </div>
 <div class="card ch" id="ch0"></div>
 <div class="card ch" id="ch1"></div>
@@ -483,6 +509,118 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
   <div class="note">Bland–Altman sui campioni a 1 Hz in cui entrambe le fasce hanno un dato valido. Grafici nella scheda Grafici.</div>
 </div>
 </section>
+
+<!-- ================= STORICO ================= -->
+<section id="p-hist" class="page" hidden>
+<style>
+.hhead .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hsel,.tstart select{font:inherit;font-weight:700;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;max-width:65%}
+#hMeth{display:flex;width:100%}
+#hMeth button{flex:1;padding:0 6px}
+.tstart{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.tstart .btn{flex:1 1 100%}
+.hi{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.hi:first-child{border-top:0}
+.hi.cur .hit b::after{content:" · aperta";color:var(--ink3);font-weight:500}
+.hit{flex:1;min-width:0;display:grid;gap:2px}
+.hit b{font-size:16px}
+.hit span{font-size:14px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hib{display:grid;gap:6px;flex:none}
+.hib .btn{min-height:36px;font-size:15px;padding:0 12px}
+.key .swc{display:inline-block;width:16px;height:9px;border-radius:2px;background:rgba(236,239,243,.2)}
+.hrvtest{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+.ht-in{width:min(440px,100%);text-align:center;display:grid;gap:14px}
+.ht-time{font-size:clamp(64px,22vw,120px);font-weight:700;line-height:1}
+.ht-bar{height:8px;border-radius:4px;background:var(--s2);overflow:hidden}
+.ht-bar i{display:block;height:100%;width:0;background:var(--a);border-radius:4px;transition:width .25s linear}
+.ht-vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ht-vals div{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 6px}
+.ht-vals b{display:block;font-size:30px;line-height:1.1}
+.ht-vals span{font-size:13px;color:var(--ink3)}
+.ht-tip{margin:0;color:var(--ink2);font-size:16px}
+</style>
+<div class="card hhead">
+  <div class="hrow"><label class="lbl" for="hAth">Atleta</label><select id="hAth" class="hsel"></select></div>
+  <div class="ch-t"><span class="seg" id="hMeth" role="group" aria-label="Misura del carico"><button type="button" data-v="edw" aria-pressed="true">Edwards</button><button type="button" data-v="stg" aria-pressed="false">Stagno</button><button type="button" data-v="ban" aria-pressed="false">Banister</button><button type="button" data-v="srpe" aria-pressed="false">sRPE</button></span></div>
+  <div class="kpis" id="k-load"></div>
+  <div class="sum" id="sum-load"></div>
+</div>
+<div class="banner info" id="histEmpty" hidden></div>
+<div class="card chartcard kp" id="cc-day">
+  <div class="ch-h"><h2>Carico giornaliero</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-day" role="img" aria-label="Carico giornaliero con medie acuta e cronica"></canvas>
+  <div class="sum" id="sum-day"></div>
+</div>
+<div class="card chartcard kp" id="cc-acwr">
+  <div class="ch-h"><h2>Rapporto acuto:cronico (ACWR)</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-acwr" role="img" aria-label="Rapporto tra carico acuto e cronico"></canvas>
+  <div class="sum" id="sum-acwr"></div>
+  <details class="more method">
+    <summary>Come si legge</summary>
+    <ul>
+    <li>Carico acuto e cronico sono medie mobili esponenziali del carico giornaliero a 7 e 28 giorni (λ = 2/(N+1), Williams et al., 2017); ACWR = acuto ÷ cronico.</li>
+    <li>La fascia 0,8–1,3 indica un carico in linea con quello abituale, oltre 1,5 un aumento brusco (Gabbett, 2016).</li>
+    <li>L’ACWR è molto discusso come predittore di infortunio (Impellizzeri et al., 2020): usalo per descrivere le variazioni di carico, insieme agli altri indicatori.</li>
+    </ul>
+  </details>
+</div>
+<div class="card chartcard kp" id="cc-pmc">
+  <div class="ch-h"><h2>Forma e fatica</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-pmc" role="img" aria-label="Fitness, fatica e forma nel tempo"></canvas>
+  <div class="sum" id="sum-pmc"></div>
+</div>
+<div class="card chartcard kp" id="cc-week">
+  <div class="ch-h"><h2>Settimane: carico, monotonia e strain</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-week" role="img" aria-label="Carico settimanale"></canvas>
+  <div class="sum" id="sum-week"></div>
+</div>
+<div class="card chartcard kp" id="cc-trend">
+  <div class="ch-h"><h2>Indicatori nel tempo</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="ch-t"><span class="seg" id="trendSeg" role="group" aria-label="Indicatore"><button type="button" data-v="hrr60" aria-pressed="true">HRR60</button><button type="button" data-v="p5" aria-pressed="false">Picco 5′</button><button type="button" data-v="hrvt1" aria-pressed="false">HRVT1</button><button type="button" data-v="pct" aria-pressed="false">Intensità</button></span></div>
+  <canvas class="cv" id="cv-trend" role="img" aria-label="Indicatori delle sessioni nel tempo"></canvas>
+  <div class="sum" id="sum-trend"></div>
+</div>
+<div class="card chartcard kp" id="cc-rest">
+  <div class="ch-h"><h2>HRV a riposo · prontezza</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="kpis" id="k-rest"></div>
+  <canvas class="cv" id="cv-rest" role="img" aria-label="lnRMSSD a riposo nel tempo"></canvas>
+  <div class="key own" id="key-rest"></div>
+  <div class="sum" id="sum-rest"></div>
+  <div class="tstart">
+    <select id="hPos" aria-label="Posizione"><option value="sup">Supino</option><option value="sed">Seduto</option><option value="pie">In piedi</option></select>
+    <span class="seg" id="restDur" role="group" aria-label="Durata della misura"><button type="button" data-v="60" aria-pressed="true">1′</button><button type="button" data-v="300" aria-pressed="false">5′</button></span>
+    <button class="btn fill" id="hTest" type="button" style="background:var(--a)">Avvia il test HRV</button>
+    <button class="btn" id="hDelT" type="button" hidden>Elimina l’ultimo test</button>
+  </div>
+  <details class="more method">
+    <summary>Come viene calcolato</summary>
+    <ul>
+    <li>Il test registra gli intervalli RR dopo 1′ di stabilizzazione: 1′ di misura basta per lnRMSSD (Esco e Flatt, 2014), 5′ è la durata standard. Fallo al risveglio, sempre nella stessa posizione, prima di caffè e allenamento.</li>
+    <li>RMSSD con battiti persi o in più esclusi; lnRMSSD è il suo logaritmo naturale. Vale il primo test di ogni giorno.</li>
+    <li>Media mobile su 7 giorni e suo coefficiente di variazione (Plews et al., 2013). Fascia normale: media ± 0,5 DS dei test delle 4 settimane prima della settimana in corso, come nell’allenamento guidato dall’HRV di Vesterinen et al. (2016). Una media sotto la fascia suggerisce fatica.</li>
+    </ul>
+  </details>
+</div>
+<div class="card" id="hListCard">
+  <div class="lbl">Sessioni archiviate</div>
+  <div id="hList"></div>
+  <div class="g2"><button class="btn soft" id="hExp" type="button">Esporta archivio</button><button class="btn soft" id="hImp" type="button">Importa archivio</button></div>
+  <input type="file" id="hFile" accept=".json,application/json" hidden>
+  <div class="note">Le sessioni restano su questo telefono, nella memoria del browser: esporta l’archivio ogni tanto come copia di sicurezza, o per spostarlo su un altro telefono.</div>
+</div>
+</section>
+
+<div class="hrvtest" id="hrvTest" role="dialog" aria-label="Test HRV a riposo" hidden>
+  <div class="ht-in">
+    <div class="lbl" id="htWho"></div>
+    <div class="lbl" id="htPhase">Stabilizzazione</div>
+    <div class="ht-time" id="htTime">01:00</div>
+    <div class="ht-bar"><i id="htBar"></i></div>
+    <div class="ht-vals"><div><b id="htHr">--</b><span>bpm</span></div><div><b id="htRm">--</b><span>RMSSD ms</span></div><div><b id="htN">0</b><span>battiti</span></div></div>
+    <p class="ht-tip">Resta fermo e rilassato, respira normalmente e non parlare. Lo schermo resta acceso.</p>
+    <button class="btn soft" id="htStop" type="button">Annulla il test</button>
+  </div>
+</div>
 
 <!-- ================= IMPOSTAZIONI ================= -->
 <section id="p-set" class="page" hidden>
@@ -548,7 +686,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">DualHR 1.1.1 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">DualHR 1.2 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -577,6 +715,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <div class="dtop">
     <span class="pill" id="dChip">Pronta</span>
     <span class="dtime" id="dTime">00:00</span>
+    <button class="btn soft" id="dLap" type="button" hidden>⚑ Giro</button>
     <button class="fsb" type="button" aria-label="Esci dallo schermo intero"></button>
   </div>
   <div class="dgrid">
@@ -587,8 +726,8 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
 </div>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--s1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-nav button{background:none;border:0;min-height:60px;color:var(--ink3);font-weight:700;font-size:17px;position:relative;padding:0 2px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--s1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;min-height:60px;color:var(--ink3);font-weight:700;font-size:clamp(13px,4vw,16px);position:relative;padding:0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav button[aria-selected=true]{color:var(--ink)}
 nav button[aria-selected=true]::before{content:"";position:absolute;top:0;left:50%;width:32px;height:3px;margin-left:-16px;border-radius:0 0 3px 3px;background:var(--a)}
 dialog{background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px))}
@@ -603,6 +742,7 @@ dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin
   <button type="button" role="tab" id="t-live" aria-selected="true">Live</button>
   <button type="button" role="tab" id="t-chart" aria-selected="false">Grafici</button>
   <button type="button" role="tab" id="t-zone" aria-selected="false">Zone</button>
+  <button type="button" role="tab" id="t-hist" aria-selected="false">Storico</button>
   <button type="button" role="tab" id="t-set" aria-selected="false">Impostazioni</button>
 </nav>
 <dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT"></h3><p id="dlgM"></p><div class="acts" id="dlgA"></div></dialog>
@@ -721,7 +861,7 @@ function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two
 
 /* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
 function newSession() {
-  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: '', rpe: [null, null]};
+  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: '', rpe: [null, null], laps: [], lapNames: []};
 }
 function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
 function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
@@ -914,32 +1054,45 @@ function rmssdSeries(s, ch, win, step) {
   }
   return out;
 }
+/* Concordanza tra le fasce sui secondi con entrambi i dati: Bland–Altman (bias, limiti 95% e loro IC, Bland e Altman 1986),
+   errore medio assoluto, MAPE rispetto ad A, errore tipico DS/√2 (Hopkins, 2000), r di Pearson, CCC di Lin (1989),
+   bias proporzionale = pendenza della differenza sulla media con IC 95%. Gli IC trattano i secondi come indipendenti: sono ottimistici. */
 function agreement(s) {
-  const g = {n: 0, bias: 0, sd: 0, loaLow: 0, loaHigh: 0, mae: 0, r: NaN};
-  let sd = 0, sd2 = 0, sabs = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0;
+  const g = {n: 0, bias: 0, sd: 0, loaLow: 0, loaHigh: 0, mae: 0, r: NaN, ccc: NaN, mape: NaN, te: NaN, slope: NaN, slopeLo: NaN, slopeHi: NaN, loaCi: NaN};
+  let sd = 0, sd2 = 0, sabs = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0, sp = 0, sm = 0, smm = 0, smd = 0;
   for (let i = 0; i < s.a.length; i++) {
     const a = s.a[i], b = s.b[i];
     if (!validBpm(a) || !validBpm(b)) continue;
-    const d = a - b;
-    n++; sd += d; sd2 += d * d; sabs += Math.abs(d); sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
+    const d = a - b, m = (a + b) / 2;
+    n++; sd += d; sd2 += d * d; sabs += Math.abs(d); sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; sp += Math.abs(d) / a; sm += m; smm += m * m; smd += m * d;
   }
   g.n = n;
   if (!n) return g;
-  g.bias = sd / n; g.mae = sabs / n;
+  g.bias = sd / n; g.mae = sabs / n; g.mape = sp / n * 100;
   g.sd = n > 1 ? Math.sqrt(Math.max(0, (sd2 - n * g.bias * g.bias) / (n - 1))) : 0;
-  g.loaLow = g.bias - 1.96 * g.sd; g.loaHigh = g.bias + 1.96 * g.sd;
-  const cov = sab - sa * sb / n, va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+  g.loaLow = g.bias - 1.96 * g.sd; g.loaHigh = g.bias + 1.96 * g.sd; g.te = g.sd / Math.SQRT2; g.loaCi = 1.96 * Math.sqrt(3 * g.sd * g.sd / n);
+  const cov = sab - sa * sb / n, va = saa - sa * sa / n, vb = sbb - sb * sb / n, dm = sa / n - sb / n;
   if (va > 0 && vb > 0) g.r = cov / Math.sqrt(va * vb);
+  if (va + vb + n * dm * dm > 0) g.ccc = 2 * cov / (va + vb + n * dm * dm);
+  const vm = smm - sm * sm / n, cmd = smd - sm * sd / n;
+  if (vm > 0 && n > 2) {
+    g.slope = cmd / vm;
+    const se = Math.sqrt(Math.max(0, (sd2 - sd * sd / n) - g.slope * cmd) / (n - 2) / vm);
+    g.slopeLo = g.slope - 1.96 * se; g.slopeHi = g.slope + 1.96 * se;
+  }
   return g;
 }
+/* Forza della concordanza secondo il CCC (McBride, 2005). */
+function cccLabel(c) { return !(c >= 0) ? '—' : c > 0.99 ? 'quasi perfetta' : c >= 0.95 ? 'sostanziale' : c >= 0.90 ? 'moderata' : 'scarsa'; }
 /* CSV a 1 Hz, separatore ';' (si apre direttamente in Excel con impostazioni italiane). */
 function samplesCsv(s, zA, zB) {
   const la = lowerBounds(zA), lb = lowerBounds(zB), cell = v => validBpm(v) ? String(v) : '', zc = (v, l) => { const z = zoneOf(v, l); return z < 0 ? '' : String(z); };
-  const out = ['tempo_s;data_ora;fc_A_bpm;fc_B_bpm;zona_A;zona_B'];
-  let t = 0;
+  const out = ['tempo_s;data_ora;fc_A_bpm;fc_B_bpm;zona_A;zona_B;giro'], marks = s.laps || [];
+  let t = 0, lap = 0;
   for (let i = 0; i < s.a.length; i++) {
     t += s.dt[i];
-    out.push(Math.round(t / 1000) + ';' + fmtDateTime(s.wall[i]) + ';' + cell(s.a[i]) + ';' + cell(s.b[i]) + ';' + zc(s.a[i], la) + ';' + zc(s.b[i], lb));
+    while (lap < marks.length && marks[lap] <= i) lap++;
+    out.push(Math.round(t / 1000) + ';' + fmtDateTime(s.wall[i]) + ';' + cell(s.a[i]) + ';' + cell(s.b[i]) + ';' + zc(s.a[i], la) + ';' + zc(s.b[i], lb) + ';' + (lap + 1));
   }
   return out.join('\n') + '\n';
 }
@@ -983,7 +1136,8 @@ function summaryText(s, zA, zB, same) {
   if (same) {
     const g = agreement(s);
     if (g.n >= 30) lines.push('', 'Concordanza A − B (n = ' + g.n + '): bias ' + signed(g.bias, 1) + ' bpm · LoA 95% ' + signed(g.loaLow, 1) + ' / ' + signed(g.loaHigh, 1)
-      + ' bpm · MAE ' + dec(g.mae, 1) + ' bpm' + (isNaN(g.r) ? '' : ' · r ' + dec(g.r, 3)));
+      + ' bpm · MAE ' + dec(g.mae, 1) + ' bpm · MAPE ' + dec(g.mape, 2) + '% · errore tipico ' + dec(g.te, 1) + ' bpm' + (isNaN(g.r) ? '' : ' · r ' + dec(g.r, 3))
+      + (isNaN(g.ccc) ? '' : ' · CCC ' + dec(g.ccc, 3) + ' (' + cccLabel(g.ccc) + ')'));
   }
   return lines.join('\n') + '\n';
 }
@@ -1271,6 +1425,140 @@ function poincare(rr, cl, j0, j1) {
   const n = pts.length, sd = (s, q) => n > 1 ? Math.sqrt(Math.max(0, (q - s * s / n) / (n - 1))) : NaN;
   return {pts, n, sd1: sd(s1, q1), sd2: sd(s2, q2), mx: n ? sx / n : NaN, my: n ? sy / n : NaN};
 }
+/* ===== Monitoraggio nel tempo: storico delle sessioni, carico, prontezza ===== */
+const DAY = 86400000;
+/* Giorno di calendario locale come intero (giorni dal 1/1/1970); dayDate lo riporta a data. */
+function dayNum(ms) { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; }
+function dayDate(n) { const d = new Date(n * DAY); return two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1); }
+/* Riepilogo di una fascia per lo storico: carico con i quattro metodi, intensità, picchi, recuperi, HRV. null senza dati. */
+function sessionSummary(s, ch, p) {
+  const st = chStats(s, ch, lowerBounds(p));
+  if (st.validMs <= 0) return null;
+  const arr = ch ? s.b : s.a, rc = recoveries(s, ch, p), r60 = rc.filter(r => r.hrr60 != null), hv = hrvStats(s.rr[ch]);
+  const mean = (a, fn) => a.length ? a.reduce((t, r) => t + fn(r), 0) / a.length : null, pk = d => { const r = peakWin(arr, d); return r ? r.v : null; };
+  let hrvt1 = null, hrvt2 = null;
+  if (s.rr[ch].length >= 100) {
+    const th = dfaThresholds(dfaSeries(s, ch, rrClean(s.rr[ch], s.rrT[ch])));
+    if (th.ok) { hrvt1 = th.hr1 > 0 ? th.hr1 : null; hrvt2 = th.hr2 > 0 ? th.hr2 : null; }
+  }
+  const rpe = s.rpe ? s.rpe[ch] : null;
+  return {athlete: p.athlete, t: s.startWall, dur: s.activeMs, valid: st.validMs, avg: st.avg, max: st.max, pct: intensity(p, st.avg), zoneMs: st.zoneMs,
+    edw: trimpEdwards(st.zoneMs), stg: trimpStagno(s, ch, p), ban: trimpBanister(s, ch, p), rpe, srpe: srpeLoad(rpe, s.activeMs),
+    p1: pk(60), p5: pk(300), hi90: timeAtLeast(s, ch, 0.9 * p.hrMax), nRec: rc.length, hrr30: mean(rc, r => r.hrr30), hrr60: mean(r60, r => r.hrr60),
+    rmssd: hv.rmssd >= 0 ? hv.rmssd : null, hrvt1, hrvt2};
+}
+/* Voci per atleta dai riepiloghi archiviati: con le due fasce sullo stesso atleta conta una sola fascia (quella con più dati). */
+function athleteEntries(idx) {
+  const out = [];
+  for (const r of idx) {
+    const s0 = r.sum[0], s1 = r.sum[1];
+    if (r.same) { const b = !s0 ? s1 : !s1 ? s0 : s1.valid > s0.valid ? s1 : s0; if (b) out.push({id: r.id, t: r.t, sum: b}); }
+    else for (const sm of [s0, s1]) if (sm) out.push({id: r.id, t: r.t, sum: sm});
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+/* Carico giornaliero (somma delle sessioni del giorno) dal giorno d0 al giorno d1 compresi. */
+function dailySeries(entries, key, d0, d1) {
+  const out = new Float64Array(Math.max(0, d1 - d0 + 1));
+  for (const e of entries) { const k = dayNum(e.t) - d0, v = e.sum[key]; if (k >= 0 && k < out.length && v != null) out[k] += v; }
+  return out;
+}
+/* Media mobile esponenziale (Williams et al., 2017): λ = 2/(N+1), partenza dal primo valore. */
+function ewmaSeries(x, n) {
+  const out = new Float64Array(x.length), l = 2 / (n + 1);
+  for (let i = 0; i < x.length; i++) out[i] = i ? l * x[i] + (1 - l) * out[i - 1] : x[0];
+  return out;
+}
+/* Modello forma–fatica (costanti di 42 e 7 giorni): fitness, fatica e forma = fitness − fatica del giorno prima. */
+function fitnessFatigue(x) {
+  const n = x.length, ctl = new Float64Array(n), atl = new Float64Array(n), tsb = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const c0 = i ? ctl[i - 1] : 0, a0 = i ? atl[i - 1] : 0;
+    tsb[i] = c0 - a0; ctl[i] = c0 + (x[i] - c0) / 42; atl[i] = a0 + (x[i] - a0) / 7;
+  }
+  return {ctl, atl, tsb};
+}
+/* Monotonia e strain di Foster (1998) sui 7 giorni che finiscono al giorno i: media/DS dei carichi giornalieri, strain = carico × monotonia. */
+function monotony(x, i) {
+  const w = [];
+  for (let k = i - 6; k <= i; k++) w.push(k >= 0 && k < x.length ? x[k] : 0);
+  const sum = w.reduce((a, b) => a + b, 0), m = sum / 7, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) * (b - m), 0) / 6);
+  const mono = sd > 0 ? m / sd : null;
+  return {load: sum, mono, strain: mono == null ? null : sum * mono};
+}
+/* Test HRV a riposo: artefatti esclusi (anche dalle differenze tra battiti); RMSSD, lnRMSSD, SDNN, FC media. */
+function restHrv(rr) {
+  const cl = rrClean(rr, rr.map(() => 0));
+  let n = 0, s2 = 0, sum = 0, sq = 0, m = 0;
+  for (let j = 0; j < rr.length; j++) {
+    if (cl.art[j]) continue;
+    sum += rr[j]; sq += rr[j] * rr[j]; m++;
+    if (j && !cl.art[j - 1]) { const d = rr[j] - rr[j - 1]; s2 += d * d; n++; }
+  }
+  const rmssd = n >= 10 ? Math.sqrt(s2 / n) : NaN, mean = m ? sum / m : NaN;
+  return {rmssd, ln: Math.log(rmssd), hr: 60000 / mean, sdnn: m > 1 ? Math.sqrt(Math.max(0, (sq - sum * sum / m) / (m - 1))) : NaN, n: m, art: rr.length ? (rr.length - m) / rr.length : 0};
+}
+/* Prontezza da lnRMSSD a riposo (un valore al giorno: il primo test): media mobile su 7 giorni (almeno 3 test) e suo CV (Plews et al., 2013);
+   fascia normale = media ± 0,5 DS dei valori dei 28 giorni prima della settimana in corso (almeno 7 test), come smallest worthwhile change (Vesterinen et al., 2016). */
+function dailyLn(tests) {
+  const m = new Map();
+  for (const t of tests.slice().sort((a, b) => a.t - b.t)) { const d = dayNum(t.t); if (!m.has(d) && isFinite(t.ln)) m.set(d, t.ln); }
+  return m;
+}
+function readiness(tests, day) {
+  const m = dailyLn(tests), w7 = [], base = [];
+  for (let d = day - 6; d <= day; d++) if (m.has(d)) w7.push(m.get(d));
+  for (let d = day - 34; d <= day - 7; d++) if (m.has(d)) base.push(m.get(d));
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, sd = a => { const mu = avg(a); return Math.sqrt(a.reduce((x, y) => x + (y - mu) * (y - mu), 0) / (a.length - 1)); };
+  const o = {today: m.has(day) ? m.get(day) : null, m7: null, cv7: null, lo: null, hi: null, status: ''};
+  if (w7.length >= 3) { o.m7 = avg(w7); o.cv7 = sd(w7) / o.m7 * 100; }
+  if (base.length >= 7) { const mu = avg(base), s = sd(base); o.lo = mu - 0.5 * s; o.hi = mu + 0.5 * s; }
+  if (o.m7 != null && o.lo != null) o.status = o.m7 < o.lo ? 'sotto' : o.m7 > o.hi ? 'sopra' : 'norma';
+  return o;
+}
+/* Giri (esercizi): segmenti tra i marcatori; per ognuno durata, FC media e massima, % FCmax, tempo in Z4–Z5, carico col metodo scelto e densità. */
+function lapStats(s, ch, p, method) {
+  const n = s.a.length, marks = (s.laps || []).filter(i => i > 0 && i < n), bounds = [0, ...marks, n], lb = lowerBounds(p), arr = ch ? s.b : s.a;
+  const L = loadByZone(s, ch, p, method), tot = i => { let t = 0; if (i >= 0) for (let z = 0; z < 6; z++) t += L.cum[z][i]; return t; }, out = [];
+  for (let k = 0; k < bounds.length - 1; k++) {
+    const i0 = bounds[k], i1 = bounds[k + 1];
+    let ms = 0, vms = 0, w = 0, mx = -1, hi = 0;
+    for (let i = i0; i < i1; i++) {
+      ms += s.dt[i];
+      const v = arr[i], z = zoneOf(v, lb);
+      if (z < 0) continue;
+      vms += s.dt[i]; w += v * s.dt[i];
+      if (v > mx) mx = v;
+      if (z >= 4) hi += s.dt[i];
+    }
+    const load = tot(i1 - 1) - tot(i0 - 1), avg = vms ? w / vms : null;
+    out.push({k, i0, i1, name: (s.lapNames && s.lapNames[k]) || 'Giro ' + (k + 1), ms, avg, max: mx > 0 ? mx : null, pct: avg != null ? 100 * avg / p.hrMax : null, hi, load, dens: ms ? load / (ms / 60000) : 0});
+  }
+  return out;
+}
+/* File TCX (Garmin Training Center) con la FC al secondo e un giro per esercizio: si importa in TrainingPeaks, Golden Cheetah, Strava. */
+function tcxFile(s, ch, p) {
+  const arr = ch ? s.b : s.a, iso = t => new Date(t).toISOString(), n = arr.length, marks = (s.laps || []).filter(i => i > 0 && i < n), b = [0, ...marks, n];
+  const laps = [];
+  for (let k = 0; k < b.length - 1; k++) {
+    let ms = 0, w = 0, m = 0, mx = 0;
+    const pts = [];
+    for (let i = b[k]; i < b[k + 1]; i++) {
+      ms += s.dt[i];
+      if (!validBpm(arr[i])) continue;
+      w += arr[i]; m++; if (arr[i] > mx) mx = arr[i];
+      pts.push(`<Trackpoint><Time>${iso(s.wall[i])}</Time><HeartRateBpm><Value>${arr[i]}</Value></HeartRateBpm></Trackpoint>`);
+    }
+    const start = s.wall[b[k]] - s.dt[b[k]];
+    laps.push(`<Lap StartTime="${iso(start)}"><TotalTimeSeconds>${(ms / 1000).toFixed(0)}</TotalTimeSeconds><DistanceMeters>0</DistanceMeters><Calories>0</Calories>`
+      + (m ? `<AverageHeartRateBpm><Value>${Math.round(w / m)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${mx}</Value></MaximumHeartRateBpm>` : '')
+      + `<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts.join('')}</Track></Lap>`);
+  }
+  const id = iso(s.wall[0] - s.dt[0]);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">'
+    + `<Activities><Activity Sport="Other"><Id>${id}</Id>${laps.join('')}<Notes>DualHR · ${(ch ? 'B' : 'A')} · ${esc0(p.athlete)}</Notes></Activity></Activities></TrainingCenterDatabase>\n`;
+}
+function esc0(v) { return String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'}[c])); }
 /* Ripristino di una sessione salvata: una sessione interrotta mentre era attiva torna come terminata. */
 function sesRestore(o) {
   if (!o || !Array.isArray(o.a) || !o.a.length) return null;
@@ -1280,6 +1568,8 @@ function sesRestore(o) {
   if (!Array.isArray(s.rr) || s.rr.length !== 2) { s.rr = [[], []]; s.rrT = [[], []]; }
   if (!Array.isArray(s.names) || s.names.length !== 2) s.names = ['', ''];
   s.rpe = [0, 1].map(c => Array.isArray(o.rpe) && Number.isInteger(o.rpe[c]) && o.rpe[c] >= 0 && o.rpe[c] <= 10 ? o.rpe[c] : null);
+  s.laps = Array.isArray(o.laps) ? o.laps.filter(i => Number.isInteger(i) && i > 0 && i < n).sort((x, y) => x - y) : [];
+  s.lapNames = Array.isArray(o.lapNames) ? o.lapNames.map(v => typeof v === 'string' ? v.slice(0, 40) : '') : [];
   s.has = [s.a.some(validBpm), s.b.some(validBpm)];
   if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; s.wasState = o.state; }
   s.state = 'stop';
@@ -1309,12 +1599,23 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* niente da fare */ } }
 };
 /* IndexedDB: conserva il file del font caricato dall'utente su questo dispositivo. */
+/* IndexedDB: kv (carattere), ses (sessioni archiviate complete), idx (loro riepiloghi), hrv (test a riposo). */
 const idb = {
-  open() { return new Promise((res, rej) => { const r = indexedDB.open('dualhr', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
-  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const st = db.transaction('kv', mode).objectStore('kv'); const q = fn(st); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
-  get(k) { return this.run('readonly', st => st.get(k)); },
-  set(k, v) { return this.run('readwrite', st => st.put(v, k)); },
-  del(k) { return this.run('readwrite', st => st.delete(k)); }
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('dualhr', 2);
+      r.onupgradeneeded = () => { for (const n of ['kv', 'ses', 'idx', 'hrv']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => { this.db.close(); this.db = null; }; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async run(mode, fn, store) { const db = await this.open(), n = store || 'kv'; return new Promise((res, rej) => { const q = fn(db.transaction(n, mode).objectStore(n)); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  get(k, store) { return this.run('readonly', st => st.get(k), store); },
+  set(k, v, store) { return this.run('readwrite', st => st.put(v, k), store); },
+  del(k, store) { return this.run('readwrite', st => st.delete(k), store); },
+  all(store) { return this.run('readonly', st => st.getAll(), store); }
 };
 
 /* ---------- stato ---------- */
@@ -1571,8 +1872,9 @@ function ingest(i, r) {
     s.rr = true;
     sesAddRr(ses, i, r.rr, Date.now());
     for (const v of r.rr) s.rrBuf.push([now, v]);
+    if (htest && htest.ch === i && now - htest.t0 >= htest.stab) htest.rr.push(...r.rr);
   }
-  while (s.rrBuf.length && s.rrBuf[0][0] < now - 60000) s.rrBuf.shift();
+  while (s.rrBuf.length && s.rrBuf[0][0] < now - 125000) s.rrBuf.shift();   // 2′ per α1 in diretta
   if (s.state !== 'streaming') setSt(i, 'streaming'); else renderCard(i);
 }
 function current(i, now) {
@@ -1584,8 +1886,22 @@ const stale = i => sensors[i].state === 'streaming' && performance.now() - senso
 function liveRmssd(i) {
   const s = sensors[i];
   if (s.state !== 'streaming' || stale(i)) return -1;
-  const h = hrvStats(s.rrBuf.map(e => e[1]));
+  const t = performance.now() - 60000, h = hrvStats(s.rrBuf.filter(e => e[0] >= t).map(e => e[1]));
   return h.rmssd >= 0 && h.n >= 20 ? Math.round(h.rmssd) : -1;
+}
+/* α1 della DFA in diretta sugli ultimi 2′ di RR (ricalcolato ogni 5 s); null se mancano dati o ci sono troppi artefatti. */
+function liveA1(i) {
+  const s = sensors[i], now = performance.now();
+  if (s.state !== 'streaming' || stale(i)) return null;
+  if (s.a1 && now - s.a1.t < 5000) return s.a1.v;
+  const buf = s.rrBuf.filter(e => e[0] >= now - DFA_WIN * 1000);
+  let v = null;
+  if (buf.length >= 100 && buf[0][0] <= now - 110000) {
+    const rr = buf.map(e => e[1]), cl = rrClean(rr, buf.map(e => e[0])), art = cl.art.reduce((t, x) => t + x, 0) / rr.length;
+    if (art <= DFA_MAXART && cl.seg[0] === cl.seg[rr.length - 1]) v = dfaAlpha1(detrendSP(cl.x, 500));
+  }
+  s.a1 = {t: now, v: isFinite(v) ? v : null};
+  return s.a1.v;
 }
 
 /* ---------- demo: due fasce simulate ---------- */
@@ -1696,8 +2012,8 @@ function startIfReady() {
 /* Una sessione interrotta mentre registrava (pagina chiusa) si può continuare entro 4 ore. */
 const canContinue = () => ses.state === 'stop' && ses.recovered && ses.wall.length > 0 && Date.now() - ses.wall[ses.wall.length - 1] < 4 * 3600e3;
 function newSessionFlow() {
-  ask('Nuova sessione?', 'I dati della sessione ' + (ses.recovered ? 'interrotta' : 'terminata') + ' verranno eliminati. Esportali prima dalla scheda Zone, se ti servono.', 'Nuova sessione',
-    () => { ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
+  ask('Nuova sessione?', 'La sessione ' + (ses.recovered ? 'interrotta' : 'terminata') + ' resta nello Storico, da cui puoi riaprirla.', 'Nuova sessione',
+    () => { archiveSession(ses); ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
 }
 function continueSession() {
   if (!sensors.some(x => x.wanted)) { info('Nessuna fascia collegata', 'Ricollega la fascia con “Connetti”, poi continua la sessione. I secondi persi restano segnati come dati mancanti.'); return; }
@@ -1723,6 +2039,7 @@ function onSecondary() {
   if (ses.state === 'stop') { if (canContinue()) newSessionFlow(); else go('zone'); return; }
   if (sesActive(ses)) ask('Terminare la sessione?', 'Potrai consultare grafici e tempi in zona ed esportare i dati.', 'Termina', () => {
     flush(); ses.state = 'stop'; ses.endWall = Date.now(); saveSession(); keepStop(); sessionChanged(); go('zone');
+    setTimeout(() => archiveSession(ses), 60);
   });
 }
 function sessionChanged() { updateWake(); keepState(); renderLayout(); renderSession(); renderZone(); renderChip(); renderDist(); renderQuick(); renderChartsNote(); sched('chart', ...CHART_IDS); }
@@ -1834,8 +2151,8 @@ function exportName(rr) {
   const a = (zones(0).athlete || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   return 'DualHR' + (a ? '_' + a : '') + '_' + stamp(ses.startWall || Date.now()) + (rr ? '_RR' : '') + '.csv';
 }
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'}));
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], {type: (type || 'text/csv') + ';charset=utf-8'}));
   const a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
@@ -1892,7 +2209,8 @@ function renderCard(i) {
   } else { zn.textContent = 'Zona —'; zn.style.background = C.s2; zn.style.color = C.ink3; }
   zoneScale(i, z, v);
   const hv = liveRmssd(i);
-  $('hrv' + i).textContent = hv >= 0 ? 'HRV · RMSSD ' + hv + ' ms' : (s.rr && s.state === 'streaming' ? 'HRV · raccolta RR…' : '');
+  const a1 = hv >= 0 ? liveA1(i) : null;
+  $('hrv' + i).innerHTML = hv >= 0 ? 'HRV · RMSSD ' + hv + ' ms' + (a1 != null ? ` · <i class="dot" style="background:${dfaCol(a1)};width:8px;height:8px"></i> α1 ${dec(a1, 2)}` : '') : (s.rr && s.state === 'streaming' ? 'HRV · raccolta RR…' : '');
   let text, color, label;
   switch (s.state) {
     case 'connecting': text = 'Connessione…'; color = C.warn; label = 'Annulla'; break;
@@ -1974,6 +2292,9 @@ function renderSession() {
     default: set('Pronta', C.s2, C.ink2); b1.textContent = 'Avvia sessione';
   }
   b2.hidden = ses.state === 'idle';
+  $('bLap').hidden = ses.state !== 'rec';
+  $('bLap').textContent = '⚑ Nuovo giro · ora giro ' + ((ses.laps || []).length + 1);
+  $('dLap').hidden = ses.state !== 'rec';
   $('sBtns').classList.toggle('one', ses.state === 'idle');
   $('hint').textContent = ses.state === 'idle'
     ? 'Anteprima degli ultimi minuti: avvia una sessione per registrare tempi in zona e dati.'
@@ -2365,6 +2686,12 @@ function drawChart(cv) {
   if (src.rel) { if (n) for (let back = 0; back <= span; back += tstep) { const x = X(n - 1 - back); if (x < left - 1) break; label(x, back ? '−' + fmtAxis(back) : 'ora'); } }
   else for (let t = Math.ceil(t0 / tstep) * tstep; t <= t0 + span; t += tstep) { const x = X(t); if (x > right + 1) break; label(x, fmtAxis(t)); }
   if (!has) { emptyMsg(c, n ? 'Nessun dato nella finestra' : 'In attesa di dati dalle fasce'); return; }
+  if (!src.rel && ses.laps && ses.laps.length) {               // inizio di ogni giro
+    g.save(); g.setLineDash([3 * k, 3 * k]); g.strokeStyle = 'rgba(236,239,243,.4)'; g.lineWidth = 1;
+    g.font = cf(11 * k, 700); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = C.ink2;
+    ses.laps.forEach((li, q) => { if (li < chart.first || li > chart.last) return; const x = Math.round(X(li)) + .5; vline(g, x, top, bottom); g.fillText('G' + (q + 2), x + 3 * k, top + 2 * k); });
+    g.restore();
+  }
   if (solo >= 0) {
     drawLine(f, liveCols(f, src, solo, smooth), zoneGrad(g, Y, zlb, top, bottom, 1), 2.6 * k);
     const lv = src.v(solo, chart.last);
@@ -2717,10 +3044,14 @@ function drawDiff(cv) {
   }
   $('sum-diff').textContent = 'Bias ' + sg(ag.bias, 1) + ' bpm · limiti di concordanza 95% ' + sg(ag.loaLow, 1) + ' / ' + sg(ag.loaHigh, 1) + ' bpm';
 }
+/* Media di (A+B)/2 sui secondi con entrambi i dati: centro della retta del bias proporzionale. */
+function sumMean(s) { let t = 0, n = 0; for (let i = 0; i < s.a.length; i++) if (validBpm(s.a[i]) && validBpm(s.b[i])) { t += (s.a[i] + s.b[i]) / 2; n++; } return n ? t / n : 0; }
 function drawBA(cv) {
   const c = setup(cv);
   if (!c || needSame(c, 'sum-ba')) return;
-  const ag = agreement(ses);
+  const ag = agreement(ses), okA = ag.n >= 2;
+  setKpis('k-ba', [{v: okA ? sg(ag.bias, 1) : '—', u: 'bpm', l: 'Bias A − B'}, {v: okA ? sg(ag.loaLow, 1) + ' / ' + sg(ag.loaHigh, 1) : '—', l: 'Limiti 95% (bpm)'},
+    {v: okA && isFinite(ag.ccc) ? dec(ag.ccc, 3) : '—', l: 'CCC · ' + (okA ? cccLabel(ag.ccc) : '—')}, {v: okA ? dec(ag.mape, 2) : '—', u: '%', l: 'MAPE rispetto ad A'}]);
   if (ag.n < 2) { emptyMsg(c, 'Servono dati contemporanei da entrambe le fasce.'); $('sum-ba').textContent = ''; return; }
   let xl = Infinity, xh = -Infinity, yl = ag.loaLow, yh = ag.loaHigh;
   for (let i = 0; i < ses.a.length; i++) {
@@ -2751,6 +3082,12 @@ function drawBA(cv) {
     g.fillStyle = rgba(DIFF, 0.85); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   }
   refLines(f, [[ag.bias, 'bias ' + sg(ag.bias, 1)], [ag.loaHigh, '+1,96 DS ' + sg(ag.loaHigh, 1)], [ag.loaLow, '−1,96 DS ' + sg(ag.loaLow, 1)]]);
+  if (isFinite(ag.slope)) {                                // bias proporzionale: retta della differenza sulla media
+    const mx = sumMean(ses), at = x => ag.bias + ag.slope * (x - mx);
+    g.save(); g.beginPath(); g.rect(f.left, f.top, f.right - f.left, f.bottom - f.top); g.clip();
+    g.setLineDash([2 * k, 4 * k]); g.strokeStyle = C.ink; g.lineWidth = 1.5 * k; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(f.left, f.Y(at(f.o.x0))); g.lineTo(f.right, f.Y(at(f.o.x1))); g.stroke(); g.restore();
+  }
   const h = hov[f.id];
   if (h) {
     let best = null, bd = 24 * k;
@@ -2761,7 +3098,8 @@ function drawBA(cv) {
       tipBox(f, x, 'Media ' + best.lo + '–' + (best.lo + bwx) + ' bpm', [{v: sg(best.y, 0) + ' bpm', l: 'A − B', color: DIFF}, {v: fmtDur(best.m * 1000), l: 'tempo'}]);
     }
   }
-  $('sum-ba').textContent = 'n = ' + thousands(ag.n) + ' coppie · MAE ' + dec(ag.mae, 1) + ' bpm' + (isNaN(ag.r) ? '' : ' · r ' + dec(ag.r, 3)) + ' · area della bolla = tempo';
+  $('sum-ba').textContent = 'n = ' + thousands(ag.n) + ' coppie · MAE ' + dec(ag.mae, 1) + ' bpm · errore tipico ' + dec(ag.te, 1) + ' bpm' + (isNaN(ag.r) ? '' : ' · r ' + dec(ag.r, 3))
+    + (isFinite(ag.slope) ? ' · bias proporzionale ' + sg(ag.slope * 10, 2) + ' bpm ogni 10 bpm (IC 95% ' + sg(ag.slopeLo * 10, 2) + ' / ' + sg(ag.slopeHi * 10, 2) + ')' : '') + ' · area della bolla = tempo';
 }
 
 /* ---------- grafici da sport scientist ---------- */
@@ -3163,10 +3501,420 @@ function drawPoin(cv) {
   $('sum-poin').textContent = (poinWin === '5' ? 'Ultimi 5′' : 'Tutta la sessione') + ': ' + thousands(pc.n) + ' coppie di battiti. Tratteggio: RRₙ = RRₙ₊₁.';
 }
 
+/* ---------- giri ed esercizi ---------- */
+function addLap() {
+  if (ses.state !== 'rec') return;
+  flush();
+  const i = ses.a.length, last = ses.laps.length ? ses.laps[ses.laps.length - 1] : 0;
+  if (i - last < 5) { toast('Giro troppo breve: almeno 5 secondi'); return; }
+  ses.laps.push(i);
+  saveSession();
+  toast('Giro ' + (ses.laps.length + 1) + ' iniziato · il giro ' + ses.laps.length + ' è durato ' + fmtDur((i - last) * 1000));
+  renderSession(); sched('chart', 'cv-laps');
+}
+function askText(title, value, onOk) {
+  dialog(title, '', [{t: 'Annulla'}, {t: 'Salva', main: true, f: () => onOk(inp.value.trim().slice(0, 40))}]);
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.value = value; inp.maxLength = 40; inp.className = 'dlgin'; inp.setAttribute('aria-label', title);
+  $('dlgM').appendChild(inp);
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+function renameLap(k) {
+  const ls = lapStats(ses, gCh, zones(gCh), trimpM), cur = ls[k] ? ls[k].name : 'Giro ' + (k + 1);
+  askText('Nome del giro ' + (k + 1), cur, v => {
+    ses.lapNames[k] = v; saveSession(); sched('cv-laps');
+    if (ses.state === 'stop') archiveSoon();
+  });
+}
+function drawLaps(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const p = zones(gCh), ls = ses.a.length ? lapStats(ses, gCh, p, trimpM) : [], name = TRIMP_M.find(x => x[0] === trimpM)[1], list = $('lapList');
+  const sig = JSON.stringify(ls.map(l => [l.name, Math.round(l.ms / 1000), l.avg && Math.round(l.avg), Math.round(l.load)]));
+  if (list.dataset.sig !== sig) {
+    list.dataset.sig = sig;
+    list.innerHTML = ls.length > 1 ? '<div class="lp lph"><span>Giro</span><span>Durata</span><span>FC media</span><span>' + esc(name) + '</span></div>' + ls.map(l => `
+      <div class="lp"><button type="button" class="lpn" data-k="${l.k}"><i class="dot" style="background:${l.avg ? lineZone(zoneOf(Math.round(l.avg), lowerBounds(p))) : C.ink3}"></i>${esc(l.name)}</button>
+      <span>${fmtDur(l.ms)}</span><span>${l.avg ? Math.round(l.avg) + ' · ' + Math.round(l.pct) + '%' : '—'}</span><span>${Math.round(l.load)} <small>${dec(l.dens, 1)}/min</small></span></div>`).join('') : '';
+  }
+  if (ls.length < 2) {
+    emptyMsg(c, ses.a.length ? 'Nessun giro: durante la sessione tocca «Nuovo giro» (anche dal display) per dividere l’allenamento in esercizi.' : 'Nessun dato: avvia una sessione.');
+    $('sum-laps').textContent = '';
+    return;
+  }
+  const mx = Math.max(...ls.map(l => l.load), 1), n = ls.length;
+  const f = frame(c, {x0: 0, x1: n, y0: 0, y1: mx * 1.18, xTicks: ls.map(l => [l.k + 0.5, String(l.k + 1)]), unit: 'carico per giro · ' + name + ' (UA)'});
+  if (!f) return;
+  const {g, k} = f, slot = (f.right - f.left) / n, bw = Math.max(2, Math.min(34 * k, slot - 8 * k)), zl = lowerBounds(p);
+  const hx = hovX(f), hb = hx == null ? -1 : Math.min(n - 1, Math.max(0, Math.floor(hx)));
+  g.font = cf(12 * k, 700); g.textAlign = 'center'; g.textBaseline = 'bottom';
+  for (const l of ls) {
+    const x = f.X(l.k) + (slot - bw) / 2, y = f.Y(l.load), col = l.avg ? lineZone(zoneOf(Math.round(l.avg), zl)) : C.ink3;
+    g.fillStyle = col;
+    if (capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill();
+    if (l.k === hb) { g.fillStyle = 'rgba(255,255,255,.18)'; if (capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill(); }
+    if (slot >= 22 * k) { g.fillStyle = C.ink2; g.fillText(String(Math.round(l.load)), x + bw / 2, y - 4 * k); }
+  }
+  if (hb >= 0) {
+    const l = ls[hb];
+    tipBox(f, f.X(hb + 0.5), l.name + ' · ' + fmtAxis(l.i0) + '–' + fmtAxis(l.i1), [
+      {v: fmtDur(l.ms), l: 'durata'}, {v: l.avg ? Math.round(l.avg) + ' bpm' : '—', l: l.avg ? Math.round(l.pct) + '% FCmax · max ' + l.max : 'FC media', color: l.avg ? lineZone(zoneOf(Math.round(l.avg), zl)) : null, kind: 'rect'},
+      {v: fmtDur(l.hi), l: 'in Z4–Z5'}, {v: dec(l.load, 1) + ' UA', l: name + ' · ' + dec(l.dens, 2) + ' UA/min'}]);
+  }
+  $('sum-laps').textContent = 'Barre colorate secondo la zona della FC media del giro. Tocca il nome di un giro per rinominarlo; il carico usa il metodo scelto in Carico.';
+}
+
+/* ---------- archivio (IndexedDB) ---------- */
+const arch = {idx: [], tests: [], ready: false, err: false};
+let archT = 0, hAth = '', hMeth = 'edw', trendKey = 'hrr60', restDur = 60, histAll = false, hv = null;
+async function archLoad() {
+  try { arch.idx = await idb.all('idx'); arch.tests = await idb.all('hrv'); } catch (e) { arch.err = true; }
+  arch.ready = true;
+  if (ses.state === 'stop' && ses.a.length && !arch.idx.some(r => r.id === ses.startWall)) await archiveSession(ses);
+  renderHist();
+}
+async function archiveSession(s) {
+  if (!s || !s.a || !s.a.length || !s.startWall || arch.err) return;
+  const prof = [zones(0), zones(1)].map(z => JSON.parse(JSON.stringify(z))), same = cfg.same;
+  const rec = {v: 1, id: s.startWall, t: s.startWall, same, prof, s: JSON.parse(JSON.stringify(s))};
+  const ix = {id: rec.id, t: rec.t, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, sum: [0, 1].map(ch => sessionSummary(s, ch, prof[same ? 0 : ch]))};
+  try { await idb.set(rec.id, rec, 'ses'); await idb.set(rec.id, ix, 'idx'); }
+  catch (e) { toast('Archivio non disponibile su questo browser: esporta i dati dalla scheda Zone'); return; }
+  arch.idx = arch.idx.filter(r => r.id !== ix.id).concat([ix]);
+  if (tab === 'hist') renderHist();
+}
+function archiveSoon() { clearTimeout(archT); archT = setTimeout(() => { archT = 0; archiveSession(ses); }, 1500); }
+async function archiveNow() { if (archT) { clearTimeout(archT); archT = 0; await archiveSession(ses); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') archiveNow(); });
+async function openArchived(id) {
+  if (sesActive(ses)) { info('Sessione in corso', 'Termina la sessione in corso prima di aprirne un’altra dallo Storico.'); return; }
+  let rec = null;
+  try { rec = await idb.get(id, 'ses'); } catch (e) { rec = null; }
+  const s2 = rec && sesRestore(rec.s);
+  if (!s2) { info('Sessione non leggibile', 'Questa sessione dell’archivio non si può aprire.'); return; }
+  s2.recovered = false; s2.wasState = '';
+  ses = s2; saveSession(); sessionChanged(); go('chart');
+  toast('Aperta la sessione del ' + fmtIt(ses.startWall) + ' · le zone usano il profilo attuale');
+}
+function deleteArchived(id) {
+  const r = arch.idx.find(x => x.id === id);
+  ask('Eliminare la sessione?', 'La sessione del ' + fmtIt(id) + (r ? ' (' + fmtDur(r.dur) + ')' : '') + ' verrà tolta dallo Storico e dal calcolo del carico. Non si può annullare.', 'Elimina', async () => {
+    try { await idb.del(id, 'ses'); await idb.del(id, 'idx'); } catch (e) { toast('Eliminazione non riuscita'); return; }
+    arch.idx = arch.idx.filter(x => x.id !== id); renderHist();
+  });
+}
+async function exportArchive() {
+  await archiveNow();
+  let sessions = [], tests = [];
+  try { sessions = await idb.all('ses'); tests = await idb.all('hrv'); } catch (e) { toast('Archivio non disponibile'); return; }
+  download('DualHR_archivio_' + stamp(Date.now()) + '.json', JSON.stringify({app: 'DualHR', v: 1, exported: Date.now(), sessions, hrv: tests}), 'application/json');
+}
+async function importArchive(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let o = null;
+  try { o = JSON.parse(await file.text()); } catch (err) { o = null; }
+  if (!o || o.app !== 'DualHR' || !Array.isArray(o.sessions)) { info('File non valido', 'Scegli un archivio esportato da DualHR (file .json).'); return; }
+  let ns = 0, nt = 0;
+  for (const rec of o.sessions) {
+    const s2 = rec && rec.s && sesRestore(rec.s);
+    if (!s2 || !Array.isArray(rec.prof) || rec.prof.length !== 2 || rec.prof.some(z => validateProfile(Object.assign(defaultProfile(), z)))) continue;
+    const prof = rec.prof.map(z => Object.assign(defaultProfile(), z)), same = !!rec.same, id = s2.startWall;
+    const ix = {id, t: id, same, dur: s2.activeMs, names: s2.names.slice(), laps: s2.laps.length, sum: [0, 1].map(ch => sessionSummary(s2, ch, prof[same ? 0 : ch]))};
+    try { await idb.set(id, {v: 1, id, t: id, same, prof, s: JSON.parse(JSON.stringify(s2))}, 'ses'); await idb.set(id, ix, 'idx'); ns++; } catch (err) { break; }
+  }
+  for (const t of Array.isArray(o.hrv) ? o.hrv : []) {
+    if (!t || !Number.isFinite(t.id) || !Number.isFinite(t.ln) || typeof t.athlete !== 'string') continue;
+    try { await idb.set(t.id, t, 'hrv'); nt++; } catch (err) { break; }
+  }
+  await archLoad();
+  info('Archivio importato', ns + (ns === 1 ? ' sessione' : ' sessioni') + ' e ' + nt + (nt === 1 ? ' test HRV' : ' test HRV') + ' aggiunti allo Storico. Le sessioni già presenti sono state aggiornate.');
+}
+
+/* ---------- test HRV a riposo ---------- */
+let htest = null, htWake = null;
+function startHrvTest() {
+  const ch = [0, 1].find(i => sensors[i].state === 'streaming' && sensors[i].rr && !stale(i));
+  if (ch == null) { info('Serve una fascia con gli intervalli RR', 'Collega e indossa una fascia che trasmette gli RR battito per battito (es. Polar H10), aspetta che compaia l’HRV sulla scheda Live e riprova.'); return; }
+  htest = {ch, t0: performance.now(), stab: 60000, dur: restDur * 1000, rr: [], pos: $('hPos').value, athlete: zones(ch).athlete, timer: 0};
+  $('htWho').textContent = (htest.athlete || 'Atleta') + ' · fascia ' + L(ch) + ' · ' + $('hPos').selectedOptions[0].textContent.toLowerCase() + ' · ' + (restDur / 60) + '′ di misura';
+  $('hrvTest').hidden = false; document.body.classList.add('noscroll');
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { htWake = w; }).catch(() => {});
+  htest.timer = setInterval(htTick, 250);
+  htTick();
+}
+function htEnd() {
+  if (htest) clearInterval(htest.timer);
+  $('hrvTest').hidden = true; document.body.classList.remove('noscroll');
+  if (htWake) { htWake.release().catch(() => {}); htWake = null; }
+}
+function htTick() {
+  if (!htest) return;
+  const el = performance.now() - htest.t0, meas = el >= htest.stab, tot = htest.stab + htest.dur, rem = meas ? tot - el : htest.stab - el;
+  $('htPhase').textContent = meas ? 'Misura in corso' : 'Stabilizzazione';
+  $('htTime').textContent = fmtDur(Math.max(0, Math.ceil(rem / 1000) * 1000));
+  $('htBar').style.width = (Math.min(1, el / tot) * 100).toFixed(1) + '%';
+  const v = current(htest.ch);
+  $('htHr').textContent = v > 0 ? v : '--';
+  $('htN').textContent = htest.rr.length;
+  const r = htest.rr.length >= 20 ? restHrv(htest.rr) : null;
+  $('htRm').textContent = r && isFinite(r.rmssd) ? Math.round(r.rmssd) : '--';
+  if (el >= tot) finishHrvTest();
+}
+async function finishHrvTest() {
+  const t = htest;
+  htEnd(); htest = null;
+  const r = restHrv(t.rr), need = t.dur >= 300000 ? 150 : 40;
+  if (!(r.n >= need) || r.art > 0.1 || !isFinite(r.ln)) {
+    info('Test da ripetere', 'Battiti puliti ' + r.n + ' (ne servono almeno ' + need + '), artefatti ' + dec(r.art * 100, 1) + '%. Inumidisci gli elettrodi, resta fermo e ripeti il test.');
+    return;
+  }
+  const rec = {id: Date.now(), t: Date.now(), athlete: t.athlete, pos: t.pos, dur: t.dur / 1000, rmssd: r.rmssd, ln: r.ln, hr: r.hr, sdnn: r.sdnn, n: r.n, art: r.art};
+  try { await idb.set(rec.id, rec, 'hrv'); } catch (e) { toast('Test non salvato: archivio non disponibile'); }
+  arch.tests.push(rec);
+  hAth = rec.athlete;
+  const rd = readiness(arch.tests.filter(x => x.athlete === rec.athlete && x.pos === rec.pos), dayNum(rec.t));
+  info('Test HRV completato', 'lnRMSSD ' + dec(r.ln, 2) + ' (RMSSD ' + Math.round(r.rmssd) + ' ms) · FC ' + Math.round(r.hr) + ' bpm · SDNN ' + Math.round(r.sdnn) + ' ms · artefatti ' + dec(r.art * 100, 1) + '%.\n' + readinessText(rd));
+  renderHist();
+}
+function readinessText(rd) {
+  if (rd.m7 == null) return 'Servono almeno 3 test negli ultimi 7 giorni per la media settimanale.';
+  if (rd.lo == null) return 'Media di 7 giorni ' + dec(rd.m7, 2) + '. Per la fascia normale servono almeno 7 test nelle 4 settimane precedenti.';
+  return 'Media di 7 giorni ' + dec(rd.m7, 2) + ', fascia normale ' + dec(rd.lo, 2) + '–' + dec(rd.hi, 2) + ': '
+    + (rd.status === 'sotto' ? 'sotto la norma, segnale di fatica: valuta una seduta leggera.' : rd.status === 'sopra' ? 'sopra la norma.' : 'nella norma.');
+}
+async function deleteLastTest() {
+  const list = arch.tests.filter(x => x.athlete === hAth).sort((a, b) => b.t - a.t);
+  if (!list.length) return;
+  const t = list[0];
+  ask('Eliminare l’ultimo test HRV?', 'Test del ' + fmtIt(t.t) + ' (lnRMSSD ' + dec(t.ln, 2) + ').', 'Elimina', async () => {
+    try { await idb.del(t.id, 'hrv'); } catch (e) { toast('Eliminazione non riuscita'); return; }
+    arch.tests = arch.tests.filter(x => x.id !== t.id); renderHist();
+  });
+}
+
+/* ---------- scheda Storico ---------- */
+const HIST_IDS = ['cv-day', 'cv-acwr', 'cv-pmc', 'cv-week', 'cv-trend', 'cv-rest'];
+const LOAD_NAME = {edw: 'TRIMP di Edwards', stg: 'TRIMP di Stagno', ban: 'TRIMP di Banister', srpe: 'sRPE'};
+const POS_NAME = {sup: 'supino', sed: 'seduto', pie: 'in piedi'};
+function renderHist() {
+  if (tab !== 'hist') return;
+  if (!arch.ready) { $('histEmpty').hidden = false; $('histEmpty').textContent = 'Caricamento dello Storico…'; return; }
+  const all = athleteEntries(arch.idx), names = [...new Set(all.map(e => e.sum.athlete).concat(arch.tests.map(t => t.athlete)))].filter(Boolean);
+  if (!hAth || !names.includes(hAth)) hAth = names.includes(zones(0).athlete) ? zones(0).athlete : names[0] || zones(0).athlete;
+  const sel = $('hAth');
+  const opts = (names.length ? names : [hAth]).map(n => `<option${n === hAth ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  if (sel.dataset.o !== opts) { sel.innerHTML = opts; sel.dataset.o = opts; }
+  sel.value = hAth;
+  $('hMeth').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hMeth)));
+  const ents = all.filter(e => e.sum.athlete === hAth), tests = arch.tests.filter(t => t.athlete === hAth);
+  $('histEmpty').hidden = !!(arch.idx.length || arch.tests.length);
+  $('histEmpty').textContent = arch.err ? 'Lo Storico non è disponibile su questo browser (memoria del sito bloccata).' : 'Qui trovi le sessioni terminate e il carico nel tempo: ogni sessione si salva da sola quando tocchi Stop. Per la prontezza fai un test HRV a riposo al mattino.';
+  const today = dayNum(Date.now()), first = ents.length ? dayNum(ents[0].t) : today, d0 = Math.min(first, today - 55);
+  const series = dailySeries(ents, hMeth, d0, today), ff = fitnessFatigue(series), last = series.length - 1, off = first - d0;
+  const ewA = new Float64Array(series.length).fill(NaN), ewC = new Float64Array(series.length).fill(NaN);   // medie dal giorno della prima sessione
+  ewA.set(ewmaSeries(series.subarray(off), 7), off); ewC.set(ewmaSeries(series.subarray(off), 28), off);
+  const acwr = Array.from(ewA, (v, i) => ewC[i] > 0 ? v / ewC[i] : NaN), mo = monotony(series, last), n7 = ents.filter(e => dayNum(e.t) > today - 7).length;
+  hv = {d0, today, first, series, ewA, ewC, acwr, ff, ents, tests};
+  const has = ents.length > 0, f0 = v => has ? Math.round(v) : '—';
+  setKpis('k-load', [{v: f0(ewA[last]), u: 'UA', l: 'Acuto (7 g)'}, {v: f0(ewC[last]), u: 'UA', l: 'Cronico (28 g)'}, {v: has && isFinite(acwr[last]) ? dec(acwr[last], 2) : '—', l: 'ACWR'},
+    {v: has && mo.mono != null ? dec(mo.mono, 2) : '—', l: 'Monotonia (7 g)'}, {v: has && mo.strain != null ? Math.round(mo.strain) : '—', u: 'UA', l: 'Strain (7 g)'}, {v: n7, l: 'Sessioni (7 g)'}]);
+  const days = today - first + 1;
+  $('sum-load').textContent = !has ? 'Nessuna sessione di ' + hAth + ' nello Storico.' : 'Carico misurato con ' + LOAD_NAME[hMeth] + ' su ' + ents.length + (ents.length === 1 ? ' sessione' : ' sessioni') + ' dal ' + fmtIt(ents[0].t).split(' alle')[0]
+    + '.' + (hMeth === 'srpe' && ents.some(e => e.sum.srpe == null) ? ' Le sessioni senza RPE contano zero.' : '') + (days < 28 ? ' Il carico cronico diventa affidabile dopo 4 settimane di dati (ora ' + days + (days === 1 ? ' giorno' : ' giorni') + ').' : '');
+  // elenco delle sessioni
+  const list = arch.idx.slice().sort((a, b) => b.t - a.t), shown = histAll ? list : list.slice(0, 15);
+  $('hList').innerHTML = !list.length ? '<p class="note">Nessuna sessione archiviata.</p>' : shown.map(r => {
+    const sm = r.sum.filter(Boolean), who = [...new Set(sm.map(x => x.athlete))].join(' · '), a = sm[0];
+    return `<div class="hi${r.id === ses.startWall ? ' cur' : ''}"><div class="hit"><b>${esc(fmtIt(r.t))}</b><span>${esc(who)} · ${fmtDur(r.dur)}${r.laps ? ' · ' + (r.laps + 1) + ' giri' : ''}</span>
+      <span>${a ? 'FC media ' + a.avg + ' · Edwards ' + Math.round(a.edw) + ' · Stagno ' + Math.round(a.stg) + (a.srpe != null ? ' · sRPE ' + Math.round(a.srpe) : '') : 'nessun dato'}</span></div>
+      <div class="hib"><button type="button" class="btn soft" data-open="${r.id}">Apri</button><button type="button" class="btn" data-del="${r.id}" aria-label="Elimina la sessione del ${esc(fmtIt(r.t))}">Elimina</button></div></div>`;
+  }).join('') + (list.length > shown.length ? `<button type="button" class="btn soft" id="hMore" style="width:100%;margin-top:10px">Mostra tutte (${list.length})</button>` : '');
+  // prontezza
+  const pos = $('hPos').value, tp = tests.filter(t => t.pos === pos), rd = readiness(tp, today), lastT = tp.slice().sort((a, b) => b.t - a.t)[0];
+  setKpis('k-rest', [{v: lastT ? dec(lastT.ln, 2) : '—', l: lastT ? 'lnRMSSD · ' + dayDate(dayNum(lastT.t)) : 'lnRMSSD'}, {v: rd.m7 != null ? dec(rd.m7, 2) : '—', l: 'Media 7 giorni'},
+    {v: rd.cv7 != null ? dec(rd.cv7, 1) : '—', u: '%', l: 'CV 7 giorni'}, {v: rd.status === 'sotto' ? 'Sotto' : rd.status === 'sopra' ? 'Sopra' : rd.status === 'norma' ? 'Nella norma' : '—', l: 'Rispetto alla norma'}]);
+  $('hDelT').hidden = !tests.length;
+  $('sum-rest').textContent = tp.length ? readinessText(rd) + ' Posizione: ' + POS_NAME[pos] + ', ' + tp.length + (tp.length === 1 ? ' test.' : ' test.') : 'Nessun test HRV ' + POS_NAME[pos] + ' per ' + hAth + '. Fallo al risveglio, sempre nella stessa posizione.';
+  document.querySelectorAll('#restDur button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === restDur)));
+  sched(...HIST_IDS);
+}
+/* Asse del tempo in giorni: etichette sui lunedì. */
+function dayTicks(d0, d1) {
+  const out = [];
+  for (let d = Math.ceil(d0); d <= d1; d++) if (new Date(d * DAY).getUTCDay() === 1) out.push([d, dayDate(d)]);
+  return out;
+}
+function histEmptyMsg(c, msg) { emptyMsg(c, msg); }
+function drawDay(cv) {
+  const c = setup(cv);
+  if (!c || !hv) return;
+  if (!hv.ents.length) { histEmptyMsg(c, 'Nessuna sessione di questo atleta nello Storico.'); $('sum-day').textContent = ''; return; }
+  const {d0, today, series, ewA, ewC} = hv, w0 = today - 55;
+  let mx = 1;
+  for (let d = w0; d <= today; d++) { const i = d - d0; mx = Math.max(mx, series[i], ewA[i] || 0, ewC[i] || 0); }
+  const f = frame(c, {x0: w0 - 0.5, x1: today + 0.5, y0: 0, y1: mx * 1.15, xTicks: dayTicks(w0, today), xGrid: true, legend: [['Giorno', SC[0], 'rect'], ['Acuto 7 g', C.ink], ['Cronico 28 g', ZC[4]]], unit: LOAD_NAME[hMeth] + ' (UA)'});
+  if (!f) return;
+  const {g, k} = f, bw = Math.max(1.5, (f.right - f.left) / 56 - 2);
+  g.fillStyle = rgba(SC[0], 0.8);
+  for (let d = w0; d <= today; d++) { const v = series[d - d0]; if (v > 0) { const y = f.Y(v); if (capRect(g, f.X(d) - bw / 2, y, bw, f.bottom - y, Math.min(3 * k, bw / 2))) g.fill(); } }
+  const line = (arr, col, w) => drawLine(f, Array.from({length: today - w0 + 1}, (_, j) => ({x: f.X(w0 + j), v: arr[w0 + j - d0]})), col, w * k, true);
+  line(ewC, ZC[4], 2.4); line(ewA, C.ink, 2);
+  const hx = hovX(f);
+  if (hx != null) {
+    const d = Math.max(w0, Math.min(today, Math.round(hx))), i = d - d0, ses2 = hv.ents.filter(e => dayNum(e.t) === d).length;
+    crossLine(f, f.X(d));
+    tipBox(f, f.X(d), dayDate(d) + (ses2 ? ' · ' + ses2 + (ses2 === 1 ? ' sessione' : ' sessioni') : ' · riposo'), [{v: Math.round(series[i]) + ' UA', l: 'carico del giorno', color: SC[0], kind: 'rect'},
+      {v: isFinite(ewA[i]) ? Math.round(ewA[i]) + ' UA' : '—', l: 'acuto 7 g', color: C.ink}, {v: isFinite(ewC[i]) ? Math.round(ewC[i]) + ' UA' : '—', l: 'cronico 28 g', color: ZC[4]}, {v: isFinite(hv.acwr[i]) ? dec(hv.acwr[i], 2) : '—', l: 'ACWR'}]);
+  }
+  $('sum-day').textContent = 'Ultime 8 settimane. Le linee sono medie mobili esponenziali a 7 e 28 giorni (Williams et al., 2017).';
+}
+function drawAcwr(cv) {
+  const c = setup(cv);
+  if (!c || !hv) return;
+  if (!hv.ents.length) { histEmptyMsg(c, 'Nessuna sessione di questo atleta nello Storico.'); $('sum-acwr').textContent = ''; return; }
+  const {d0, today, acwr, first} = hv, w0 = today - 55;
+  let mx = 1.6;
+  for (let d = w0; d <= today; d++) { const v = acwr[d - d0]; if (isFinite(v)) mx = Math.max(mx, v); }
+  const f = frame(c, {x0: w0 - 0.5, x1: today + 0.5, y0: 0, y1: Math.min(4, mx * 1.08), yStep: 0.5, yFmt: v => dec(v, 1), xTicks: dayTicks(w0, today), xGrid: true, unit: 'acuto 7 g ÷ cronico 28 g'});
+  if (!f) return;
+  const {g, k} = f, band = (lo, hi, col, a) => { const yt = f.Y(Math.min(hi, f.o.y1)), yb = f.Y(lo); if (yb > yt) { g.fillStyle = rgba(col, a); g.fillRect(f.left, yt, f.right - f.left, yb - yt); } };
+  band(0.8, 1.3, C.good, 0.10); band(1.5, 99, C.crit, 0.09);
+  refLines(f, [[0.8, '0,8'], [1.3, '1,3'], [1.5, '1,5']]);
+  const pts = [], warm = [];
+  for (let d = Math.max(w0, first); d <= today; d++) { const v = acwr[d - d0]; if (!isFinite(v)) continue; (d - first < 27 ? warm : pts).push({x: f.X(d), v}); }
+  if (warm.length) drawLine(f, warm, C.ink3, 2 * k, true);
+  if (pts.length) { if (warm.length) pts.unshift(warm[warm.length - 1]); drawLine(f, pts, C.ink, 2.4 * k, true); }
+  const lv = acwr[today - d0];
+  if (isFinite(lv)) ringDot(f, f.X(today), f.Y(lv), lv > 1.5 ? C.crit : lv >= 0.8 && lv <= 1.3 ? C.good : C.warn);
+  const hx = hovX(f);
+  if (hx != null) {
+    const d = Math.max(w0, Math.min(today, Math.round(hx))), v = acwr[d - d0];
+    crossLine(f, f.X(d));
+    if (isFinite(v)) ringDot(f, f.X(d), f.Y(v), C.ink);
+    tipBox(f, f.X(d), dayDate(d), [{v: isFinite(v) ? dec(v, 2) : '—', l: 'ACWR' + (d - first < 27 ? ' · meno di 4 settimane di dati' : '')}]);
+  }
+  $('sum-acwr').textContent = 'Fascia verde 0,8–1,3 e rossa sopra 1,5 (Gabbett, 2016). Tratto grigio: meno di 4 settimane di dati.';
+}
+function drawPmc(cv) {
+  const c = setup(cv);
+  if (!c || !hv) return;
+  if (!hv.ents.length) { histEmptyMsg(c, 'Nessuna sessione di questo atleta nello Storico.'); $('sum-pmc').textContent = ''; return; }
+  const {d0, today, ff} = hv, w0 = today - 55;
+  let lo = 0, hi = 1;
+  for (let d = w0; d <= today; d++) { const i = d - d0; lo = Math.min(lo, ff.tsb[i]); hi = Math.max(hi, ff.ctl[i], ff.atl[i], ff.tsb[i]); }
+  const f = frame(c, {x0: w0 - 0.5, x1: today + 0.5, y0: lo < 0 ? lo * 1.15 : 0, y1: hi * 1.12, yFmt: v => sg(v, 0), xTicks: dayTicks(w0, today), xGrid: true,
+    legend: [['Fitness 42 g', ZC[2]], ['Fatica 7 g', SUB[2]], ['Forma', C.ink3, 'rect']], unit: 'UA'});
+  if (!f) return;
+  const {g, k} = f, bw = Math.max(1.5, (f.right - f.left) / 56 - 2), y0 = f.Y(0);
+  for (let d = w0; d <= today; d++) {
+    const v = ff.tsb[d - d0];
+    if (!v) continue;
+    g.fillStyle = rgba(C.ink3, 0.55);
+    const y = f.Y(v);
+    g.fillRect(f.X(d) - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0));
+  }
+  g.strokeStyle = C.axis; g.lineWidth = 1; hline(g, f.left, Math.round(y0) + .5, f.right);
+  const line = (arr, col, w) => drawLine(f, Array.from({length: today - w0 + 1}, (_, j) => ({x: f.X(w0 + j), v: arr[w0 + j - d0]})), col, w * k, true);
+  line(ff.atl, SUB[2], 2); line(ff.ctl, ZC[2], 2.6);
+  const hx = hovX(f);
+  if (hx != null) {
+    const d = Math.max(w0, Math.min(today, Math.round(hx))), i = d - d0;
+    crossLine(f, f.X(d));
+    tipBox(f, f.X(d), dayDate(d), [{v: Math.round(ff.ctl[i]) + ' UA', l: 'fitness', color: ZC[2]}, {v: Math.round(ff.atl[i]) + ' UA', l: 'fatica', color: SUB[2]}, {v: sg(ff.tsb[i], 0), l: 'forma', color: C.ink3, kind: 'rect'}]);
+  }
+  $('sum-pmc').textContent = 'Fitness e fatica sono medie esponenziali del carico a 42 e 7 giorni; forma = fitness − fatica del giorno prima. Valori negativi: fatica accumulata.';
+}
+function drawWeek(cv) {
+  const c = setup(cv);
+  if (!c || !hv) return;
+  if (!hv.ents.length) { histEmptyMsg(c, 'Nessuna sessione di questo atleta nello Storico.'); $('sum-week').textContent = ''; return; }
+  const {d0, today, series} = hv, dow = (new Date(today * DAY).getUTCDay() + 6) % 7, mon = today - dow, weeks = [];
+  for (let w = 7; w >= 0; w--) {
+    const start = mon - 7 * w, end = start + 6, m = monotony(series, Math.min(end, today) - d0);
+    let load = 0;
+    for (let d = start; d <= Math.min(end, today); d++) if (d >= d0) load += series[d - d0];
+    weeks.push({start, load, mono: end <= today ? m.mono : null, strain: end <= today ? m.strain : null, part: end > today});
+  }
+  const mx = Math.max(1, ...weeks.map(w => w.load));
+  const f = frame(c, {x0: 0, x1: 8, y0: 0, y1: mx * 1.2, xTicks: weeks.map((w, j) => [j + 0.5, dayDate(w.start)]), unit: 'carico settimanale (UA) · lunedì della settimana'});
+  if (!f) return;
+  const {g, k} = f, slot = (f.right - f.left) / 8, bw = Math.min(34 * k, slot - 10 * k), hx = hovX(f), hb = hx == null ? -1 : Math.min(7, Math.max(0, Math.floor(hx)));
+  g.font = cf(12 * k, 700); g.textAlign = 'center'; g.textBaseline = 'bottom';
+  weeks.forEach((w, j) => {
+    const x = f.X(j) + (slot - bw) / 2, y = f.Y(w.load);
+    g.fillStyle = w.part ? rgba(SC[0], 0.4) : SC[0];
+    if (w.load > 0 && capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill();
+    if (j === hb && w.load > 0) { g.fillStyle = 'rgba(255,255,255,.18)'; if (capRect(g, x, y, bw, f.bottom - y, 4 * k)) g.fill(); }
+    if (w.load > 0) { g.fillStyle = C.ink2; g.fillText(String(Math.round(w.load)), x + bw / 2, y - 4 * k); }
+  });
+  if (hb >= 0) {
+    const w = weeks[hb];
+    tipBox(f, f.X(hb + 0.5), 'Settimana dal ' + dayDate(w.start) + (w.part ? ' (in corso)' : ''), [{v: Math.round(w.load) + ' UA', l: 'carico', color: SC[0], kind: 'rect'},
+      {v: w.mono != null ? dec(w.mono, 2) : '—', l: 'monotonia'}, {v: w.strain != null ? String(Math.round(w.strain)) : '—', l: 'strain'}]);
+  }
+  const lastFull = weeks.filter(w => !w.part && w.mono != null).pop();
+  $('sum-week').textContent = (lastFull ? 'Ultima settimana completa: monotonia ' + dec(lastFull.mono, 2) + ', strain ' + Math.round(lastFull.strain) + '. ' : '') + 'Monotonia = media ÷ DS dei 7 carichi giornalieri; strain = carico × monotonia (Foster, 1998). Barra chiara: settimana in corso.';
+}
+const TREND = {hrr60: ['HRR60 medio', 'bpm', 0], p5: ['Picco 5′', 'bpm', 0], hrvt1: ['HRVT1 da DFA α1', 'bpm', 0], pct: ['Intensità media', '%', 0]};
+function drawTrend(cv) {
+  const c = setup(cv);
+  if (!c || !hv) return;
+  const [nm, un] = TREND[trendKey], pts = hv.ents.filter(e => e.sum[trendKey] != null).map(e => ({x: e.t / DAY, y: e.sum[trendKey], e}));
+  if (pts.length < 2) { histEmptyMsg(c, pts.length ? 'Serve almeno un’altra sessione con questo indicatore.' : 'Nessuna sessione con questo indicatore per ' + hAth + '.'); $('sum-trend').textContent = ''; return; }
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(2, (hi - lo) * 0.2);
+  const f = frame(c, {x0, x1, y0: Math.floor(lo - pad), y1: Math.ceil(hi + pad), xTicks: dayTicks(x0, x1), xGrid: true, unit: nm + ' (' + un + ')'});
+  if (!f) return;
+  const {g, k} = f, fit = linFit(xs, ys);
+  drawLine(f, pts.map(p => ({x: f.X(p.x), v: p.y})), rgba(C.ink, 0.5), 1.5 * k, false);
+  if (fit && pts.length >= 3) {
+    g.setLineDash([6 * k, 4 * k]); g.strokeStyle = C.ink2; g.lineWidth = 2 * k;
+    g.beginPath(); g.moveTo(f.X(xs[0]), f.Y(fit.a + fit.b * xs[0])); g.lineTo(f.X(xs[xs.length - 1]), f.Y(fit.a + fit.b * xs[xs.length - 1])); g.stroke(); g.setLineDash([]);
+  }
+  for (const p of pts) ringDot(f, f.X(p.x), f.Y(p.y), SC[0]);
+  const h = hov[f.id];
+  if (h) {
+    let b = null, bd = 28 * k;
+    for (const p of pts) { const dd = Math.hypot(f.X(p.x) - h.x, f.Y(p.y) - h.y); if (dd < bd) { bd = dd; b = p; } }
+    if (b) { g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(f.X(b.x), f.Y(b.y), 7 * k, 0, 7); g.stroke(); tipBox(f, f.X(b.x), fmtIt(b.e.t), [{v: dec(b.y, un === '%' ? 0 : 1) + ' ' + un, l: nm, color: SC[0]}, {v: fmtDur(b.e.sum.dur), l: 'durata'}]); }
+  }
+  $('sum-trend').textContent = fit && pts.length >= 3 ? 'Tendenza ' + sg(fit.b * 28, 1) + ' ' + un + ' ogni 4 settimane su ' + pts.length + ' sessioni (r ' + dec(fit.r, 2) + '). Confronta sessioni simili tra loro.' : pts.length + ' sessioni.';
+}
+function drawRest(cv) {
+  const c = setup(cv);
+  if (!c || !hv) return;
+  const pos = $('hPos').value, tp = hv.tests.filter(t => t.pos === pos), m = dailyLn(tp), today = hv.today, w0 = today - 55;
+  $('key-rest').innerHTML = tp.length ? `<span><i class="dot" style="background:${C.ink}"></i>lnRMSSD del giorno</span><span><i class="ln" style="background:${SC[0]}"></i>media 7 giorni</span><span><i class="swc"></i>fascia normale</span>` : '';
+  const days = [...m.keys()].filter(d => d >= w0);
+  if (!days.length) { histEmptyMsg(c, 'Nessun test HRV ' + POS_NAME[pos] + ' nelle ultime 8 settimane.'); return; }
+  const vals = days.map(d => m.get(d)), band = [], mean7 = [];
+  for (let d = w0; d <= today; d++) {
+    const r = readiness(tp, d);
+    band.push({x: d, lo: r.lo, hi: r.hi}); mean7.push({x: d, v: r.m7});
+  }
+  const all = vals.concat(band.filter(b => b.lo != null).flatMap(b => [b.lo, b.hi]));
+  const lo = Math.min(...all), hi = Math.max(...all), pad = Math.max(0.1, (hi - lo) * 0.15);
+  const f = frame(c, {x0: w0 - 0.5, x1: today + 0.5, y0: lo - pad, y1: hi + pad, yStep: niceStep(hi - lo + 2 * pad, 4), yFmt: v => dec(v, 2), xTicks: dayTicks(w0, today), xGrid: true, unit: 'lnRMSSD · ' + POS_NAME[pos]});
+  if (!f) return;
+  const {g, k} = f;
+  drawBand(f, band.map(b => ({x: f.X(b.x), v: b.lo == null ? NaN : b.lo})), band.map(b => ({x: f.X(b.x), v: b.hi == null ? NaN : b.hi})), C.ink, 0.10);
+  drawLine(f, mean7.map(p => ({x: f.X(p.x), v: p.v == null ? NaN : p.v})), SC[0], 2.4 * k, true);
+  for (const d of days) { g.fillStyle = f.surf; g.beginPath(); g.arc(f.X(d), f.Y(m.get(d)), 4.5 * k, 0, 7); g.fill(); g.fillStyle = C.ink; g.beginPath(); g.arc(f.X(d), f.Y(m.get(d)), 3 * k, 0, 7); g.fill(); }
+  const hx = hovX(f);
+  if (hx != null) {
+    const d = Math.max(w0, Math.min(today, Math.round(hx))), r = readiness(tp, d), t = tp.filter(x => dayNum(x.t) === d).sort((a, b) => a.t - b.t)[0];
+    crossLine(f, f.X(d));
+    tipBox(f, f.X(d), dayDate(d), [{v: t ? dec(t.ln, 2) : '—', l: t ? 'lnRMSSD · ' + Math.round(t.rmssd) + ' ms · FC ' + Math.round(t.hr) : 'nessun test', color: C.ink},
+      {v: r.m7 != null ? dec(r.m7, 2) : '—', l: 'media 7 giorni', color: SC[0]}, {v: r.lo != null ? dec(r.lo, 2) + '–' + dec(r.hi, 2) : '—', l: 'fascia normale'}]);
+  }
+}
+
 /* ---------- programmazione dei disegni ---------- */
-const CHART_IDS = ['cv-peak', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba'];
+const CHART_IDS = ['cv-peak', 'cv-laps', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba'];
 const DRAW = {'chart': drawChart, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
-  'cv-trimp2': drawTrimp, 'cv-hrv': drawHrv, 'cv-dfa': drawDfa, 'cv-poin': drawPoin, 'cv-sub': drawSub, 'cv-diff': drawDiff, 'cv-ba': drawBA};
+  'cv-trimp2': drawTrimp, 'cv-hrv': drawHrv, 'cv-dfa': drawDfa, 'cv-poin': drawPoin, 'cv-sub': drawSub, 'cv-diff': drawDiff, 'cv-ba': drawBA, 'cv-laps': drawLaps,
+  'cv-day': drawDay, 'cv-acwr': drawAcwr, 'cv-pmc': drawPmc, 'cv-week': drawWeek, 'cv-trend': drawTrend, 'cv-rest': drawRest};
 const pend = new Set();
 let raf = 0;
 function sched(...ids) {
@@ -3273,14 +4021,15 @@ function renderZone() {
     || (ses.recovered ? 'interrotta dalla chiusura della pagina' + (canContinue() ? ': puoi continuarla dalla scheda Live' : '') : 'terminata'));
   $('zInfo').textContent = infoText;
   const hasData = ses.a.length > 0, hasRr = ses.rr[0].length + ses.rr[1].length > 0;
-  $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData;
+  $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData; $('xTcx').disabled = !hasData;
   for (const i of [0, 1]) renderChannel(i);
   const g = agreement(ses), show = cfg.same && g.n >= 30;
   $('agree').hidden = !show;
   if (show) {
     const rows = [['Campioni appaiati', thousands(g.n) + ' (' + fmtDur(g.n * 1000) + ')'], ['Bias medio', sg(g.bias, 1) + ' bpm'],
       ['Limiti di concordanza 95%', sg(g.loaLow, 1) + ' / ' + sg(g.loaHigh, 1) + ' bpm'], ['Errore medio assoluto', dec(g.mae, 1) + ' bpm'],
-      ['Correlazione (r)', isNaN(g.r) ? '—' : dec(g.r, 3)]];
+      ['Correlazione (r)', isNaN(g.r) ? '—' : dec(g.r, 3)], ['CCC di Lin', isNaN(g.ccc) ? '—' : dec(g.ccc, 3) + ' · ' + cccLabel(g.ccc)],
+      ['MAPE rispetto ad A', dec(g.mape, 2) + '%'], ['Errore tipico', dec(g.te, 1) + ' bpm'], ['Bias proporzionale', isFinite(g.slope) ? sg(g.slope * 10, 2) + ' bpm ogni 10 bpm' : '—']];
     $('agreeRows').innerHTML = rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   }
 }
@@ -3515,9 +4264,10 @@ async function onFontFile(e) {
 function go(t) {
   if (tab === 'set' && t !== 'set' && formState() !== setSnap && !saveSettings()) return;   // modifiche salvate uscendo, o si resta per correggerle
   tab = t;
-  for (const x of ['live', 'chart', 'zone', 'set']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
+  for (const x of ['live', 'chart', 'zone', 'hist', 'set']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
   if (t === 'set') loadSettings();
   if (t === 'zone') renderZone();
+  if (t === 'hist') renderHist();
   if (t === 'live') sched('chart');
   if (t === 'chart') { renderChartsNote(); sched(...CHART_IDS); }
   window.scrollTo(0, 0);
@@ -3568,6 +4318,7 @@ $('t-live').addEventListener('click', () => go('live'));
 $('t-chart').addEventListener('click', () => go('chart'));
 $('t-zone').addEventListener('click', () => go('zone'));
 $('t-set').addEventListener('click', () => go('set'));
+$('t-hist').addEventListener('click', () => go('hist'));
 $('b1').addEventListener('click', onPrimary);
 $('b2').addEventListener('click', onSecondary);
 $('toZone').addEventListener('click', () => go('zone'));
@@ -3596,6 +4347,7 @@ $('rpeSel').addEventListener('change', e => {
   ses.rpe[gCh] = v;
   if (cfg.same) ses.rpe[1 - gCh] = v;
   saveSession(); sched('cv-trimp'); renderZone();
+  if (ses.state === 'stop') archiveSoon();
 });
 $('same').addEventListener('change', updateSameUi);
 $('save').addEventListener('click', saveSettings);
@@ -3606,9 +4358,35 @@ $('xCsv').addEventListener('click', () => download(exportName(false), samplesCsv
 $('xRr').addEventListener('click', () => download(exportName(true), rrCsv(ses)));
 $('xShare').addEventListener('click', share);
 $('xCopy').addEventListener('click', () => copyText(summaryNow()));
-['chart', ...CHART_IDS].forEach(bindHover);
+$('xTcx').addEventListener('click', () => {
+  const chs = [0, 1].filter(ch => ses.has[ch]), list = cfg.same ? chs.slice(0, 1) : chs;
+  for (const ch of list) download(exportName(false).replace(/\.csv$/, '_' + L(ch) + '.tcx'), tcxFile(ses, ch, zones(ch)), 'application/vnd.garmin.tcx+xml');
+});
+// giri
+$('bLap').addEventListener('click', addLap);
+$('dLap').addEventListener('click', addLap);
+$('lapList').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) renameLap(+b.dataset.k); });
+// storico
+$('hAth').addEventListener('change', e => { hAth = e.target.value; renderHist(); });
+segBind('hMeth', v => { hMeth = v; renderHist(); });
+segBind('trendSeg', v => { trendKey = v; delete hov['cv-trend']; sched('cv-trend'); });
+segBind('restDur', v => { restDur = +v; });
+$('hPos').addEventListener('change', () => renderHist());
+$('hTest').addEventListener('click', startHrvTest);
+$('hDelT').addEventListener('click', deleteLastTest);
+$('htStop').addEventListener('click', () => { htEnd(); htest = null; toast('Test annullato'); });
+$('hExp').addEventListener('click', exportArchive);
+$('hImp').addEventListener('click', () => $('hFile').click());
+$('hFile').addEventListener('change', importArchive);
+$('hList').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  if (o) openArchived(+o.dataset.open);
+  else if (d) deleteArchived(+d.dataset.del);
+  else if (e.target.closest('#hMore')) { histAll = true; renderHist(); }
+});
+['chart', ...CHART_IDS, ...HIST_IDS].forEach(bindHover);
 const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.target.id); });
-['chart', ...CHART_IDS].forEach(id => ro.observe($(id)));
+['chart', ...CHART_IDS, ...HIST_IDS].forEach(id => ro.observe($(id)));
 readFont();
 if (document.fonts) document.fonts.ready.then(() => { readFont(); redrawAll(); });
 idb.get('font').then(rec => { if (rec && rec.buf) return applyUserFont(rec.buf, rec.name || 'Carattere caricato', false); }).catch(() => {});
@@ -3616,6 +4394,7 @@ if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.g
 if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluetooth.addEventListener('availabilitychanged', renderWarn);
 if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 renderAll();
+archLoad();
 if (canContinue()) toast('Sessione interrotta: ricollega la fascia e tocca “Continua sessione”');
 setTimeout(tick, 1000);
 }
