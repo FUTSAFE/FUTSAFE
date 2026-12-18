@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DualHR – monitor FC</title>
-<meta name="application-name" content="DualHR 1.0">
-<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): grafici live, tempi in zona Z1–Z5, TRIMP, HRV e concordanza tra sensori.">
+<meta name="application-name" content="DualHR 1.1">
+<meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): tempi in zona Z1–Z5, curva dei picchi, recuperi, carico interno, HRV con DFA α1 e concordanza tra sensori.">
 <meta name="theme-color" content="#0B0D11">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -87,6 +87,42 @@ details.method li{margin-top:6px}
 .chartcard:fullscreen .wins,.chartcard.max .wins,.chartcard:fullscreen .key,.chartcard.max .key{flex:none}
 .chartcard:fullscreen .hint,.chartcard.max .hint{display:none}
 .ch-t{margin-top:10px}
+.gbar{position:sticky;top:calc(50px + env(safe-area-inset-top));z-index:4;background:var(--bg);margin:0 -16px;padding:10px 16px 8px;display:grid;gap:10px;box-shadow:0 10px 12px -12px rgba(0,0,0,.9)}
+.gnav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--s2);border-radius:999px;padding:3px}
+.gnav button{border:0;background:none;color:var(--ink2);font-weight:700;font-size:15px;min-height:38px;padding:0 4px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gnav button[aria-selected=true]{background:var(--ink);color:var(--on)}
+.gch{display:flex;align-items:center;gap:10px}
+.gch .lbl{flex:none}
+.gch .seg button{display:inline-flex;align-items:center;gap:7px;max-width:11em}
+.gch .seg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (min-width:560px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--s2);border:1px solid transparent;border-radius:12px;padding:9px 10px 8px;text-align:left;min-width:0;font:inherit;color:inherit}
+.kpi b{display:block;font-size:24px;line-height:1.05;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b small{font-size:14px;color:var(--ink2);font-weight:700;margin-left:3px}
+.kpi span{display:block;font-size:13px;line-height:1.25;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.kpi{cursor:pointer;position:relative}
+button.kpi[aria-pressed=true]{border-color:var(--ink2);background:#262B35}
+button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.cv.sq{height:300px}
+.rpe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:15px;color:var(--ink2);font-weight:700}
+.rpe select{font:inherit;font-weight:700;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;max-width:58%}
+.sum sup,.method sup{line-height:0}
+.key .grad{display:inline-block;width:30px;height:5px;border-radius:3px;background:linear-gradient(90deg,rgb(91,82,153),rgb(214,208,255))}
+.key .ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--ink)}
+.key .ln.dash{background:repeating-linear-gradient(90deg,var(--ink2) 0 5px,transparent 5px 8px)}
+.chartcard:fullscreen .kpis,.chartcard.max .kpis,.chartcard:fullscreen .sum,.chartcard.max .sum,.chartcard:fullscreen .ch-t,.chartcard.max .ch-t{flex:none}
+@media (orientation:landscape){
+  .chartcard.kp:fullscreen,.chartcard.kp.max{display:grid;grid-template-columns:minmax(210px,30%) minmax(0,1fr);column-gap:20px;align-content:stretch;
+    grid-template-areas:"head head" "tools chart" "kpis chart" "key chart" "sum chart" "pad chart";grid-template-rows:auto auto auto auto auto minmax(0,1fr)}
+  .chartcard.kp:fullscreen .ch-h,.chartcard.kp.max .ch-h{grid-area:head}
+  .chartcard.kp:fullscreen .ch-t,.chartcard.kp.max .ch-t{grid-area:tools}
+  .chartcard.kp:fullscreen .kpis,.chartcard.kp.max .kpis{grid-area:kpis;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chartcard.kp:fullscreen .key,.chartcard.kp.max .key{grid-area:key}
+  .chartcard.kp:fullscreen .sum,.chartcard.kp.max .sum{grid-area:sum}
+  .chartcard.kp:fullscreen canvas,.chartcard.kp.max canvas{grid-area:chart;height:100%!important;min-height:0;margin-top:10px}
+}
+.chartcard:fullscreen:not(#cc-sub) details.method,.chartcard.max:not(#cc-sub) details.method,.chartcard:fullscreen .rpe,.chartcard.max .rpe{display:none}
 </style>
 <header>
   <h1>DualHR</h1>
@@ -225,20 +261,130 @@ details.method li{margin-top:6px}
 
 <!-- ================= GRAFICI ================= -->
 <section id="p-chart" class="page" hidden>
-<div class="banner info" id="chartEmpty">Avvia una sessione dalla scheda Live: qui trovi i grafici di analisi, aggiornati ogni secondo. Tocca ⤢ per vederli a schermo intero.</div>
+<div class="gbar" id="gbar">
+  <div class="gnav" id="gnav" role="tablist" aria-label="Sezioni delle analisi">
+    <button type="button" role="tab" data-s="int" aria-selected="true">Intensità</button><button type="button" role="tab" data-s="load" aria-selected="false">Carico</button><button type="button" role="tab" data-s="hrv" aria-selected="false">HRV</button><button type="button" role="tab" data-s="en" aria-selected="false">Energia</button><button type="button" role="tab" data-s="cmp" aria-selected="false" id="gnavCmp">Confronto</button>
+  </div>
+  <div class="gch" id="gch" hidden><span class="lbl">Analisi di</span><span class="seg" id="chSeg" role="group" aria-label="Fascia analizzata"><button type="button" data-v="0" aria-pressed="true"><i class="dot" style="background:var(--a)"></i><span id="chN0">A</span></button><button type="button" data-v="1" aria-pressed="false"><i class="dot" style="background:var(--b)"></i><span id="chN1">B</span></button></span></div>
+</div>
+<div class="banner info" id="chartEmpty">Avvia una sessione dalla scheda Live: qui trovi le analisi della sessione, aggiornate ogni secondo. Tocca ⤢ per vederle a schermo intero.</div>
 
-<div class="card chartcard" id="cc-min">
+<div class="gsec" id="gs-int">
+<div class="card chartcard kp" id="cc-peak">
+  <div class="ch-h"><h2>Curva dei picchi di FC</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="kpis" id="k-peak"></div>
+  <canvas class="cv" id="cv-peak" role="img" aria-label="Media più alta della frequenza cardiaca per ogni durata"></canvas>
+  <div class="sum" id="sum-peak"></div>
+  <details class="more method">
+    <summary>Come si legge</summary>
+    <ul>
+    <li>Per ogni durata, da 5″ a tutta la sessione, la media più alta della FC (almeno l’80% di dati validi nella finestra): il profilo dei momenti più impegnativi, come i <i>most demanding passages</i> dei dati GPS.</li>
+    <li>Le bande colorate sono le zone del profilo, la linea tratteggiata la FCmax impostata. Tocca un punto per vedere in che minuti è avvenuto il picco.</li>
+    </ul>
+  </details>
+</div>
+<div class="card chartcard kp" id="cc-min">
   <div class="ch-h"><h2>Zone minuto per minuto</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="ch-t"><span class="seg" id="minSeg" role="group" aria-label="Fascia"><button type="button" data-v="0" aria-pressed="true">Fascia A</button><button type="button" data-v="1" aria-pressed="false">Fascia B</button></span></div>
-  <div class="sum" id="sum-min"></div>
+  <div class="kpis" id="k-min"></div>
   <canvas class="cv" id="cv-min" role="img" aria-label="Tempo in zona per ogni minuto"></canvas>
   <div class="key" id="key-min"></div>
+  <div class="sum" id="sum-min"></div>
+</div>
+<div class="card chartcard kp" id="cc-hist">
+  <div class="ch-h"><h2>Distribuzione della FC</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="kpis" id="k-hist"></div>
+  <canvas class="cv" id="cv-hist" role="img" aria-label="Istogramma della frequenza cardiaca"></canvas>
+  <div class="key" id="key-hist"></div>
+  <div class="sum" id="sum-hist"></div>
+</div>
+<div class="card chartcard kp" id="cc-hrr">
+  <div class="ch-h"><h2>Recupero della FC dopo i picchi</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="ch-t"><span class="seg" id="hrrSeg" role="group" aria-label="Vista"><button type="button" data-v="curve" aria-pressed="true">Curve</button><button type="button" data-v="trend" aria-pressed="false">Nella sessione</button></span></div>
+  <div class="kpis" id="k-hrr"></div>
+  <canvas class="cv" id="cv-hrr" role="img" aria-label="Recupero della frequenza cardiaca dopo i picchi"></canvas>
+  <div class="key own" id="key-hrr"></div>
+  <div class="sum" id="sum-hrr"></div>
+  <details class="more method">
+    <summary>Come viene calcolato</summary>
+    <ul>
+    <li>Si cercano i picchi in Z4–Z5 seguiti da un calo di almeno 8 bpm in 30″ (FC lisciata su 5″). Il recupero dura finché la FC non risale di oltre 5 bpm dal minimo, al massimo 2′.</li>
+    <li>HRR30 e HRR60: calo in bpm 30″ e 60″ dopo il picco. T30: costante di tempo del calo nei primi 30″, cioè −1 diviso la pendenza del logaritmo della FC (Imai et al., 1994): più è bassa, più rapida è la riattivazione vagale.</li>
+    <li>Il recupero dipende dall’intensità del picco e da cosa fa l’atleta subito dopo (fermo o in movimento): confronta recuperi simili, per esempio tra ripetute uguali (Buchheit et al., 2007).</li>
+    </ul>
+  </details>
+</div>
 </div>
 
+<div class="gsec" id="gs-load" hidden>
+<div class="card chartcard kp" id="cc-trimp">
+  <div class="ch-h"><h2>Carico interno per zona</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="kpis" id="k-trimp" role="group" aria-label="Metodo di calcolo del carico"></div>
+  <canvas class="cv" id="cv-trimp" role="img" aria-label="Carico interno cumulativo diviso per zona"></canvas>
+  <div class="key" id="key-trimp"></div>
+  <div class="sum" id="sum-trimp"></div>
+  <label class="rpe"><span>RPE della sessione (CR-10)</span><select id="rpeSel"><option value="">—</option><option value="0">0 · Riposo</option><option value="1">1 · Molto, molto facile</option><option value="2">2 · Facile</option><option value="3">3 · Moderato</option><option value="4">4 · Un po’ duro</option><option value="5">5 · Duro</option><option value="6">6</option><option value="7">7 · Molto duro</option><option value="8">8</option><option value="9">9</option><option value="10">10 · Massimale</option></select></label>
+  <details class="more method">
+    <summary>Come viene calcolato</summary>
+    <ul>
+    <li>Tocca un riquadro per scegliere il metodo: il grafico mostra il carico accumulato e quanto ne arriva da ogni zona del profilo.</li>
+    <li>Edwards (1993): minuti in zona × numero della zona (Z1 = 1 … Z5 = 5).</li>
+    <li>Stagno et al. (2007), pensato per gli sport di squadra: minuti in cinque fasce di % FCmax (65–71, 72–78, 79–85, 86–92, 93–100) × 1,25 · 1,71 · 2,54 · 3,61 · 5,16.</li>
+    <li>Banister (1991): minuti × frazione di FC di riserva × 0,64 · e<sup>b·frazione</sup>, b = 1,92 per gli uomini e 1,67 per le donne.</li>
+    <li>sRPE (Foster et al., 2001): RPE della sessione × durata in minuti, in unità arbitrarie. Chiedi l’RPE circa 30′ dopo la fine della sessione.</li>
+    </ul>
+  </details>
+</div>
+</div>
+
+<div class="gsec" id="gs-hrv" hidden>
+<div class="card chartcard kp" id="cc-hrv">
+  <div class="ch-h"><h2>Intervalli RR e RMSSD</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="ch-t"><span class="seg" id="hrvSeg" role="group" aria-label="Vista"><button type="button" data-v="rr" aria-pressed="true">RR battito per battito</button><button type="button" data-v="rmssd" aria-pressed="false">RMSSD 60″</button></span></div>
+  <div class="kpis" id="k-hrv"></div>
+  <canvas class="cv" id="cv-hrv" role="img" aria-label="Intervalli RR e RMSSD"></canvas>
+  <div class="key" id="key-hrv"></div>
+  <div class="sum" id="sum-hrv"></div>
+</div>
+<div class="card chartcard kp" id="cc-dfa">
+  <div class="ch-h"><h2>DFA α1 e soglie</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="ch-t"><span class="seg" id="dfaSeg" role="group" aria-label="Vista"><button type="button" data-v="time" aria-pressed="true">Nel tempo</button><button type="button" data-v="hr" aria-pressed="false">α1 e FC</button></span></div>
+  <div class="kpis" id="k-dfa"></div>
+  <canvas class="cv" id="cv-dfa" role="img" aria-label="Esponente alfa 1 della DFA nel tempo"></canvas>
+  <div class="key own" id="key-dfa"></div>
+  <div class="sum" id="sum-dfa"></div>
+  <details class="more method">
+    <summary>Come viene calcolato</summary>
+    <ul>
+    <li>α1 della <i>detrended fluctuation analysis</i> (Peng et al., 1995) sugli intervalli RR: scatole di 4–16 battiti, finestre di 2′ ricalcolate ogni 5″, trend rimosso con <i>smoothness priors</i> (λ = 500).</li>
+    <li>α1 è vicino a 1 a bassa intensità e scende con lo sforzo: 0,75 indica la prima soglia (HRVT1, Rogers et al., 2021, Front Physiol), 0,50 la seconda (HRVT2, Rogers et al., 2021, J Funct Morphol Kinesiol).</li>
+    <li>Le soglie in bpm vengono dalla retta α1–FC sul tratto di discesa (α1 tra 0,4 e 1,1). Valgono in un test incrementale continuo, non in una partita o in un allenamento a intervalli.</li>
+    <li>Battiti persi o in più: segnati se il RR si scosta più del 20% dalla mediana di 11 battiti e corretti per interpolazione. Le finestre con più del 5% di artefatti sono escluse: già con l’1–3% α1 risulta distorto (Rogers et al., 2021, Sensors).</li>
+    <li>Serve una fascia toracica che trasmetta gli RR (es. Polar H10). Il metodo è ancora discusso (es. Cassirame et al., 2025): usalo insieme ai test e alle sensazioni dell’atleta.</li>
+    </ul>
+  </details>
+</div>
+<div class="card chartcard kp" id="cc-poin">
+  <div class="ch-h"><h2>Diagramma di Poincaré</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="ch-t"><span class="seg" id="poinSeg" role="group" aria-label="Intervallo"><button type="button" data-v="all" aria-pressed="true">Sessione</button><button type="button" data-v="5" aria-pressed="false">Ultimi 5′</button></span></div>
+  <div class="kpis" id="k-poin"></div>
+  <canvas class="cv sq" id="cv-poin" role="img" aria-label="Diagramma di Poincaré degli intervalli RR"></canvas>
+  <div class="key" id="key-poin"></div>
+  <div class="sum" id="sum-poin"></div>
+  <details class="more method">
+    <summary>Come si legge</summary>
+    <ul>
+    <li>Ogni punto è una coppia di battiti consecutivi (RR<sub>n</sub>, RR<sub>n+1</sub>), colorata secondo la zona della FC. Coppie con artefatti escluse.</li>
+    <li>SD1 (larghezza della nuvola) misura la variabilità battito-battito, legata al tono vagale; SD2 (lunghezza) la variabilità più lenta. L’ellisse ha semiassi SD1 e SD2 (Brennan et al., 2001).</li>
+    <li>Durante l’esercizio la nuvola si stringe verso RR brevi: SD1 cala con l’intensità.</li>
+    </ul>
+  </details>
+</div>
+</div>
+
+<div class="gsec" id="gs-en" hidden>
 <div class="card chartcard" id="cc-sub">
   <div class="ch-h"><h2>Substrati energetici</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
   <div class="ch-t tools">
-    <span class="seg" id="subSeg" role="group" aria-label="Fascia"><button type="button" data-v="0" aria-pressed="true">Fascia A</button><button type="button" data-v="1" aria-pressed="false">Fascia B</button></span>
     <span class="seg" id="subView" role="group" aria-label="Vista"><button type="button" data-v="kcal" aria-pressed="true">kcal/min</button><button type="button" data-v="rate" aria-pressed="false">g/min</button><button type="button" data-v="cum" aria-pressed="false">Totale</button></span>
   </div>
   <div class="segbar" id="sub-bar" role="img" hidden></div>
@@ -248,45 +394,43 @@ details.method li{margin-top:6px}
   <details class="more method">
     <summary>Come viene stimato</summary>
     <ul>
-      <li>Energia dalla FC con le equazioni di Keytel et al. (2005); se inserisci il VO2max si usa la versione che lo comprende.</li>
-      <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza VO2max inserito, lo si stima dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
-      <li>Rapporto carboidrati/grassi: RER dal modello II di Rothschild et al. (2022), che considera intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max: oltre, la quota di carboidrati sale fino al 100% al VO2max. RER convertito in quote di energia secondo Gan et al. (2025).</li>
-      <li>Proteine: 5% dell’energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.</li>
-      <li>È una stima, non una misura: i fattori del modello spiegano circa il 39% della variabilità del RER, che è stato sviluppato su ciclismo a intensità costante.</li>
+    <li>Energia dalla FC con le equazioni di Keytel et al. (2005); se inserisci il VO2max si usa la versione che lo comprende.</li>
+    <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza VO2max inserito, lo si stima dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
+    <li>Rapporto carboidrati/grassi: RER dal modello II di Rothschild et al. (2022), che considera intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max: oltre, la quota di carboidrati sale fino al 100% al VO2max. RER convertito in quote di energia secondo Gan et al. (2025).</li>
+    <li>Proteine: 5% dell’energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.</li>
+    <li>È una stima, non una misura: i fattori del modello spiegano circa il 39% della variabilità del RER, che è stato sviluppato su ciclismo a intensità costante.</li>
     </ul>
   </details>
 </div>
-
-<div class="card chartcard" id="cc-hist">
-  <div class="ch-h"><h2>Distribuzione della FC</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="sum" id="sum-hist"></div>
-  <canvas class="cv" id="cv-hist" role="img" aria-label="Istogramma della frequenza cardiaca"></canvas>
-  <div class="key" id="key-hist"></div>
 </div>
 
-<div class="card chartcard" id="cc-trimp">
-  <div class="ch-h"><h2>Carico interno cumulativo (TRIMP)</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="sum" id="sum-trimp"></div>
-  <canvas class="cv" id="cv-trimp" role="img" aria-label="TRIMP cumulativo nel tempo"></canvas>
+<div class="gsec" id="gs-cmp" hidden>
+<div class="card chartcard" id="cc-peak2">
+  <div class="ch-h"><h2>Curva dei picchi A e B</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-peak2" role="img" aria-label="Curve dei picchi delle due fasce"></canvas>
+  <div class="sum" id="sum-peak2"></div>
 </div>
-
-<div class="card chartcard" id="cc-hrv">
-  <div class="ch-h"><h2>HRV · intervalli RR</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="ch-t"><span class="seg" id="hrvSeg" role="group" aria-label="Vista"><button type="button" data-v="rr" aria-pressed="true">RR battito per battito</button><button type="button" data-v="rmssd" aria-pressed="false">RMSSD 60″</button></span></div>
-  <div class="sum" id="sum-hrv"></div>
-  <canvas class="cv" id="cv-hrv" role="img" aria-label="Intervalli RR e RMSSD"></canvas>
+<div class="card chartcard" id="cc-trimp2">
+  <div class="ch-h"><h2>Carico cumulativo A e B</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-trimp2" role="img" aria-label="Carico interno cumulativo delle due fasce"></canvas>
+  <div class="sum" id="sum-trimp2"></div>
 </div>
-
+<div class="card chartcard" id="cc-hist2">
+  <div class="ch-h"><h2>Distribuzione della FC A e B</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-hist2" role="img" aria-label="Istogrammi della frequenza cardiaca delle due fasce"></canvas>
+  <div class="key" id="key-hist2"></div>
+  <div class="sum" id="sum-hist2"></div>
+</div>
 <div class="card chartcard" id="cc-diff">
   <div class="ch-h"><h2>Differenza A − B nel tempo</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="sum" id="sum-diff"></div>
   <canvas class="cv" id="cv-diff" role="img" aria-label="Differenza tra le due fasce nel tempo"></canvas>
+  <div class="sum" id="sum-diff"></div>
 </div>
-
 <div class="card chartcard" id="cc-ba">
   <div class="ch-h"><h2>Bland–Altman (A − B)</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="sum" id="sum-ba"></div>
   <canvas class="cv" id="cv-ba" role="img" aria-label="Grafico di Bland-Altman"></canvas>
+  <div class="sum" id="sum-ba"></div>
+</div>
 </div>
 </section>
 
@@ -404,7 +548,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">DualHR 1.0 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">DualHR 1.1 · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: DualHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -577,7 +721,7 @@ function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two
 
 /* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
 function newSession() {
-  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: ''};
+  return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, a: [], b: [], dt: [], wall: [], rr: [[], []], rrT: [[], []], names: ['', ''], has: [false, false], recovered: false, wasState: '', rpe: [null, null]};
 }
 function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
 function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
@@ -815,17 +959,25 @@ function summaryText(s, zA, zB, same) {
     lines.push('', (c ? 'B' : 'A') + (s.names[c] ? ' · ' + s.names[c] : '') + (!same || c === 0 ? ' (' + zc[c].athlete + ')' : ''));
     lines.push('FC media ' + st.avg + ' · max ' + st.max + ' · min ' + st.min + ' bpm');
     const p1 = peakAvg(arr, 60), p5 = peakAvg(arr, 300);
-    if (p1 > 0) lines.push('Picco media 1′ ' + p1 + ' bpm' + (p5 > 0 ? ' · 5′ ' + p5 + ' bpm' : ''));
+    if (p1 > 0) lines.push('Picco media 1′ ' + p1 + ' bpm' + (p5 > 0 ? ' · 5′ ' + p5 + ' bpm' : '') + ' · tempo ≥ 90% FCmax ' + fmtDur(timeAtLeast(s, c, 0.9 * zc[c].hrMax)));
     const p = percents(st.zoneMs), parts = [];
     for (let z = 5; z >= 1; z--) parts.push('Z' + z + ' ' + fmtDur(st.zoneMs[z]) + ' (' + p[z] + '%)');
     if (st.zoneMs[0] > 0) parts.push('sotto Z1 ' + fmtDur(st.zoneMs[0]) + ' (' + p[0] + '%)');
     lines.push(parts.join(' · '));
     const kc = kcalKeytel(s, c, zc[c]);
-    lines.push('TRIMP Edwards ' + Math.round(trimpEdwards(st.zoneMs)) + ' · Banister ' + Math.round(trimpBanister(s, c, zc[c])) + (kc != null ? ' · ' + Math.round(kc) + ' kcal (stima)' : ''));
+    lines.push('TRIMP Edwards ' + Math.round(trimpEdwards(st.zoneMs)) + ' · Stagno ' + Math.round(trimpStagno(s, c, zc[c])) + ' · Banister ' + Math.round(trimpBanister(s, c, zc[c])) + (kc != null ? ' · ' + Math.round(kc) + ' kcal (stima)' : ''));
+    if (s.rpe && s.rpe[c] != null) lines.push('RPE di sessione ' + s.rpe[c] + ' · sRPE ' + Math.round(srpeLoad(s.rpe[c], s.activeMs)) + ' UA');
+    const rc = recoveries(s, c, zc[c]), r60 = rc.filter(r => r.hrr60 != null);
+    if (rc.length) lines.push('Recuperi dopo i picchi: ' + rc.length + ' · HRR30 medio ' + Math.round(rc.reduce((t, r) => t + r.hrr30, 0) / rc.length) + ' bpm'
+      + (r60.length ? ' · HRR60 medio ' + Math.round(r60.reduce((t, r) => t + r.hrr60, 0) / r60.length) + ' bpm' : ''));
     const sb = substrates(s, c, zc[c]);
     if (sb && sb.kcal > 0) lines.push('Substrati (stima): carboidrati ' + Math.round(sb.cho) + ' g · grassi ' + Math.round(sb.fat) + ' g · proteine ' + Math.round(sb.prot) + ' g · RER medio ' + dec(sb.rer, 2));
     const h = hrvStats(s.rr[c]);
     if (h.rmssd >= 0) lines.push('RMSSD sessione ' + Math.round(h.rmssd) + ' ms · RR medio ' + Math.round(h.meanRR) + ' ms');
+    if (s.rr[c].length >= 100) {
+      const th = dfaThresholds(dfaSeries(s, c, rrClean(s.rr[c], s.rrT[c])));
+      if (th.ok && (th.hr1 > 0 || th.hr2 > 0)) lines.push('Soglie da DFA α1 (stima, test incrementale): HRVT1 ' + (th.hr1 > 0 ? Math.round(th.hr1) : '—') + ' · HRVT2 ' + (th.hr2 > 0 ? Math.round(th.hr2) : '—') + ' bpm');
+    }
     lines.push('Zone ' + modelName(zc[c]) + ': ' + thresholdsSummary(zc[c]));
   }
   if (same) {
@@ -835,6 +987,290 @@ function summaryText(s, zA, zB, same) {
   }
   return lines.join('\n') + '\n';
 }
+/* Media mobile centrata su w campioni, che salta i dati mancanti e lascia i buchi dove manca il dato. */
+function movAvg(a, w) {
+  const n = a.length, out = new Float64Array(n), h = Math.floor(w / 2);
+  let s = 0, m = 0, lo = 0, hi = -1;
+  for (let i = 0; i < n; i++) {
+    const L0 = Math.max(0, i - h), R = Math.min(n - 1, i + h);
+    while (hi < R) { hi++; if (!isNaN(a[hi])) { s += a[hi]; m++; } }
+    while (lo < L0) { if (!isNaN(a[lo])) { s -= a[lo]; m--; } lo++; }
+    out[i] = !isNaN(a[i]) && m >= (R - L0 + 1) / 2 ? s / m : NaN;
+  }
+  return out;
+}
+/* ===== Analisi da sport scientist ===== */
+
+/* Massima media mobile su win secondi (almeno l'80% di campioni validi) e indice di inizio della finestra; null se non calcolabile. */
+function peakWin(arr, win) {
+  if (arr.length < win) return null;
+  let sum = 0, cnt = 0, best = -1, bi = -1;
+  for (let i = 0; i < arr.length; i++) {
+    if (validBpm(arr[i])) { sum += arr[i]; cnt++; }
+    if (i >= win && validBpm(arr[i - win])) { sum -= arr[i - win]; cnt--; }
+    if (i >= win - 1 && cnt >= 0.8 * win && sum / cnt > best) { best = sum / cnt; bi = i - win + 1; }
+  }
+  return best < 0 ? null : {v: best, i0: bi};
+}
+/* Curva dei picchi di FC (most demanding passages): per ogni durata la media mobile più alta della sessione. */
+const PEAK_DUR = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200];
+function peakCurve(arr) {
+  const out = [];
+  for (const d of PEAK_DUR) {
+    if (d > arr.length) break;
+    const r = peakWin(arr, d);
+    if (r) out.push({d, v: r.v, i0: r.i0});
+  }
+  return out;
+}
+/* Millisecondi con FC ≥ bpm. */
+function timeAtLeast(s, ch, bpm) {
+  const arr = ch ? s.b : s.a;
+  let t = 0;
+  for (let i = 0; i < arr.length; i++) if (validBpm(arr[i]) && arr[i] >= bpm) t += s.dt[i];
+  return t;
+}
+
+/* TRIMP di Stagno et al. (2007) per gli sport di squadra: minuti in cinque fasce di % FCmax
+   (65–71, 72–78, 79–85, 86–92, 93–100) moltiplicati per 1,25 · 1,71 · 2,54 · 3,61 · 5,16. */
+const STAGNO_LB = [65, 72, 79, 86, 93], STAGNO_W = [1.25, 1.71, 2.54, 3.61, 5.16];
+function stagnoWeight(hr, hrMax) {
+  const pct = 100 * hr / hrMax;
+  for (let k = 4; k >= 0; k--) if (pct >= STAGNO_LB[k]) return STAGNO_W[k];
+  return 0;
+}
+function trimpStagno(s, ch, p) {
+  const arr = ch ? s.b : s.a;
+  let t = 0;
+  for (let i = 0; i < arr.length; i++) if (validBpm(arr[i])) t += stagnoWeight(arr[i], p.hrMax) * s.dt[i] / 60000;
+  return t;
+}
+/* Carico cumulativo diviso per le zone del profilo [sotto Z1, Z1…Z5], con il metodo scelto:
+   'edw' Edwards (1993), 'stg' Stagno et al. (2007), 'ban' Banister (1991). */
+function loadByZone(s, ch, p, method) {
+  const arr = ch ? s.b : s.a, n = arr.length, lb = lowerBounds(p);
+  const cum = [0, 1, 2, 3, 4, 5].map(() => new Float64Array(n)), acc = [0, 0, 0, 0, 0, 0];
+  const res = p.hrMax - p.hrRest, b = p.sex === 'F' ? 1.67 : 1.92;
+  for (let i = 0; i < n; i++) {
+    const v = arr[i], z = zoneOf(v, lb);
+    if (z >= 0) {
+      let w = 0;
+      if (method === 'edw') w = z;
+      else if (method === 'stg') w = stagnoWeight(v, p.hrMax);
+      else if (res > 0) { const r = Math.min(1, Math.max(0, (v - p.hrRest) / res)); w = r * 0.64 * Math.exp(b * r); }
+      acc[z] += w * s.dt[i] / 60000;
+    }
+    for (let k = 0; k < 6; k++) cum[k][i] = acc[k];
+  }
+  return {cum, sum: acc.slice(), total: acc.reduce((x, y) => x + y, 0)};
+}
+/* Carico da RPE di sessione (Foster et al., 2001): RPE CR-10 × durata in minuti. */
+function srpeLoad(rpe, ms) { return rpe == null ? null : rpe * ms / 60000; }
+
+/* Recuperi della FC dopo i picchi in Z4–Z5. FC lisciata su 5 s; un recupero dura finché la FC non risale di oltre 5 bpm
+   dal minimo raggiunto (al massimo 120 s) e vale se dura almeno 30 s, scende di almeno 8 bpm nei primi 30 s e di almeno 10 in tutto.
+   HRR30 e HRR60: calo in bpm dopo 30 e 60 s; T30: costante di tempo dei primi 30 s, −1/pendenza di ln(FC) nel tempo (Imai et al., 1994). */
+function recoveries(s, ch, p) {
+  const arr = ch ? s.b : s.a, n = arr.length, thr = lowerBounds(p)[3];
+  const hs = movAvg(Float64Array.from(arr, v => validBpm(v) ? v : NaN), 5), out = [];
+  const isMax = i => { for (let j = Math.max(0, i - 10); j <= Math.min(n - 1, i + 10); j++) if (hs[j] > hs[i]) return false; return true; };
+  let i = 0;
+  while (i < n - 30) {
+    if (!(hs[i] >= thr) || !isMax(i)) { i++; continue; }
+    let s0 = i, top = hs[i], fell = false;                 // inizio del calo: ultimo istante sul plateau del picco
+    for (let j = i + 1; j < Math.min(n, i + 60); j++) {
+      const x = hs[j];
+      if (isNaN(x)) break;
+      if (x > top) top = x;
+      if (x >= top - 1.5) s0 = j; else if (x < top - 3) { fell = true; break; }
+    }
+    if (!fell) { i++; continue; }
+    let back = -1;                                         // un calo seguito dal ritorno al plateau entro 25 s non è un recupero
+    for (let j = s0 + 1; j <= Math.min(n - 1, s0 + 25); j++) if (hs[j] >= top - 1.5) { back = j; break; }
+    if (back > 0) { i = back; continue; }
+    const v = hs[s0];
+    let mn = v, T = 0;
+    for (let t = 1; t <= 120 && s0 + t < n; t++) {
+      const x = hs[s0 + t];
+      if (isNaN(x) || s.wall[s0 + t] - s.wall[s0 + t - 1] > 2500 || x > mn + 5) break;
+      if (x < mn) mn = x;
+      T = t;
+    }
+    if (T >= 30 && v - hs[s0 + 30] >= 8 && v - hs[s0 + T] >= 10) {
+      let st = 0, sy = 0, stt = 0, sty = 0;
+      for (let t = 0; t <= 30; t++) { const y = Math.log(hs[s0 + t]); st += t; sy += y; stt += t * t; sty += t * y; }
+      const slope = (31 * sty - st * sy) / (31 * stt - st * st);
+      out.push({i: s0, peak: v, hrr30: v - hs[s0 + 30], hrr60: T >= 60 ? v - hs[s0 + 60] : null, t30: slope < 0 ? -1 / slope : null,
+        curve: Array.from(hs.subarray(s0, s0 + T + 1))});
+      i = s0 + T;
+      continue;
+    }
+    i++;
+  }
+  return out;
+}
+/* Retta dei minimi quadrati y = a + b·x, con r di Pearson. */
+function linFit(xs, ys) {
+  const n = xs.length;
+  if (n < 2) return null;
+  let sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+  const mx = sx / n, my = sy / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  if (!(sxx > 0)) return null;
+  const b = sxy / sxx;
+  return {a: my - b * mx, b, r: syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0, n};
+}
+
+/* ===== HRV durante l'esercizio ===== */
+/* Intervalli RR puliti: segmenti continui (nuovo segmento se tra due notifiche passano più di 5 s), artefatti = RR fuori da
+   250–2000 ms o lontani più del 20% dalla mediana di 11 battiti; gli artefatti sono sostituiti per interpolazione lineare.
+   Con prev (risultato precedente sugli stessi dati, più corti) ricalcola solo la coda: i battiti nuovi cambiano solo i vicini. */
+function rrClean(rr, rrT, prev) {
+  const n = rr.length, seg = new Int32Array(n), art = new Uint8Array(n), x = new Float64Array(n), ok = v => v >= 250 && v <= 2000;
+  let from = 0;
+  if (prev && prev.n > 0 && prev.n <= n) {
+    from = Math.max(0, prev.n - 12);
+    seg.set(prev.seg.subarray(0, from)); art.set(prev.art.subarray(0, from)); x.set(prev.x.subarray(0, from));
+  }
+  let sg = from ? seg[from - 1] : 0;
+  for (let j = from; j < n; j++) { if (j && rrT[j] - rrT[j - 1] > 5000) sg++; seg[j] = sg; }
+  const buf = new Float64Array(11);
+  for (let j = from; j < n; j++) {
+    if (!ok(rr[j])) { art[j] = 1; continue; }
+    let m = 0;
+    for (let q = Math.max(0, j - 5); q <= Math.min(n - 1, j + 5); q++) {
+      if (seg[q] !== seg[j] || !ok(rr[q])) continue;
+      const v = rr[q];
+      let w = m++;
+      while (w > 0 && buf[w - 1] > v) { buf[w] = buf[w - 1]; w--; }
+      buf[w] = v;
+    }
+    const med = m % 2 ? buf[m >> 1] : (buf[m / 2 - 1] + buf[m / 2]) / 2;
+    if (Math.abs(rr[j] - med) > 0.2 * med) art[j] = 1;
+  }
+  let xs = from;
+  while (xs > 0 && art[xs - 1]) xs--;
+  let prv = xs - 1;
+  while (prv >= 0 && art[prv]) prv--;
+  for (let j = xs; j < n; j++) {
+    if (!art[j]) { x[j] = rr[j]; prv = j; continue; }
+    let nx = j;
+    while (nx < n && art[nx] && seg[nx] === seg[j]) nx++;
+    const okPrev = prv >= 0 && seg[prv] === seg[j], okNext = nx < n && seg[nx] === seg[j];
+    for (let q = j; q < nx; q++) x[q] = okPrev && okNext ? rr[prv] + (rr[nx] - rr[prv]) * (q - prv) / (nx - prv) : okPrev ? rr[prv] : okNext ? rr[nx] : NaN;
+    j = nx - 1;
+  }
+  return {x, art, seg, n};
+}
+/* Rimozione del trend con smoothness priors (Tarvainen et al., 2002): z − (I + λ²D₂ᵀD₂)⁻¹z, sistema pentadiagonale risolto con LDLᵀ. */
+function detrendSP(z, lambda) {
+  const n = z.length, out = new Float64Array(n);
+  if (n < 3) { let m = 0; for (const v of z) m += v / n; for (let i = 0; i < n; i++) out[i] = z[i] - m; return out; }
+  const L2 = lambda * lambda, c = [1, -2, 1];
+  const d = new Float64Array(n), e = new Float64Array(n), f = new Float64Array(n);
+  for (let r = 0; r <= n - 3; r++) for (let u = 0; u < 3; u++) {
+    d[r + u] += L2 * c[u] * c[u];
+    if (u < 2) e[r + u] += L2 * c[u] * c[u + 1];
+    if (u === 0) f[r] += L2 * c[0] * c[2];
+  }
+  for (let i = 0; i < n; i++) d[i] += 1;
+  const D = new Float64Array(n), l1 = new Float64Array(n), l2 = new Float64Array(n), y = new Float64Array(n), t = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    D[i] = d[i] - (i >= 1 ? l1[i - 1] * l1[i - 1] * D[i - 1] : 0) - (i >= 2 ? l2[i - 2] * l2[i - 2] * D[i - 2] : 0);
+    if (i <= n - 2) l1[i] = (e[i] - (i >= 1 ? l1[i - 1] * l2[i - 1] * D[i - 1] : 0)) / D[i];
+    if (i <= n - 3) l2[i] = f[i] / D[i];
+  }
+  for (let i = 0; i < n; i++) y[i] = z[i] - (i >= 1 ? l1[i - 1] * y[i - 1] : 0) - (i >= 2 ? l2[i - 2] * y[i - 2] : 0);
+  for (let i = n - 1; i >= 0; i--) t[i] = y[i] / D[i] - (i <= n - 2 ? l1[i] * t[i + 1] : 0) - (i <= n - 3 ? l2[i] * t[i + 2] : 0);
+  for (let i = 0; i < n; i++) out[i] = z[i] - t[i];
+  return out;
+}
+/* Esponente α1 della DFA (Peng et al., 1995): scatole di 4–16 battiti, non sovrapposte e prese da entrambi gli estremi,
+   retta dei minimi quadrati in ogni scatola; α1 = pendenza di log F(n) su log n. */
+function dfaAlpha1(x) {
+  const n = x.length;
+  if (n < 50) return NaN;
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += x[i];
+  mean /= n;
+  const y = new Float64Array(n);
+  let acc = 0;
+  for (let i = 0; i < n; i++) { acc += x[i] - mean; y[i] = acc; }
+  let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
+  for (let s = 4; s <= 16; s++) {
+    const nb = Math.floor(n / s), kx = (s - 1) / 2, sk = s * (s * s - 1) / 12;
+    let ss = 0;
+    for (const off of [0, n - nb * s]) for (let b = 0; b < nb; b++) {
+      const o = off + b * s;
+      let ym = 0;
+      for (let k = 0; k < s; k++) ym += y[o + k];
+      ym /= s;
+      let sky = 0, syy = 0;
+      for (let k = 0; k < s; k++) { const v = y[o + k] - ym; sky += (k - kx) * v; syy += v * v; }
+      ss += syy - sky * sky / sk;
+    }
+    const F = Math.sqrt(Math.max(ss, 1e-12) / (2 * nb * s)), lx = Math.log10(s), ly = Math.log10(F);
+    sx += lx; sy += ly; sxx += lx * lx; sxy += lx * ly; m++;
+  }
+  return (m * sxy - sx * sy) / (m * sxx - sx * sx);
+}
+/* α1 nel tempo: finestre di 2 minuti ricalcolate ogni 5 s (Rogers et al., 2021), RR puliti e senza trend (smoothness priors,
+   λ = 500). x = secondo di sessione al centro della finestra. Finestre escluse (a1 = NaN) se a cavallo di un'interruzione,
+   con meno di 100 battiti o con più del 5% di artefatti. fromE: prima fine di finestra da calcolare (per gli aggiornamenti). */
+const DFA_WIN = 120, DFA_STEP = 5, DFA_MAXART = 0.05;
+function dfaSeries(s, ch, cl, fromE) {
+  const tt = s.rrT[ch], n = tt.length, out = [];
+  if (n < 100) return out;
+  const idx = new Int32Array(n);
+  for (let j = 0; j < n; j++) idx[j] = activeIndex(s, tt[j]);
+  let j0 = 0, j1 = 0;
+  for (let e = Math.max(DFA_WIN, fromE || 0); e <= s.a.length; e += DFA_STEP) {
+    while (j1 < n && idx[j1] < e) j1++;
+    while (j0 < j1 && idx[j0] < e - DFA_WIN) j0++;
+    const m = j1 - j0, w = {x: e - DFA_WIN / 2, e, a1: NaN, hr: NaN, art: NaN, n: m};
+    if (m >= 100 && cl.seg[j0] === cl.seg[j1 - 1]) {
+      let a = 0, sum = 0;
+      for (let j = j0; j < j1; j++) { a += cl.art[j]; sum += cl.x[j]; }
+      w.art = a / m;
+      w.hr = 60000 / (sum / m);
+      if (w.art <= DFA_MAXART) w.a1 = dfaAlpha1(detrendSP(cl.x.subarray(j0, j1), 500));
+    }
+    out.push(w);
+  }
+  return out;
+}
+/* Soglie da DFA α1 (Rogers et al., 2021): retta α1–FC sul tratto di discesa (α1 tra 0,4 e 1,1);
+   HRVT1 = FC ad α1 0,75, HRVT2 = FC ad α1 0,50. Solo con relazione chiaramente negativa (r ≤ −0,6, almeno 24 finestre)
+   e senza estrapolare oltre 5 bpm dai dati. */
+function dfaThresholds(wins) {
+  const p = wins.filter(w => w.a1 >= 0.4 && w.a1 <= 1.1 && w.hr > 0);
+  const out = {n: p.length, ok: false, fit: null, hr1: NaN, hr2: NaN, lo: NaN, hi: NaN};
+  if (p.length < 24) return out;
+  const fit = linFit(p.map(w => w.hr), p.map(w => w.a1));
+  if (!fit) return out;
+  out.fit = fit;
+  out.lo = Math.min(...p.map(w => w.hr)); out.hi = Math.max(...p.map(w => w.hr));
+  if (!(fit.b < 0 && fit.r <= -0.6)) return out;
+  out.ok = true;
+  const at = v => { const h = (v - fit.a) / fit.b; return h >= out.lo - 5 && h <= out.hi + 5 ? h : NaN; };
+  out.hr1 = at(0.75); out.hr2 = at(0.5);
+  return out;
+}
+/* Diagramma di Poincaré sulle coppie (RRn, RRn+1) senza artefatti dello stesso segmento, battiti j0…j1−1.
+   SD1 = DS di (RRn+1 − RRn)/√2, SD2 = DS di (RRn+1 + RRn)/√2 (Brennan et al., 2001). */
+function poincare(rr, cl, j0, j1) {
+  const pts = [];
+  let s1 = 0, s2 = 0, q1 = 0, q2 = 0, sx = 0, sy = 0;
+  for (let j = Math.max(1, j0); j < j1; j++) {
+    if (cl.art[j] || cl.art[j - 1] || cl.seg[j] !== cl.seg[j - 1]) continue;
+    const x = rr[j - 1], y = rr[j], d1 = (y - x) / Math.SQRT2, d2 = (y + x) / Math.SQRT2;
+    pts.push([x, y]); s1 += d1; s2 += d2; q1 += d1 * d1; q2 += d2 * d2; sx += x; sy += y;
+  }
+  const n = pts.length, sd = (s, q) => n > 1 ? Math.sqrt(Math.max(0, (q - s * s / n) / (n - 1))) : NaN;
+  return {pts, n, sd1: sd(s1, q1), sd2: sd(s2, q2), mx: n ? sx / n : NaN, my: n ? sy / n : NaN};
+}
 /* Ripristino di una sessione salvata: una sessione interrotta mentre era attiva torna come terminata. */
 function sesRestore(o) {
   if (!o || !Array.isArray(o.a) || !o.a.length) return null;
@@ -843,6 +1279,7 @@ function sesRestore(o) {
   const s = Object.assign(newSession(), o);
   if (!Array.isArray(s.rr) || s.rr.length !== 2) { s.rr = [[], []]; s.rrT = [[], []]; }
   if (!Array.isArray(s.names) || s.names.length !== 2) s.names = ['', ''];
+  s.rpe = [0, 1].map(c => Array.isArray(o.rpe) && Number.isInteger(o.rpe[c]) && o.rpe[c] >= 0 && o.rpe[c] <= 10 ? o.rpe[c] : null);
   s.has = [s.a.some(validBpm), s.b.some(validBpm)];
   if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; s.wasState = o.state; }
   s.state = 'stop';
@@ -916,7 +1353,7 @@ const live = {a: [], b: []};
 let tab = 'live';
 let permitted = [];
 let demo = null;
-let minCh = 0, hrvMode = 'rr';
+let gSec = 'int', gCh = 0, hrvMode = 'rr', hrrMode = 'curve', dfaMode = 'time', poinWin = 'all', trimpM = 'edw';
 let userFontName = '';
 let FONT = 'system-ui, sans-serif';
 
@@ -970,12 +1407,11 @@ function renderLayout() {
   }
   $('sensors').classList.toggle('solo', solo >= 0);
   $('addSens').hidden = solo < 0 || !!demo || !sensors[solo].wanted;
-  $('minSeg').hidden = solo >= 0;
-  $('subSeg').hidden = solo >= 0;
-  if (solo >= 0) {
-    minCh = solo; subCh = solo;
-    for (const id of ['minSeg', 'subSeg']) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === solo)));
-  }
+  if (solo >= 0) gCh = solo;
+  $('gch').hidden = act.length < 2 || gSec === 'cmp';
+  $('gnavCmp').hidden = act.length < 2;
+  if (act.length < 2 && gSec === 'cmp') setSec('int');
+  renderChSeg();
   const pair = act.length === 2 && cfg.same;
   $('cc-diff').hidden = !pair;
   $('cc-ba').hidden = !pair;
@@ -1169,17 +1605,34 @@ function startDemo() {
     Object.assign(sensors[i], {demo: true, wanted: true, name: i ? 'Demo · Bryton HRM' : 'Demo · Polar H10', battery: i ? 64 : 87, error: '', tries: 0, rr: false, rrBuf: [], contact: -1});
     setSt(i, 'setup');
   }
-  demo = {t0: performance.now(), hr: 96, timer: setInterval(demoStep, 1000)};
+  demo = {t0: performance.now(), hr: 96, beat: {t: 0, e: 0}, timer: setInterval(demoStep, 1000)};
   renderDemoUi();
 }
 function demoStep() {
   const t = (performance.now() - demo.t0) / 1000;
   demo.hr += (demoTarget(t) - demo.hr) / 12 + gauss() * 1.1;
-  const a = Math.round(demo.hr), b = Math.round(demo.hr + 1 + gauss() * 1.2);
-  // RR simulati: variabilità che cala con l'intensità
-  const rrOf = hr => { const base = 60000 / hr, sd = Math.max(4, 70 - (hr - 60) * 0.55); return [Math.round(base + gauss() * sd)]; };
-  if (sensors[0].demo) ingest(0, {bpm: a, contact: 1, rr: rrOf(a)});
-  if (sensors[1].demo) ingest(1, {bpm: b, contact: 1, rr: rrOf(b)});
+  const a = Math.round(demo.hr), b = Math.round(demo.hr + 1 + gauss() * 1.2), rr = demoBeats(demo.hr);
+  if (sensors[0].demo) ingest(0, {bpm: a, contact: 1, rr});
+  if (sensors[1].demo) ingest(1, {bpm: b, contact: 1, rr: rr.map(v => v + Math.round(gauss() * 2))}); // stesso cuore, piccolo errore di misura
+}
+/* RR simulati battito per battito: variabilità e correlazione (α1 della DFA) calano con l'intensità,
+   con α1 ≈ 0,75 a 145 bpm e 0,50 a 168 bpm (processo AR(1) tarato sulla DFA delle finestre di 2′). */
+const DEMO_CAL = [[0.329, -0.5], [0.415, -0.3], [0.508, -0.15], [0.579, 0], [0.704, 0.2], [0.842, 0.4], [1.022, 0.6], [1.192, 0.75], [1.301, 0.85]];
+function demoPhi(a1) {
+  if (a1 <= DEMO_CAL[0][0]) return DEMO_CAL[0][1];
+  for (let k = 1; k < DEMO_CAL.length; k++) if (a1 <= DEMO_CAL[k][0]) { const [x0, y0] = DEMO_CAL[k - 1], [x1, y1] = DEMO_CAL[k]; return y0 + (y1 - y0) * (a1 - x0) / (x1 - x0); }
+  return DEMO_CAL[DEMO_CAL.length - 1][1];
+}
+function demoBeats(hr) {
+  const st = demo.beat, out = [];
+  st.t -= 1000;
+  while (st.t < 0) {
+    const phi = demoPhi(Math.min(1.25, Math.max(0.33, 0.75 + (145 - hr) * 0.25 / 23))), sd = Math.max(3, 55 - (hr - 60) * 0.45);
+    st.e = phi * st.e + Math.sqrt(1 - phi * phi) * gauss();
+    const v = Math.round(60000 / hr + sd * st.e);
+    out.push(v); st.t += v;
+  }
+  return out;
 }
 function stopDemo(only) {
   for (const i of [0, 1]) {
@@ -1483,7 +1936,19 @@ function shortName(i) {
   const w = n.replace(/^Demo · /, '').split(' ')[0];
   return w.length > 12 ? w.slice(0, 12) : w;
 }
-function renderLegend() { for (const i of [0, 1]) { $('lg' + i).textContent = shortName(i); $('dl' + i).textContent = L(i); } }
+function renderLegend() { for (const i of [0, 1]) { $('lg' + i).textContent = shortName(i); $('dl' + i).textContent = L(i); } renderChSeg(); }
+function renderChSeg() {
+  for (const i of [0, 1]) { const nm = shortName(i); $('chN' + i).textContent = nm === L(i) ? L(i) : L(i) + ' · ' + nm; }
+  $('chSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === gCh)));
+}
+function setSec(sec) {
+  gSec = sec;
+  document.querySelectorAll('#gnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.s === sec)));
+  for (const x of ['int', 'load', 'hrv', 'en', 'cmp']) $('gs-' + x).hidden = x !== sec;
+  $('gch').hidden = sec === 'cmp' || activeChs().length < 2;
+  for (const id in hov) delete hov[id];
+  if (tab === 'chart') { window.scrollTo(0, 0); sched(...CHART_IDS); }
+}
 function renderDemoUi() {
   $('demoNote').hidden = !demo;
   $('demoBox').hidden = !!demo || sensors.some(s => s.wanted) || ses.state !== 'idle';
@@ -1565,8 +2030,8 @@ const DIFF = '#338CED';
 function canDraw(cv) {
   if (document.visibilityState !== 'visible') return false;
   if (isFs(cv)) return true;
-  const page = cv.closest('.page');
-  return !!page && !page.hidden && !document.fullscreenElement && !document.querySelector('.chartcard.max');
+  const page = cv.closest('.page'), sec = cv.closest('.gsec'), card = cv.closest('.chartcard');
+  return !!page && !page.hidden && !(sec && sec.hidden) && !(card && card.hidden) && !document.fullscreenElement && !document.querySelector('.chartcard.max');
 }
 function setup(cv) {
   const W = cv.clientWidth, H = cv.clientHeight;
@@ -1639,10 +2104,15 @@ function frame(c, o) {
   }
   g.strokeStyle = C.axis; hline(g, left, Math.round(bottom) + .5, right);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = C.ink3;
-  const xs = o.xStep || niceStep(o.x1 - o.x0, 5);
-  for (let v = Math.ceil(o.x0 / xs - 1e-9) * xs; v <= o.x1 + 1e-9; v += xs) {
-    const x = X(v), t = (o.xFmt || String)(v), w = g.measureText(t).width;
-    g.fillText(t, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 17 * k);
+  const ticks = o.xTicks ? o.xTicks.filter(([v]) => v >= o.x0 - 1e-9 && v <= o.x1 + 1e-9) : [];
+  if (!o.xTicks) { const xs = o.xStep || niceStep(o.x1 - o.x0, 5); for (let v = Math.ceil(o.x0 / xs - 1e-9) * xs; v <= o.x1 + 1e-9; v += xs) ticks.push([v, (o.xFmt || String)(v)]); }
+  let lastR = -Infinity;
+  for (const [v, t] of ticks) {
+    const x = X(v), w = g.measureText(t).width, cx = Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x));
+    if (o.xTicks && cx - w / 2 < lastR + 6 * k) continue;
+    if (o.xGrid) { g.strokeStyle = C.grid; vline(g, Math.round(x) + .5, top, bottom); }
+    g.fillText(t, cx, bottom + 17 * k);
+    lastR = cx + w / 2;
   }
   if (head) {
     const yl = 15 * k;
@@ -1974,8 +2444,11 @@ function nowBadges(f, src, chs) {
 function drawMin(cv) {
   const c = setup(cv);
   if (!c) return;
-  const lb = lowerBounds(zones(minCh)), mz = minuteZones(ses, minCh, lb);
-  if (!mz.some(m => m.some(v => v > 0))) { emptyMsg(c, 'Nessun dato della fascia ' + L(minCh) + ': avvia una sessione con la fascia collegata.'); $('sum-min').textContent = ''; return; }
+  const lb = lowerBounds(zones(gCh)), mz = minuteZones(ses, gCh, lb), has = mz.some(m => m.some(v => v > 0));
+  const zt = [0, 1, 2, 3, 4, 5].map(z => mz.reduce((t, m) => t + m[z], 0)), best = zt.indexOf(Math.max(...zt)), zp = percents(zt);
+  setKpis('k-min', [{v: has ? mz.length : '—', l: mz.length === 1 ? 'Minuto' : 'Minuti'}, {v: has ? mz.filter(m => m[4] + m[5] > 30000).length : '—', l: 'Con > 30″ in Z4–Z5'},
+    {v: has ? fmtDur(zt[4] + zt[5]) : '—', l: 'Tempo in Z4–Z5'}, {v: has ? zoneName(best) + ' ' + zp[best] + '%' : '—', l: 'Zona prevalente'}]);
+  if (!has) { emptyMsg(c, 'Nessun dato della fascia ' + L(gCh) + ': avvia una sessione con la fascia collegata.'); $('sum-min').textContent = ''; return; }
   const n = mz.length, x1 = Math.max(n, 5);
   const f = frame(c, {x0: 0, x1, y0: 0, y1: 60, yStep: 15, yFmt: v => v + '″', xStep: Math.max(1, niceStep(x1, 6)), xFmt: v => v + '′', unit: 'secondi in ogni zona, per minuto'});
   if (!f) return;
@@ -1999,15 +2472,22 @@ function drawMin(cv) {
     for (let z = 5; z >= 0; z--) if (mz[hm][z] > 0) rows.push({v: Math.round(mz[hm][z] / 1000) + '″', l: zoneName(z), color: ZC[z], kind: 'rect'});
     tipBox(f, f.X(hm + 0.5), 'Minuto ' + (hm + 1), rows.length ? rows : [{v: '—', l: 'nessun dato'}]);
   }
-  const hi = mz.filter(m => m[4] + m[5] > 30000).length;
-  $('sum-min').textContent = 'Fascia ' + L(minCh) + ': ' + n + (n === 1 ? ' minuto' : ' minuti') + ' · ' + hi + ' con più di 30″ in Z4–Z5. Tocca una barra per i dettagli.';
+  $('sum-min').textContent = 'Ogni barra è un minuto di sessione, divisa per zona. Tocca una barra per i dettagli.';
 }
 function drawHist(cv) {
   const c = setup(cv);
   if (!c) return;
-  const w = 5, h = histogram(ses, w);
-  if (!h.bins.length) { emptyMsg(c, 'Nessun dato: avvia una sessione.'); $('sum-hist').textContent = ''; return; }
-  const chs = shownChs(), solo = chs.length === 1 ? chs[0] : -1, ser = ch => ch ? h.b : h.a;
+  const both = cv.id === 'cv-hist2', sfx = both ? '-hist2' : '-hist', w = 5, h = histogram(ses, w);
+  const chs = both ? shownChs() : [gCh], solo = chs.length === 1 ? chs[0] : -1, ser = ch => ch ? h.b : h.a;
+  if (!both) {
+    const z = zones(gCh), st = chStats(ses, gCh, lowerBounds(z)), arr = gCh ? ses.b : ses.a;
+    let q = 0;
+    for (let i = 0; i < arr.length; i++) if (validBpm(arr[i])) q += (arr[i] - st.avg) * (arr[i] - st.avg) * ses.dt[i];
+    const ok = st.validMs > 0;
+    setKpis('k-hist', [{v: ok ? st.avg : '—', u: 'bpm', l: 'FC media'}, {v: ok ? dec(Math.sqrt(q / st.validMs), 1) : '—', u: 'bpm', l: 'Deviazione std'},
+      {v: ok ? intensity(z, st.avg) : '—', u: '%', l: 'Media in % ' + intensityLabel(z)}, {v: ok ? st.min + '–' + st.max : '—', u: 'bpm', l: 'Min–max'}]);
+  }
+  if (!h.bins.length || chs.every(ch => !ser(ch).some(v => v > 0))) { emptyMsg(c, 'Nessun dato: avvia una sessione.'); $('sum' + sfx).textContent = ''; return; }
   const nb = h.bins.length, maxMin = Math.max(...chs.map(ch => Math.max(...ser(ch)))) / 60000;
   const yFmt = v => v === 0 ? '0' : v < 1 ? Math.round(v * 60) + '″' : dec(v, v % 1 ? 1 : 0) + '′';
   const f = frame(c, {x0: 0, x1: nb, y0: 0, y1: Math.max(maxMin * 1.12, 0.1), yFmt, xStep: Math.max(1, Math.ceil(nb / 7)), xFmt: v => String(h.bins[0] + v * w),
@@ -2016,7 +2496,7 @@ function drawHist(cv) {
   const {g, k} = f, slot = (f.right - f.left) / nb, gapPx = slot > 10 ? 4 * k : 1;
   const bw = solo >= 0 ? Math.max(1, Math.min(24 * k, slot - gapPx)) : Math.max(1, Math.min(24 * k, (slot - gapPx - 2 * k) / 2));
   const lb = solo >= 0 ? lowerBounds(zones(solo)) : cfg.same ? lowerBounds(zones(0)) : null;
-  $('key-hist').hidden = !lb;
+  $('key' + sfx).hidden = !lb;
   const hx = hovX(f), hb = hx == null ? -1 : Math.min(nb - 1, Math.max(0, Math.floor(hx)));
   for (let i = 0; i < nb; i++) {
     const cx = f.X(i + 0.5), zc = lb ? ZC[Math.max(0, zoneOf(h.bins[i] + w / 2, lb))] : null;
@@ -2035,52 +2515,36 @@ function drawHist(cv) {
     tipBox(f, f.X(hb + 0.5), title, chs.map(ch => ({v: fmtDur(ser(ch)[hb]), l: solo >= 0 ? 'tempo' : L(ch), color: solo >= 0 ? (lb ? ZC[Math.max(0, zoneOf(lo + w / 2, lb))] : SC[ch]) : SC[ch], kind: 'rect'})));
   }
   const mode = arr => { let bi = -1; arr.forEach((v, i) => { if (v > 0 && (bi < 0 || v > arr[bi])) bi = i; }); return bi < 0 ? '—' : h.bins[bi] + '–' + (h.bins[bi] + w - 1); };
-  $('sum-hist').textContent = solo >= 0 ? 'FC più frequente: ' + mode(ser(solo)) + ' bpm. Le barre hanno il colore della zona.'
+  $('sum' + sfx).textContent = solo >= 0 ? 'FC più frequente: ' + mode(ser(solo)) + ' bpm. Ogni barra è una classe di 5 bpm, colorata secondo la zona.'
     : 'FC più frequente: A ' + mode(h.a) + ' · B ' + mode(h.b) + ' bpm' + (lb ? '. La striscia sotto le barre indica la zona.' : '.');
 }
 function drawTrimp(cv) {
   const c = setup(cv);
   if (!c) return;
-  const n = ses.a.length;
-  const ta = cumTrimp(ses, 0, lowerBounds(zones(0))), tb = cumTrimp(ses, 1, lowerBounds(zones(1)));
-  const ea = n ? ta[n - 1] : 0, eb = n ? tb[n - 1] : 0;
-  if (!n || (ea <= 0 && eb <= 0)) { emptyMsg(c, 'Nessun carico registrato: avvia una sessione.'); $('sum-trimp').textContent = ''; return; }
-  const chs = shownChs(), solo = chs.length === 1 ? chs[0] : -1, tt = [ta, tb], span = Math.max(60, n - 1);
+  const n = ses.a.length, mi = TRIMP_M.findIndex(x => x[0] === trimpM), name = TRIMP_M[mi][1];
+  const cumTot = ch => { const Lz = loadByZone(ses, ch, zones(ch), trimpM), out = new Float64Array(n); for (let i = 0; i < n; i++) { let t = 0; for (let z = 0; z < 6; z++) t += Lz.cum[z][i]; out[i] = t; } return out; };
+  const tt = [cumTot(0), cumTot(1)], ea = n ? tt[0][n - 1] : 0, eb = n ? tt[1][n - 1] : 0;
+  if (!n || (ea <= 0 && eb <= 0)) { emptyMsg(c, 'Nessun carico registrato: avvia una sessione.'); $('sum-trimp2').textContent = ''; return; }
+  const chs = shownChs(), span = Math.max(60, n - 1);
   const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Math.max(...chs.map(ch => tt[ch][n - 1]), 1) * 1.12, xStep: timeStep(span), xFmt: fmtAxis,
-    legend: solo >= 0 ? null : [['A', SC[0]], ['B', SC[1]]], unit: 'TRIMP di Edwards (UA)'});
+    legend: chs.map(ch => [L(ch), SC[ch]]), unit: 'TRIMP ' + name + ' (UA)'});
   if (!f) return;
-  const k = f.k, cols = [0, 1].map(ch => chs.includes(ch) ? columns(f, n, i => tt[ch][i]) : null);
-  const first = chs.includes(0) ? 0 : 1;
-  drawArea(f, cols[first], SC[first], solo >= 0 ? 0.16 : 0.10);
-  if (cols[1] && cols[0]) drawLine(f, cols[1], SC[1], 3.5 * k, false);
-  if (solo === 1) drawLine(f, cols[1], SC[1], 2.4 * k, false);
-  if (cols[0]) drawLine(f, cols[0], SC[0], (solo === 0 ? 2.4 : 2) * k, false);
+  const k = f.k, cols = [0, 1].map(ch => chs.includes(ch) ? columns(f, n, i => tt[ch][i]) : null), first = chs.includes(0) ? 0 : 1;
+  drawArea(f, cols[first], SC[first], 0.10);
+  if (cols[1]) drawLine(f, cols[1], SC[1], (cols[0] ? 3.5 : 2.4) * k, false);
+  if (cols[0]) drawLine(f, cols[0], SC[0], 2 * k, false);
   for (const ch of [1, 0]) if (chs.includes(ch)) ringDot(f, f.X(n - 1), f.Y(tt[ch][n - 1]), SC[ch]);
   const hx = hovX(f);
   if (hx != null) {
     const i = Math.max(0, Math.min(n - 1, Math.round(hx)));
     crossLine(f, f.X(i));
     for (const ch of [1, 0]) if (chs.includes(ch)) ringDot(f, f.X(i), f.Y(tt[ch][i]), SC[ch]);
-    tipBox(f, f.X(i), fmtAxis(i), chs.map(ch => ({v: dec(tt[ch][i], 1), l: solo >= 0 ? 'TRIMP' : L(ch), color: SC[ch]})));
+    tipBox(f, f.X(i), fmtAxis(i) + ' · ' + name, chs.map(ch => ({v: dec(tt[ch][i], 1) + ' UA', l: L(ch), color: SC[ch]})));
   }
-  const bn = [0, 1].map(ch => trimpBanister(ses, ch, zones(ch)));
-  $('sum-trimp').textContent = solo >= 0 ? 'Edwards ' + Math.round(tt[solo][n - 1]) + ' · Banister ' + Math.round(bn[solo]) + ' (unità arbitrarie)'
-    : 'Edwards A ' + Math.round(ea) + ' · B ' + Math.round(eb) + ' — Banister A ' + Math.round(bn[0]) + ' · B ' + Math.round(bn[1]) + ' (unità arbitrarie)';
+  $('sum-trimp2').textContent = name + ': A ' + Math.round(ea) + ' · B ' + Math.round(eb) + ' UA. Cambia metodo dai riquadri della sezione Carico.';
 }
 
-/* Media mobile centrata su w campioni, che salta i dati mancanti e lascia i buchi dove manca il dato. */
-function movAvg(a, w) {
-  const n = a.length, out = new Float64Array(n), h = Math.floor(w / 2);
-  let s = 0, m = 0, lo = 0, hi = -1;
-  for (let i = 0; i < n; i++) {
-    const L0 = Math.max(0, i - h), R = Math.min(n - 1, i + h);
-    while (hi < R) { hi++; if (!isNaN(a[hi])) { s += a[hi]; m++; } }
-    while (lo < L0) { if (!isNaN(a[lo])) { s -= a[lo]; m--; } lo++; }
-    out[i] = !isNaN(a[i]) && m >= (R - L0 + 1) / 2 ? s / m : NaN;
-  }
-  return out;
-}
-let subCh = 0, subMode = 'kcal';
+let subMode = 'kcal';
 function renderSubInfo(sb) {
   const bar = $('sub-bar'), lg = $('sub-lg'), sum = $('sum-sub'), ok = !!sb && sb.kcal > 0;
   bar.hidden = !ok; lg.hidden = !ok;
@@ -2096,10 +2560,10 @@ function renderSubInfo(sb) {
 function drawSub(cv) {
   const c = setup(cv);
   if (!c) return;
-  const z = zones(subCh), sb = substrates(ses, subCh, z);
+  const z = zones(gCh), sb = substrates(ses, gCh, z);
   renderSubInfo(sb);
   if (!sb) { emptyMsg(c, 'Servono peso ed età (Impostazioni › Dati per calorie e substrati).'); return; }
-  if (!(sb.kcal > 0)) { emptyMsg(c, 'Nessun dato della fascia ' + L(subCh) + ': avvia una sessione con la fascia collegata.'); return; }
+  if (!(sb.kcal > 0)) { emptyMsg(c, 'Nessun dato della fascia ' + L(gCh) + ': avvia una sessione con la fascia collegata.'); return; }
   const n = ses.a.length, span = Math.max(60, n - 1), k = c.k;
   const kc = movAvg(sb.kc, 30), kf = movAvg(sb.kf, 30), kp = movAvg(sb.kp, 30);
   const base = {x0: 0, x1: span, y0: 0, xStep: timeStep(span), xFmt: fmtAxis};
@@ -2154,70 +2618,66 @@ function drawSub(cv) {
 function drawHrv(cv) {
   const c = setup(cv);
   if (!c) return;
-  const chs = shownChs().filter(ch => ses.rr[ch].length), solo = shownChs().length === 1;
-  if (!chs.length) { emptyMsg(c, 'Nessun intervallo RR registrato: servono fasce che li trasmettono, come la Polar H10.'); $('sum-hrv').textContent = ''; return; }
-  const n = ses.a.length, span = Math.max(60, n - 1);
-  const hs = [0, 1].map(ch => hrvStats(ses.rr[ch])), fm = (v, ch) => v >= 0 && v !== -1 ? Math.round(v) : '—';
-  $('sum-hrv').textContent = solo
-    ? 'RMSSD sessione ' + fm(hs[chs[0]].rmssd) + ' ms · RR medio ' + (hs[chs[0]].meanRR > 0 ? Math.round(hs[chs[0]].meanRR) : '—') + ' ms · ' + thousands(hs[chs[0]].n) + ' battiti'
-    : 'RMSSD sessione A ' + fm(hs[0].rmssd) + ' · B ' + fm(hs[1].rmssd) + ' ms · RR medio A ' + (hs[0].meanRR > 0 ? Math.round(hs[0].meanRR) : '—') + ' · B ' + (hs[1].meanRR > 0 ? Math.round(hs[1].meanRR) : '—') + ' ms';
-  const base = {x0: 0, x1: span, xStep: timeStep(span), xFmt: fmtAxis, legend: solo ? null : chs.map(ch => [L(ch), SC[ch]])};
-  const lab = ch => solo ? (hrvMode === 'rmssd' ? 'RMSSD' : 'RR') : L(ch);
+  const ch = gCh, rr = ses.rr[ch], hs = hrvStats(rr), H = rr.length ? hrvFor(ch) : null;
+  const nArt = H ? H.cl.art.reduce((t, v) => t + v, 0) : 0;
+  setKpis('k-hrv', [{v: hs.rmssd >= 0 ? Math.round(hs.rmssd) : '—', u: 'ms', l: 'RMSSD sessione'}, {v: hs.meanRR > 0 ? Math.round(hs.meanRR) : '—', u: 'ms', l: 'RR medio'},
+    {v: thousands(rr.length), l: 'Battiti'}, {v: rr.length ? dec(nArt / rr.length * 100, 1) : '—', u: '%', l: 'Artefatti'}]);
+  $('key-hrv').hidden = hrvMode !== 'rr';
+  if (!rr.length) { emptyMsg(c, 'Nessun intervallo RR registrato: servono fasce che li trasmettono, come la Polar H10.'); $('sum-hrv').textContent = ''; return; }
+  const n = ses.a.length, span = Math.max(60, n - 1), base = {x0: 0, x1: span, xStep: timeStep(span), xFmt: fmtAxis};
   if (hrvMode === 'rmssd') {
-    const ser = [0, 1].map(ch => chs.includes(ch) ? rmssdSeries(ses, ch, 60, 10) : []);
-    const all = ser[0].concat(ser[1]);
-    if (!all.length) { emptyMsg(c, 'Servono almeno 60 secondi di intervalli RR puliti per l’RMSSD a finestra mobile.'); return; }
-    const f = frame(c, Object.assign({y0: 0, y1: Math.max(10, Math.max(...all.map(p => p.y)) * 1.15), unit: 'RMSSD su 60″ (ms)'}, base));
+    const ser = rmssdSeries(ses, ch, 60, 10);
+    if (!ser.length) { emptyMsg(c, 'Servono almeno 60 secondi di intervalli RR puliti per l’RMSSD a finestra mobile.'); $('sum-hrv').textContent = ''; return; }
+    const f = frame(c, Object.assign({y0: 0, y1: Math.max(10, Math.max(...ser.map(p => p.y)) * 1.15), unit: 'RMSSD su 60″ (ms)'}, base));
     if (!f) return;
-    const cols = ser.map(sr => colsFromPoints(f, sr.map(p => [p.x, p.y]), 25));
-    drawArea(f, cols[chs[0]], SC[chs[0]], solo ? 0.16 : 0.10);
-    if (chs.length > 1) drawLine(f, cols[1], SC[1], 3.5 * f.k);
-    drawLine(f, cols[chs[0]], SC[chs[0]], (solo ? 2.4 : 2) * f.k);
+    const cols = colsFromPoints(f, ser.map(p => [p.x, p.y]), 25), {g} = f;
+    const grd = g.createLinearGradient(0, f.top, 0, f.bottom);
+    grd.addColorStop(0, rgba(SC[ch], 0.30)); grd.addColorStop(1, rgba(SC[ch], 0.02));
+    for (const s of runsOf(f, cols)) { if (s.length < 2) continue; g.beginPath(); trace(g, s, sparse([s])); g.lineTo(s[s.length - 1][0], f.bottom); g.lineTo(s[0][0], f.bottom); g.closePath(); g.fillStyle = grd; g.fill(); }
+    drawLine(f, cols, SC[ch], 2.4 * f.k);
+    const lastP = ser[ser.length - 1];
+    ringDot(f, f.X(lastP.x), f.Y(lastP.y), SC[ch]);
     const hx = hovX(f);
     if (hx != null) {
-      const near = sr => { let b = null; for (const p of sr) if (!b || Math.abs(p.x - hx) < Math.abs(b.x - hx)) b = p; return b && Math.abs(b.x - hx) <= 10 ? b : null; };
-      const pk = [0, 1].map(ch => chs.includes(ch) ? near(ser[ch]) : null), at = (pk[chs[0]] || pk[1] || pk[0] || {x: Math.round(hx)}).x;
-      crossLine(f, f.X(at));
-      for (const ch of [1, 0]) if (pk[ch]) ringDot(f, f.X(pk[ch].x), f.Y(pk[ch].y), SC[ch]);
-      tipBox(f, f.X(at), fmtAxis(at), chs.map(ch => ({v: pk[ch] ? Math.round(pk[ch].y) + ' ms' : '—', l: lab(ch), color: SC[ch]})));
+      let b = null;
+      for (const p of ser) if (!b || Math.abs(p.x - hx) < Math.abs(b.x - hx)) b = p;
+      if (b && Math.abs(b.x - hx) <= 15) { crossLine(f, f.X(b.x)); ringDot(f, f.X(b.x), f.Y(b.y), SC[ch]); tipBox(f, f.X(b.x), fmtAxis(b.x), [{v: Math.round(b.y) + ' ms', l: 'RMSSD 60″', color: SC[ch]}]); }
     }
+    $('sum-hrv').textContent = 'RMSSD su finestre di 60″ ogni 10″: durante lo sforzo cala, nel recupero risale con la riattivazione vagale.';
     return;
   }
-  const pts = [0, 1].map(ch => {
-    const out = [], rr = ses.rr[ch], tt = ses.rrT[ch];
-    if (!chs.includes(ch)) return out;
-    for (let j = 0; j < rr.length; j++) if (rr[j] >= 300 && rr[j] <= 2000) out.push([activeIndex(ses, tt[j]), rr[j]]);
-    return out;
-  });
-  const ys = pts[0].concat(pts[1]).map(p => p[1]);
-  if (!ys.length) { emptyMsg(c, 'Intervalli RR fuori dai limiti fisiologici.'); return; }
+  const zl = lowerBounds(zones(ch)), pts = [];
+  for (let j = 0; j < rr.length; j++) if (!H.cl.art[j]) pts.push([H.idx[j], rr[j]]);
+  if (!pts.length) { emptyMsg(c, 'Intervalli RR fuori dai limiti fisiologici.'); return; }
   let lo = Infinity, hi = -Infinity;
-  for (const v of ys) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (const p of pts) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
   const pad = Math.max(20, (hi - lo) * 0.08);
-  const f = frame(c, Object.assign({y0: Math.max(250, lo - pad), y1: hi + pad, unit: 'intervallo RR (ms)'}, base));
+  const f = frame(c, Object.assign({y0: Math.max(200, lo - pad), y1: hi + pad, unit: 'intervallo RR (ms)'}, base));
   if (!f) return;
-  const {g, k} = f;
-  [1, 0].forEach(ch => {
-    const p = pts[ch], step = Math.max(1, Math.ceil(p.length / 3000));
-    g.fillStyle = rgba(SC[ch], solo ? 0.38 : 0.45);
-    for (let j = 0; j < p.length; j += step) { g.beginPath(); g.arc(f.X(p[j][0]), f.Y(p[j][1]), 1.4 * k, 0, 7); g.fill(); }
+  const {g, k} = f, step = Math.max(1, Math.ceil(pts.length / 6000)), by = [[], [], [], [], [], []];
+  for (let q = 0; q < pts.length; q += step) by[Math.max(0, zoneOf(Math.round(60000 / pts[q][1]), zl))].push(q);
+  by.forEach((list, z) => {
+    g.fillStyle = rgba(lineZone(z), 0.5); g.beginPath();
+    for (const q of list) { const x = f.X(pts[q][0]), y = f.Y(pts[q][1]); g.moveTo(x + 1.5 * k, y); g.arc(x, y, 1.5 * k, 0, 7); }
+    g.fill();
   });
-  [1, 0].forEach(ch => {                                  // media mobile su 15 battiti
-    const p = pts[ch], ma = [];
-    if (!p.length) return;
-    let sm = 0;
-    for (let j = 0; j < p.length; j++) { sm += p[j][1]; if (j >= 15) sm -= p[j - 15][1]; if (j >= 14) ma.push([p[j - 7][0], sm / 15]); }
-    drawLine(f, colsFromPoints(f, ma, 6), solo ? C.ink : SC[ch], (ch && chs.length > 1 ? 3.5 : 2) * k, false);
-  });
+  const ma = [];
+  let sm = 0;
+  for (let j = 0; j < pts.length; j++) { sm += pts[j][1]; if (j >= 15) sm -= pts[j - 15][1]; if (j >= 14) ma.push([pts[j - 7][0], sm / 15]); }
+  drawLine(f, colsFromPoints(f, ma, 6), C.ink, 2 * k, false);
   const hx = hovX(f);
   if (hx != null) {
-    const near = p => { let b = null; for (const q of p) if (!b || Math.abs(q[0] - hx) < Math.abs(b[0] - hx)) b = q; return b && Math.abs(b[0] - hx) <= 3 ? b : null; };
-    const q = [0, 1].map(ch => chs.includes(ch) ? near(pts[ch]) : null), at = (q[chs[0]] || q[1] || q[0] || [Math.round(hx)])[0];
-    crossLine(f, f.X(at));
-    for (const ch of [1, 0]) if (q[ch]) ringDot(f, f.X(q[ch][0]), f.Y(q[ch][1]), SC[ch]);
-    tipBox(f, f.X(at), fmtAxis(at), chs.map(ch => ({v: q[ch] ? q[ch][1] + ' ms' : '—', l: lab(ch), color: SC[ch]})));
+    let b = null;
+    for (const q of pts) if (!b || Math.abs(q[0] - hx) < Math.abs(b[0] - hx)) b = q;
+    if (b && Math.abs(b[0] - hx) <= 3) {
+      const bpm = Math.round(60000 / b[1]), z = Math.max(0, zoneOf(bpm, zl));
+      crossLine(f, f.X(b[0])); ringDot(f, f.X(b[0]), f.Y(b[1]), lineZone(z));
+      tipBox(f, f.X(b[0]), fmtAxis(b[0]), [{v: b[1] + ' ms', l: bpm + ' bpm · ' + zoneName(z), color: lineZone(z)}]);
+    }
   }
+  $('sum-hrv').textContent = 'Ogni punto è un battito, colorato per zona; la linea è la media mobile su 15 battiti. Artefatti esclusi (' + thousands(nArt) + ').';
 }
+
 function needSame(c, id) {
   if (cfg.same) return false;
   emptyMsg(c, 'Disponibile quando le due fasce sono sullo stesso atleta (Impostazioni).');
@@ -2304,9 +2764,409 @@ function drawBA(cv) {
   $('sum-ba').textContent = 'n = ' + thousands(ag.n) + ' coppie · MAE ' + dec(ag.mae, 1) + ' bpm' + (isNaN(ag.r) ? '' : ' · r ' + dec(ag.r, 3)) + ' · area della bolla = tempo';
 }
 
+/* ---------- grafici da sport scientist ---------- */
+/* Riquadri con gli indicatori: la struttura si ricrea solo se cambiano le voci, così un tocco in corso non va perso. */
+function setKpis(id, items) {
+  const el = $(id), sig = items.map(it => (it.btn ? 'b:' : '') + (it.k || it.l)).join('|');
+  if (el.dataset.sig !== sig) {
+    el.innerHTML = items.map(it => it.btn ? `<button type="button" class="kpi" data-k="${it.k}" aria-pressed="false"><b></b><span></span></button>` : '<div class="kpi"><b></b><span></span></div>').join('');
+    el.dataset.sig = sig;
+  }
+  el.hidden = !items.length;
+  items.forEach((it, j) => {
+    const t = el.children[j], v = String(it.v);
+    t.querySelector('b').innerHTML = esc(v) + (it.u && v !== '—' ? `<small>${esc(it.u)}</small>` : '');
+    t.querySelector('span').textContent = it.l;
+    if (it.btn) t.setAttribute('aria-pressed', String(!!it.on));
+  });
+}
+const fmtD = d => d < 60 ? d + '″' : d < 3600 ? (d % 60 ? Math.floor(d / 60) + '′' + two(d % 60) + '″' : d / 60 + '′') : (d % 3600 ? Math.floor(d / 3600) + ' h ' + (d % 3600) / 60 + '′' : d / 3600 + ' h');
+const PEAK_TICKS = [[5, '5″'], [15, '15″'], [30, '30″'], [60, '1′'], [120, '2′'], [300, '5′'], [600, '10′'], [1200, '20′'], [1800, '30′'], [3600, '1 h'], [7200, '2 h']];
+/* Bande delle zone dietro ai dati (asse y in bpm) e striscia con i nomi delle zone a destra. */
+function zoneBands(f, lb, a) {
+  const {g, k} = f, rx = f.right + 6 * k;
+  g.font = cf(12 * k, 700); g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let z = 0; z <= 5; z++) {
+    const lo = Math.max(z ? lb[z - 1] : -1e9, f.o.y0), hi = Math.min(z < 5 ? lb[z] : 1e9, f.o.y1);
+    if (hi <= lo) continue;
+    const yt = f.Y(hi), yb = f.Y(lo);
+    g.fillStyle = rgba(ZC[z], z ? a : a * 0.6); g.fillRect(f.left, yt, f.right - f.left, yb - yt);
+    g.fillStyle = ZC[z]; if (rrect(g, rx, yt + 1, 4 * k, yb - yt - 2, 2)) g.fill();
+    if (z && yb - yt >= 13 * k) { g.fillStyle = C.ink2; g.fillText('Z' + z, rx + 8 * k, (yt + yb) / 2); }
+  }
+}
+/* Linee verticali di riferimento, tratteggiate, con il nome in alto. */
+function vRefs(f, list) {
+  const {g, k} = f;
+  g.setLineDash([6 * k, 4 * k]); g.strokeStyle = C.ink2; g.lineWidth = 1.5;
+  for (const [v] of list) vline(g, Math.round(f.X(v)) + .5, f.top, f.bottom);
+  g.setLineDash([]);
+  g.font = cf(12 * k, 700); g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (const [v, t] of list) {
+    const w = g.measureText(t).width, x = Math.min(f.X(v) + 5 * k, f.right - w - 2 * k);
+    g.fillStyle = rgba(f.surf, .85); g.fillRect(x - 3 * k, f.top + 1 * k, w + 6 * k, 16 * k);
+    g.fillStyle = C.ink2; g.fillText(t, x, f.top + 9 * k);
+  }
+}
+/* Rampa sequenziale a una tinta (viola) per l'ordine nel tempo: scuro = inizio, chiaro = fine sessione. */
+const SEQ0 = [91, 82, 153], SEQ1 = [214, 208, 255];
+const seqColor = t => 'rgb(' + SEQ0.map((c0, j) => Math.round(c0 + (SEQ1[j] - c0) * t)).join(',') + ')';
+const pctMax = (ch, v) => Math.round(100 * v / zones(ch).hrMax);
+
+/* Cache per fascia: RR puliti, istante di ogni battito, finestre DFA α1 (aggiornate solo in coda) e soglie. */
+const hrvCache = [null, null];
+function hrvFor(ch) {
+  const rr = ses.rr[ch], key = ses.startWall + ':' + ch;
+  let h = hrvCache[ch];
+  if (!h || h.key !== key || h.n > rr.length) h = hrvCache[ch] = {key, n: -1, len: -1, cl: null, idx: null, wins: [], thr: null};
+  if (h.n !== rr.length || h.len !== ses.a.length) {
+    h.cl = rrClean(rr, ses.rrT[ch], h.cl);
+    h.idx = Int32Array.from(ses.rrT[ch], t => activeIndex(ses, t));
+    const from = h.wins.length ? h.wins[h.wins.length - 1].e - 15 : 0;
+    h.wins = h.wins.filter(w => w.e < from).concat(dfaSeries(ses, ch, h.cl, from));
+    h.thr = dfaThresholds(h.wins);
+    h.n = rr.length; h.len = ses.a.length;
+  }
+  return h;
+}
+
+/* Curva dei picchi: una fascia (Intensità) o le due a confronto. */
+function drawPeak(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const both = cv.id === 'cv-peak2', chs = both ? shownChs() : [gCh], sumId = both ? 'sum-peak2' : 'sum-peak';
+  const cur = [0, 1].map(ch => chs.includes(ch) ? peakCurve(ch ? ses.b : ses.a) : []), all = cur[0].concat(cur[1]);
+  const valAt = (ch, d) => { const q = cur[ch].find(x => x.d === d); return q ? Math.round(q.v) : -1; };
+  if (!both) {
+    const hiMs = ses.a.length ? timeAtLeast(ses, gCh, 0.9 * zones(gCh).hrMax) : 0, fv = v => v > 0 ? v : '—';
+    setKpis('k-peak', [{v: fv(valAt(gCh, 60)), u: 'bpm', l: 'Picco 1′'}, {v: fv(valAt(gCh, 300)), u: 'bpm', l: 'Picco 5′'},
+      {v: fv(valAt(gCh, 600)), u: 'bpm', l: 'Picco 10′'}, {v: ses.a.length ? fmtDur(hiMs) : '—', l: '≥ 90% FCmax'}]);
+  }
+  if (!all.length) { emptyMsg(c, ses.a.length ? 'Servono almeno 5 secondi di dati validi.' : 'Nessun dato: avvia una sessione.'); $(sumId).textContent = ''; return; }
+  const p = zones(chs[0]), lb = both && !cfg.same ? null : lowerBounds(p), vs = all.map(q => q.v), dMax = Math.max(60, ...all.map(q => q.d));
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const showMax = (!both || cfg.same) && p.hrMax >= hi - 2 && p.hrMax - hi <= 25;
+  if (showMax) hi = Math.max(hi, p.hrMax);
+  const y0 = Math.max(30, Math.floor((lo - 8) / 5) * 5), y1 = Math.ceil((hi + 6) / 5) * 5;
+  const f = frame(c, {x0: Math.log10(5), x1: Math.log10(dMax), y0, y1, right: lb ? 34 : 10, xTicks: PEAK_TICKS.map(([d, t]) => [Math.log10(d), t]), xGrid: true,
+    legend: both ? chs.map(ch => [shortName(ch) === L(ch) ? L(ch) : L(ch) + ' · ' + shortName(ch), SC[ch]]) : null, unit: 'media più alta (bpm)'});
+  if (!f) return;
+  const {g, k} = f;
+  if (lb) zoneBands(f, lb, 0.075);
+  if (showMax) refLines(f, [[p.hrMax, 'FCmax ' + p.hrMax]]);
+  const P = ch => cur[ch].map(q => [f.X(Math.log10(q.d)), f.Y(q.v)]);
+  if (!both) {
+    const pts = P(gCh), zl = lowerBounds(zones(gCh));
+    if (pts.length > 1) {
+      g.save(); g.beginPath(); trace(g, pts, true); g.lineTo(pts[pts.length - 1][0], f.bottom); g.lineTo(pts[0][0], f.bottom); g.closePath();
+      g.fillStyle = zoneGrad(g, f.Y, zl, f.top, f.bottom, 0.34); g.fill();
+      const fade = g.createLinearGradient(0, f.top, 0, f.bottom);
+      fade.addColorStop(0, rgba(f.surf, 0)); fade.addColorStop(0.6, rgba(f.surf, 0.5)); fade.addColorStop(1, rgba(f.surf, 1));
+      g.fillStyle = fade; g.fill(); g.restore();
+      g.strokeStyle = zoneGrad(g, f.Y, zl, f.top, f.bottom, 1); g.lineWidth = 2.6 * k; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath(); trace(g, pts, true); g.stroke();
+    }
+    cur[gCh].forEach((q, j) => {
+      const [x, y] = pts[j], col = lineZone(zoneOf(Math.round(q.v), zl));
+      if (q.d === 60 || q.d === 300) return;
+      g.fillStyle = f.surf; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill();
+      g.fillStyle = col; g.beginPath(); g.arc(x, y, 2.6 * k, 0, 7); g.fill();
+    });
+    g.font = cf(13 * k, 700); g.textAlign = 'center'; g.textBaseline = 'bottom';
+    for (const d of [60, 300]) {
+      const j = cur[gCh].findIndex(q => q.d === d);
+      if (j < 0) continue;
+      const [x, y] = pts[j], v = Math.round(cur[gCh][j].v);
+      ringDot(f, x, y, lineZone(zoneOf(v, zl)));
+      const t = String(v), w = g.measureText(t).width, ty = y - 9 * k;
+      g.fillStyle = rgba(f.surf, .8); g.fillRect(x - w / 2 - 3 * k, ty - 15 * k, w + 6 * k, 15 * k);
+      g.fillStyle = C.ink; g.fillText(t, x, ty);
+    }
+  } else {
+    for (const ch of [1, 0]) {
+      if (!cur[ch].length) continue;
+      const pts = P(ch);
+      g.strokeStyle = SC[ch]; g.lineWidth = (ch && chs.length > 1 ? 3.4 : 2.2) * k; g.lineJoin = 'round'; g.lineCap = 'round';
+      if (pts.length > 1) { g.beginPath(); trace(g, pts, true); g.stroke(); }
+      for (const [x, y] of pts) { g.fillStyle = f.surf; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); g.fillStyle = SC[ch]; g.beginPath(); g.arc(x, y, 2.6 * k, 0, 7); g.fill(); }
+    }
+  }
+  const hx = hovX(f);
+  if (hx != null) {
+    let best = null;
+    for (const q of all) if (!best || Math.abs(Math.log10(q.d) - hx) < Math.abs(Math.log10(best.d) - hx)) best = q;
+    const d = best.d, x = f.X(Math.log10(d)), rows = [];
+    crossLine(f, x);
+    for (const ch of chs) {
+      const q = cur[ch].find(z => z.d === d);
+      if (!q) { rows.push({v: '—', l: both ? L(ch) : 'nessun dato', color: both ? SC[ch] : null}); continue; }
+      const v = Math.round(q.v), zl = lowerBounds(zones(ch)), col = both ? SC[ch] : lineZone(zoneOf(v, zl));
+      ringDot(f, x, f.Y(q.v), col);
+      rows.push({v: v + ' bpm', l: (both ? L(ch) + ' · ' : '') + pctMax(ch, q.v) + '% FCmax · ' + zoneName(zoneOf(v, zl)), color: col});
+      if (!both) rows.push({v: fmtAxis(q.i0) + '–' + fmtAxis(q.i0 + d), l: 'momento della sessione'});
+    }
+    tipBox(f, x, 'Picco su ' + fmtD(d), rows);
+  }
+  if (both) {
+    const pair = d => chs.map(ch => { const v = valAt(ch, d); return L(ch) + ' ' + (v > 0 ? v : '—'); }).join(' · ');
+    $(sumId).textContent = 'Picco 1′: ' + pair(60) + ' bpm. Picco 5′: ' + pair(300) + ' bpm.';
+  } else {
+    const top = cur[gCh][0];
+    $(sumId).textContent = top ? 'Picco su 5″: ' + Math.round(top.v) + ' bpm, il ' + pctMax(gCh, top.v) + '% della FCmax impostata (' + zones(gCh).hrMax + ').' : '';
+  }
+}
+
+/* Recuperi dopo i picchi: curve sovrapposte (allineate al picco) o andamento di HRR nella sessione. */
+function drawHrr(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const rc = recoveries(ses, gCh, zones(gCh)), r60 = rc.filter(r => r.hrr60 != null), t30 = rc.filter(r => r.t30 != null);
+  const avg = (a, fn) => a.reduce((t, r) => t + fn(r), 0) / a.length;
+  setKpis('k-hrr', [{v: rc.length, l: rc.length === 1 ? 'Recupero' : 'Recuperi'}, {v: rc.length ? Math.round(avg(rc, r => r.hrr30)) : '—', u: 'bpm', l: 'HRR30 medio'},
+    {v: r60.length ? Math.round(avg(r60, r => r.hrr60)) : '—', u: 'bpm', l: 'HRR60 medio'}, {v: t30.length ? Math.round(avg(t30, r => r.t30)) : '—', u: 's', l: 'T30 medio'}]);
+  const n = rc.length, col = j => seqColor(n === 1 ? 1 : j / (n - 1));
+  const tail = r => { const mn = Math.min(...r.curve); let e = r.curve.length - 1; while (e > 60 && r.curve[e] > mn + 2) e--; return r.curve.slice(0, e + 1); };
+  $('key-hrr').innerHTML = n ? `<span><i class="grad"></i>dal primo all’ultimo recupero</span>${hrrMode === 'curve' ? '<span><i class="ln"></i>media</span>' : '<span><i class="ln dash"></i>tendenza</span>'}` : '';
+  if (!n) { emptyMsg(c, ses.a.length ? 'Nessun recupero dopo un picco in Z4–Z5: serve un calo di almeno 8 bpm nei 30″ dopo il picco.' : 'Nessun dato: avvia una sessione.'); $('sum-hrr').textContent = ''; return; }
+  if (hrrMode === 'curve') {
+    const cs = rc.map(tail), T = Math.min(120, Math.max(60, ...cs.map(cu => cu.length - 1)));
+    let mn = 0;
+    for (const [q, r] of rc.entries()) for (const v of cs[q]) mn = Math.min(mn, v - r.peak);
+    const f = frame(c, {x0: 0, x1: T, y0: Math.floor((mn - 4) / 5) * 5, y1: 4, xStep: 15, xFmt: v => v ? v + '″' : '0', yFmt: v => sg(v, 0), unit: 'FC rispetto al picco (bpm)'});
+    if (!f) return;
+    const {g, k} = f;
+    vRefs(f, [[30, 'HRR30'], [60, 'HRR60']]);
+    rc.forEach((r, j) => drawLine(f, cs[j].map((v, t) => ({x: f.X(t), v: v - r.peak})), col(j), 1.8 * k, false));
+    const mean = [];
+    for (let t = 0; t <= T; t++) { const a = rc.filter((r, q) => cs[q].length > t); if (a.length >= Math.min(2, n)) mean.push({x: f.X(t), v: a.reduce((s2, r) => s2 + r.curve[t] - r.peak, 0) / a.length, t, m: a.length}); }
+    drawLine(f, mean, C.ink, 3 * k, false);
+    g.font = cf(13 * k, 700); g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (const t of [30, 60]) {
+      const m = mean.find(q => q.t === t);
+      if (!m) continue;
+      ringDot(f, m.x, f.Y(m.v), C.ink);
+      const s = sg(m.v, 0), w = g.measureText(s).width;
+      g.fillStyle = rgba(f.surf, .8); g.fillRect(m.x + 7 * k, f.Y(m.v) - 9 * k, w + 6 * k, 18 * k);
+      g.fillStyle = C.ink; g.fillText(s, m.x + 10 * k, f.Y(m.v));
+    }
+    const hx = hovX(f);
+    if (hx != null) {
+      const t = Math.max(0, Math.min(T, Math.round(hx))), m = mean.find(q => q.t === t), a = rc.filter((r, q) => cs[q].length > t).map(r => r.curve[t] - r.peak);
+      crossLine(f, f.X(t));
+      if (m) ringDot(f, m.x, f.Y(m.v), C.ink);
+      tipBox(f, f.X(t), t + '″ dopo il picco', a.length ? [{v: m ? sg(m.v, 1) + ' bpm' : '—', l: 'media di ' + a.length, color: C.ink},
+        {v: sg(Math.min(...a), 0) + ' / ' + sg(Math.max(...a), 0) + ' bpm', l: 'calo più e meno ampio'}] : [{v: '—', l: 'nessun recupero così lungo'}]);
+    }
+    $('sum-hrr').textContent = 'Curve allineate al picco: più scendono in fretta, più rapido è il recupero. Il colore va dal primo all’ultimo recupero della sessione.';
+    return;
+  }
+  const key = r60.length >= 2 ? 'hrr60' : 'hrr30', pts = rc.filter(r => r[key] != null), span = Math.max(60, ses.a.length - 1);
+  const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Math.max(10, Math.max(...pts.map(r => r[key])) * 1.2), xStep: timeStep(span), xFmt: fmtAxis, unit: (key === 'hrr60' ? 'HRR60' : 'HRR30') + ' (bpm)'});
+  if (!f) return;
+  const {g, k} = f, fit = pts.length >= 3 ? linFit(pts.map(r => r.i), pts.map(r => r[key])) : null;
+  if (fit) {
+    g.setLineDash([6 * k, 4 * k]); g.strokeStyle = C.ink2; g.lineWidth = 2 * k;
+    const xa = pts[0].i, xb = pts[pts.length - 1].i;
+    g.beginPath(); g.moveTo(f.X(xa), f.Y(fit.a + fit.b * xa)); g.lineTo(f.X(xb), f.Y(fit.a + fit.b * xb)); g.stroke(); g.setLineDash([]);
+  }
+  pts.forEach(r => ringDot(f, f.X(r.i), f.Y(r[key]), col(rc.indexOf(r))));
+  const h = hov[f.id];
+  if (h) {
+    let best = null, bd = 28 * k;
+    for (const r of pts) { const dd = Math.hypot(f.X(r.i) - h.x, f.Y(r[key]) - h.y); if (dd < bd) { bd = dd; best = r; } }
+    if (best) {
+      const x = f.X(best.i), y = f.Y(best[key]);
+      g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 7 * k, 0, 7); g.stroke();
+      tipBox(f, x, 'Recupero ' + (rc.indexOf(best) + 1) + ' · ' + fmtAxis(best.i), [{v: Math.round(best.hrr30) + ' bpm', l: 'HRR30'}, {v: best.hrr60 != null ? Math.round(best.hrr60) + ' bpm' : '—', l: 'HRR60'},
+        {v: best.t30 != null ? Math.round(best.t30) + ' s' : '—', l: 'T30'}, {v: Math.round(best.peak) + ' bpm', l: 'picco'}]);
+    }
+  }
+  $('sum-hrr').textContent = fit ? 'Tendenza ' + sg(fit.b * 600, 1) + ' bpm ogni 10′ (r ' + dec(fit.r, 2) + '): un ' + (key === 'hrr60' ? 'HRR60' : 'HRR30') + ' che cala nella sessione indica un recupero più lento, per esempio per affaticamento.'
+    : 'Con almeno 3 recuperi compare la tendenza nella sessione.';
+}
+
+/* Carico interno cumulativo, diviso per zona, col metodo scelto nei riquadri. */
+const TRIMP_M = [['edw', 'Edwards'], ['stg', 'Stagno'], ['ban', 'Banister']];
+const TRIMP_DESC = {edw: 'Edwards: minuti in zona × numero della zona.', stg: 'Stagno: minuti per fascia di % FCmax × 1,25–5,16, pensato per gli sport di squadra.', ban: 'Banister: minuti × frazione di FC di riserva × 0,64·e^(b·frazione).'};
+function drawTrimpZ(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const p = zones(gCh), n = ses.a.length, loads = TRIMP_M.map(([m]) => loadByZone(ses, gCh, p, m));
+  const rpe = ses.rpe ? ses.rpe[gCh] : null, sr = srpeLoad(rpe, ses.activeMs);
+  setKpis('k-trimp', [...TRIMP_M.map(([m, nm], j) => ({k: m, btn: true, on: trimpM === m, v: n ? Math.round(loads[j].total) : '—', l: nm})),
+    {v: sr != null ? Math.round(sr) : '—', l: rpe != null ? 'sRPE · RPE ' + rpe : 'sRPE'}]);
+  const sel = $('rpeSel');
+  sel.disabled = ses.state === 'idle';
+  if (document.activeElement !== sel) sel.value = rpe == null ? '' : String(rpe);
+  const j = TRIMP_M.findIndex(x => x[0] === trimpM), Ld = loads[j], name = TRIMP_M[j][1];
+  if (!n || !(Ld.total > 0)) { emptyMsg(c, n ? 'Nessun carico con il metodo ' + name + ' finora.' : 'Nessun carico registrato: avvia una sessione.'); $('sum-trimp').textContent = TRIMP_DESC[trimpM]; return; }
+  const span = Math.max(60, n - 1);
+  const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Ld.total * 1.12, xStep: timeStep(span), xFmt: fmtAxis, right: 34, unit: 'TRIMP ' + name + ' (UA)'});
+  if (!f) return;
+  const {g, k} = f, layers = [0, 1, 2, 3, 4, 5].filter(z => Ld.sum[z] > 0);
+  const upTo = (z, i) => { let t = 0; for (const q of layers) { t += Ld.cum[q][i]; if (q === z) break; } return t; };
+  let prev = columns(f, n, () => 0);
+  const tops = [];
+  for (const z of layers) { const top = columns(f, n, i => upTo(z, i)); drawBand(f, prev, top, ZC[z], z ? 0.62 : 0.5); tops.push(top); prev = top; }
+  for (let q = 0; q < tops.length - 1; q++) drawLine(f, tops[q], f.surf, 2, false);
+  drawLine(f, tops[tops.length - 1], C.ink, 1.6 * k, false);
+  ringDot(f, f.X(n - 1), f.Y(Ld.total), C.ink);
+  // valori finali di ogni zona, a destra dell'area del grafico
+  g.font = cf(12 * k, 700); g.textAlign = 'left'; g.textBaseline = 'middle';
+  let base = 0, lastY = Infinity;
+  for (const z of layers) {
+    const v = Ld.sum[z], y = f.Y(base + v / 2), yb = f.Y(base), yt = f.Y(base + v);
+    base += v;
+    g.fillStyle = ZC[z]; if (rrect(g, f.right + 4 * k, yt + 1, 3 * k, Math.max(1, yb - yt - 2), 1.5 * k)) g.fill();
+    if (lastY - y < 14 * k || v < 0.5) continue;
+    g.fillStyle = C.ink2; g.fillText(String(Math.round(v)), f.right + 10 * k, y); lastY = y;
+  }
+  const hx = hovX(f);
+  if (hx != null) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(hx))), tot = layers.reduce((t, z) => t + Ld.cum[z][i], 0);
+    crossLine(f, f.X(i)); ringDot(f, f.X(i), f.Y(tot), C.ink);
+    tipBox(f, f.X(i), fmtAxis(i) + ' · ' + name, [{v: dec(tot, 1) + ' UA', l: 'totale', color: C.ink}, ...layers.slice().reverse().filter(z => Ld.cum[z][i] > 0).map(z => ({v: dec(Ld.cum[z][i], 1), l: zoneName(z), color: ZC[z], kind: 'rect'}))]);
+  }
+  $('sum-trimp').textContent = TRIMP_DESC[trimpM] + ' Densità ' + dec(Ld.total / (ses.activeMs / 60000 || 1), 2) + ' UA/min.';
+}
+
+/* DFA α1: colore per fascia di intensità (sotto HRVT1, tra le soglie, sopra HRVT2). */
+const dfaCol = a1 => a1 >= 0.75 ? ZC[2] : a1 >= 0.5 ? ZC[4] : ZC[5];
+function dfaGrad(g, f) {
+  const gr = g.createLinearGradient(0, f.bottom, 0, f.top), h = f.bottom - f.top, at = v => Math.min(1, Math.max(0, (f.bottom - f.Y(v)) / h));
+  gr.addColorStop(0, ZC[5]); gr.addColorStop(at(0.5), ZC[5]); gr.addColorStop(at(0.5), ZC[4]); gr.addColorStop(at(0.75), ZC[4]); gr.addColorStop(at(0.75), ZC[2]); gr.addColorStop(1, ZC[2]);
+  return gr;
+}
+function dfaBands(f) {
+  const {g} = f, band = (a, b, col, al) => { const ya = f.Y(Math.min(b, f.o.y1)), yb = f.Y(Math.max(a, f.o.y0)); if (yb > ya) { g.fillStyle = rgba(col, al); g.fillRect(f.left, ya, f.right - f.left, yb - ya); } };
+  band(0.75, 9, ZC[2], 0.07); band(0.5, 0.75, ZC[4], 0.08); band(-9, 0.5, ZC[5], 0.08);
+}
+function drawDfa(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const ch = gCh, rr = ses.rr[ch], H = rr.length ? hrvFor(ch) : null, ok = H ? H.wins.filter(w => !isNaN(w.a1)) : [], th = H ? H.thr : null;
+  const last = ok.length ? ok[ok.length - 1] : null, art = H && rr.length ? H.cl.art.reduce((t, v) => t + v, 0) / rr.length : NaN;
+  setKpis('k-dfa', [{v: last ? dec(last.a1, 2) : '—', l: 'α1 più recente'}, {v: th && th.hr1 > 0 ? Math.round(th.hr1) : '—', u: 'bpm', l: 'HRVT1 · α1 0,75'},
+    {v: th && th.hr2 > 0 ? Math.round(th.hr2) : '—', u: 'bpm', l: 'HRVT2 · α1 0,50'}, {v: isNaN(art) ? '—' : dec(art * 100, 1), u: '%', l: 'Artefatti'}]);
+  $('key-dfa').innerHTML = [[ZC[2], 'α1 ≥ 0,75 · sotto HRVT1'], [ZC[4], '0,50–0,75 · tra le soglie'], [ZC[5], '< 0,50 · sopra HRVT2']].map(([col, t]) => `<span><i class="dot" style="background:${col}"></i>${t}</span>`).join('');
+  if (!rr.length) { emptyMsg(c, 'Servono gli intervalli RR battito per battito: usa una fascia che li trasmette, come la Polar H10.'); $('sum-dfa').textContent = ''; return; }
+  if (!ok.length) { emptyMsg(c, 'Servono almeno 2′ di intervalli RR con al massimo il 5% di artefatti.'); $('sum-dfa').textContent = ''; return; }
+  const y1 = Math.max(1.5, Math.ceil((Math.max(...ok.map(w => w.a1)) + 0.05) * 4) / 4);
+  if (dfaMode === 'time') {
+    const span = Math.max(180, ses.a.length - 1);
+    const f = frame(c, {x0: 0, x1: span, y0: 0, y1, yStep: 0.25, yFmt: v => dec(v, 2), xStep: timeStep(span), xFmt: fmtAxis, unit: 'α1 su finestre di 2′'});
+    if (!f) return;
+    const {k} = f;
+    dfaBands(f);
+    refLines(f, [[0.75, 'HRVT1 · 0,75'], [0.5, 'HRVT2 · 0,50']]);
+    drawLine(f, colsFromPoints(f, ok.map(w => [w.x, w.a1]), DFA_STEP + 2), dfaGrad(f.g, f), 2.4 * k, true);
+    ringDot(f, f.X(last.x), f.Y(last.a1), dfaCol(last.a1));
+    const hx = hovX(f);
+    if (hx != null) {
+      let b = null;
+      for (const w of ok) if (!b || Math.abs(w.x - hx) < Math.abs(b.x - hx)) b = w;
+      if (b && Math.abs(b.x - hx) <= 30) {
+        crossLine(f, f.X(b.x)); ringDot(f, f.X(b.x), f.Y(b.a1), dfaCol(b.a1));
+        tipBox(f, f.X(b.x), 'Finestra ' + fmtAxis(b.e - DFA_WIN) + '–' + fmtAxis(b.e), [{v: dec(b.a1, 2), l: 'α1', color: dfaCol(b.a1)}, {v: Math.round(b.hr) + ' bpm', l: 'FC media'}, {v: dec(b.art * 100, 1) + '%', l: 'artefatti'}]);
+      }
+    }
+    const cnt = [0, 0, 0];
+    for (const w of ok) cnt[w.a1 >= 0.75 ? 0 : w.a1 >= 0.5 ? 1 : 2]++;
+    const pc = percents(cnt);
+    $('sum-dfa').textContent = 'Distribuzione dell’intensità secondo α1: sotto HRVT1 ' + pc[0] + '% · tra le soglie ' + pc[1] + '% · sopra HRVT2 ' + pc[2] + '% delle finestre valide (' + ok.length + ').';
+    return;
+  }
+  const hrs = ok.map(w => w.hr), x0 = Math.floor(Math.min(...hrs) - 4), x1 = Math.ceil(Math.max(...hrs) + 4);
+  const f = frame(c, {x0, x1, y0: 0, y1, yStep: 0.25, yFmt: v => dec(v, 2), xStep: Math.max(1, niceStep(x1 - x0, 5)), xFmt: v => String(Math.round(v)), unit: 'α1 (y) e FC media della finestra (x, bpm)'});
+  if (!f) return;
+  const {g, k} = f;
+  dfaBands(f);
+  refLines(f, [[0.75, '0,75'], [0.5, '0,50']]);
+  for (const w of ok) { g.fillStyle = rgba(dfaCol(w.a1), 0.8); g.beginPath(); g.arc(f.X(w.hr), f.Y(w.a1), 2.6 * k, 0, 7); g.fill(); }
+  if (th && th.fit) {
+    const xa = Math.max(x0, th.lo), xb = Math.min(x1, th.hi), fy = x => th.fit.a + th.fit.b * x;
+    g.save(); g.beginPath(); g.rect(f.left, f.top, f.right - f.left, f.bottom - f.top); g.clip();
+    g.strokeStyle = C.ink; g.lineWidth = 2.2 * k; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(f.X(xa), f.Y(fy(xa))); g.lineTo(f.X(xb), f.Y(fy(xb))); g.stroke(); g.restore();
+    if (th.ok) {
+      const list = [];
+      if (th.hr1 > 0) list.push([th.hr1, 'HRVT1 ' + Math.round(th.hr1)]);
+      if (th.hr2 > 0) list.push([th.hr2, 'HRVT2 ' + Math.round(th.hr2)]);
+      vRefs(f, list);
+      for (const [hr, , ] of list) ringDot(f, f.X(hr), f.Y(fy(hr)), C.ink);
+    }
+  }
+  const h = hov[f.id];
+  if (h) {
+    let b = null, bd = 26 * k;
+    for (const w of ok) { const dd = Math.hypot(f.X(w.hr) - h.x, f.Y(w.a1) - h.y); if (dd < bd) { bd = dd; b = w; } }
+    if (b) {
+      g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(f.X(b.hr), f.Y(b.a1), 6 * k, 0, 7); g.stroke();
+      tipBox(f, f.X(b.hr), 'Finestra ' + fmtAxis(b.e - DFA_WIN) + '–' + fmtAxis(b.e), [{v: dec(b.a1, 2), l: 'α1', color: dfaCol(b.a1)}, {v: Math.round(b.hr) + ' bpm', l: 'FC media'}]);
+    }
+  }
+  $('sum-dfa').textContent = !th || th.n < 24 ? 'Per stimare le soglie servono almeno 24 finestre con α1 tra 0,4 e 1,1 (ora ' + (th ? th.n : 0) + '): esegui un test incrementale.'
+    : !th.ok ? 'Relazione tra α1 e FC debole (r ' + dec(th.fit ? th.fit.r : 0, 2) + '): le soglie si stimano solo da un test incrementale continuo.'
+    : 'Retta α1–FC: r ' + dec(th.fit.r, 2) + ' su ' + th.n + ' finestre.' + (th.hr1 > 0 ? '' : ' HRVT1 fuori dai dati.') + (th.hr2 > 0 ? '' : ' HRVT2 fuori dai dati.');
+}
+
+/* Diagramma di Poincaré: nuvola colorata per zona, ellisse con semiassi SD1 e SD2. */
+function drawPoin(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const ch = gCh, rr = ses.rr[ch], tt = ses.rrT[ch];
+  if (rr.length < 3) { setKpis('k-poin', [{v: '—', u: 'ms', l: 'SD1'}, {v: '—', u: 'ms', l: 'SD2'}, {v: '—', l: 'SD1/SD2'}, {v: '0', l: 'Coppie'}]); emptyMsg(c, 'Servono gli intervalli RR battito per battito: usa una fascia che li trasmette, come la Polar H10.'); $('sum-poin').textContent = ''; return; }
+  const Hc = hrvFor(ch);
+  let j0 = 0;
+  if (poinWin === '5') { const end = tt[tt.length - 1]; while (j0 < tt.length - 1 && tt[j0] < end - 300000) j0++; }
+  const pc = poincare(rr, Hc.cl, j0, rr.length), ok = pc.n > 1;
+  setKpis('k-poin', [{v: ok ? dec(pc.sd1, 1) : '—', u: 'ms', l: 'SD1'}, {v: ok ? dec(pc.sd2, 1) : '—', u: 'ms', l: 'SD2'}, {v: ok && pc.sd2 > 0 ? dec(pc.sd1 / pc.sd2, 2) : '—', l: 'SD1/SD2'}, {v: thousands(pc.n), l: 'Coppie'}]);
+  if (pc.n < 20) { emptyMsg(c, 'Servono almeno 20 coppie di battiti senza artefatti.'); $('sum-poin').textContent = ''; return; }
+  let lo = Infinity, hi = -Infinity;
+  for (const [x, y] of pc.pts) { if (x < lo) lo = x; if (y < lo) lo = y; if (x > hi) hi = x; if (y > hi) hi = y; }
+  const pad = Math.max(12, (hi - lo) * 0.06);
+  lo = Math.max(200, Math.floor((lo - pad) / 10) * 10); hi = Math.ceil((hi + pad) / 10) * 10;
+  const k = c.k, side = c.H - 58 * k, lm = Math.max(46 * k, (c.W - side) / 2), rm = Math.max(10 * k, c.W - lm - side);
+  const st = Math.max(10, niceStep(hi - lo, 4));
+  const f = frame(c, {x0: lo, x1: hi, y0: lo, y1: hi, left: lm / k, right: rm / k, xStep: st, yStep: st, xFmt: v => String(Math.round(v)), unit: 'RRₙ₊₁ su RRₙ (ms)'});
+  if (!f) return;
+  const {g} = f, zl = lowerBounds(zones(ch)), step = Math.max(1, Math.ceil(pc.n / 8000)), by = [[], [], [], [], [], []];
+  for (let q = 0; q < pc.n; q += step) { const [x, y] = pc.pts[q], z = Math.max(0, zoneOf(Math.round(120000 / (x + y)), zl)); by[z].push(q); }
+  g.save(); g.beginPath(); g.rect(f.left, f.top, f.right - f.left, f.bottom - f.top); g.clip();
+  g.setLineDash([5 * k, 4 * k]); g.strokeStyle = C.ink3; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(f.X(lo), f.Y(lo)); g.lineTo(f.X(hi), f.Y(hi)); g.stroke(); g.setLineDash([]);
+  by.forEach((list, z) => {
+    g.fillStyle = rgba(lineZone(z), 0.55); g.beginPath();
+    for (const q of list) { const x = f.X(pc.pts[q][0]), y = f.Y(pc.pts[q][1]); g.moveTo(x + 1.7 * k, y); g.arc(x, y, 1.7 * k, 0, 7); }
+    g.fill();
+  });
+  const cx = f.X(pc.mx), cy = f.Y(pc.my), sx = (f.right - f.left) / (hi - lo), sy = (f.bottom - f.top) / (hi - lo);
+  g.save(); g.translate(cx, cy); g.scale(sx, -sy); g.rotate(Math.PI / 4); g.beginPath(); g.ellipse(0, 0, Math.max(pc.sd2, 0.5), Math.max(pc.sd1, 0.5), 0, 0, Math.PI * 2); g.restore();
+  g.strokeStyle = C.ink; g.lineWidth = 2 * k; g.stroke();
+  const ax = (len, dx, dy, t) => {
+    const ex = f.X(pc.mx + dx * len / Math.SQRT2), ey = f.Y(pc.my + dy * len / Math.SQRT2);
+    g.strokeStyle = C.ink; g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(cx, cy); g.lineTo(ex, ey); g.stroke();
+    if (Math.hypot(ex - cx, ey - cy) >= 14 * k) { g.font = cf(12 * k, 700); g.fillStyle = C.ink; g.textAlign = dx > 0 ? 'left' : 'right'; g.textBaseline = 'bottom'; g.fillText(t, ex + (dx > 0 ? 4 : -4) * k, ey - 2 * k); }
+  };
+  ax(pc.sd2, 1, 1, 'SD2'); ax(pc.sd1, -1, 1, 'SD1');
+  g.restore();
+  const h = hov[f.id];
+  if (h) {
+    let b = -1, bd = 22 * k;
+    for (let q = 0; q < pc.n; q += step) { const dd = Math.hypot(f.X(pc.pts[q][0]) - h.x, f.Y(pc.pts[q][1]) - h.y); if (dd < bd) { bd = dd; b = q; } }
+    if (b >= 0) {
+      const [x, y] = pc.pts[b], bpm = Math.round(120000 / (x + y)), z = Math.max(0, zoneOf(bpm, zl));
+      g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(f.X(x), f.Y(y), 6 * k, 0, 7); g.stroke();
+      tipBox(f, f.X(x), 'RRₙ ' + x + ' ms → RRₙ₊₁ ' + y + ' ms', [{v: sg(y - x, 0) + ' ms', l: 'differenza'}, {v: bpm + ' bpm', l: zoneName(z), color: lineZone(z)}]);
+    }
+  }
+  $('sum-poin').textContent = (poinWin === '5' ? 'Ultimi 5′' : 'Tutta la sessione') + ': ' + thousands(pc.n) + ' coppie di battiti. Tratteggio: RRₙ = RRₙ₊₁.';
+}
+
 /* ---------- programmazione dei disegni ---------- */
-const CHART_IDS = ['cv-min', 'cv-sub', 'cv-hist', 'cv-trimp', 'cv-hrv', 'cv-diff', 'cv-ba'];
-const DRAW = {'chart': drawChart, 'cv-min': drawMin, 'cv-sub': drawSub, 'cv-hist': drawHist, 'cv-trimp': drawTrimp, 'cv-hrv': drawHrv, 'cv-diff': drawDiff, 'cv-ba': drawBA};
+const CHART_IDS = ['cv-peak', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba'];
+const DRAW = {'chart': drawChart, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
+  'cv-trimp2': drawTrimp, 'cv-hrv': drawHrv, 'cv-dfa': drawDfa, 'cv-poin': drawPoin, 'cv-sub': drawSub, 'cv-diff': drawDiff, 'cv-ba': drawBA};
 const pend = new Set();
 let raf = 0;
 function sched(...ids) {
@@ -2444,6 +3304,9 @@ function renderChannel(i) {
   const has = st.validMs > 0;
   const p1 = peakAvg(arr, 60), p5 = peakAvg(arr, 300), hiMs = st.zoneMs[4] + st.zoneMs[5];
   const kc = has ? kcalKeytel(ses, i, z) : null, hv = hrvStats(ses.rr[i]);
+  const rc = has ? recoveries(ses, i, z) : [], r60 = rc.filter(r => r.hrr60 != null), th = ses.rr[i].length >= 100 ? hrvFor(i).thr : null;
+  const rcText = !rc.length ? '—' : (r60.length ? 'HRR60 ' + Math.round(r60.reduce((t, r) => t + r.hrr60, 0) / r60.length) : 'HRR30 ' + Math.round(rc.reduce((t, r) => t + r.hrr30, 0) / rc.length))
+    + ' bpm · ' + rc.length + (rc.length === 1 ? ' recupero' : ' recuperi');
   const sb = has ? substrates(ses, i, z) : null, sk = sb && sb.kcal > 0 ? percents([sb.choKcal, sb.fatKcal, sb.protKcal]) : null;
   const subRows = !has ? [] : !sk ? [['Glicogeno, grassi e proteine', 'inserisci peso ed età']] : [
     ['Carboidrati (glicogeno)', Math.round(sb.cho) + ' g · ' + sk[0] + '%', SUB[0]],
@@ -2454,12 +3317,17 @@ function renderChannel(i) {
     ['Intensità media', has ? intensity(z, st.avg) + '% ' + intensityLabel(z) : '—'],
     ['Picco media 1′ / 5′', (p1 > 0 ? p1 : '—') + ' / ' + (p5 > 0 ? p5 : '—') + ' bpm'],
     ['Tempo in Z4–Z5', has ? fmtDur(hiMs) + ' (' + Math.round(hiMs / st.validMs * 100) + '%)' : '—'],
+    ['Tempo ≥ 90% FCmax', has ? fmtDur(timeAtLeast(ses, i, 0.9 * z.hrMax)) : '—'],
     ['TRIMP Edwards', has ? String(Math.round(trimpEdwards(st.zoneMs))) : '—'],
+    ['TRIMP Stagno', has ? String(Math.round(trimpStagno(ses, i, z))) : '—'],
     ['TRIMP Banister', has ? String(Math.round(trimpBanister(ses, i, z))) : '—'],
+    ['sRPE (RPE × minuti)', !has ? '—' : ses.rpe && ses.rpe[i] != null ? Math.round(srpeLoad(ses.rpe[i], ses.activeMs)) + ' UA · RPE ' + ses.rpe[i] : 'RPE in Grafici › Carico'],
     ['Calorie (stima Keytel)', !has ? '—' : kc == null ? 'inserisci peso ed età' : Math.round(kc) + ' kcal'],
     ...subRows,
     ['RMSSD sessione', hv.rmssd >= 0 ? Math.round(hv.rmssd) + ' ms' : '—'],
-    ['Intervalli RR', hv.n ? thousands(hv.n) + ' · medio ' + Math.round(hv.meanRR) + ' ms' : '—']
+    ['Intervalli RR', hv.n ? thousands(hv.n) + ' · medio ' + Math.round(hv.meanRR) + ' ms' : '—'],
+    ['Recupero dopo i picchi', rcText],
+    ['Soglie da DFA α1 (stima)', th && th.ok && (th.hr1 > 0 || th.hr2 > 0) ? 'HRVT1 ' + (th.hr1 > 0 ? Math.round(th.hr1) : '—') + ' · HRVT2 ' + (th.hr2 > 0 ? Math.round(th.hr2) : '—') + ' bpm' : '—']
   ].map(([k, v, col]) => `<div class="kv"><span>${col ? `<i class="swc" style="background:${col}"></i>` : ''}${k}</span><b>${esc(v)}</b></div>`).join('');
   $('ch' + i).innerHTML = `
     <div class="t"><i class="dot" style="background:${SC[i]}"></i><span>Sensore ${L(i)}${device ? ' · ' + esc(device) : ''}</span></div>
@@ -2650,7 +3518,7 @@ function go(t) {
 function renderWins() { $('wins').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === cfg.win))); }
 function renderKey() {
   const html = [0, 1, 2, 3, 4, 5].map(z => `<span><i class="dot" style="background:${ZC[z]}"></i>${zoneName(z)}</span>`).join('');
-  document.querySelectorAll('.key').forEach(el => { el.innerHTML = html; });
+  document.querySelectorAll('.key:not(.own)').forEach(el => { el.innerHTML = html; });
 }
 function segBind(id, fn) {
   $(id).addEventListener('click', e => {
@@ -2707,10 +3575,21 @@ $('wins').addEventListener('click', e => {
   delete hov.chart;
   renderWins(); sched('chart');
 });
-segBind('minSeg', v => { minCh = +v; sched('cv-min'); });
-segBind('hrvSeg', v => { hrvMode = v; sched('cv-hrv'); });
-segBind('subSeg', v => { subCh = +v; sched('cv-sub'); });
+segBind('hrvSeg', v => { hrvMode = v; delete hov['cv-hrv']; sched('cv-hrv'); });
 segBind('subView', v => { subMode = v; sched('cv-sub'); });
+segBind('chSeg', v => { gCh = +v; for (const id in hov) delete hov[id]; renderChSeg(); sched(...CHART_IDS); });
+segBind('hrrSeg', v => { hrrMode = v; delete hov['cv-hrr']; sched('cv-hrr'); });
+segBind('dfaSeg', v => { dfaMode = v; delete hov['cv-dfa']; sched('cv-dfa'); });
+segBind('poinSeg', v => { poinWin = v; delete hov['cv-poin']; sched('cv-poin'); });
+$('gnav').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) setSec(b.dataset.s); });
+$('k-trimp').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; trimpM = b.dataset.k; delete hov['cv-trimp']; sched('cv-trimp', 'cv-trimp2'); });
+$('rpeSel').addEventListener('change', e => {
+  const v = e.target.value === '' ? null : +e.target.value;
+  if (!ses.rpe) ses.rpe = [null, null];
+  ses.rpe[gCh] = v;
+  if (cfg.same) ses.rpe[1 - gCh] = v;
+  saveSession(); sched('cv-trimp'); renderZone();
+});
 $('same').addEventListener('change', updateSameUi);
 $('save').addEventListener('click', saveSettings);
 $('fontFile').addEventListener('change', onFontFile);
