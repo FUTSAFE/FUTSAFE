@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.4">
+<meta name="application-name" content="PalmHR 1.5">
 <meta name="description" content="Frequenza cardiaca da due fasce Bluetooth in contemporanea (es. Polar e Bryton): atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#0B0D11">
 <meta name="color-scheme" content="dark">
@@ -36,6 +36,8 @@ button{cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;max-width:800px;margin:0 auto}
 header h1{margin:0;font-size:28px;line-height:1;font-weight:700;letter-spacing:.02em}
 header small{color:var(--ink3);font-size:15px;flex:1}
+.gear{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;border:0;background:none;color:var(--ink2)}
+.gear[aria-current=page]{color:var(--ink)}
 .pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:3px 11px;font-size:15px;font-weight:700;white-space:nowrap;background:var(--s2);color:var(--ink2)}
 main{max-width:800px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inset-bottom))}
 .card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
@@ -156,6 +158,7 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
   <h1>PalmHR</h1>
   <small>monitor FC</small>
   <span class="pill" id="chip">Pronta</span>
+  <button class="gear" id="t-set" type="button" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
 <main>
@@ -572,6 +575,80 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
 </div>
 </section>
 
+<!-- ================= TEST HRV ================= -->
+<section id="p-hrv" class="page" hidden>
+<style>
+.hvrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font-size:16px;color:var(--ink2);font-weight:700}
+.hvrow .seg button{padding:0 9px}
+.verdict{margin-top:14px;padding:12px 14px;border-left:4px solid var(--ink3);background:var(--s2)}
+.verdict.good{border-left-color:var(--good)}
+.verdict.warn{border-left-color:var(--warn)}
+.verdict.info{border-left-color:#338CED}
+.verdict b{display:block;font-size:20px}
+.verdict p{margin:6px 0 0;font-size:15px;color:var(--ink2)}
+.gauge{margin-top:14px}
+.gauge .gl{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--ink2);font-weight:700}
+.gauge .gl b{font-size:22px;color:var(--ink)}
+.gs{position:relative;height:12px;margin-top:6px;background:var(--s2);border-radius:2px}
+.gs i{position:absolute;top:0;bottom:0}
+.gs .gn2{background:rgba(236,239,243,.10)}
+.gs .gn1{background:rgba(236,239,243,.22)}
+.gs .gm{width:4px;margin-left:-2px;top:-4px;bottom:-4px;background:var(--ink);border-radius:1px}
+.gauge .gx{display:flex;justify-content:space-between;font-size:13px;color:var(--ink3);margin-top:4px}
+.hvsec{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.hvsec h3{margin:0 0 4px;font-size:18px}
+.kv b small{font-size:13px;color:var(--ink3);font-weight:500}
+</style>
+<div class="card" id="hvNew">
+  <h2 style="margin:0">Nuovo test HRV</h2>
+  <div class="hvrow"><label for="hvAth">Atleta</label><select id="hvAth" class="gsel"></select></div>
+  <div class="hvrow"><label for="hvCh">Fascia</label><select id="hvCh" class="gsel"></select></div>
+  <div class="hvrow"><span>Posizione</span><span class="seg" id="hvPos" role="group" aria-label="Posizione"><button type="button" data-v="sup">Supino</button><button type="button" data-v="sed">Seduto</button><button type="button" data-v="pie">In piedi</button></span></div>
+  <div class="hvrow"><span>Durata</span><span class="seg" id="hvDur" role="group" aria-label="Durata della misura"><button type="button" data-v="60">1′</button><button type="button" data-v="120">2′</button><button type="button" data-v="180">3′</button><button type="button" data-v="300">5′</button><button type="button" data-v="600">10′</button></span></div>
+  <div class="hvrow"><span>Stabilizzazione</span><span class="seg" id="hvStab" role="group" aria-label="Stabilizzazione prima della misura"><button type="button" data-v="0">0″</button><button type="button" data-v="30">30″</button><button type="button" data-v="60">1′</button><button type="button" data-v="120">2′</button></span></div>
+  <div class="hvrow"><label for="hvCorr">Correzione artefatti</label><select id="hvCorr" class="gsel"><option value="auto">Automatica</option><option value="vlow">Molto bassa (450 ms)</option><option value="low">Bassa (350 ms)</option><option value="med">Media (250 ms)</option><option value="strong">Forte (150 ms)</option><option value="vstrong">Molto forte (50 ms)</option><option value="none">Nessuna</option></select></div>
+  <label class="tgl"><div><b>Detrending</b><small>Smoothness priors, λ = 500: toglie le variazioni lente prima delle analisi in frequenza e non lineari.</small></div><input type="checkbox" class="sw" id="hvDet"></label>
+  <button class="btn fill" id="hvStart" type="button" style="width:100%;margin-top:14px;background:var(--a)">Avvia il test</button>
+  <p class="note" id="hvNote"></p>
+</div>
+<div class="card" id="hvRes" hidden>
+  <h2 style="margin:0" id="hvResT">Risultati</h2>
+  <p class="note" id="hvResSub" style="margin-top:4px"></p>
+  <div class="verdict" id="hvVerdict"></div>
+  <div class="kpis" id="k-hv"></div>
+  <div id="hvGauges"></div>
+  <div class="hvsec" id="hvSecRr"><h3>Tachogramma</h3><canvas class="cv" id="cv-hvrr" role="img" aria-label="Intervalli RR corretti del test"></canvas><div id="hvWarn"></div></div>
+  <div class="hvsec"><h3>Nel tempo</h3><div id="hvTime"></div></div>
+  <div class="hvsec" id="hvSecF"><h3>In frequenza</h3><canvas class="cv" id="cv-hvpsd" role="img" aria-label="Spettro di potenza con le bande VLF, LF e HF"></canvas><div id="hvFreq"></div></div>
+  <div class="hvsec" id="hvSecN"><h3>Non lineari</h3><canvas class="cv sq" id="cv-hvpoin" role="img" aria-label="Diagramma di Poincaré con l'ellisse SD1 e SD2"></canvas><div id="hvNl"></div></div>
+  <div class="g2" style="margin-top:16px"><button class="btn soft" id="hvRrX" type="button">Esporta RR (Kubios)</button><button class="btn soft" id="hvResX" type="button">Esporta risultati</button></div>
+  <div class="g2" style="margin-top:10px"><button class="btn soft" id="hvRe" type="button">Rianalizza</button><button class="btn" id="hvDel" type="button">Elimina</button></div>
+  <details class="more method">
+    <summary>Come viene calcolato</summary>
+    <ul>
+    <li>Correzione degli artefatti come in Kubios: a soglia (450–50 ms, definite per 60 bpm e scalate con l’RR medio) oppure automatica (battiti oltre il 20% dalla mediana di 11 battiti); i battiti corretti sono sostituiti per interpolazione e segnati sul tachogramma. Oltre il 5% di battiti corretti i risultati vanno presi con cautela.</li>
+    <li>Nel tempo, sui RR corretti: SDNN, RMSSD, pNN50, FC media dagli istantanei, FC minima e massima sulla media di 5 battiti, indice triangolare e TINN (classi di 1/128 s; Task Force, 1996).</li>
+    <li>In frequenza: detrending con smoothness priors (λ = 500; Tarvainen et al., 2002), interpolazione a 4 Hz con spline cubica, periodogramma di Welch (finestre di 300″ sovrapposte al 50%, Hann); bande VLF 0–0,04, LF 0,04–0,15, HF 0,15–0,4 Hz; unità normalizzate = LF e HF sulla loro somma. Servono almeno 2′ per LF e 5′ per VLF e potenza totale.</li>
+    <li>Non lineari: Poincaré SD1 e SD2 (Brennan et al., 2001), ApEn e SampEn con m = 2 e r = 0,2 DS (Pincus, 1991; Richman e Moorman, 2000), DFA α1 e α2 (Peng et al., 1995).</li>
+    <li>Indici di Kubios: PNS index = media dei punteggi z di RR medio, RMSSD e SD1 (in % di SD1 + SD2); SNS index = media dei punteggi z di FC media, indice di stress e SD2 (%), rispetto ai valori normali di popolazione a riposo (Nunan et al., 2010). Indice di stress = radice dell’indice di Baevsky. Sono stime che riproducono l’impostazione di Kubios: i valori possono differire leggermente dal software.</li>
+    <li>Valutazione personale da lnRMSSD: media di 7 giorni e suo CV (Plews et al., 2013), fascia normale = media ± 0,5 DS delle 4 settimane precedenti (Vesterinen et al., 2016), con il primo test di ogni giorno nella stessa posizione. Indicazioni per l’allenamento, non una diagnosi.</li>
+    </ul>
+  </details>
+</div>
+<div class="card chartcard kp" id="cc-hvtrend">
+  <div class="ch-h"><h2>Storico dei test</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="hvrow"><label for="hvHAth">Atleta</label><select id="hvHAth" class="gsel"></select></div>
+  <div class="hvrow"><label for="hvHPos">Posizione</label><select id="hvHPos" class="gsel"><option value="sup">Supino</option><option value="sed">Seduto</option><option value="pie">In piedi</option></select></div>
+  <div class="kpis" id="k-rest"></div>
+  <div class="ch-t"><span class="seg" id="hvTrendSeg" role="group" aria-label="Indicatore"><button type="button" data-v="ln">lnRMSSD</button><button type="button" data-v="rmssd">RMSSD</button><button type="button" data-v="hr">FC</button><button type="button" data-v="pns">PNS</button><button type="button" data-v="sns">SNS</button><button type="button" data-v="stress">Stress</button></span></div>
+  <canvas class="cv" id="cv-hvtrend" role="img" aria-label="Andamento dei test HRV nelle ultime 8 settimane"></canvas>
+  <div class="key own" id="key-rest"></div>
+  <div class="sum" id="sum-rest"></div>
+  <div id="hvList" style="margin-top:8px"></div>
+  <button class="btn soft" id="hvAllX" type="button" style="width:100%;margin-top:12px">Esporta tutti i test (CSV)</button>
+</div>
+</section>
+
 <!-- ================= STORICO ================= -->
 <section id="p-hist" class="page" hidden>
 <style>
@@ -648,27 +725,6 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
   <canvas class="cv" id="cv-trend" role="img" aria-label="Indicatori delle sessioni nel tempo"></canvas>
   <div class="sum" id="sum-trend"></div>
 </div>
-<div class="card chartcard kp" id="cc-rest">
-  <div class="ch-h"><h2>HRV a riposo · prontezza</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="kpis" id="k-rest"></div>
-  <canvas class="cv" id="cv-rest" role="img" aria-label="lnRMSSD a riposo nel tempo"></canvas>
-  <div class="key own" id="key-rest"></div>
-  <div class="sum" id="sum-rest"></div>
-  <div class="tstart">
-    <select id="hPos" aria-label="Posizione"><option value="sup">Supino</option><option value="sed">Seduto</option><option value="pie">In piedi</option></select>
-    <span class="seg" id="restDur" role="group" aria-label="Durata della misura"><button type="button" data-v="60" aria-pressed="true">1′</button><button type="button" data-v="300" aria-pressed="false">5′</button></span>
-    <button class="btn fill" id="hTest" type="button" style="background:var(--a)">Avvia il test HRV</button>
-    <button class="btn" id="hDelT" type="button" hidden>Elimina l’ultimo test</button>
-  </div>
-  <details class="more method">
-    <summary>Come viene calcolato</summary>
-    <ul>
-    <li>Il test registra gli intervalli RR dopo 1′ di stabilizzazione: 1′ di misura basta per lnRMSSD (Esco e Flatt, 2014), 5′ è la durata standard. Fallo al risveglio, sempre nella stessa posizione, prima di caffè e allenamento.</li>
-    <li>RMSSD con battiti persi o in più esclusi; lnRMSSD è il suo logaritmo naturale. Vale il primo test di ogni giorno.</li>
-    <li>Media mobile su 7 giorni e suo coefficiente di variazione (Plews et al., 2013). Fascia normale: media ± 0,5 DS dei test delle 4 settimane prima della settimana in corso, come nell’allenamento guidato dall’HRV di Vesterinen et al. (2016). Una media sotto la fascia suggerisce fatica.</li>
-    </ul>
-  </details>
-</div>
 <div class="card" id="hListCard">
   <div class="lbl" id="hListT">Sessioni archiviate</div>
   <div id="hList"></div>
@@ -678,13 +734,14 @@ button.kpi[aria-pressed=true]::after{content:"";position:absolute;top:9px;right:
 </div>
 </section>
 
-<div class="hrvtest" id="hrvTest" role="dialog" aria-label="Test HRV a riposo" hidden>
+<div class="hrvtest" id="hrvTest" role="dialog" aria-label="Test HRV in corso" hidden>
   <div class="ht-in">
     <div class="lbl" id="htWho"></div>
     <div class="lbl" id="htPhase">Stabilizzazione</div>
     <div class="ht-time" id="htTime">01:00</div>
     <div class="ht-bar"><i id="htBar"></i></div>
-    <div class="ht-vals"><div><b id="htHr">--</b><span>bpm</span></div><div><b id="htRm">--</b><span>RMSSD ms</span></div><div><b id="htN">0</b><span>battiti</span></div></div>
+    <div class="ht-vals"><div><b id="htHr">--</b><span>bpm</span></div><div><b id="htRm">--</b><span>RMSSD ms</span></div><div><b id="htN">0</b><span>battiti</span></div><div><b id="htArt">0</b><span>corretti</span></div></div>
+    <canvas class="cv" id="cv-htrr" role="img" aria-label="Intervalli RR degli ultimi battiti" style="height:150px;margin-top:10px"></canvas>
     <p class="ht-tip">Resta fermo e rilassato, respira normalmente e non parlare. Lo schermo resta acceso.</p>
     <button class="btn soft" id="htStop" type="button">Annulla il test</button>
   </div>
@@ -753,7 +810,7 @@ input[type=radio]{accent-color:var(--a);width:20px;height:20px;margin:0;flex:non
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button" style="width:100%;margin-top:16px;background:var(--a)">Salva impostazioni</button>
-<p class="about">PalmHR 1.4 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.5 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -812,8 +869,8 @@ dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin
   <button type="button" role="tab" id="t-live" aria-selected="true">Live</button>
   <button type="button" role="tab" id="t-chart" aria-selected="false">Grafici</button>
   <button type="button" role="tab" id="t-zone" aria-selected="false">Zone</button>
+  <button type="button" role="tab" id="t-hrv" aria-selected="false">HRV</button>
   <button type="button" role="tab" id="t-hist" aria-selected="false">Storico</button>
-  <button type="button" role="tab" id="t-set" aria-selected="false">Impostazioni</button>
 </nav>
 <dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT"></h3><p id="dlgM"></p><div class="acts" id="dlgA"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1428,9 +1485,11 @@ function detrendSP(z, lambda) {
 }
 /* Esponente α1 della DFA (Peng et al., 1995): scatole di 4–16 battiti, non sovrapposte e prese da entrambi gli estremi,
    retta dei minimi quadrati in ogni scatola; α1 = pendenza di log F(n) su log n. */
-function dfaAlpha1(x) {
+function dfaAlpha1(x) { return dfaRange(x, 4, 16); }
+/* DFA con scatole da s1 a s2 battiti (α1: 4–16, α2: 16–64). */
+function dfaRange(x, s1, s2) {
   const n = x.length;
-  if (n < 50) return NaN;
+  if (n < Math.max(50, 3 * s2)) return NaN;
   let mean = 0;
   for (let i = 0; i < n; i++) mean += x[i];
   mean /= n;
@@ -1438,7 +1497,7 @@ function dfaAlpha1(x) {
   let acc = 0;
   for (let i = 0; i < n; i++) { acc += x[i] - mean; y[i] = acc; }
   let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
-  for (let s = 4; s <= 16; s++) {
+  for (let s = s1; s <= s2; s++) {
     const nb = Math.floor(n / s), kx = (s - 1) / 2, sk = s * (s * s - 1) / 12;
     let ss = 0;
     for (const off of [0, n - nb * s]) for (let b = 0; b < nb; b++) {
@@ -1647,6 +1706,222 @@ function tcxFile(s, ch, p) {
     + `<Activities><Activity Sport="Other"><Id>${id}</Id>${laps.join('')}<Notes>PalmHR · ${LET[ch]} · ${esc0(p.athlete)}</Notes></Activity></Activities></TrainingCenterDatabase>\n`;
 }
 function esc0(v) { return String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'}[c])); }
+/* ---------- test HRV in stile Kubios ----------
+   Correzione degli artefatti a soglia come in Kubios (soglie per 60 bpm, scalate con l'RR medio) o automatica (oltre il 20% dalla mediana
+   di 11 battiti), con i battiti sostituiti per interpolazione; misure nel tempo sui RR corretti; detrending con smoothness priors
+   (λ = 500; Tarvainen et al., 2002) prima delle analisi in frequenza e non lineari; spettro di Welch sui RR interpolati a 4 Hz
+   (spline cubica), bande VLF 0–0,04, LF 0,04–0,15, HF 0,15–0,4 Hz (Task Force, 1996). */
+const HRV_CORR = {auto: 0, vlow: 450, low: 350, med: 250, strong: 150, vstrong: 50, none: -1};
+function rrCorrect(rr, level) {
+  const n = rr.length, out = Float64Array.from(rr), bad = new Uint8Array(n), thr0 = HRV_CORR[level] ?? 0;
+  if (thr0 < 0 || n < 5) return {rr: out, bad, n: 0};
+  const med = new Float64Array(n), w = [];
+  for (let i = 0; i < n; i++) {
+    w.length = 0;
+    for (let j = Math.max(0, i - 5); j <= Math.min(n - 1, i + 5); j++) w.push(rr[j]);
+    w.sort((a, b) => a - b); med[i] = w[w.length >> 1];
+  }
+  let mean = 0;
+  for (const v of rr) mean += v;
+  mean /= n;
+  for (let i = 0; i < n; i++) if (Math.abs(rr[i] - med[i]) > (thr0 > 0 ? thr0 * mean / 1000 : 0.2 * med[i]) || rr[i] < 250 || rr[i] > 2400) bad[i] = 1;
+  let cnt = 0;
+  for (let i = 0; i < n; i++) {
+    if (!bad[i]) continue;
+    cnt++;
+    let a = i - 1, b = i + 1;
+    while (a >= 0 && bad[a]) a--;
+    while (b < n && bad[b]) b++;
+    out[i] = a >= 0 && b < n ? rr[a] + (rr[b] - rr[a]) * (i - a) / (b - a) : a >= 0 ? rr[a] : b < n ? rr[b] : med[i];
+  }
+  return {rr: out, bad, n: cnt};
+}
+const sdOf = x => { const n = x.length; let m = 0; for (const v of x) m += v; m /= n; let q = 0; for (const v of x) q += (v - m) * (v - m); return n > 1 ? Math.sqrt(q / (n - 1)) : NaN; };
+/* TINN: base del triangolo che approssima meglio l'istogramma (minimi quadrati), in classi. */
+function tinnOf(h) {
+  const nb = h.length;
+  let X = 0;
+  for (let i = 1; i < nb; i++) if (h[i] > h[X]) X = i;
+  const Y = h[X];
+  let best = Infinity, bn = 0, bm = nb - 1;
+  for (let N = 0; N <= X; N++) for (let M = X; M < nb; M++) {
+    let e = 0;
+    for (let i = 0; i < nb; i++) {
+      const q = i <= N || i >= M ? (i === X ? Y : 0) : i <= X ? Y * (i - N) / (X - N) : Y * (M - i) / (M - X);
+      e += (h[i] - q) * (h[i] - q);
+    }
+    if (e < best) { best = e; bn = N; bm = M; }
+  }
+  return bm - bn;
+}
+function hrvTimeDomain(rr) {
+  const n = rr.length;
+  let mean = 0;
+  for (const v of rr) mean += v;
+  mean /= n;
+  const hr = Array.from(rr, v => 60000 / v), mhr = hr.reduce((a, b) => a + b, 0) / n;
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i + 5 <= n; i++) { let t = 0; for (let k = 0; k < 5; k++) t += rr[i + k]; const h = 300000 / t; if (h < mn) mn = h; if (h > mx) mx = h; }
+  let d2 = 0, nn50 = 0;
+  for (let i = 1; i < n; i++) { const d = rr[i] - rr[i - 1]; d2 += d * d; if (Math.abs(d) > 50) nn50++; }
+  const rmssd = n > 1 ? Math.sqrt(d2 / (n - 1)) : NaN;
+  const bw = 1000 / 128, lo = Math.min(...rr), nb = Math.floor((Math.max(...rr) - lo) / bw) + 1, hist = new Array(nb).fill(0);
+  for (const v of rr) hist[Math.floor((v - lo) / bw)]++;
+  return {meanRR: mean, sdnn: sdOf(rr), meanHR: mhr, sdHR: sdOf(hr), minHR: isFinite(mn) ? mn : NaN, maxHR: isFinite(mx) ? mx : NaN, rmssd, ln: Math.log(rmssd),
+    nn50, pnn50: n > 1 ? nn50 / (n - 1) * 100 : NaN, tri: n / Math.max(...hist), tinn: tinnOf(hist) * bw};
+}
+/* Spline cubica naturale ricampionata a fs Hz tra il primo e l'ultimo istante. */
+function splineResample(t, y, fs) {
+  const n = t.length, h = new Float64Array(n), b = new Float64Array(n), c = new Float64Array(n), r = new Float64Array(n), m = new Float64Array(n);
+  for (let i = 0; i < n - 1; i++) h[i] = t[i + 1] - t[i];
+  for (let i = 1; i < n - 1; i++) { b[i] = 2 * (h[i - 1] + h[i]); c[i] = h[i]; r[i] = 6 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1]); }
+  for (let i = 2; i < n - 1; i++) { const w = h[i - 1] / b[i - 1]; b[i] -= w * c[i - 1]; r[i] -= w * r[i - 1]; }
+  for (let i = n - 2; i >= 1; i--) m[i] = (r[i] - c[i] * m[i + 1]) / b[i];
+  const out = [];
+  let k = 0;
+  for (let j = 0, x = t[0]; x <= t[n - 1] + 1e-9; j++, x = t[0] + j / fs) {
+    while (k < n - 2 && x > t[k + 1]) k++;
+    const hh = h[k], A = (t[k + 1] - x) / hh, B = (x - t[k]) / hh;
+    out.push(A * y[k] + B * y[k + 1] + ((A * A * A - A) * m[k] + (B * B * B - B) * m[k + 1]) * hh * hh / 6);
+  }
+  return out;
+}
+function fftPow2(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), hl = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let j = 0; j < hl; j++) {
+        const p = i + j, q = p + hl, vr = re[q] * cr - im[q] * ci, vi = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - vr; im[q] = im[p] - vi; re[p] += vr; im[p] += vi;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+/* Periodogramma di Welch: segmenti di seg campioni sovrapposti al 50%, finestra di Hann, media tolta; PSD a una via (unità²/Hz). */
+function welch(x, fs, seg) {
+  const n = x.length, L = Math.min(seg, n), step = Math.max(1, L >> 1), nfft = 1 << Math.ceil(Math.log2(Math.max(L, 256)));
+  const w = Float64Array.from({length: L}, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1))), U = w.reduce((s, v) => s + v * v, 0), psd = new Float64Array(nfft / 2 + 1);
+  let segs = 0;
+  for (let o = 0; o + L <= n; o += step) {
+    let mu = 0;
+    for (let i = 0; i < L; i++) mu += x[o + i];
+    mu /= L;
+    const re = new Float64Array(nfft), im = new Float64Array(nfft);
+    for (let i = 0; i < L; i++) re[i] = (x[o + i] - mu) * w[i];
+    fftPow2(re, im);
+    for (let k = 0; k <= nfft / 2; k++) psd[k] += (re[k] * re[k] + im[k] * im[k]) / (fs * U) * (k && k < nfft / 2 ? 2 : 1);
+    segs++;
+    if (L === n) break;
+  }
+  for (let k = 0; k < psd.length; k++) psd[k] /= segs || 1;
+  return {psd, df: fs / nfft};
+}
+const HRV_BANDS = [['vlf', 0, 0.04], ['lf', 0.04, 0.15], ['hf', 0.15, 0.4]];
+function bandPowers(psd, df) {
+  const o = {};
+  for (const [k, a, b] of HRV_BANDS) {
+    let p = 0, pk = -1, pf = NaN;
+    for (let i = 1; i < psd.length; i++) { const f = i * df; if (f < a || f >= b) continue; p += psd[i] * df; if (psd[i] > pk) { pk = psd[i]; pf = f; } }
+    o[k] = p; o[k + 'Pk'] = pf;
+  }
+  const lh = o.lf + o.hf;
+  return Object.assign(o, {tot: o.vlf + o.lf + o.hf, lfnu: lh ? o.lf / lh * 100 : NaN, hfnu: lh ? o.hf / lh * 100 : NaN, lfhf: o.hf ? o.lf / o.hf : NaN});
+}
+/* Entropia campionaria (Richman e Moorman, 2000) e approssimata (Pincus, 1991), m = 2, r = 0,2 × DS. */
+function sampEn(x, m, r) {
+  const n = x.length;
+  let A = 0, B = 0;
+  for (let i = 0; i < n - m; i++) for (let j = i + 1; j < n - m; j++) {
+    let ok = true;
+    for (let k = 0; k < m; k++) if (Math.abs(x[i + k] - x[j + k]) > r) { ok = false; break; }
+    if (!ok) continue;
+    B++;
+    if (Math.abs(x[i + m] - x[j + m]) <= r) A++;
+  }
+  return A && B ? -Math.log(A / B) : NaN;
+}
+function apEn(x, m, r) {
+  const n = x.length;
+  const phi = mm => {
+    let s = 0;
+    for (let i = 0; i <= n - mm; i++) {
+      let c = 0;
+      for (let j = 0; j <= n - mm; j++) { let ok = true; for (let k = 0; k < mm; k++) if (Math.abs(x[i + k] - x[j + k]) > r) { ok = false; break; } if (ok) c++; }
+      s += Math.log(c / (n - mm + 1));
+    }
+    return s / (n - mm + 1);
+  };
+  return phi(m) - phi(m + 1);
+}
+/* Indice di stress di Baevsky come in Kubios: classi di 50 ms, AMo = % dei battiti nella classe modale, Mo = mediana, MxDMn = escursione;
+   SI = AMo / (2 · Mo · MxDMn), con Mo e MxDMn in secondi; Kubios riporta la radice quadrata. */
+function stressIndex(rr) {
+  const cnt = new Map();
+  let best = 0;
+  for (const v of rr) { const k = Math.floor(v / 50), c = (cnt.get(k) || 0) + 1; cnt.set(k, c); if (c > best) best = c; }
+  const s = Array.from(rr).sort((a, b) => a - b), mo = s[s.length >> 1] / 1000, mxd = (s[s.length - 1] - s[0]) / 1000, amo = best / rr.length * 100;
+  return mxd > 0 ? Math.sqrt(amo / (2 * mo * mxd)) : NaN;
+}
+/* Indici di Kubios: media dei punteggi z rispetto ai valori normali di popolazione (Nunan et al., 2010). PNS: RR medio, RMSSD, SD1 (%);
+   SNS: FC media, indice di stress, SD2 (%); SD1 e SD2 in % della loro somma. */
+const KUBIOS_N = {rr: [926, 90], rmssd: [42, 15], sd1: [32, 16], hr: [64.7948, 6.3576], si: [9.6593, 2.5882], sd2: [68, 16]};
+function pnsSns(r) {
+  const z = (v, [m, s]) => (v - m) / s, s1 = 100 * r.sd1 / (r.sd1 + r.sd2), s2 = 100 * r.sd2 / (r.sd1 + r.sd2);
+  return {pns: (z(r.meanRR, KUBIOS_N.rr) + z(r.rmssd, KUBIOS_N.rmssd) + z(s1, KUBIOS_N.sd1)) / 3, sns: (z(r.meanHR, KUBIOS_N.hr) + z(r.stress, KUBIOS_N.si) + z(s2, KUBIOS_N.sd2)) / 3};
+}
+/* Analisi completa di un test: rr0 = intervalli RR registrati (ms); opts = {corr, detrend}. */
+function hrvAnalyze(rr0, opts) {
+  const o = Object.assign({corr: 'auto', detrend: true}, opts || {});
+  if (!rr0 || rr0.length < 30) return null;
+  const c = rrCorrect(rr0, o.corr), rr = Array.from(c.rr), n = rr.length, td = hrvTimeDomain(rr), dur = rr.reduce((a, b) => a + b, 0) / 1000;
+  const rd = o.detrend ? Array.from(detrendSP(rr, 500), v => v + td.meanRR) : rr;
+  const t = new Float64Array(n);
+  for (let i = 0, acc = 0; i < n; i++) { acc += rr[i] / 1000; t[i] = acc; }
+  const xs = splineResample(t, rd, 4), w = welch(xs, 4, 1200), bp = bandPowers(w.psd, w.df);
+  const d = [];
+  for (let i = 1; i < n; i++) d.push(rd[i] - rd[i - 1]);
+  const sdd = sdOf(rd), sd1 = Math.sqrt(sdOf(d) ** 2 / 2), sd2 = Math.sqrt(Math.max(0, 2 * sdd * sdd - sd1 * sd1)), rr0s = 0.2 * sdd;
+  const res = Object.assign({n: rr0.length, corr: o.corr, detrend: o.detrend, nCorr: c.n, pctCorr: c.n / n * 100, dur}, td, bp, {
+    sd1, sd2, sd21: sd2 / sd1, apen: n <= 1500 ? apEn(rd, 2, rr0s) : NaN, sampen: n <= 1500 ? sampEn(rd, 2, rr0s) : NaN,
+    a1: dfaRange(rd, 4, 16), a2: dfaRange(rd, 16, 64), stress: stressIndex(rd), resp: isFinite(bp.hfPk) ? bp.hfPk * 60 : NaN,
+    psd: Array.from(w.psd.slice(0, Math.ceil(0.5 / w.df) + 1)), df: w.df, rrC: rr, bad: Array.from(c.bad)});
+  Object.assign(res, pnsSns(res));
+  // avvisi sulla qualità
+  const warn = [], k3 = Math.floor(n / 3), hrA = 60000 / (rr.slice(0, k3).reduce((a, b) => a + b, 0) / k3), hrB = 60000 / (rr.slice(n - k3).reduce((a, b) => a + b, 0) / k3);
+  if (dur < 55) warn.push('Meno di 1′ di registrazione: anche l’RMSSD è poco affidabile.');
+  else if (dur < 115) warn.push('Meno di 2′: LF poco affidabile, VLF non valutabile.');
+  else if (dur < 290) warn.push('VLF e potenza totale richiedono almeno 5′ di registrazione.');
+  if (res.pctCorr > 5) warn.push(dec(res.pctCorr, 1) + '% di battiti corretti (oltre il 5%): risultati da interpretare con cautela.');
+  if (Math.abs(hrB - hrA) > 6) warn.push('La FC è cambiata di ' + Math.round(Math.abs(hrB - hrA)) + ' bpm tra inizio e fine: posizione o respirazione non stabili.');
+  res.warn = warn;
+  return res;
+}
+/* Categoria di un indice PNS o SNS rispetto alla popolazione (normale tra −2 e +2 a riposo, ±1 DS come riferimento più stretto). */
+const idxCat = v => !isFinite(v) ? '—' : v < -2 ? 'molto basso' : v < -1 ? 'basso' : v <= 1 ? 'nella norma' : v <= 2 ? 'alto' : 'molto alto';
+/* Valutazione: prontezza dalla propria linea di base (lnRMSSD, Plews et al., 2013; Vesterinen et al., 2016) e indici di Kubios rispetto ai valori di popolazione. */
+function hrvVerdict(res, rd) {
+  const st = rd && rd.status, lines = [];
+  const head = st === 'sotto' ? ['warn', 'Sotto la tua norma'] : st === 'sopra' ? ['info', 'Sopra la tua norma'] : st === 'norma' ? ['good', 'Nella tua norma'] : ['none', 'Linea di base in costruzione'];
+  if (rd && rd.m7 != null) lines.push('lnRMSSD ' + dec(res.ln, 2) + ' · media 7 giorni ' + dec(rd.m7, 2) + (rd.cv7 != null ? ' (CV ' + dec(rd.cv7, 1) + '%)' : '') + (rd.lo != null ? ' · fascia normale ' + dec(rd.lo, 2) + '–' + dec(rd.hi, 2) : ''));
+  lines.push(st === 'sotto' ? 'La media degli ultimi 7 giorni è sotto la tua fascia normale: segno di fatica o recupero incompleto. Valuta di ridurre intensità o volume e ricontrolla nei prossimi giorni.'
+    : st === 'sopra' ? 'Sopra la tua fascia normale: di solito buon recupero. Se però la FC a riposo è insolitamente bassa e ti senti stanco, può indicare saturazione parasimpatica da sovraccarico.'
+    : st === 'norma' ? 'Valori stabili rispetto alle ultime settimane: allenamento come da programma.'
+    : 'Per la valutazione personale servono almeno 3 test negli ultimi 7 giorni e 7 nelle 4 settimane precedenti: fai il test ogni mattina al risveglio, sempre nella stessa posizione.');
+  lines.push('PNS index ' + signed(res.pns, 2).replace('-', '−') + ' (' + idxCat(res.pns) + ') · SNS index ' + signed(res.sns, 2).replace('-', '−') + ' (' + idxCat(res.sns) + ') rispetto ai valori normali di popolazione.');
+  if (res.sns > 1 && res.pns < -1) lines.push('Attività parasimpatica bassa e simpatica alta: risposta da stress, fatica, malattia in arrivo o test non a riposo.');
+  return {level: head[0], title: head[1], lines};
+}
+/* Riga di sintesi da salvare con ogni test: serve allo storico senza ricalcolare tutto. */
+const hrvSummary = r => ({rmssd: r.rmssd, ln: r.ln, hr: r.meanHR, sdnn: r.sdnn, pns: r.pns, sns: r.sns, stress: r.stress, hf: r.hf, lf: r.lf, sd1: r.sd1, art: r.pctCorr / 100, n: r.n, durA: r.dur});
 /* Ripristino di una sessione salvata, anche delle versioni fino alla 1.3 (solo fasce A e B, in s.a e s.b): una sessione interrotta
    mentre era attiva torna come terminata. Le fasce senza dati possono essere salvate vuote e tornano piene di dati mancanti. */
 function sesRestore(o) {
@@ -1762,6 +2037,9 @@ function loadCfg() {
   out.sel = CHS.map(i => Array.isArray(c.sel) && ids.includes(c.sel[i]) ? c.sel[i] : ids[Math.min(i, ids.length - 1)]);
   out.types = Array.isArray(c.types) ? [...new Set(c.types.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim().slice(0, 40)))].slice(0, 30) : [];
   out.type = typeof c.type === 'string' ? c.type.slice(0, 40) : '';
+  const hp = c.hrvp && typeof c.hrvp === 'object' ? c.hrvp : {};
+  out.hrvp = {pos: ['sup', 'sed', 'pie'].includes(hp.pos) ? hp.pos : 'sup', dur: [60, 120, 180, 300, 600].includes(hp.dur) ? hp.dur : 300, stab: [0, 30, 60, 120].includes(hp.stab) ? hp.stab : 60,
+    corr: hp.corr in HRV_CORR ? hp.corr : 'auto', det: hp.det !== false};
   out.win = Number(out.win);
   if (!(Number.isInteger(out.win) && out.win >= 0 && out.win < WINS.length)) out.win = 1;
   out.same = out.same !== false; out.awake = out.awake !== false; out.all = out.all === true; out.bg = out.bg !== false;
@@ -4022,7 +4300,7 @@ function drawLaps(cv) {
 
 /* ---------- archivio (IndexedDB) ---------- */
 const arch = {idx: [], tests: [], ready: false, err: false};
-let archT = 0, hAth = '', hTypeF = '*', hMeth = 'edw', trendKey = 'hrr60', restDur = 60, histAll = false, hv = null;
+let archT = 0, hAth = '', hTypeF = '*', hMeth = 'edw', trendKey = 'hrr60', histAll = false, hv = null;
 async function archLoad() {
   try { arch.idx = await idb.all('idx'); arch.tests = await idb.all('hrv'); } catch (e) { arch.err = true; }
   arch.ready = true;
@@ -4098,16 +4376,113 @@ async function importArchive(e) {
 
 /* ---------- test HRV a riposo ---------- */
 let htest = null, htWake = null;
+/* ---------- scheda HRV: test in stile Kubios, risultati, valutazione e storico ---------- */
+const HV_POS = [['sup', 'Supino'], ['sed', 'Seduto'], ['pie', 'In piedi']];
+const hvx = {aid: '', pos: 'sup', sel: 0, metric: 'ln', res: null, resId: 0};
+const hvP = () => cfg.hrvp;
+/* Fasce che trasmettono gli intervalli RR in questo momento. */
+const rrChs = () => CHS.filter(i => sensors[i].state === 'streaming' && sensors[i].rr && !stale(i));
+function hvTestsOf(aid, pos) { const a = athById(aid); return arch.tests.filter(t => (t.aid ? t.aid === aid : a && t.athlete === a.athlete) && (!pos || t.pos === pos)).sort((x, y) => x.t - y.t); }
+function renderHrv() {
+  if (tab !== 'hrv') return;
+  if (!athById(hvx.aid)) hvx.aid = athIdOf(rrChs()[0] ?? 0);
+  const opts = cfg.athletes.map(a => `<option value="${esc(a.id)}">${esc(a.athlete)}</option>`).join('');
+  for (const id of ['hvAth', 'hvHAth']) { const el = $(id); if (el.dataset.o !== opts) { el.innerHTML = opts; el.dataset.o = opts; } el.value = hvx.aid; }
+  // fascia: quella dell'atleta scelto, se trasmette gli RR
+  const chs = rrChs(), sel = $('hvCh');
+  const copts = chs.map(i => `<option value="${i}">${L(i)} · ${esc(sensors[i].name.replace(/^Demo · /, ''))} (${esc(zones(i).athlete)})</option>`).join('');
+  if (sel.dataset.o !== copts) { sel.innerHTML = copts || '<option value="">Nessuna fascia con gli RR</option>'; sel.dataset.o = copts; }
+  if (chs.length) { const own = chs.find(i => athIdOf(i) === hvx.aid); if (!chs.includes(+sel.value) || own != null && sel.dataset.a !== hvx.aid) sel.value = String(own ?? chs[0]); sel.dataset.a = hvx.aid; }
+  const p = hvP();
+  for (const [id, v] of [['hvPos', p.pos], ['hvDur', String(p.dur)], ['hvStab', String(p.stab)]]) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  $('hvCorr').value = p.corr; $('hvDet').checked = p.det;
+  $('hvStart').disabled = !chs.length || !!htest;
+  $('hvNote').textContent = chs.length ? 'Al risveglio, prima di caffè e allenamento, sempre nella stessa posizione: resta fermo, respira normalmente e non parlare.'
+    : 'Collega e indossa una fascia che trasmette gli intervalli RR battito per battito (es. Polar H10): sulla scheda Live compare «Connesso · RR». Con la demo puoi provare il test.';
+  hvx.pos = $('hvHPos').value || 'sup';
+  renderHvHist();
+}
+function renderHvHist() {
+  const tests = hvTestsOf(hvx.aid, hvx.pos), today = dayNum(Date.now()), rd = readiness(tests, today), last = tests[tests.length - 1], a = athById(hvx.aid);
+  setKpis('k-rest', [{v: last ? dec(last.ln, 2) : '—', l: last ? 'lnRMSSD · ' + dayDate(dayNum(last.t)) : 'lnRMSSD'}, {v: rd.m7 != null ? dec(rd.m7, 2) : '—', l: 'Media 7 giorni'},
+    {v: rd.cv7 != null ? dec(rd.cv7, 1) : '—', u: '%', l: 'CV 7 giorni'}, {v: rd.status === 'sotto' ? 'Sotto' : rd.status === 'sopra' ? 'Sopra' : rd.status === 'norma' ? 'Nella norma' : '—', l: 'Rispetto alla norma'}]);
+  $('sum-rest').textContent = tests.length ? tests.length + (tests.length === 1 ? ' test ' : ' test ') + POS_NAME[hvx.pos] + ' di ' + (a ? a.athlete : '') + '. ' + readinessText(rd)
+    : 'Nessun test ' + POS_NAME[hvx.pos] + ' di ' + (a ? a.athlete : 'questo atleta') + '.';
+  $('hvTrendSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hvx.metric)));
+  const list = tests.slice().reverse();
+  $('hvList').innerHTML = !list.length ? '' : list.slice(0, hvx.all ? 999 : 12).map(t => `<div class="hi${t.id === hvx.sel ? ' cur' : ''}"><div class="hit"><b>${esc(fmtIt(t.t))}</b>
+    <span class="tp">lnRMSSD ${dec(t.ln, 2)} · RMSSD ${Math.round(t.rmssd)} ms · FC ${Math.round(t.hr)}${isFinite(t.pns) ? ' · PNS ' + sg(t.pns, 1) + ' · SNS ' + sg(t.sns, 1) : ''}</span>
+    <span>${t.rr ? fmtDur((t.durA || t.dur) * 1000) + ' · ' + (t.dev || 'fascia') : 'test della versione precedente (solo RMSSD, SDNN e FC)'}</span></div>
+    <div class="hib"><button type="button" class="btn soft" data-hvo="${t.id}">Apri</button><button type="button" class="btn" data-hvd="${t.id}">Elimina</button></div></div>`).join('')
+    + (list.length > 12 && !hvx.all ? `<button type="button" class="btn soft" id="hvMore" style="width:100%;margin-top:10px">Mostra tutti (${list.length})</button>` : '');
+  $('hvAllX').disabled = !tests.length;
+  if (!hvx.sel || !arch.tests.some(t => t.id === hvx.sel)) hvx.sel = last ? last.id : 0;
+  renderHvRes();
+  sched('cv-hvtrend');
+}
+/* Risultati del test scelto: ricalcolati dai RR salvati con i parametri del test. */
+function renderHvRes() {
+  const t = arch.tests.find(x => x.id === hvx.sel);
+  $('hvRes').hidden = !t;
+  if (!t) return;
+  if (hvx.resId !== t.id + ':' + t.corr + ':' + t.det) { hvx.res = t.rr ? hrvAnalyze(t.rr, {corr: t.corr, detrend: t.det}) : null; hvx.resId = t.id + ':' + t.corr + ':' + t.det; }
+  const r = hvx.res, a = athById(t.aid);
+  $('hvResT').textContent = 'Test del ' + fmtIt(t.t);
+  $('hvResSub').textContent = (a ? a.athlete : t.athlete) + ' · ' + POS_NAME[t.pos] + (t.rr ? ' · ' + fmtDur(r.dur * 1000) + ' registrati · ' + (t.dev || 'fascia') + ' · correzione ' + CORR_NAME[t.corr] + (t.det ? ' · detrending λ = 500' : ' · senza detrending') : '');
+  const rd = readiness(hvTestsOf(t.aid, t.pos), dayNum(t.t));
+  if (!r) {
+    $('hvVerdict').className = 'verdict'; $('hvVerdict').innerHTML = '<b>Test della versione precedente</b><p>Salvato prima della 1.5: ci sono solo RMSSD ' + Math.round(t.rmssd) + ' ms, lnRMSSD ' + dec(t.ln, 2) + ', SDNN ' + Math.round(t.sdnn) + ' ms e FC ' + Math.round(t.hr) + ' bpm.</p><p>' + esc(readinessText(rd)) + '</p>';
+    for (const id of ['k-hv', 'hvGauges', 'hvTime', 'hvFreq', 'hvNl', 'hvWarn']) $(id).innerHTML = '';
+    for (const id of ['hvSecRr', 'hvSecF', 'hvSecN', 'hvRrX', 'hvResX', 'hvRe']) $(id).hidden = true;
+    return;
+  }
+  for (const id of ['hvSecRr', 'hvSecF', 'hvSecN', 'hvRrX', 'hvResX', 'hvRe']) $(id).hidden = false;
+  const v = hrvVerdict(r, rd);
+  $('hvVerdict').className = 'verdict ' + v.level;
+  $('hvVerdict').innerHTML = '<b>' + esc(v.title) + '</b>' + v.lines.map(x => '<p>' + esc(x) + '</p>').join('');
+  setKpis('k-hv', [{v: Math.round(r.rmssd), u: 'ms', l: 'RMSSD'}, {v: dec(r.ln, 2), l: 'lnRMSSD'}, {v: Math.round(r.meanHR), u: 'bpm', l: 'FC media'}, {v: Math.round(r.sdnn), u: 'ms', l: 'SDNN'}]);
+  const gauge = (lab, val, lo, hi, n1, n2, fmt, note) => {
+    const pos = x => (Math.min(hi, Math.max(lo, x)) - lo) / (hi - lo) * 100;
+    return `<div class="gauge"><div class="gl"><span>${lab}</span><b>${isFinite(val) ? fmt(val) : '—'}</b></div>
+      <div class="gs"><i class="gn2" style="left:${pos(n2[0])}%;width:${pos(n2[1]) - pos(n2[0])}%"></i><i class="gn1" style="left:${pos(n1[0])}%;width:${pos(n1[1]) - pos(n1[0])}%"></i>${isFinite(val) ? `<i class="gm" style="left:${pos(val)}%"></i>` : ''}</div>
+      <div class="gx"><span>${fmt(lo)}</span><span>${note}</span><span>${fmt(hi)}</span></div></div>`;
+  };
+  const siN = KUBIOS_N.si;
+  $('hvGauges').innerHTML = gauge('PNS index', r.pns, -3, 3, [-1, 1], [-2, 2], x => sg(x, 1), 'parasimpatico · norma ±1, ±2')
+    + gauge('SNS index', r.sns, -3, 3, [-1, 1], [-2, 2], x => sg(x, 1), 'simpatico · norma ±1, ±2')
+    + gauge('Indice di stress', r.stress, 0, 30, [siN[0] - siN[1], siN[0] + siN[1]], [siN[0] - 2 * siN[1], siN[0] + 2 * siN[1]], x => dec(x, 1), 'radice dell’indice di Baevsky');
+  const kv = rows => rows.map(([k, val, u]) => `<div class="kv"><span>${k}</span><b>${esc(val)}${u ? ' <small>' + u + '</small>' : ''}</b></div>`).join('');
+  const f0 = (x, d) => isFinite(x) ? dec(x, d) : '—';
+  $('hvTime').innerHTML = kv([['RR medio', f0(r.meanRR, 0), 'ms'], ['SDNN', f0(r.sdnn, 1), 'ms'], ['FC media', f0(r.meanHR, 1), 'bpm'], ['DS della FC', f0(r.sdHR, 2), 'bpm'],
+    ['FC minima / massima (media di 5 battiti)', f0(r.minHR, 0) + ' / ' + f0(r.maxHR, 0), 'bpm'], ['RMSSD', f0(r.rmssd, 1), 'ms'], ['lnRMSSD', f0(r.ln, 2), ''],
+    ['NN50', String(r.nn50), 'battiti'], ['pNN50', f0(r.pnn50, 1), '%'], ['Indice triangolare', f0(r.tri, 1), ''], ['TINN', f0(r.tinn, 0), 'ms']]);
+  $('hvFreq').innerHTML = kv([['Picco VLF / LF / HF', f0(r.vlfPk, 3) + ' / ' + f0(r.lfPk, 3) + ' / ' + f0(r.hfPk, 3), 'Hz'],
+    ['Potenza VLF', f0(r.vlf, 0) + ' (' + f0(r.vlf / r.tot * 100, 1) + '%)', 'ms²'], ['Potenza LF', f0(r.lf, 0) + ' (' + f0(r.lf / r.tot * 100, 1) + '%)', 'ms²'],
+    ['Potenza HF', f0(r.hf, 0) + ' (' + f0(r.hf / r.tot * 100, 1) + '%)', 'ms²'], ['ln LF / ln HF', f0(Math.log(r.lf), 2) + ' / ' + f0(Math.log(r.hf), 2), ''],
+    ['LF / HF in unità normalizzate', f0(r.lfnu, 1) + ' / ' + f0(r.hfnu, 1), 'n.u.'], ['Rapporto LF/HF', f0(r.lfhf, 2), ''], ['Potenza totale', f0(r.tot, 0), 'ms²'],
+    ['Respirazione stimata (picco HF)', f0(r.resp, 1), 'atti/min']]);
+  $('hvNl').innerHTML = kv([['SD1', f0(r.sd1, 1), 'ms'], ['SD2', f0(r.sd2, 1), 'ms'], ['SD2/SD1', f0(r.sd21, 2), ''], ['Entropia approssimata (ApEn)', f0(r.apen, 3), ''],
+    ['Entropia campionaria (SampEn)', f0(r.sampen, 3), ''], ['DFA α1 (4–16 battiti)', f0(r.a1, 2), ''], ['DFA α2 (16–64 battiti)', isFinite(r.a2) ? f0(r.a2, 2) : 'servono almeno 192 battiti', '']]);
+  $('hvWarn').innerHTML = (r.warn.length ? r.warn : ['Qualità buona: ' + dec(r.pctCorr, 1) + '% di battiti corretti (' + r.nCorr + ' su ' + r.n + ').']).map(x => `<p class="note">${esc(x)}</p>`).join('');
+  sched('cv-hvrr', 'cv-hvpsd', 'cv-hvpoin');
+}
+const CORR_NAME = {auto: 'automatica', vlow: 'molto bassa', low: 'bassa', med: 'media', strong: 'forte', vstrong: 'molto forte', none: 'nessuna'};
+function readinessText(rd) {
+  if (rd.m7 == null) return 'Servono almeno 3 test negli ultimi 7 giorni per la media settimanale.';
+  if (rd.lo == null) return 'Media di 7 giorni ' + dec(rd.m7, 2) + '. Per la fascia normale servono almeno 7 test nelle 4 settimane precedenti.';
+  return 'Media di 7 giorni ' + dec(rd.m7, 2) + ', fascia normale ' + dec(rd.lo, 2) + '–' + dec(rd.hi, 2) + ': '
+    + (rd.status === 'sotto' ? 'sotto la norma, segnale di fatica: valuta una seduta leggera.' : rd.status === 'sopra' ? 'sopra la norma.' : 'nella norma.');
+}
 function startHrvTest() {
-  const okRr = i => sensors[i].state === 'streaming' && sensors[i].rr && !stale(i), want = hv && hv.sa && hv.sa.id;
-  const ch = CHS.find(i => okRr(i) && want && athIdOf(i) === want) ?? CHS.find(okRr);
-  if (ch == null) { info('Serve una fascia con gli intervalli RR', 'Collega e indossa una fascia che trasmette gli RR battito per battito (es. Polar H10), aspetta che compaia l’HRV sulla scheda Live e riprova.'); return; }
-  htest = {ch, t0: performance.now(), stab: 60000, dur: restDur * 1000, rr: [], pos: $('hPos').value, athlete: zones(ch).athlete, aid: zones(ch).id, timer: 0};
-  $('htWho').textContent = (htest.athlete || 'Atleta') + ' · fascia ' + L(ch) + ' · ' + $('hPos').selectedOptions[0].textContent.toLowerCase() + ' · ' + (restDur / 60) + '′ di misura';
+  const ch = +$('hvCh').value, p = hvP();
+  if (!rrChs().includes(ch)) { info('Serve una fascia con gli intervalli RR', 'Collega e indossa una fascia che trasmette gli RR battito per battito (es. Polar H10), aspetta che compaia «Connesso · RR» sulla scheda Live e riprova.'); return; }
+  const a = athById(hvx.aid) || zones(ch);
+  htest = {ch, t0: performance.now(), stab: p.stab * 1000, dur: p.dur * 1000, rr: [], pos: p.pos, athlete: a.athlete, aid: a.id, corr: p.corr, det: p.det, dev: sensors[ch].name.replace(/^Demo · /, ''), timer: 0};
+  $('htWho').textContent = a.athlete + ' · fascia ' + L(ch) + ' · ' + POS_NAME[p.pos] + ' · ' + fmtDur(p.dur * 1000) + ' di misura';
   $('hrvTest').hidden = false; document.body.classList.add('noscroll');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { htWake = w; }).catch(() => {});
   htest.timer = setInterval(htTick, 250);
-  htTick();
+  htTick(); renderHrv();
 }
 function htEnd() {
   if (htest) clearInterval(htest.timer);
@@ -4125,42 +4500,160 @@ function htTick() {
   $('htN').textContent = htest.rr.length;
   const r = htest.rr.length >= 20 ? restHrv(htest.rr) : null;
   $('htRm').textContent = r && isFinite(r.rmssd) ? Math.round(r.rmssd) : '--';
+  $('htArt').textContent = htest.rr.length >= 5 ? rrCorrect(htest.rr, htest.corr).n : 0;
+  $('htStop').textContent = meas && el - htest.stab >= 60000 ? 'Termina ora e analizza' : 'Annulla il test';
+  sched('cv-htrr');
   if (el >= tot) finishHrvTest();
 }
 async function finishHrvTest() {
   const t = htest;
   htEnd(); htest = null;
-  const r = restHrv(t.rr), need = t.dur >= 300000 ? 150 : 40;
-  if (!(r.n >= need) || r.art > 0.1 || !isFinite(r.ln)) {
-    info('Test da ripetere', 'Battiti puliti ' + r.n + ' (ne servono almeno ' + need + '), artefatti ' + dec(r.art * 100, 1) + '%. Inumidisci gli elettrodi, resta fermo e ripeti il test.');
-    return;
+  const r = hrvAnalyze(t.rr, {corr: t.corr, detrend: t.det});
+  if (!r || r.dur < 55 || r.pctCorr > 20) {
+    info('Test da ripetere', (r ? 'Registrati ' + Math.round(r.dur) + '″ con il ' + dec(r.pctCorr, 1) + '% di battiti corretti' : 'Troppo pochi battiti registrati') + ': servono almeno 1′ di misura e non oltre il 20% di battiti corretti. Inumidisci gli elettrodi, resta fermo e ripeti.');
+    renderHrv(); return;
   }
-  const rec = {id: Date.now(), t: Date.now(), athlete: t.athlete, aid: t.aid, pos: t.pos, dur: t.dur / 1000, rmssd: r.rmssd, ln: r.ln, hr: r.hr, sdnn: r.sdnn, n: r.n, art: r.art};
+  const now = Date.now(), rec = Object.assign({id: now, t: now, athlete: t.athlete, aid: t.aid, pos: t.pos, dur: t.dur / 1000, stab: t.stab / 1000, ch: t.ch, dev: t.dev, corr: t.corr, det: t.det, rr: t.rr.slice()}, hrvSummary(r));
   try { await idb.set(rec.id, rec, 'hrv'); } catch (e) { toast('Test non salvato: archivio non disponibile'); }
   arch.tests.push(rec);
-  hAth = 'id:' + rec.aid;
-  const rd = readiness(arch.tests.filter(x => (x.aid ? x.aid === rec.aid : x.athlete === rec.athlete) && x.pos === rec.pos), dayNum(rec.t));
-  info('Test HRV completato', 'lnRMSSD ' + dec(r.ln, 2) + ' (RMSSD ' + Math.round(r.rmssd) + ' ms) · FC ' + Math.round(r.hr) + ' bpm · SDNN ' + Math.round(r.sdnn) + ' ms · artefatti ' + dec(r.art * 100, 1) + '%.\n' + readinessText(rd));
-  renderHist();
+  hvx.aid = t.aid; hvx.sel = rec.id; $('hvHPos').value = t.pos; hAth = 'id:' + t.aid;
+  if (tab !== 'hrv') go('hrv'); else renderHrv();
+  toast('Test salvato: RMSSD ' + Math.round(r.rmssd) + ' ms, lnRMSSD ' + dec(r.ln, 2));
+  setTimeout(() => { const el = $('hvRes'); if (el && !el.hidden) el.scrollIntoView({block: 'start'}); }, 80);
 }
-function readinessText(rd) {
-  if (rd.m7 == null) return 'Servono almeno 3 test negli ultimi 7 giorni per la media settimanale.';
-  if (rd.lo == null) return 'Media di 7 giorni ' + dec(rd.m7, 2) + '. Per la fascia normale servono almeno 7 test nelle 4 settimane precedenti.';
-  return 'Media di 7 giorni ' + dec(rd.m7, 2) + ', fascia normale ' + dec(rd.lo, 2) + '–' + dec(rd.hi, 2) + ': '
-    + (rd.status === 'sotto' ? 'sotto la norma, segnale di fatica: valuta una seduta leggera.' : rd.status === 'sopra' ? 'sopra la norma.' : 'nella norma.');
+function stopOrFinishTest() {
+  if (!htest) return;
+  if (performance.now() - htest.t0 - htest.stab >= 60000) finishHrvTest();
+  else { htEnd(); htest = null; toast('Test annullato'); renderHrv(); }
 }
-async function deleteLastTest() {
-  const list = (hv ? hv.tests : []).slice().sort((a, b) => b.t - a.t);
-  if (!list.length) return;
-  const t = list[0];
-  ask('Eliminare l’ultimo test HRV?', 'Test del ' + fmtIt(t.t) + ' (lnRMSSD ' + dec(t.ln, 2) + ').', 'Elimina', async () => {
-    try { await idb.del(t.id, 'hrv'); } catch (e) { toast('Eliminazione non riuscita'); return; }
-    arch.tests = arch.tests.filter(x => x.id !== t.id); renderHist();
+function reanalyzeTest() {
+  const t = arch.tests.find(x => x.id === hvx.sel);
+  if (!t || !t.rr) return;
+  formDialog('Rianalizza il test', 'Gli intervalli RR registrati restano gli stessi: cambiano correzione degli artefatti e detrending.', [
+    {k: 'corr', l: 'Correzione artefatti', o: Object.entries(CORR_NAME).map(([k, n]) => [k, n[0].toUpperCase() + n.slice(1) + (HRV_CORR[k] > 0 ? ' (' + HRV_CORR[k] + ' ms)' : '')]), v: t.corr},
+    {k: 'det', l: 'Detrending (smoothness priors, λ = 500)', o: [['1', 'Sì'], ['0', 'No']], v: t.det ? '1' : '0'}], 'Rianalizza', async v => {
+    const r = hrvAnalyze(t.rr, {corr: v.corr, detrend: v.det === '1'});
+    if (!r) return;
+    Object.assign(t, {corr: v.corr, det: v.det === '1'}, hrvSummary(r));
+    try { await idb.set(t.id, t, 'hrv'); } catch (e) { toast('Modifica non salvata: archivio non disponibile'); }
+    renderHrv(); toast('Test rianalizzato');
   });
 }
+function deleteTest(id) {
+  const t = arch.tests.find(x => x.id === id);
+  if (!t) return;
+  ask('Eliminare il test?', 'Test del ' + fmtIt(t.t) + ' (lnRMSSD ' + dec(t.ln, 2) + '). Non si può annullare.', 'Elimina', async () => {
+    try { await idb.del(t.id, 'hrv'); } catch (e) { toast('Eliminazione non riuscita'); return; }
+    arch.tests = arch.tests.filter(x => x.id !== t.id);
+    if (hvx.sel === id) hvx.sel = 0;
+    renderHrv(); if (tab === 'hist') renderHist();
+  });
+}
+const fileStem = (n, t) => 'PalmHR_' + (n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + stamp(t);
+function exportTestRr() {
+  const t = arch.tests.find(x => x.id === hvx.sel);
+  if (t && t.rr) download(fileStem(t.athlete, t.t) + '_HRV_RR.txt', t.rr.map(v => Math.round(v)).join('\n') + '\n', 'text/plain');
+}
+function exportTestRes() {
+  const t = arch.tests.find(x => x.id === hvx.sel), r = hvx.res;
+  if (!t || !r) return;
+  const n = (x, d) => isFinite(x) ? dec(x, d) : '';
+  const rows = [['Atleta', t.athlete, ''], ['Data', fmtDateTime(t.t), ''], ['Posizione', POS_NAME[t.pos], ''], ['Fascia', t.dev || '', ''], ['Durata registrata', n(r.dur, 0), 's'],
+    ['Correzione artefatti', CORR_NAME[t.corr], ''], ['Battiti corretti', r.nCorr + ' su ' + r.n + ' (' + n(r.pctCorr, 1) + '%)', ''], ['Detrending', t.det ? 'smoothness priors, λ = 500' : 'no', ''],
+    ['RR medio', n(r.meanRR, 1), 'ms'], ['SDNN', n(r.sdnn, 1), 'ms'], ['FC media', n(r.meanHR, 1), 'bpm'], ['DS FC', n(r.sdHR, 2), 'bpm'], ['FC minima', n(r.minHR, 1), 'bpm'], ['FC massima', n(r.maxHR, 1), 'bpm'],
+    ['RMSSD', n(r.rmssd, 1), 'ms'], ['lnRMSSD', n(r.ln, 3), ''], ['NN50', String(r.nn50), 'battiti'], ['pNN50', n(r.pnn50, 2), '%'], ['Indice triangolare', n(r.tri, 2), ''], ['TINN', n(r.tinn, 1), 'ms'],
+    ['Picco VLF', n(r.vlfPk, 3), 'Hz'], ['Picco LF', n(r.lfPk, 3), 'Hz'], ['Picco HF', n(r.hfPk, 3), 'Hz'], ['Potenza VLF', n(r.vlf, 1), 'ms²'], ['Potenza LF', n(r.lf, 1), 'ms²'], ['Potenza HF', n(r.hf, 1), 'ms²'],
+    ['Potenza totale', n(r.tot, 1), 'ms²'], ['LF n.u.', n(r.lfnu, 2), ''], ['HF n.u.', n(r.hfnu, 2), ''], ['LF/HF', n(r.lfhf, 3), ''], ['Respirazione stimata', n(r.resp, 1), 'atti/min'],
+    ['SD1', n(r.sd1, 1), 'ms'], ['SD2', n(r.sd2, 1), 'ms'], ['SD2/SD1', n(r.sd21, 3), ''], ['ApEn', n(r.apen, 3), ''], ['SampEn', n(r.sampen, 3), ''], ['DFA α1', n(r.a1, 3), ''], ['DFA α2', n(r.a2, 3), ''],
+    ['Indice di stress', n(r.stress, 2), ''], ['PNS index', n(r.pns, 2), ''], ['SNS index', n(r.sns, 2), '']];
+  download(fileStem(t.athlete, t.t) + '_HRV.csv', 'parametro;valore;unita\n' + rows.map(x => x.join(';')).join('\n') + '\n');
+}
+function exportAllTests() {
+  const tests = hvTestsOf(hvx.aid, hvx.pos);
+  if (!tests.length) return;
+  const n = (x, d) => isFinite(x) ? dec(x, d) : '';
+  download(fileStem((athById(hvx.aid) || {}).athlete, Date.now()) + '_test_HRV.csv', 'data_ora;posizione;durata_s;rmssd_ms;ln_rmssd;fc_bpm;sdnn_ms;pns;sns;stress;hf_ms2;lf_ms2;battiti_corretti_pct\n'
+    + tests.map(t => [fmtDateTime(t.t), POS_NAME[t.pos], n(t.durA || t.dur, 0), n(t.rmssd, 1), n(t.ln, 3), n(t.hr, 1), n(t.sdnn, 1), n(t.pns, 2), n(t.sns, 2), n(t.stress, 2), n(t.hf, 1), n(t.lf, 1), n((t.art || 0) * 100, 1)].join(';')).join('\n') + '\n');
+}
+/* Grafici dei risultati: tachogramma, spettro di Welch con le bande, Poincaré con l'ellisse SD1/SD2. */
+function drawHvRr(cv) {
+  const c = setup(cv), live = cv.id === 'cv-htrr', r = live ? null : hvx.res;
+  if (!c) return;
+  const rr = live ? (htest ? htest.rr.slice(-120) : []) : r ? r.rrC : [], bad = live ? (rr.length >= 5 ? rrCorrect(rr, htest.corr).bad : []) : r ? r.bad : [];
+  if (rr.length < 3) { emptyMsg(c, live ? 'In attesa degli intervalli RR…' : 'Nessun dato'); return; }
+  const lo = Math.min(...rr), hi = Math.max(...rr), pad = Math.max(20, (hi - lo) * 0.12);
+  const f = frame(c, {x0: 0, x1: rr.length - 1, y0: lo - pad, y1: hi + pad, xStep: niceStep(rr.length, 5), xFmt: v => String(Math.round(v)), unit: live ? 'RR (ms) · ultimi battiti' : 'RR corretti (ms) per battito'});
+  if (!f) return;
+  const {g, k} = f;
+  drawLine(f, rr.map((v, i) => ({x: f.X(i), v})), SC[0], 2 * k, false);
+  for (let i = 0; i < rr.length; i++) if (bad[i]) { ringDot(f, f.X(i), f.Y(rr[i]), C.warn); }
+  if (live) return;
+  const hx = hovX(f);
+  if (hx != null) { const i = Math.max(0, Math.min(rr.length - 1, Math.round(hx))); crossLine(f, f.X(i)); ringDot(f, f.X(i), f.Y(rr[i]), bad[i] ? C.warn : SC[0]); tipBox(f, f.X(i), 'Battito ' + (i + 1), [{v: Math.round(rr[i]) + ' ms', l: bad[i] ? 'corretto' : 'RR', color: bad[i] ? C.warn : SC[0]}]); }
+}
+function drawHvPsd(cv) {
+  const c = setup(cv), r = hvx.res;
+  if (!c || !r) return;
+  const p = r.psd, df = r.df, top = Math.max(...p.slice(1)) * 1.15 || 1;
+  const f = frame(c, {x0: 0, x1: 0.5, y0: 0, y1: top, xStep: 0.1, xFmt: v => dec(v, 1), yFmt: v => Math.round(v / 1000) + 'k', unit: 'PSD (ms²/Hz) · frequenza (Hz)'});
+  if (!f) return;
+  const {g, k} = f, BC = ['rgba(236,239,243,.05)', 'rgba(236,239,243,.10)', 'rgba(236,239,243,.16)'];
+  HRV_BANDS.forEach(([n, a, b], j) => { g.fillStyle = BC[j]; g.fillRect(f.X(a), f.top, f.X(b) - f.X(a), f.bottom - f.top); g.fillStyle = C.ink2; g.font = cf(12 * k, 700); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(n.toUpperCase(), (f.X(a) + f.X(b)) / 2, f.top + 4 * k); });
+  drawArea(f, p.map((v, i) => ({x: f.X(i * df), v})), SC[0], 0.18);
+  drawLine(f, p.map((v, i) => ({x: f.X(i * df), v})), SC[0], 2 * k, false);
+  const hx = hovX(f);
+  if (hx != null) { const i = Math.max(1, Math.min(p.length - 1, Math.round(hx / df))); crossLine(f, f.X(i * df)); ringDot(f, f.X(i * df), f.Y(p[i]), SC[0]); tipBox(f, f.X(i * df), dec(i * df, 3) + ' Hz', [{v: Math.round(p[i]) + ' ms²/Hz', l: 'densità di potenza', color: SC[0]}]); }
+}
+function drawHvPoin(cv) {
+  const c = setup(cv), r = hvx.res;
+  if (!c || !r) return;
+  const rr = r.rrC, lo = Math.min(...rr) - 20, hi = Math.max(...rr) + 20;
+  const f = frame(c, {x0: lo, x1: hi, y0: lo, y1: hi, xStep: niceStep(hi - lo, 4), yStep: niceStep(hi - lo, 4), xFmt: v => String(Math.round(v)), unit: 'RRn+1 (ms) su RRn (ms)'});
+  if (!f) return;
+  const {g, k} = f;
+  g.save(); g.setLineDash([3 * k, 4 * k]); g.strokeStyle = C.ink3; g.lineWidth = 1; g.beginPath(); g.moveTo(f.X(lo), f.Y(lo)); g.lineTo(f.X(hi), f.Y(hi)); g.stroke(); g.restore();
+  g.fillStyle = rgba(SC[0], 0.55);
+  for (let i = 1; i < rr.length; i++) { g.beginPath(); g.arc(f.X(rr[i - 1]), f.Y(rr[i]), 2.6 * k, 0, 7); g.fill(); }
+  const m = r.meanRR, sx = (f.X(lo + 1) - f.X(lo));
+  g.save(); g.translate(f.X(m), f.Y(m)); g.rotate(-Math.PI / 4); g.strokeStyle = C.ink; g.lineWidth = 1.6 * k;
+  g.beginPath(); g.ellipse(0, 0, r.sd2 * sx, r.sd1 * sx, 0, 0, 7); g.stroke(); g.restore();
+  g.fillStyle = C.ink2; g.font = cf(12 * k, 700); g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText('SD1 ' + dec(r.sd1, 1) + ' ms · SD2 ' + dec(r.sd2, 1) + ' ms', f.left + 6 * k, f.top + 4 * k);
+}
+function drawHvTrend(cv) {
+  const c = setup(cv);
+  if (!c) return;
+  const key = hvx.metric, tests = hvTestsOf(hvx.aid, hvx.pos), today = dayNum(Date.now()), w0 = today - 55, M = HV_METRIC[key];
+  $('key-rest').innerHTML = tests.length ? `<span><i class="dot" style="background:${C.ink}"></i>${M[0]} del giorno</span><span><i class="ln" style="background:${SC[0]}"></i>media 7 giorni</span>` + (key === 'ln' ? '<span><i class="swc"></i>fascia normale</span>' : '') : '';
+  const daily = new Map();
+  for (const t of tests) { const d = dayNum(t.t), v = t[M[1]]; if (d >= w0 - 7 && !daily.has(d) && isFinite(v)) daily.set(d, v); }
+  const days = [...daily.keys()].filter(d => d >= w0);
+  if (!days.length) { emptyMsg(c, 'Nessun test ' + POS_NAME[hvx.pos] + ' con ' + M[0] + ' nelle ultime 8 settimane.'); return; }
+  const band = [], mean7 = [];
+  for (let d = w0; d <= today; d++) {
+    if (key === 'ln') { const r = readiness(tests, d); band.push({x: d, lo: r.lo, hi: r.hi}); mean7.push({x: d, v: r.m7}); }
+    else { const w = []; for (let e = d - 6; e <= d; e++) if (daily.has(e)) w.push(daily.get(e)); mean7.push({x: d, v: w.length >= 3 ? w.reduce((a, b) => a + b, 0) / w.length : null}); }
+  }
+  const vals = days.map(d => daily.get(d)), all = vals.concat(band.filter(b => b.lo != null).flatMap(b => [b.lo, b.hi])), lo = Math.min(...all), hi = Math.max(...all), pad = Math.max(M[3], (hi - lo) * 0.15);
+  const f = frame(c, {x0: w0 - 0.5, x1: today + 0.5, y0: lo - pad, y1: hi + pad, yStep: niceStep(hi - lo + 2 * pad, 4), yFmt: v => dec(v, M[2]), xTicks: dayTicks(w0, today), xGrid: true, unit: M[0] + ' · ' + POS_NAME[hvx.pos]});
+  if (!f) return;
+  const {g, k} = f;
+  if (band.length) drawBand(f, band.map(b => ({x: f.X(b.x), v: b.lo == null ? NaN : b.lo})), band.map(b => ({x: f.X(b.x), v: b.hi == null ? NaN : b.hi})), C.ink, 0.10);
+  drawLine(f, mean7.map(p => ({x: f.X(p.x), v: p.v == null ? NaN : p.v})), SC[0], 2.4 * k, true);
+  for (const d of days) { g.fillStyle = f.surf; g.beginPath(); g.arc(f.X(d), f.Y(daily.get(d)), 4.5 * k, 0, 7); g.fill(); g.fillStyle = C.ink; g.beginPath(); g.arc(f.X(d), f.Y(daily.get(d)), 3 * k, 0, 7); g.fill(); }
+  const hx = hovX(f);
+  if (hx != null) {
+    const d = Math.max(w0, Math.min(today, Math.round(hx))), mv = mean7[d - w0], b = band[d - w0];
+    crossLine(f, f.X(d));
+    tipBox(f, f.X(d), dayDate(d), [{v: daily.has(d) ? dec(daily.get(d), M[2]) : '—', l: daily.has(d) ? M[0] : 'nessun test', color: C.ink},
+      {v: mv && mv.v != null ? dec(mv.v, M[2]) : '—', l: 'media 7 giorni', color: SC[0]}].concat(b ? [{v: b.lo != null ? dec(b.lo, 2) + '–' + dec(b.hi, 2) : '—', l: 'fascia normale'}] : []));
+  }
+}
+const HV_METRIC = {ln: ['lnRMSSD', 'ln', 2, 0.1], rmssd: ['RMSSD (ms)', 'rmssd', 0, 3], hr: ['FC a riposo (bpm)', 'hr', 0, 2], pns: ['PNS index', 'pns', 2, 0.3], sns: ['SNS index', 'sns', 2, 0.3], stress: ['Indice di stress', 'stress', 1, 1]};
 
 /* ---------- scheda Storico ---------- */
-const HIST_IDS = ['cv-day', 'cv-acwr', 'cv-pmc', 'cv-week', 'cv-trend', 'cv-rest'];
+const HIST_IDS = ['cv-day', 'cv-acwr', 'cv-pmc', 'cv-week', 'cv-trend'];
+const HRV_IDS = ['cv-hvtrend', 'cv-hvrr', 'cv-hvpsd', 'cv-hvpoin', 'cv-htrr'];
 const LOAD_NAME = {edw: 'TRIMP di Edwards', stg: 'TRIMP di Stagno', ban: 'TRIMP di Banister', srpe: 'sRPE'};
 const POS_NAME = {sup: 'supino', sed: 'seduto', pie: 'in piedi'};
 /* Atleti dello Storico: quelli dell'elenco e, per i dati vecchi o di atleti eliminati, i nomi salvati nell'archivio. */
@@ -4225,12 +4718,6 @@ function renderHist() {
       <div class="hib"><button type="button" class="btn soft" data-open="${e.id}">Apri</button><button type="button" class="btn soft" data-edit="${e.id}">Modifica</button><button type="button" class="btn" data-del="${e.id}" aria-label="Elimina la sessione del ${esc(fmtIt(e.t))}">Elimina</button></div></div>`;
   }).join('') + (list.length > shown.length ? `<button type="button" class="btn soft" id="hMore" style="width:100%;margin-top:10px">Mostra tutte (${list.length})</button>` : '');
   // prontezza
-  const pos = $('hPos').value, tp = tests.filter(t => t.pos === pos), rd = readiness(tp, today), lastT = tp.slice().sort((x, y) => y.t - x.t)[0];
-  setKpis('k-rest', [{v: lastT ? dec(lastT.ln, 2) : '—', l: lastT ? 'lnRMSSD · ' + dayDate(dayNum(lastT.t)) : 'lnRMSSD'}, {v: rd.m7 != null ? dec(rd.m7, 2) : '—', l: 'Media 7 giorni'},
-    {v: rd.cv7 != null ? dec(rd.cv7, 1) : '—', u: '%', l: 'CV 7 giorni'}, {v: rd.status === 'sotto' ? 'Sotto' : rd.status === 'sopra' ? 'Sopra' : rd.status === 'norma' ? 'Nella norma' : '—', l: 'Rispetto alla norma'}]);
-  $('hDelT').hidden = !tests.length;
-  $('sum-rest').textContent = tp.length ? readinessText(rd) + ' Posizione: ' + POS_NAME[pos] + ', ' + tp.length + ' test.' : 'Nessun test HRV ' + POS_NAME[pos] + ' per ' + nm + '. Fallo al risveglio, sempre nella stessa posizione, con la fascia della persona scelta come atleta nella scheda Live.';
-  document.querySelectorAll('#restDur button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === restDur)));
   sched(...HIST_IDS);
 }
 /* Dialogo con menu a tendina. Una voce «＋ Nuovo…» chiede il nome e poi riapre il dialogo con le scelte fatte. */
@@ -4423,40 +4910,12 @@ function drawTrend(cv) {
   $('sum-trend').textContent = (fit && pts.length >= 3 ? 'Tendenza ' + sg(fit.b * 28, 1) + ' ' + un + ' ogni 4 settimane su ' + pts.length + ' sessioni (r ' + dec(fit.r, 2) + ').' : pts.length + ' sessioni.')
     + (hTypeF === '*' ? ' Filtra per tipo di allenamento per confrontare sessioni simili.' : ' Solo ' + typeName(hTypeF) + '.');
 }
-function drawRest(cv) {
-  const c = setup(cv);
-  if (!c || !hv) return;
-  const pos = $('hPos').value, tp = hv.tests.filter(t => t.pos === pos), m = dailyLn(tp), today = hv.today, w0 = today - 55;
-  $('key-rest').innerHTML = tp.length ? `<span><i class="dot" style="background:${C.ink}"></i>lnRMSSD del giorno</span><span><i class="ln" style="background:${SC[0]}"></i>media 7 giorni</span><span><i class="swc"></i>fascia normale</span>` : '';
-  const days = [...m.keys()].filter(d => d >= w0);
-  if (!days.length) { histEmptyMsg(c, 'Nessun test HRV ' + POS_NAME[pos] + ' nelle ultime 8 settimane.'); return; }
-  const vals = days.map(d => m.get(d)), band = [], mean7 = [];
-  for (let d = w0; d <= today; d++) {
-    const r = readiness(tp, d);
-    band.push({x: d, lo: r.lo, hi: r.hi}); mean7.push({x: d, v: r.m7});
-  }
-  const all = vals.concat(band.filter(b => b.lo != null).flatMap(b => [b.lo, b.hi]));
-  const lo = Math.min(...all), hi = Math.max(...all), pad = Math.max(0.1, (hi - lo) * 0.15);
-  const f = frame(c, {x0: w0 - 0.5, x1: today + 0.5, y0: lo - pad, y1: hi + pad, yStep: niceStep(hi - lo + 2 * pad, 4), yFmt: v => dec(v, 2), xTicks: dayTicks(w0, today), xGrid: true, unit: 'lnRMSSD · ' + POS_NAME[pos]});
-  if (!f) return;
-  const {g, k} = f;
-  drawBand(f, band.map(b => ({x: f.X(b.x), v: b.lo == null ? NaN : b.lo})), band.map(b => ({x: f.X(b.x), v: b.hi == null ? NaN : b.hi})), C.ink, 0.10);
-  drawLine(f, mean7.map(p => ({x: f.X(p.x), v: p.v == null ? NaN : p.v})), SC[0], 2.4 * k, true);
-  for (const d of days) { g.fillStyle = f.surf; g.beginPath(); g.arc(f.X(d), f.Y(m.get(d)), 4.5 * k, 0, 7); g.fill(); g.fillStyle = C.ink; g.beginPath(); g.arc(f.X(d), f.Y(m.get(d)), 3 * k, 0, 7); g.fill(); }
-  const hx = hovX(f);
-  if (hx != null) {
-    const d = Math.max(w0, Math.min(today, Math.round(hx))), r = readiness(tp, d), t = tp.filter(x => dayNum(x.t) === d).sort((a, b) => a.t - b.t)[0];
-    crossLine(f, f.X(d));
-    tipBox(f, f.X(d), dayDate(d), [{v: t ? dec(t.ln, 2) : '—', l: t ? 'lnRMSSD · ' + Math.round(t.rmssd) + ' ms · FC ' + Math.round(t.hr) : 'nessun test', color: C.ink},
-      {v: r.m7 != null ? dec(r.m7, 2) : '—', l: 'media 7 giorni', color: SC[0]}, {v: r.lo != null ? dec(r.lo, 2) + '–' + dec(r.hi, 2) : '—', l: 'fascia normale'}]);
-  }
-}
-
 /* ---------- programmazione dei disegni ---------- */
 const CHART_IDS = ['cv-peak', 'cv-laps', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba'];
 const DRAW = {'chart': drawChart, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
   'cv-trimp2': drawTrimp, 'cv-hrv': drawHrv, 'cv-dfa': drawDfa, 'cv-poin': drawPoin, 'cv-sub': drawSub, 'cv-diff': drawDiff, 'cv-ba': drawBA, 'cv-laps': drawLaps,
-  'cv-sig': drawSig, 'cv-day': drawDay, 'cv-acwr': drawAcwr, 'cv-pmc': drawPmc, 'cv-week': drawWeek, 'cv-trend': drawTrend, 'cv-rest': drawRest};
+  'cv-sig': drawSig, 'cv-day': drawDay, 'cv-acwr': drawAcwr, 'cv-pmc': drawPmc, 'cv-week': drawWeek, 'cv-trend': drawTrend,
+  'cv-hvtrend': drawHvTrend, 'cv-hvrr': drawHvRr, 'cv-htrr': drawHvRr, 'cv-hvpsd': drawHvPsd, 'cv-hvpoin': drawHvPoin};
 const pend = new Set();
 let raf = 0;
 function sched(...ids) {
@@ -4853,10 +5312,13 @@ async function onFontFile(e) {
 function go(t) {
   if (tab === 'set' && t !== 'set' && formState() !== setSnap && !saveSettings()) return;   // modifiche salvate uscendo, o si resta per correggerle
   tab = t;
-  for (const x of ['live', 'chart', 'zone', 'hist', 'set']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
+  for (const x of ['live', 'chart', 'zone', 'hrv', 'hist']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
+  $('p-set').hidden = t !== 'set';
+  if (t === 'set') $('t-set').setAttribute('aria-current', 'page'); else $('t-set').removeAttribute('aria-current');
   if (t === 'set') loadSettings();
   if (t === 'zone') renderZone();
   if (t === 'hist') renderHist();
+  if (t === 'hrv') renderHrv();
   if (t === 'live') sched('chart', 'cv-sig');
   if (t === 'chart') { renderChartsNote(); sched(...CHART_IDS); }
   window.scrollTo(0, 0);
@@ -4890,6 +5352,7 @@ function onTickUi() {
   if (tab === 'live') { sched('chart', 'cv-sig'); renderDist(); if ($('cc-sig').hidden === !!sigRows().length) renderLayout(); }
   if (tab === 'chart') { renderChartsNote(); sched(...CHART_IDS); }
   if (tab === 'zone') renderZone();
+  if (tab === 'hrv' && !htest && sensors.some(x => x.wanted)) { const k = rrChs().join(','); if (hvx.chk !== k) { hvx.chk = k; renderHrv(); } }
 }
 
 /* ---------- avvio ---------- */
@@ -4907,6 +5370,7 @@ $('t-chart').addEventListener('click', () => go('chart'));
 $('t-zone').addEventListener('click', () => go('zone'));
 $('t-set').addEventListener('click', () => go('set'));
 $('t-hist').addEventListener('click', () => go('hist'));
+$('t-hrv').addEventListener('click', () => go('hrv'));
 $('b1').addEventListener('click', onPrimary);
 $('b2').addEventListener('click', onSecondary);
 $('toZone').addEventListener('click', () => go('zone'));
@@ -4969,11 +5433,30 @@ $('hAth').addEventListener('change', e => { hAth = e.target.value; hTypeF = '*';
 $('hType').addEventListener('change', e => { hTypeF = e.target.value; histAll = false; renderHist(); });
 segBind('hMeth', v => { hMeth = v; renderHist(); });
 segBind('trendSeg', v => { trendKey = v; delete hov['cv-trend']; sched('cv-trend'); });
-segBind('restDur', v => { restDur = +v; });
-$('hPos').addEventListener('change', () => renderHist());
-$('hTest').addEventListener('click', startHrvTest);
-$('hDelT').addEventListener('click', deleteLastTest);
-$('htStop').addEventListener('click', () => { htEnd(); htest = null; toast('Test annullato'); });
+// test HRV
+const setHv = (k, v) => { cfg.hrvp[k] = v; store.set(K.cfg, cfg); renderHrv(); };
+segBind('hvPos', v => setHv('pos', v));
+segBind('hvDur', v => setHv('dur', +v));
+segBind('hvStab', v => setHv('stab', +v));
+$('hvCorr').addEventListener('change', e => setHv('corr', e.target.value));
+$('hvDet').addEventListener('change', e => setHv('det', e.target.checked));
+$('hvAth').addEventListener('change', e => { hvx.aid = e.target.value; hvx.sel = 0; renderHrv(); });
+$('hvHAth').addEventListener('change', e => { hvx.aid = e.target.value; hvx.sel = 0; hvx.all = false; renderHrv(); });
+$('hvHPos').addEventListener('change', () => { hvx.sel = 0; hvx.all = false; renderHrv(); });
+segBind('hvTrendSeg', v => { hvx.metric = v; delete hov['cv-hvtrend']; sched('cv-hvtrend'); });
+$('hvStart').addEventListener('click', startHrvTest);
+$('htStop').addEventListener('click', stopOrFinishTest);
+$('hvRe').addEventListener('click', reanalyzeTest);
+$('hvDel').addEventListener('click', () => deleteTest(hvx.sel));
+$('hvRrX').addEventListener('click', exportTestRr);
+$('hvResX').addEventListener('click', exportTestRes);
+$('hvAllX').addEventListener('click', exportAllTests);
+$('hvList').addEventListener('click', e => {
+  const o = e.target.closest('[data-hvo]'), d = e.target.closest('[data-hvd]');
+  if (o) { hvx.sel = +o.dataset.hvo; renderHvHist(); setTimeout(() => $('hvRes').scrollIntoView({block: 'start'}), 50); }
+  else if (d) deleteTest(+d.dataset.hvd);
+  else if (e.target.closest('#hvMore')) { hvx.all = true; renderHvHist(); }
+});
 $('hExp').addEventListener('click', exportArchive);
 $('hImp').addEventListener('click', () => $('hFile').click());
 $('hFile').addEventListener('change', importArchive);
@@ -4984,9 +5467,9 @@ $('hList').addEventListener('click', e => {
   else if (d) deleteArchived(+d.dataset.del);
   else if (e.target.closest('#hMore')) { histAll = true; renderHist(); }
 });
-['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS].forEach(bindHover);
+['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(bindHover);
 const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.target.id); });
-['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS].forEach(id => ro.observe($(id)));
+['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(id => ro.observe($(id)));
 readFont();
 if (document.fonts) document.fonts.ready.then(() => { readFont(); redrawAll(); });
 idb.get('font').then(rec => { if (rec && rec.buf) return applyUserFont(rec.buf, rec.name || 'Carattere caricato', false); }).catch(() => {});

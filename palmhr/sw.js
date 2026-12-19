@@ -1,5 +1,5 @@
 // PalmHR: funzionamento offline. Rete prima (così gli aggiornamenti arrivano subito), copia locale se offline.
-const CACHE = 'palmhr-1.4';
+const CACHE = 'palmhr-1.5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
