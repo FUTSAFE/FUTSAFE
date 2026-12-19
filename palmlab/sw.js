@@ -1,7 +1,7 @@
 // PalmLab: funzionamento offline. Rete prima (gli aggiornamenti arrivano subito), copia locale se offline.
 // Cancella solo le proprie cache: sullo stesso dominio c'è anche DualHR.
-const CACHE = 'palmlab-1.0';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'palmlab-1.0.3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './palmlab-192.png', './palmlab-512.png', './palmlab-maskable-512.png', './palmlab-180.png', './palmlab-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('palmlab-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
