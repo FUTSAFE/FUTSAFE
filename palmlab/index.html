@@ -1910,7 +1910,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       return;
     }
     const lr = lastRep(), met = A.set.metric, lab = met === 'mpv' ? 'MPV' : 'MV';
-    if (!lr) { h.innerHTML = `<div class="hero"><div><div class="lab">In attesa della prima ripetizione</div><div class="big">–<span class="u">m/s</span></div></div><div class="side"><span class="lab">${esc(A.exercise().name)}, ${A.fmt.kg(A.set.load)} kg</span></div></div>`; return; }
+    if (!lr) { h.innerHTML = `<div class="hero"><div><div class="lab">In attesa della prima ripetizione</div><div class="big" style="color:var(--line)">–<span class="u">m/s</span></div></div><div class="side"><span class="lab">${esc(A.exercise().name)}, ${A.fmt.kg(A.set.load)} kg</span></div></div>`; return; }
     const { set, rep } = lr, vl = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial })[rep.i], st = A.statusOf(vl);
     const z = A.zoneOf(rep.mv), ex = A.exercise(set.exerciseId);
     const pct = A.pct(set.exerciseId, rep);
@@ -2057,7 +2057,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   };
   JV.hero = () => {
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1];
-    if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big">–<span class="u">cm</span></div></div></div>`; return; }
+    if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big" style="color:var(--line)">–<span class="u">cm</span></div></div></div>`; return; }
     el.innerHTML = `<div class="hero"><div><div class="lab">${esc(TESTS[j.test].name)}, salto ${js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
       <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(j.h / j.ttt, 2)}</span>` : ''}</div></div>`;
   };
