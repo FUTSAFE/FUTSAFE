@@ -1938,6 +1938,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   };
   L.bars = () => {
     const el = $('#lSetB'), lr = lastRep();
+    el.classList.toggle('hide', !lr);
     if (!lr) { el.innerHTML = ''; return; }
     const set = lr.set, met = A.set.metric, vlm = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial });
     const sm = PL.setSummary(set, { metric: met, exclPartial: A.set.exclPartial, vFail: A.exercise(set.exerciseId).mvt });
