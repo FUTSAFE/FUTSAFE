@@ -1,0 +1,141 @@
+# PalmHR 1.4 – web app installabile
+
+Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV a riposo per la prontezza. Funziona con Chrome su Android.
+
+Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmhr/
+
+Prima si chiamava DualHR: il vecchio indirizzo (…/dualhr/) porta qui, e atleti, sessioni e test già salvati sul telefono restano.
+
+## Installarla sul telefono
+
+Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a schermata Home*). Si apre con la sua icona e funziona anche offline (il Bluetooth va comunque acceso). Il Bluetooth dal browser funziona solo da un indirizzo `https://` in Chrome: non dall'anteprima dentro altre app né su iPhone/iPad.
+
+## Da una a sette fasce
+
+Ogni fascia ha una lettera, dalla A alla G, e un colore. Con una sola fascia l'app mostra una scheda grande con la FC, la zona e una scala delle zone; con due, due schede affiancate; da tre a sette, schede compatte con atleta, FC, zona e segnale. **+ Collega un’altra fascia (fino a 7)** apre la ricerca di Chrome per la fascia successiva.
+
+Android di solito regge fino a 7 collegamenti Bluetooth contemporanei, ma alcuni telefoni ne reggono meno: se una fascia resta su «Connessione…», scollegane una.
+
+Con la demo, **+ Aggiungi una fascia simulata** arriva fino a 7 fasce: A e B simulano lo stesso cuore (confronto tra dispositivi), dalla C in poi atleti diversi, alcuni con segnale disturbato.
+
+## Atleti e tipi di allenamento
+
+Nella scheda **Live**, sotto il timer, scegli l'**Atleta** e il tipo di **Allenamento**. Con **Impostazioni › Stesso atleta su tutte le fasce** disattivato compare un atleta per ogni fascia collegata (**Atleta A** … **Atleta G**), e il nome dell'atleta compare anche sulla scheda della fascia. Se all'avvio due fasce sono sullo stesso atleta, l'app lo segnala: va bene per confrontare due fasce sulla stessa persona. I tipi pronti sono Allenamento, Partita, Tecnico-tattico, Small-sided games, HIIT / intermittente, Ripetute, Corsa continua, Forza, Prevenzione, Riatletizzazione, Recupero, Test incrementale e Test submassimale; **＋ Nuovo tipo…** ne aggiunge altri.
+
+**＋ Nuovo atleta…** aggiunge una persona all'elenco. FCmax, FC a riposo, zone, peso ed età si impostano in **Impostazioni › Profilo dell’atleta**, dove scegli l'atleta da modificare, ne crei uno nuovo o lo elimini; cambiare il profilo non cambia gli atleti assegnati alle fasce. Ogni atleta ha il suo profilo, e zone e carico di una sessione usano quello dell'atleta associato. Due atleti non possono avere lo stesso nome.
+
+Durante la registrazione le due scelte valgono per la sessione in corso, quindi puoi correggerle senza fermarla. Prima dell'avvio e dopo **Stop** valgono per la prossima sessione: quella appena terminata compare sopra, con **Modifica** per cambiarne atleta o tipo.
+
+Se elimini un atleta, le sue sessioni e i suoi test restano nello Storico sotto il suo nome. Aggiornando dalla 1.2, i profili A e B diventano i primi due atleti dell'elenco e le sessioni già archiviate restano sotto il nome con cui erano state registrate.
+
+## Segnale delle fasce
+
+Ogni scheda ha le tacche del segnale, come sul telefono, con la percentuale dei pacchetti di dati arrivati negli ultimi 30″; ci sono anche nei riquadri del display. Le tacche diventano gialle o rosse quando la ricezione cala.
+
+La scheda **Segnale delle fasce** mostra per ogni fascia gli ultimi 10′ a blocchi di 10″: verde da 93% in su, giallo 80–93%, arancione sotto 80%, rosso senza dati, grigio scuro se la fascia non era collegata. Sotto, un suggerimento quando una fascia riceve male (avvicina il telefono, evita che il corpo copra la fascia, controlla la batteria).
+
+Chrome su Android non fornisce l'intensità radio (RSSI, in dBm) di una fascia collegata, salvo con funzioni sperimentali attivate in chrome://flags: per questo il segnale è misurato dai pacchetti arrivati rispetto a quelli attesi al ritmo abituale della fascia. Quando Chrome fornisce i dBm, compaiono accanto alle tacche.
+
+## Registrazione a schermo spento
+
+Con **Impostazioni › Registra anche a schermo spento** (attiva di serie), durante la sessione l'app riproduce una traccia audio inudibile: Android la tratta come un lettore musicale e non sospende la pagina. Compare la notifica PalmHR con la FC aggiornata ogni 5 secondi, da cui puoi anche mettere in pausa e riprendere. I campioni a 1 Hz vengono ricostruiti dalle notifiche delle fasce, quindi anche se Android rallenta i timer i secondi non vanno persi. Quando riaccendi lo schermo l'app dice quanta parte del tempo è stata registrata.
+
+Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR compare come **Interrotta**. Entro 4 ore puoi ricollegare la fascia e toccare **Continua sessione**: i secondi tra la chiusura e la ripresa restano segnati come dati mancanti.
+
+- Per la massima affidabilità: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».
+- Se avvii musica, video o una chiamata da un'altra app, Android interrompe la traccia e a schermo spento possono mancare dati. In quel caso tieni lo schermo acceso.
+
+## Schede
+
+- **Live**: atleti e tipo di allenamento della sessione; le fasce collegate con FC, zona, % FCmax o % FCR, batteria, segnale e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido per fascia con FC media, massima, TRIMP e tempo in Z4–Z5; segnale delle fasce negli ultimi 10′; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
+- **Grafici**, divisa in sezioni; con più fasce scegli in alto quale analizzare (pulsanti fino a 3 fasce, menu a tendina da 4 a 7):
+  - **Intensità**: curva dei picchi di FC, giri ed esercizi (carico, FC media e % FCmax di ciascuno; tocca il nome per rinominarlo), zone minuto per minuto, distribuzione della FC a classi di 5 bpm, recupero della FC dopo i picchi (curve sovrapposte o andamento nella sessione).
+  - **Carico**: carico interno cumulativo diviso per zona, con il metodo scelto toccando i riquadri (Edwards, Stagno, Banister), e RPE della sessione per il carico sRPE.
+  - **HRV**: intervalli RR battito per battito colorati per zona oppure RMSSD su 60″, DFA α1 nel tempo e in funzione della FC con le soglie HRVT1 e HRVT2, diagramma di Poincaré con SD1 e SD2.
+  - **Energia**: substrati energetici.
+  - **Confronto** (con più fasce): curve dei picchi, carico cumulativo e distribuzioni di tutte le fasce (con più di due fasce, a linee); con due fasce sulla stessa persona anche la differenza nel tempo e Bland–Altman con bias, limiti di concordanza, CCC di Lin, MAPE, errore tipico e bias proporzionale. Con più coppie possibili scegli quale confrontare: la prima fascia della coppia è il riferimento.
+
+  Ogni grafico ha in alto i suoi indicatori principali. Tieni premuto e scorri su un grafico per leggere i valori.
+- **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Esporta CSV** (con il giro di ogni secondo), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
+- **Storico**: per ogni atleta, sessioni archiviate (si salvano da sole con Stop) da riaprire, modificare o eliminare, filtro per tipo di allenamento, carico nel tempo e per tipo, test HRV a riposo; esportazione e importazione dell'archivio in un file .json.
+- **Impostazioni**: FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
+
+## Substrati energetici (stima)
+
+La scheda **Grafici › Substrati energetici** stima quanti grammi di carboidrati (soprattutto glicogeno), grassi e proteine sono stati ossidati, con l'andamento nel tempo (kcal/min, g/min o totale). Servono peso ed età; VO2max e alimentazione sono facoltativi ma rendono la stima più aderente.
+
+1. Energia dalla FC: equazioni di Keytel et al. (2005), con il VO2max se inserito.
+2. Intensità: %FCR = %VO2R (Swain e Leutholtz, 1997); VO2max inserito o stimato da FCmax/FC a riposo (Uth et al., 2004).
+3. RER dal modello II di Rothschild et al. (2022, *Sports Medicine*): intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max; oltre, la quota di carboidrati sale fino al 100% al VO2max.
+4. RER convertito in quote di energia di carboidrati e grassi secondo Gan et al. (2025), coerente con la tabella di Péronnet e Massicotte.
+5. Proteine: 5% dell'energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.
+
+È una stima, non una misura: il modello spiega circa il 39% della variabilità del RER ed è stato sviluppato su ciclismo a intensità costante.
+
+## Analisi da sport scientist
+
+**Curva dei picchi di FC.** Per ogni durata, da 5″ a tutta la sessione, la media più alta della FC (almeno l'80% di dati validi nella finestra): il profilo dei momenti più impegnativi, come i *most demanding passages* dei dati GPS. Riquadri: picchi su 1′, 5′ e 10′ e tempo sopra il 90% della FCmax.
+
+**Recupero della FC dopo i picchi.** Picchi in Z4–Z5 seguiti da un calo di almeno 8 bpm in 30″ (FC lisciata su 5″); il recupero dura finché la FC non risale di oltre 5 bpm dal minimo, al massimo 2′. HRR30 e HRR60: calo in bpm dopo 30″ e 60″; T30: costante di tempo del calo nei primi 30″ (Imai et al., 1994). La vista *Nella sessione* mostra HRR60 di ogni recupero con la retta di tendenza: un calo nel corso della sessione indica un recupero più lento. Confronta recuperi simili, perché dipendono dall'intensità del picco e da cosa fa l'atleta subito dopo (Buchheit et al., 2007).
+
+**Carico interno.** Edwards (1993): minuti in zona × numero della zona. Stagno et al. (2007), per gli sport di squadra: minuti in cinque fasce di % FCmax (65–71, 72–78, 79–85, 86–92, 93–100) × 1,25 · 1,71 · 2,54 · 3,61 · 5,16. Banister (1991): minuti × frazione di FC di riserva × 0,64 · e^(b·frazione), b = 1,92 uomini, 1,67 donne. sRPE (Foster et al., 2001): RPE CR-10 della sessione × minuti, da raccogliere circa 30′ dopo la fine. Il grafico mostra quanto carico arriva da ogni zona del profilo.
+
+**DFA α1 e soglie.** α1 della *detrended fluctuation analysis* (Peng et al., 1995) sugli intervalli RR: scatole di 4–16 battiti, finestre di 2′ ricalcolate ogni 5″, trend rimosso con *smoothness priors* (λ = 500; Tarvainen et al., 2002). Battiti persi o in più (RR lontano oltre il 20% dalla mediana di 11 battiti) sono corretti per interpolazione; le finestre con più del 5% di artefatti sono escluse, perché già con l'1–3% α1 è distorto (Rogers et al., 2021, *Sensors*). α1 ≈ 0,75 indica la prima soglia (HRVT1; Rogers et al., 2021, *Front Physiol*) e α1 ≈ 0,50 la seconda (HRVT2; Rogers et al., 2021, *J Funct Morphol Kinesiol*): le soglie in bpm vengono dalla retta α1–FC sul tratto di discesa (α1 tra 0,4 e 1,1), solo con una relazione chiaramente negativa (r ≤ −0,6), e valgono in un test incrementale continuo, non in una partita. La vista *Nel tempo* dà anche la distribuzione dell'intensità secondo α1 (sotto HRVT1, tra le soglie, sopra HRVT2). Serve una fascia toracica che trasmetta gli RR (es. Polar H10); il metodo è ancora discusso (es. Cassirame et al., 2025).
+
+**Diagramma di Poincaré.** Coppie di battiti consecutivi senza artefatti, colorate per zona; ellisse con semiassi SD1 (variabilità battito-battito, legata al tono vagale) e SD2 (variabilità più lenta) secondo Brennan et al. (2001). Vista della sessione intera o degli ultimi 5′.
+
+## Storico e monitoraggio nel tempo
+
+Ogni sessione terminata finisce nello **Storico** con i suoi indicatori, l'atleta e il tipo di allenamento. In alto scegli l'atleta e, se vuoi, un tipo di allenamento: il filtro vale per l'elenco delle sessioni e per gli indicatori nel tempo, così confronti sessioni simili. Carico giornaliero, ACWR, forma e fatica e settimane contano sempre tutte le sessioni dell'atleta, perché il carico che sostiene è uno solo. Il carico si misura a scelta con Edwards, Stagno, Banister o sRPE:
+
+- **Carico giornaliero** con medie mobili esponenziali a 7 giorni (acuto) e 28 giorni (cronico), λ = 2/(N+1) (Williams et al., 2017), partendo dal giorno della prima sessione.
+- **ACWR** = acuto ÷ cronico, con la fascia 0,8–1,3 e la soglia 1,5 (Gabbett, 2016). È un indicatore molto discusso come predittore di infortunio (Impellizzeri et al., 2020): usalo per descrivere le variazioni di carico. Il tratto grigio indica meno di 4 settimane di dati.
+- **Forma e fatica**: fitness e fatica come medie esponenziali a 42 e 7 giorni, forma = fitness − fatica del giorno prima.
+- **Settimane**: carico, monotonia (media ÷ DS dei 7 carichi giornalieri) e strain (carico × monotonia) secondo Foster (1998).
+- **Carico per tipo di allenamento**: numero di sessioni, carico e quota del totale di ogni tipo nelle ultime 4 settimane.
+- **Indicatori nel tempo**: HRR60 medio, picco su 5′, HRVT1 da DFA α1 e intensità media di ogni sessione, con la tendenza.
+
+**Modifica** su una sessione cambia l'atleta di ogni fascia e il tipo di allenamento. Se cambi atleta, zone e carico si ricalcolano con il profilo del nuovo atleta; se cambi solo il tipo, resta il profilo salvato con la sessione.
+
+Le sessioni restano nella memoria del browser di quel telefono: **Esporta archivio** crea una copia di sicurezza in .json, **Importa archivio** la ricarica (anche su un altro telefono). Riaprendo una sessione, le zone usano il profilo attuale dell'atleta associato, o quello salvato con la sessione se l'atleta è stato eliminato.
+
+## Test HRV a riposo (prontezza)
+
+**Storico › HRV a riposo**: scegli la posizione e la durata, poi **Avvia il test HRV** con una fascia che trasmette gli RR. Dopo 1′ di stabilizzazione registra 1′ (sufficiente per lnRMSSD secondo Esco e Flatt, 2014) o 5′. Calcola RMSSD (battiti persi o in più esclusi), lnRMSSD, SDNN e FC. Conta il primo test di ogni giorno: media mobile su 7 giorni e suo CV (Plews et al., 2013), con la fascia normale = media ± 0,5 DS dei test delle 4 settimane prima della settimana in corso (Vesterinen et al., 2016). Una media sotto la fascia suggerisce fatica. Il test va all'atleta scelto per quella fascia nella scheda Live. Fallo al risveglio, sempre nella stessa posizione.
+
+## Concordanza tra fasce sulla stessa persona
+
+Per una coppia di fasce sulla stessa persona (con «stesso atleta» tutte le coppie, altrimenti le fasce con lo stesso atleta), sui secondi in cui entrambe hanno un dato: bias e limiti di concordanza (Bland e Altman, 1986), errore medio assoluto, MAPE rispetto alla fascia di riferimento, errore tipico (DS delle differenze ÷ √2, Hopkins, 2000), r di Pearson, CCC di Lin (1989) con le categorie di McBride (2005) e bias proporzionale (pendenza della differenza sulla media, linea tratteggiata nel Bland–Altman). Gli intervalli di confidenza trattano i secondi come indipendenti, quindi sono più stretti del reale.
+
+## Schermo intero
+
+Ogni grafico ha il pulsante **⤢**: si apre a schermo intero e ruota in orizzontale, con gli indicatori a sinistra e il grafico a destra. Il pulsante **⤢** nella scheda Sessione apre il **display**: un riquadro per fascia con FC a caratteri grandi, zona, segnale, media, massima e TRIMP, da leggere a distanza durante l'allenamento (con due fasce sulla stessa persona anche la differenza tra le due). Si esce con lo stesso pulsante o con il tasto Indietro.
+
+## Carattere
+
+L'app usa **PalmHR Condensed**, un carattere condensato simile a Juventus Fans, derivato da Saira Extra Condensed (SIL Open Font License 1.1, testo in `OFL-font.txt`). Juventus Fans è il carattere proprietario di Juventus e non può essere distribuito con l'app pubblicata: se ne hai una copia (TTF, OTF, WOFF o WOFF2) caricala da **Impostazioni › Carattere**. Il file resta solo su quel telefono; **Font incluso** torna al carattere predefinito.
+
+## Uso
+
+1. **Live › Connetti**: Chrome mostra l'elenco delle fasce (inumidisci gli elettrodi e indossala). Per la seconda fascia tocca **+ Collega la seconda fascia**. La volta successiva l'app propone di ricollegare l'ultima fascia usata.
+2. Scegli atleta e tipo di allenamento, poi **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa; **⚑ Nuovo giro** segna l'inizio di un nuovo esercizio. Puoi spegnere lo schermo con il tasto di accensione: la registrazione continua (vedi *Registrazione a schermo spento*).
+3. Alla fine, **Stop**: la sessione va nello Storico dell'atleta, e grafici e tempi in zona restano consultabili ed esportabili. Inserisci l'RPE in **Grafici › Carico** circa 30′ dopo.
+
+La sessione viene salvata sul telefono ogni 30 secondi: se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
+
+## Pubblicarla altrove
+
+La cartella funziona su qualsiasi hosting statico in https, per esempio GitHub Pages (repository pubblico, *Settings › Pages*, branch e cartella con questi file) o Netlify Drop (trascina la cartella su app.netlify.com/drop).
+
+## File
+
+| file | contenuto |
+|---|---|
+| `index.html` | l'app completa, carattere incluso (funziona anche da sola) |
+| `manifest.webmanifest`, `sw.js` | installazione come app e uso offline |
+| `icon-*.png` | icone |
+| `OFL-font.txt` | licenza del carattere incluso |
+
+CSV a 1 Hz: `tempo_s;data_ora;fc_A_bpm;fc_B_bpm;…;zona_A;zona_B;…;giro`, una colonna di FC e una di zona per fascia, dalla A fino all'ultima fascia con dati (almeno A e B; cella vuota = dato assente; zona 0 = sotto Z1). CSV RR: `sensore;data_ora;rr_ms`. TCX: FC al secondo, un giro per esercizio, un file per atleta.
+
+Riferimenti degli indicatori: TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000).
