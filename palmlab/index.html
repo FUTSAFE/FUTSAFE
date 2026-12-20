@@ -607,7 +607,13 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   PL.CMD = CMD;
   /* servizi opzionali per «Mostra tutti i dispositivi» (esclusi quelli bloccati da Chrome) */
   const s16 = h => '0000' + h + '-0000-1000-8000-00805f9b34fb';
-  const EXTRA = [NUS, 'battery_service', 'device_information', s16('ffe0'), s16('fff0'), s16('ff00'), s16('ffb0'), s16('fee0'), s16('fee7'), s16('ffd0'), s16('ae00'), s16('ae30'), s16('ff10'), s16('ffa0'), '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000fef5-0000-1000-8000-00805f9b34fb'];
+  const h16 = [];
+  for (let k = 0xff00; k <= 0xff1f; k++) h16.push(k);
+  for (let k = 0xffe0; k <= 0xffe9; k++) h16.push(k);
+  for (let k = 0xfff0; k <= 0xfff8; k++) h16.push(k);
+  for (let k = 0xfee0; k <= 0xfee9; k++) h16.push(k);
+  h16.push(0xffa0, 0xffb0, 0xffc0, 0xffd0, 0xae00, 0xae30, 0x1910, 0x181c);
+  const EXTRA = [NUS, 'battery_service', 'device_information', '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000fef5-0000-1000-8000-00805f9b34fb'].concat(h16.map(k => s16(k.toString(16))));
 
   PL.parseEncoder = (u8) => {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -659,17 +665,20 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         this.tx = await svc.getCharacteristic(TX);
         this._listen(this.tx, 'nus');
         await this.tx.startNotifications();
-      } else {
+      }
+      if (!svc || this.role === 'mat') {
         /* dispositivo senza NUS: ascolta tutte le caratteristiche con notifiche (modalità esplorazione) */
         const svcs = await server.getPrimaryServices();
         for (const s of svcs) {
           const cs = await s.getCharacteristics().catch(() => []);
           for (const ch of cs) {
+            if (this.tx && ch.uuid === this.tx.uuid) { this.chars.push({ svc: s.uuid, uuid: ch.uuid, props: ['notify', 'nus-tx'] }); continue; }
+            if (!this.rx && (ch.properties.write || ch.properties.writeWithoutResponse) && /^0000ff|^0000fff|^0000ffe/.test(ch.uuid)) this.alt = this.alt || ch;
             this.chars.push({ svc: s.uuid, uuid: ch.uuid, props: ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => ch.properties[k]) });
             if (ch.properties.notify || ch.properties.indicate) { this._listen(ch, ch.uuid.slice(4, 8)); await ch.startNotifications().catch(() => {}); }
           }
         }
-        if (!this.chars.length) throw new Error('Nessuna caratteristica leggibile: usa «Mostra tutti i dispositivi» solo per i sensori Queling.');
+        if (!svc && !this.chars.length) throw new Error('Nessuna caratteristica leggibile: usa «Mostra tutti i dispositivi» solo per i sensori Queling.');
       }
       if (gen !== this.gen) return;
       this.emit('state', 'on');
@@ -692,6 +701,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     async send(b) {
       if (!this.rx) return false;
       const data = Uint8Array.of(b);
+      this.emit('sent', { t: Date.now(), u8: data });
       try {
         if (this.rx.properties.writeWithoutResponse && this.rx.writeValueWithoutResponse) await this.rx.writeValueWithoutResponse(data);
         else if (this.rx.writeValueWithResponse) await this.rx.writeValueWithResponse(data);
@@ -702,6 +712,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     async sendHex(hex) {
       if (!this.rx) return false;
       const data = U.hexToU8(hex);
+      this.emit('sent', { t: Date.now(), u8: data });
       try { if (this.rx.writeValueWithResponse && this.rx.properties.write) await this.rx.writeValueWithResponse(data); else await this.rx.writeValueWithoutResponse(data); return true; } catch (e) { return false; }
     }
     /* se il flusso dell'encoder si ferma senza motivo, lo riavvia */
@@ -1552,7 +1563,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.0.3' };
+  const A = PL.App = { VERSION: '1.0.4' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -1677,6 +1688,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   A.enc.addEventListener('packet', e => A.logPkt('enc', e.detail));
   A.mat.addEventListener('state', e => { A.updDev(); if (e.detail === 'on') { A.wake(true); A.toast('Tappeto collegato: ' + A.mat.name); } A.views.jump.refresh(); });
   A.mat.addEventListener('battery', () => A.updDev());
+  A.mat.addEventListener('sent', e => { A.matLog.push({ who: 'out', t: e.detail.t, u8: e.detail.u8, ch: 'rx' }); A.views.more.onPacket && A.views.more.onPacket(); });
   A.mat.addEventListener('packet', e => { A.logPkt('mat', e.detail); A.onMatPacket(e.detail.u8, e.detail.t); });
   A.logPkt = (who, p) => {
     if (who === 'enc' && p.u8[0] === 0x33 && A.matLog.length && A.matLog[A.matLog.length - 1].who === 'enc' && A.matLog[A.matLog.length - 1].u8[0] === 0x33) return;
@@ -2122,6 +2134,12 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     jx: b => { const j = A.js.jumps[+b.dataset.i]; j.excl = !j.excl; JV.onJump(); A.saveDraft(); },
     jundo: () => { if (A.js && A.js.jumps.length) { A.js.jumps.pop(); JV.onJump(); A.saveDraft(); } },
     jfinish: () => A.finishJump(),
+    'mat-probe': async () => {
+      if (A.mat.state !== 'on' || !A.mat.rx) { A.toast('Collega prima il tappeto'); return; }
+      A.toast('Provo i comandi di avvio: resta fermo sul tappeto, poi fai un salto', 4000);
+      for (const c of [0x20, 0x30, 0x32, 0x34, 0x36, 0x38, 0x40, 0x41, 0x50, 0x51, 0x60, 0x70, 0x80, 0x01, 0x02, 0x10, 0x11]) { await A.mat.send(c); await U.sleep(600); }
+      A.toast('Fatto: ora fai 3 salti ed esporta il registro', 4000);
+    },
     'learn-start': () => { A.learn.start(); JV.panel(); },
     'learn-stop': () => { A.learn.stop(); JV.panel(); },
     'learn-mark': () => {
@@ -2141,7 +2159,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     'learn-use': () => { A.set.matMap = A.learn.last; A.save(); A.learn.stop(); A.toast('Formato del tappeto salvato'); JV.refresh(); },
     'log-export': () => {
       const rows = A.matLog.map(p => ({ who: p.who, t: p.t, ch: p.ch, hex: U.hex(p.u8, 999) }));
-      PL.download('palmlab-registro-bluetooth-' + U.dayKey(Date.now()) + '.json', JSON.stringify({ app: 'PalmLab', v: A.VERSION, mat: A.mat.name, enc: A.enc.name, learn: A.learn.wins.map(w => ({ ref: w.ref, pkts: w.pkts.map(u => U.hex(u, 999)) })), packets: rows }, null, 1), 'application/json');
+      PL.download('palmlab-registro-bluetooth-' + U.dayKey(Date.now()) + '.json', JSON.stringify({ app: 'PalmLab', v: A.VERSION, mat: A.mat.name, matState: A.mat.state, matNus: !!A.mat.tx, matChars: A.mat.chars, enc: A.enc.name, learn: A.learn.wins.map(w => ({ ref: w.ref, pkts: w.pkts.map(u => U.hex(u, 999)) })), packets: rows }, null, 1), 'application/json');
     }
   };
   document.addEventListener('click', e => {
@@ -2452,9 +2470,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         <p class="hint">Importa da FightTech: il file .xlsx esportato dall’app (foglio «All»). Le ripetizioni arrivano con velocità, ROM, tempi eccentrici e potenze; senza curve.</p>
         <div class="row" style="margin-top:14px"><button class="b warnb" id="mWipe">Elimina tutti i dati</button></div></div>
       <div class="sect"><h3>Bluetooth</h3>
-        <p class="d" style="font-size:20px;margin:0">Encoder: ${A.enc.state === 'on' ? esc(A.enc.name) : 'non collegato'}. Tappeto: ${A.mat.state === 'on' ? esc(A.mat.name) : 'non collegato'}${s.matMap ? ', formato appreso' : ''}.</p>
+        <p class="d" style="font-size:20px;margin:0">Encoder: ${A.enc.state === 'on' ? esc(A.enc.name) : 'non collegato'}. Tappeto: ${A.mat.state === 'on' ? esc(A.mat.name) + (A.mat.tx ? ' (UART)' : ' (servizi: ' + A.mat.chars.length + ')') : 'non collegato'}${s.matMap ? ', formato appreso' : ''}.</p>${A.mat.state === 'on' && A.mat.chars.length ? `<p class="small">${A.mat.chars.map(c => esc(c.uuid.slice(4, 8) + ' ' + c.props.join('/'))).join(', ')}</p>` : ''}
         <p class="hint">Encoder VBT01: servizio Nordic UART, comandi 0x20 (batteria), 0x30 (avvio), 0x31 (arresto); pacchetti 0x33 con 20 coppie posizione/velocità a 100 Hz. Il protocollo è stato ricavato da un registro Bluetooth dell’app FightTech dalla comunità (progetto open source danho96/vbt) e verificato su un sensore $ENCODE.</p>
-        <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}</div><div class="log" id="mLog"></div>
+        <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Prova comandi del tappeto</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}</div><div class="log" id="mLog"></div>
           <div class="form" style="align-items:end"><label class="fld"><span>Invia al tappeto (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
       <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. Formule: %1RM squat completo (Sánchez-Medina et al., 2017), panca (González-Badillo e Sánchez-Medina, 2010); zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
@@ -2480,7 +2498,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     if (A.route !== 'more' || !M.el) return;
     const el = $('#mLog'); if (!el || !el.closest('details').open && el.textContent) return;
     if (Date.now() - logT < 300) return; logT = Date.now();
-    el.textContent = A.matLog.slice(-60).map(p => U.time(p.t) + ':' + U.two(new Date(p.t).getSeconds()) + '.' + String(p.t % 1000).padStart(3, '0') + '  ' + (p.who === 'enc' ? 'ENC ' : 'TAP ') + U.hex(p.u8, 28)).join('\n') || 'Nessun pacchetto ricevuto.';
+    el.textContent = A.matLog.slice(-60).map(p => U.time(p.t) + ':' + U.two(new Date(p.t).getSeconds()) + '.' + String(p.t % 1000).padStart(3, '0') + '  ' + (p.who === 'enc' ? 'ENC ' : p.who === 'out' ? 'INVIO ' : 'TAP ') + U.hex(p.u8, 28)).join('\n') || 'Nessun pacchetto ricevuto.';
   };
   M.setVal = (inp) => {
     const path = inp.dataset.s.split('.'), s = A.set;
