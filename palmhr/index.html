@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.6">
+<meta name="application-name" content="PalmHR 1.7">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -828,6 +828,7 @@ input[type=text]:focus,input[type=number]:focus,select:focus{border-bottom-color
 input[type=text]{text-align:left;width:10em}
 input[type=text].num{text-align:center;width:5.4em}
 input[type=number]{-moz-appearance:textfield}
+input[readonly]{border-bottom-color:transparent;color:var(--ink)}
 input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input::placeholder{color:var(--ink3);font-weight:500}
 .rad{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px}
@@ -859,12 +860,19 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   <label class="tgl"><div><b>Stesso atleta su tutte le fasce</b><small>Attivo: tutte le fasce sulla stessa persona, per confrontare i dispositivi. Disattivo: ogni fascia ha il suo atleta, scelto sotto il timer nella scheda Live.</small></div><input type="checkbox" class="sw" id="same"></label>
 </div>
 <div class="card" id="pf0"></div>
+<div class="card" id="apkBox" hidden>
+  <div class="lbl">App Android</div>
+  <p class="help" style="margin-top:6px">Nel browser la registrazione dura finché Chrome resta aperto. L’app Android registra anche a schermo spento, mentre usi altre app o se la chiudi dalle recenti.</p>
+  <a class="btn fill" id="apkGet" href="PalmHR.apk" download style="display:flex;align-items:center;justify-content:center;margin-top:12px;color:#000;text-decoration:none">Scarica l’app Android (APK)</a>
+  <p class="help" style="margin-top:10px">Aprila dal telefono e consenti l’installazione da Chrome. Per portarci atleti e Storico: qui Storico › Esporta archivio, nell’app Storico › Importa archivio.</p>
+</div>
 <div class="card">
   <div class="lbl">Durante la registrazione</div>
-  <label class="tgl"><div><b>Registra anche a schermo spento</b><small>Durante la sessione l’app riproduce una traccia audio inudibile: Android la tratta come un lettore musicale e non la sospende. Compare la notifica PalmHR con la FC, da cui puoi anche mettere in pausa. Se avvii musica o video da un’altra app la traccia si ferma e a schermo spento possono mancare dati.</small></div><input type="checkbox" class="sw" id="bg"></label>
+  <label class="tgl"><div><b id="bgT">Registra anche a schermo spento</b><small id="bgS">Durante la sessione l’app riproduce una traccia audio inudibile: Android la tratta come un lettore musicale e non la sospende. Compare la notifica PalmHR con la FC, da cui puoi anche mettere in pausa. Se avvii musica o video da un’altra app la traccia si ferma e a schermo spento possono mancare dati.</small></div><input type="checkbox" class="sw" id="bg"></label>
   <label class="tgl"><div><b>Schermo acceso durante la sessione</b><small>Evita lo spegnimento automatico; puoi comunque spegnerlo con il tasto di accensione.</small></div><input type="checkbox" class="sw" id="awake"></label>
-  <p class="help" style="margin-top:12px">Per la massima affidabilità a schermo spento: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».</p>
-  <label class="tgl"><div><b>Mostra tutti i dispositivi nella ricerca</b><small>Solo se la tua fascia non compare nell'elenco di Chrome.</small></div><input type="checkbox" class="sw" id="all"></label>
+  <p class="help" id="bgH" style="margin-top:12px">Per la massima affidabilità a schermo spento: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».</p>
+  <button class="btn soft" id="batGo" type="button" style="width:100%;margin-top:12px" hidden>Togli i limiti di batteria</button>
+  <label class="tgl"><div><b>Mostra tutti i dispositivi nella ricerca</b><small>Solo se la tua fascia non compare nell'elenco.</small></div><input type="checkbox" class="sw" id="all"></label>
 </div>
 <div class="card">
   <div class="lbl">Carattere</div>
@@ -877,7 +885,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
-<p class="about">PalmHR 1.6 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.7 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -944,6 +952,7 @@ nav button{flex:1 1 0;background:none;border:0;min-height:56px;color:var(--ink2)
 nav button[aria-selected=true]{background:var(--ink);color:var(--on)}
 nav button:focus-visible{outline-offset:-5px}
 nav button[aria-selected=true]:focus-visible{outline-color:#000}
+dialog input.dlgin{width:100%;text-align:left;margin-top:0}
 dialog{background:#000;color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:18px;width:min(440px,calc(100vw - 24px))}
 dialog::backdrop{background:rgba(0,0,0,.72)}
 dialog h3{margin:0 0 8px;font-size:28px;line-height:1.08}
@@ -970,8 +979,20 @@ const ZONES = 5, MIN_BPM = 25, MAX_BPM = 250;
 const CH = 7, CHS = [0, 1, 2, 3, 4, 5, 6], LET = 'ABCDEFG';
 const chFill = v => CHS.map(() => typeof v === 'function' ? v() : v);
 
+/* FCmax dall'età. Tanaka et al. (2001) è la predefinita: vale per uomini e donne, allenati e no, ed è la meno lontana dal vero anche sotto i
+   18 anni (Cicone et al., 2019). Tutte sbagliano di circa 11 bpm sul singolo atleta (Nes et al., 2013: errore standard 10,8). */
+const HRMAX_F = {
+  tanaka: {n: 'Tanaka (2001)', t: '208 − 0,7 × età', a: 208, b: 0.7},
+  nes: {n: 'Nes, HUNT (2013)', t: '211 − 0,64 × età', a: 211, b: 0.64},
+  gellish: {n: 'Gellish (2007)', t: '207 − 0,7 × età', a: 207, b: 0.7},
+  gulati: {n: 'Gulati, donne (2010)', t: '206 − 0,88 × età', a: 206, b: 0.88},
+  fox: {n: 'Classica', t: '220 − età', a: 220, b: 1}
+};
+const ageOk = v => Number.isInteger(v) && v >= 10 && v <= 100;
+function hrMaxEst(age, form) { const f = HRMAX_F[form] || HRMAX_F.tanaka; return ageOk(age) ? Math.round(f.a - f.b * age) : null; }
+
 function defaultProfile(name) {
-  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null,
+  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null, hrSrc: 'mis', hrForm: 'tanaka',
     vo2max: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
 }
 function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
@@ -1006,6 +1027,7 @@ function rangeLabel(lb, zone) {
 }
 function thresholdsSummary(z) { return lowerBounds(z).map((v, k) => 'Z' + (k + 1) + ' ' + v).join(' · ') + ' bpm'; }
 function validateProfile(z) {
+  if (z.hrSrc === 'est' && !ageOk(z.age)) return 'Per stimare la FCmax inserisci l’età dell’atleta (tra 10 e 100 anni), oppure scegli «Misurata».';
   if (!Number.isInteger(z.hrMax) || z.hrMax < 100 || z.hrMax > 240) return 'La FCmax deve essere compresa tra 100 e 240 bpm.';
   if (!Number.isInteger(z.hrRest) || z.hrRest < 30 || z.hrRest > z.hrMax - 40) return 'La FC a riposo deve essere compresa tra 30 e ' + (z.hrMax - 40) + ' bpm.';
   const arr = z.model === 2 ? z.bpm : z.pct;
@@ -2214,8 +2236,79 @@ function ecgWave(ph, rr) {
 }
 </script>
 
+<script id="native">
+/* ===== App Android =====
+   Nell'app Android la pagina gira dentro PalmHR per Android, che mette a disposizione window.PalmNative: Bluetooth nativo, registrazione
+   ad app chiusa, file, condivisione. Qui le stesse funzioni prendono la forma di quelle del browser, così il resto del codice non cambia. */
+if (window.PalmNative) (() => {
+  const N = window.PalmNative, wait = new Map(), devs = new Map();
+  let seq = 0;
+  const call = (op, a) => new Promise((res, rej) => { const id = ++seq; wait.set(id, [res, rej]); N.bt(JSON.stringify(Object.assign({id, op}, a))); });
+  const NAMES = {heart_rate: '180d', heart_rate_measurement: '2a37', battery_service: '180f', battery_level: '2a19'};
+  const uuid = u => { const x = typeof u === 'number' ? u.toString(16) : NAMES[u] || String(u).toLowerCase(); return x.length <= 8 ? x.padStart(8, '0') + '-0000-1000-8000-00805f9b34fb' : x; };
+  const toDv = b => { const s = atob(b || ''), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new DataView(u.buffer); };
+  const toB64 = v => { const u = v instanceof Uint8Array ? v : ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+  const gone = () => new DOMException('GATT Server is disconnected.', 'NetworkError');
+  class Characteristic extends EventTarget {
+    constructor(dev, svc, id, p) { super(); this.device = dev; this.svc = svc; this.uuid = id; this.p = p; this.value = null; this.properties = {read: !!(p & 2), writeWithoutResponse: !!(p & 4), write: !!(p & 8), notify: !!(p & 16), indicate: !!(p & 32)}; }
+    op(kind, a) { if (!this.device.gatt.connected) return Promise.reject(gone()); return call(kind, Object.assign({d: this.device.id, s: this.svc, c: this.uuid}, a)); }
+    async startNotifications() { await this.op('start'); return this; }
+    async stopNotifications() { await this.op('stop'); return this; }
+    async readValue() { const r = await this.op('read'); this.push(r.v); return this.value; }
+    async writeValueWithResponse(v) { await this.op('write', {v: toB64(v), r: true}); }
+    async writeValueWithoutResponse(v) { await this.op('write', {v: toB64(v), r: false}); }
+    writeValue(v) { return this.properties.write ? this.writeValueWithResponse(v) : this.writeValueWithoutResponse(v); }
+    push(b) { this.value = toDv(b); this.dispatchEvent(new Event('characteristicvaluechanged')); }
+  }
+  class Device extends EventTarget {
+    constructor(id, name) {
+      super(); this.id = id; this.name = name || undefined; this.svcs = new Map(); this.adv = false;
+      const self = this;
+      this.gatt = {connected: false, device: self,
+        async connect() { const r = await call('connect', {d: self.id}); self.svcs = new Map(); for (const s in r.s) { const m = new Map(); for (const [c, p] of r.s[s]) m.set(c, new Characteristic(self, s, c, p)); self.svcs.set(s, m); } self.gatt.connected = true; return self.gatt; },
+        disconnect() { const was = self.gatt.connected; self.gatt.connected = false; call('disconnect', {d: self.id}).catch(() => {}); if (was) setTimeout(() => self.dispatchEvent(new Event('gattserverdisconnected')), 0); },
+        async getPrimaryService(u) {
+          if (!self.gatt.connected) throw gone();
+          const s = uuid(u), m = self.svcs.get(s);
+          if (!m) throw new DOMException('No Services matching UUID ' + s + ' found in Device.', 'NotFoundError');
+          return {device: self, uuid: s, isPrimary: true, async getCharacteristic(x) { const c = m.get(uuid(x)); if (!c) throw new DOMException('No Characteristics matching UUID found in Service.', 'NotFoundError'); return c; }};
+        }};
+    }
+    async watchAdvertisements(o) { this.adv = true; if (o && o.signal) o.signal.addEventListener('abort', () => { this.adv = false; }); }
+  }
+  const device = (id, name) => { let d = devs.get(id); if (!d) { d = new Device(id, name); devs.set(id, d); } else if (name) d.name = name; return d; };
+  window.PalmBridge = {
+    ok(id, r) { const w = wait.get(id); if (w) { wait.delete(id); w[0](r || {}); } },
+    err(id, name, msg) { const w = wait.get(id); if (w) { wait.delete(id); w[1](new DOMException(msg, name)); } },
+    val(d, s, c, v) { const x = devs.get(d), m = x && x.svcs.get(s), ch = m && m.get(c); if (ch) ch.push(v); },
+    gone(d) { const x = devs.get(d); if (x && x.gatt.connected) { x.gatt.connected = false; x.dispatchEvent(new Event('gattserverdisconnected')); } },
+    rssi(d, v) { const x = devs.get(d); if (x && x.adv) { const e = new Event('advertisementreceived'); e.rssi = v; e.device = x; x.dispatchEvent(e); } }
+  };
+  const bt = {
+    async requestDevice(o) {
+      const f = o.acceptAllDevices ? [] : (o.filters || []).map(q => ({services: (q.services || []).map(uuid), name: q.name || '', prefix: q.namePrefix || ''}));
+      const r = await call('scan', {all: !!o.acceptAllDevices, filters: f});
+      return device(r.d, r.n);
+    },
+    async getDevices() { const r = await call('known'); return r.l.map(([d, n]) => device(d, n)); },
+    async getAvailability() { return true; }, addEventListener() {}, removeEventListener() {}
+  };
+  const def = (o, k, v) => { try { Object.defineProperty(o, k, {value: v, configurable: true, writable: true}); } catch (e) { o[k] = v; } };
+  def(navigator, 'bluetooth', bt);
+  // schermo acceso: conta chi lo chiede
+  let held = 0;
+  def(navigator, 'wakeLock', {async request() { if (!held++) N.screenOn(true); const w = new EventTarget(); let on = true; w.release = async () => { if (!on) return; on = false; if (!--held) N.screenOn(false); w.dispatchEvent(new Event('release')); }; return w; }});
+  // file: a pezzi, poi in Download o al menu di condivisione
+  const send = async (blob, name, share, title, text) => { const h = N.fileOpen(name, blob.type || 'application/octet-stream'), u = new Uint8Array(await blob.arrayBuffer()); for (let i = 0; i < u.length; i += 393216) N.fileData(h, toB64(u.subarray(i, i + 393216))); return N.fileClose(h, !!share, title || '', text || ''); };
+  window.PalmFiles = {save: (blob, name) => send(blob, name, false), share: (file, title, text) => send(file, file.name, true, title, text)};
+  def(navigator, 'canShare', () => true);
+  def(navigator, 'share', async o => { if (o.files && o.files[0]) await send(o.files[0], o.files[0].name, true, o.title, o.text); else N.shareText(o.title || '', o.text || ''); });
+  def(navigator, 'clipboard', {async writeText(t) { N.copy(String(t)); }});
+})();
+</script>
 <script>
 {
+const NAT = window.PalmNative || null;   // app Android: vedi lo script precedente
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const PMD = 'fb005c80-02e7-f387-1cad-8acd2d8df0c8';   // Polar Measurement Data (accelerometro, ECG, PPG…)
@@ -2269,6 +2362,9 @@ function cleanProfile(saved, name) {
   if (p.sex !== 'F') p.sex = 'M';
   p.weight = typeof p.weight === 'number' && isFinite(p.weight) ? Math.round(p.weight * 10) / 10 : null;
   p.age = Number.isInteger(p.age) ? p.age : null;
+  if (!(p.hrForm in HRMAX_F)) p.hrForm = 'tanaka';
+  p.hrSrc = p.hrSrc === 'est' && ageOk(p.age) ? 'est' : 'mis';
+  if (p.hrSrc === 'est') p.hrMax = hrMaxEst(p.age, p.hrForm);
   p.vo2max = typeof p.vo2max === 'number' && isFinite(p.vo2max) ? p.vo2max : null;
   p.choDay = fin(p.choDay, def.choDay); p.fatDay = fin(p.fatDay, def.fatDay); p.choPre = fin(p.choPre, def.choPre); p.choDuring = fin(p.choDuring, def.choDuring);
   const out = validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
@@ -2318,10 +2414,11 @@ const athByName = n => { const k = String(n || '').trim().toLowerCase(); return 
 const typeName = t => t || 'Non specificato';
 const clone = o => JSON.parse(JSON.stringify(o));
 /* Nuovo atleta nell'elenco; con un nome già presente si usa l'atleta esistente. Restituisce [profilo, creato]. */
-function createAthlete(name) {
+function createAthlete(name, age) {
   const ex = athByName(name);
   if (ex) return [ex, false];
   const p = defaultProfile(name);
+  if (ageOk(age)) { p.age = age; p.hrSrc = 'est'; p.hrMax = hrMaxEst(age, p.hrForm); }   // finché non c'è un valore misurato
   p.id = newAthId();
   cfg.athletes.push(p); store.set(K.cfg, cfg);
   return [p, true];
@@ -2489,7 +2586,7 @@ function attach(i, dev) {
 function detach(i) {
   const s = sensors[i];
   s.gen++;
-  clearTimeout(s.rt);
+  clearTimeout(s.rt); s.rtAt = 0;
   if (s.ch && s.onHr) { try { s.ch.removeEventListener('characteristicvaluechanged', s.onHr); } catch (e) { /* già chiusa */ } }
   if (s.advStop) { s.advStop.abort(); s.advStop = null; }
   if (s.device && s.onAdv) s.device.removeEventListener('advertisementreceived', s.onAdv);
@@ -2575,7 +2672,8 @@ function scheduleReconnect(i) {
   s.tries++;
   setSt(i, 'reconnecting');
   clearTimeout(s.rt);
-  s.rt = setTimeout(() => openGatt(i), s.tries <= 3 ? 1500 : 5000);
+  s.rtAt = Date.now() + (s.tries <= 3 ? 1500 : 5000);
+  s.rt = setTimeout(() => { s.rtAt = 0; openGatt(i); }, s.tries <= 3 ? 1500 : 5000);
 }
 /* Interrompe lo storico di un sensore: dopo questo istante i suoi campioni risultano mancanti. */
 const cut = i => sensors[i].hist.push([Date.now(), 0, 0]);
@@ -3389,8 +3487,10 @@ function silentWav() {
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i * 7919 % 3 - 1, true);
   return URL.createObjectURL(new Blob([buf], {type: 'audio/wav'}));
 }
+const keepNeed = () => sesActive(ses) || !!lab.rec || !!(NAT && htest);
 function keepStart() {
-  if (!cfg.bg || keep.on || !(sesActive(ses) || lab.rec)) return;
+  if (!cfg.bg || keep.on || !keepNeed()) return;
+  if (NAT) { keep.on = true; keepMeta(true); return; }
   try {
     if (!keep.el) {
       keep.el = new Audio();
@@ -3406,12 +3506,14 @@ function keepStart() {
   } catch (e) { keep.on = false; }
 }
 function keepStop() {
+  if (NAT) { if (keep.on) NAT.keep(false, '', '', false); keep.on = false; return; }
   keep.on = false;
   if (keep.el) keep.el.pause();
   if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch (e) { /* niente */ } }
 }
 function keepState() {
-  if (!sesActive(ses) && !lab.rec) { if (keep.on) keepStop(); return; }
+  if (!keepNeed()) { if (keep.on) keepStop(); return; }
+  if (NAT) { keepMeta(true); return; }
   if (!('mediaSession' in navigator) || !keep.on) return;
   const ms = navigator.mediaSession;
   try {
@@ -3422,15 +3524,17 @@ function keepState() {
 }
 /* Notifica con la FC aggiornata ogni 5 secondi (visibile anche dalla schermata di blocco). */
 function keepMeta(force) {
-  if (!keep.on || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  if (!keep.on || !(NAT || ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined'))) return;
   const t = Date.now();
-  if (!force && t - keep.meta < 5000) return;
+  if (!force && t - keep.meta < (NAT ? 1900 : 5000)) return;
   keep.meta = t;
   const act = activeChs(), parts = act.map(i => { const v = current(i); return (act.length > 1 ? L(i) + ' ' : '') + (v ? v + (act.length > 2 ? '' : ' bpm · ' + zoneName(zoneOf(v, lowerBounds(zones(i))))) : '—'); });
+  const title = sesActive(ses) ? (ses.state === 'pause' ? 'In pausa · ' : 'Registrazione · ') + fmtDur(ses.activeMs) : lab.rec ? 'Polar Lab · ' + fmtDur(Date.now() - lab.rec.t0) : 'Test HRV in corso';
+  const line = parts.join(act.length > 2 ? ' · ' : '   ') || 'In attesa delle fasce';
+  if (NAT) { NAT.keep(true, title, line, ses.state === 'pause'); return; }
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: !sesActive(ses) && lab.rec ? 'Polar Lab · ' + fmtDur(Date.now() - lab.rec.t0) : (ses.state === 'pause' ? 'In pausa · ' : 'Registrazione · ') + fmtDur(ses.activeMs),
-      artist: parts.join(act.length > 2 ? ' · ' : '   ') || 'In attesa delle fasce', album: 'PalmHR',
+      title, artist: line, album: 'PalmHR',
       artwork: [{src: 'icon-192.png', sizes: '192x192', type: 'image/png'}, {src: 'icon-512.png', sizes: '512x512', type: 'image/png'}]});
   } catch (e) { /* metadati non supportati */ }
 }
@@ -3446,10 +3550,29 @@ async function updateWake() {
     } else if (!need && wake) { const w = wake; wake = null; await w.release(); }
   } catch (e) { wake = null; }
 }
+/* App Android: il servizio dà il tempo una volta al secondo anche a schermo spento o ad app chiusa, quando il browser interno rallenta i timer. */
+let natLast = 0, natGap = 0;                                  // pausa più lunga tra due battiti del servizio con l'app in secondo piano
+window.palmTick = () => {
+  if (document.visibilityState === 'visible') return;
+  const now = Date.now();
+  if (natLast) natGap = Math.max(natGap, now - natLast);
+  natLast = now;
+  flush(); keepMeta();
+  if (htest) htTick();
+  sensors.forEach((s, i) => { if (s.rtAt && now >= s.rtAt) { clearTimeout(s.rt); s.rtAt = 0; openGatt(i); } });
+};
+window.palmAction = a => { if (a === 'toggle' && sesActive(ses)) onPrimary(); };
+/* Tasto Indietro: chiude quello che è aperto, poi torna a Live; false = l'app va in secondo piano. */
+window.palmBack = () => {
+  const m = document.querySelector('.chartcard.max');
+  if ($('dlg').open) $('dlg').close(); else if (htest) return true; else if (m) exitFs(m); else if (tab !== 'live') go('live'); else return false;
+  return true;
+};
 let bgMark = null;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     bgMark = ses.state === 'rec' ? {idx: ses.dt.length, at: Date.now()} : null;
+    natGap = 0; natLast = NAT ? Date.now() : 0;
     if (sesActive(ses)) saveSession();
     return;
   }
@@ -3466,10 +3589,14 @@ function bgReport(from) {
   let ok = 0;
   for (let i = from; i < ses.dt.length; i++) if (act.some(c => validBpm(ses.hr[c][i]))) ok++;
   const pct = Math.round(ok * 100 / n);
+  if (NAT) {                                                  // l'app ha lavorato sempre? allora i secondi mancanti sono della fascia
+    const gap = Math.max(natGap, natLast ? Date.now() - natLast : 0);
+    if (gap < 15000) { toast('In secondo piano per ' + fmtDur(n * 1000) + ': registrato il ' + pct + '% dei secondi' + (pct >= 98 ? '' : ', gli altri senza segnale dalla fascia')); return; }
+  }
   if (pct >= 95) toast('Schermo spento per ' + fmtDur(n * 1000) + ': registrato il ' + pct + '% dei secondi');
   else dialog('Dati mancanti a schermo spento', 'Mentre lo schermo era spento (' + fmtDur(n * 1000) + ') sono stati registrati solo il ' + pct + '% dei secondi.'
     + (keep.cut ? '\n\nLa traccia che tiene attiva l’app è stata interrotta, di solito da un’altra app audio (musica, video, chiamate).' : '')
-    + '\n\nPer evitarlo: in Impostazioni di Android › App › Chrome › Batteria scegli «Senza restrizioni», e lascia attiva «Registra anche a schermo spento». In alternativa tieni lo schermo acceso.',
+    + (NAT ? '\n\nPer evitarlo: in Impostazioni di Android › App › PalmHR › Batteria scegli «Senza restrizioni» e tieni il telefono vicino alle fasce.' : '\n\nPer evitarlo: in Impostazioni di Android › App › Chrome › Batteria scegli «Senza restrizioni», e lascia attiva «Registra anche a schermo spento». In alternativa tieni lo schermo acceso.'),
     [{t: 'OK', main: true}]);
 }
 document.addEventListener('resume', () => { flush(); });
@@ -3485,6 +3612,7 @@ function exportName(rr) {
   return 'PalmHR' + (a ? '_' + a : '') + '_' + stamp(ses.startWall || Date.now()) + (rr ? '_RR' : '') + '.csv';
 }
 function download(name, text, type) {
+  if (NAT) { PalmFiles.save(new Blob([text], {type: type || 'text/csv'}), name).then(ok => toast(ok ? 'Salvato in Download: ' + name : 'File non salvato: controlla lo spazio e i permessi')); return; }
   const url = URL.createObjectURL(new Blob([text], {type: (type || 'text/csv') + ';charset=utf-8'}));
   const a = document.createElement('a');
   a.href = url; a.download = name;
@@ -3752,11 +3880,11 @@ function pickAthlete(k) {
   const el = $('aSel' + k), i = aMap[k] ?? k;
   if (el.value !== '__new') { assignAth(i, el.value); return; }
   renderAssign();
-  askText('Nuovo atleta', '', name => {
+  askAthlete((name, age) => {
     if (!name) return;
-    const [p, fresh] = createAthlete(name);
+    const [p, fresh] = createAthlete(name, age);
     assignAth(i, p.id);
-    toast(fresh ? 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni' : p.athlete + ' era già nell’elenco degli atleti');
+    toast(fresh ? newAthMsg(p) : p.athlete + ' era già nell’elenco degli atleti');
   });
 }
 function setType(t) {
@@ -4737,7 +4865,7 @@ function drawPeak(cv) {
     $(sumId).textContent = 'Picco 1′: ' + pair(60) + ' bpm. Picco 5′: ' + pair(300) + ' bpm.';
   } else {
     const top = cur[gCh][0];
-    $(sumId).textContent = top ? 'Picco su 5″: ' + Math.round(top.v) + ' bpm, il ' + pctMax(gCh, top.v) + '% della FCmax impostata (' + zones(gCh).hrMax + ').' : '';
+    $(sumId).textContent = top ? 'Picco su 5″: ' + Math.round(top.v) + ' bpm, il ' + pctMax(gCh, top.v) + '% della FCmax ' + (zones(gCh).hrSrc === 'est' ? 'stimata dall’età' : 'impostata') + ' (' + zones(gCh).hrMax + ').' : '';
   }
 }
 
@@ -5006,6 +5134,18 @@ function askText(title, value, onOk, onCancel) {
   $('dlgM').appendChild(inp);
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
+/* Nuovo atleta: con l'età la FCmax è già stimata, poi si può sostituire con quella misurata. */
+function askAthlete(onOk, onCancel) {
+  const age = () => { const v = $('naA').value.trim(); return /^\d+$/.test(v) && ageOk(+v) ? +v : null; };
+  dialog('Nuovo atleta', '', [{t: 'Annulla', f: onCancel}, {t: 'Salva', main: true, f: () => onOk($('naN').value.trim().slice(0, 40), age())}]);
+  const box = document.createElement('div');
+  box.innerHTML = '<label class="dlgf"><span>Nome</span><input type="text" class="dlgin" id="naN" maxlength="40" autocomplete="off"></label><label class="dlgf"><span>Età (facoltativa)</span><input type="number" class="dlgin" id="naA" inputmode="numeric" min="10" max="100"></label><div class="note" id="naH"></div>';
+  $('dlgM').appendChild(box);
+  const hint = () => { const a = age(), v = $('naA').value.trim(); $('naH').textContent = a ? 'FCmax stimata: ' + hrMaxEst(a) + ' bpm (' + HRMAX_F.tanaka.t + '). Quella misurata si inserisce in Impostazioni.' : v ? 'Età tra 10 e 100 anni.' : 'Con l’età la FCmax viene stimata da sola.'; };
+  $('naA').addEventListener('input', hint); hint();
+  setTimeout(() => $('naN').focus(), 50);
+}
+const newAthMsg = p => p.hrSrc === 'est' ? 'Atleta creato: FCmax stimata ' + p.hrMax + ' bpm' : 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni';
 function renameLap(k) {
   const ls = lapStats(ses, gCh, zones(gCh), trimpM), cur = ls[k] ? ls[k].name : 'Giro ' + (k + 1);
   askText('Nome del giro ' + (k + 1), cur, v => {
@@ -5102,7 +5242,7 @@ async function exportArchive() {
   await archiveNow();
   let sessions = [], tests = [];
   try { sessions = await idb.all('ses'); tests = await idb.all('hrv'); } catch (e) { toast('Archivio non disponibile'); return; }
-  download('PalmHR_archivio_' + stamp(Date.now()) + '.json', JSON.stringify({app: 'PalmHR', v: 2, exported: Date.now(), sessions, hrv: tests}), 'application/json');
+  download('PalmHR_archivio_' + stamp(Date.now()) + '.json', JSON.stringify({app: 'PalmHR', v: 2, exported: Date.now(), sessions, hrv: tests, athletes: cfg.athletes, types: cfg.types}), 'application/json');
 }
 async function importArchive(e) {
   const file = e.target.files && e.target.files[0];
@@ -5111,6 +5251,7 @@ async function importArchive(e) {
   let o = null;
   try { o = JSON.parse(await file.text()); } catch (err) { o = null; }
   if (!o || !['PalmHR', 'DualHR'].includes(o.app) || !Array.isArray(o.sessions)) { info('File non valido', 'Scegli un archivio esportato da PalmHR o DualHR (file .json).'); return; }
+  const na = importAthletes(o);
   let ns = 0, nt = 0;
   for (const rec of o.sessions) {
     const s2 = rec && rec.s && sesRestore(rec.s);
@@ -5124,7 +5265,25 @@ async function importArchive(e) {
     try { await idb.set(t.id, t, 'hrv'); nt++; } catch (err) { break; }
   }
   await archLoad();
-  info('Archivio importato', ns + (ns === 1 ? ' sessione' : ' sessioni') + ' e ' + nt + (nt === 1 ? ' test HRV' : ' test HRV') + ' aggiunti allo Storico. Le sessioni già presenti sono state aggiornate.');
+  info('Archivio importato', ns + (ns === 1 ? ' sessione' : ' sessioni') + ' e ' + nt + (nt === 1 ? ' test HRV' : ' test HRV') + ' aggiunti allo Storico. Le sessioni già presenti sono state aggiornate.' + (na ? ' Atleti aggiunti: ' + na + '.' : ''));
+}
+/* Atleti dell'archivio: su un'app appena installata sostituiscono i due predefiniti, altrimenti si aggiungono quelli che mancano. */
+function importAthletes(o) {
+  const list = (Array.isArray(o.athletes) ? o.athletes : []).slice(0, 60).map((a, k) => cleanProfile(a, 'Atleta ' + (k + 1)));
+  if (!list.length) return 0;
+  const dflt = ['a1', 'a2'].map((id, k) => JSON.stringify(cleanProfile(Object.assign(defaultProfile(k ? 'Atleta 2' : 'Atleta'), {id}), '')));
+  const fresh = !arch.idx.length && !arch.tests.length && ses.state === 'idle' && cfg.athletes.length === 2 && cfg.athletes.every((a, k) => JSON.stringify(cleanProfile(a, '')) === dflt[k]);
+  let n = 0;
+  if (fresh) { cfg.athletes = []; }
+  for (const a of list) {
+    if (athByName(a.athlete)) continue;
+    if (!a.id || athById(a.id)) a.id = newAthId() + n;
+    cfg.athletes.push(a); n++;
+  }
+  if (fresh) cfg.sel = CHS.map(i => (cfg.athletes[i] || cfg.athletes[0]).id);
+  for (const t of Array.isArray(o.types) ? o.types : []) if (typeof t === 'string' && t.trim()) addType(t.trim().slice(0, 40));
+  store.set(K.cfg, cfg); renderAll();
+  return n;
 }
 
 /* ---------- test HRV a riposo ---------- */
@@ -5235,12 +5394,14 @@ function startHrvTest() {
   $('hrvTest').hidden = false; document.body.classList.add('noscroll');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { htWake = w; }).catch(() => {});
   htest.timer = setInterval(htTick, 250);
+  if (NAT) keepStart();
   htTick(); renderHrv();
 }
 function htEnd() {
   if (htest) clearInterval(htest.timer);
   $('hrvTest').hidden = true; document.body.classList.remove('noscroll');
   if (htWake) { htWake.release().catch(() => {}); htWake = null; }
+  if (NAT) setTimeout(keepState, 0);
 }
 function htTick() {
   if (!htest) return;
@@ -5500,10 +5661,13 @@ async function editArchived(id, pre) {
   const fields = ks.map(k => ({k: 'a' + k, l: two ? 'Atleta della fascia ' + L(k) : 'Atleta', add: 'Nuovo atleta', v: v0['a' + k],
     o: (cur[k] ? [] : [['', ((prof0[same ? 0 : k] || {}).athlete || 'Atleta') + ' (non più in elenco)']]).concat(roster)}));
   fields.push({k: 't', l: 'Tipo di allenamento', add: 'Nuovo tipo', v: v0.t, o: [['', 'Non specificato']].concat(types.map(t => [t, t]), v0.t && !types.includes(v0.t) ? [[v0.t, v0.t]] : [])});
-  const onAdd = (f, v) => askText(f.k === 't' ? 'Nuovo tipo di allenamento' : 'Nuovo atleta', '', name => {
-    if (name) { if (f.k === 't') { addType(name); v.t = name; } else { const [p, fresh] = createAthlete(name); v[f.k] = p.id; if (fresh) toast('Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni'); } }
-    editArchived(id, v);
-  }, () => editArchived(id, v));
+  const onAdd = (f, v) => {
+    const done = (name, age) => {
+      if (name) { if (f.k === 't') { addType(name); v.t = name; } else { const [p, fresh] = createAthlete(name, age); v[f.k] = p.id; if (fresh) toast(newAthMsg(p)); } }
+      editArchived(id, v);
+    }, back = () => editArchived(id, v);
+    if (f.k === 't') askText('Nuovo tipo di allenamento', '', done, back); else askAthlete(done, back);
+  };
   formDialog('Sessione del ' + fmtIt(id), 'Se cambi atleta, zone e carico si ricalcolano con il suo profilo.', fields, 'Salva', async v => {
     const nid = CHS.map(k => { const j = same ? 0 : k; return ('a' + j) in v ? v['a' + j] : cur[j]; });
     const prof = CHS.map(k => { const j = same ? 0 : k, a = athById(nid[j]), z = clone(nid[j] && nid[j] !== cur[j] && a ? a : prof0[j] || a || cfg.athletes[0]); if (nid[j]) z.id = nid[j]; return z; });
@@ -5876,7 +6040,8 @@ const fsOn = card => document.fullscreenElement === card || card.classList.conta
 async function toggleFs(card, landscape) {
   if (fsOn(card)) { exitFs(card); return; }
   card.hidden = false;
-  if (card.requestFullscreen) {
+  if (NAT) NAT.full(true, !!landscape);
+  else if (card.requestFullscreen) {
     try {
       await card.requestFullscreen({navigationUI: 'hide'});
       if (landscape) { try { await screen.orientation.lock('landscape'); } catch (e) { /* orientamento libero */ } }
@@ -5891,6 +6056,7 @@ async function toggleFs(card, landscape) {
 function exitFs(card) {
   card.classList.remove('max');
   document.body.classList.remove('noscroll');
+  if (NAT) NAT.full(false, false);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   try { screen.orientation.unlock(); } catch (e) { /* niente */ }
   afterFs();
@@ -5994,7 +6160,7 @@ function renderChannel(i) {
   const s = sensors[i], arr = ses.hr[i], first = CHS.find(c => ses.has[c]) ?? 0;
   const device = ses.names[i] || (s.wanted ? s.name : '');
   const who = sesSame() && i !== first ? 'stesso atleta di ' + L(first) : z.athlete;
-  const sub = who + ' · ' + modelName(z) + (z.model !== 2 ? ' · FCmax ' + z.hrMax : '') + ' · FC riposo ' + z.hrRest;
+  const sub = who + ' · ' + modelName(z) + (z.model !== 2 ? ' · FCmax ' + z.hrMax + (z.hrSrc === 'est' ? ' (stimata)' : '') : '') + ' · FC riposo ' + z.hrRest;
   const max = Math.max(...st.zoneMs);
   const rows = [5, 4, 3, 2, 1, 0].map(k => `
     <div class="zr">
@@ -6006,7 +6172,8 @@ function renderChannel(i) {
   let note = '';
   if (ses.state !== 'idle' && st.validMs === 0) note = 'Nessun dato valido registrato da questa fascia.';
   else if (st.totalMs > 0 && st.validMs / st.totalMs < 0.95) note = 'Dati mancanti per ' + fmtDur(st.totalMs - st.validMs) + ' (fascia scollegata, senza contatto o pagina sospesa): esclusi dai tempi in zona.';
-  const has = st.validMs > 0;
+  const has = st.validMs > 0, p5s = has && z.hrSrc === 'est' ? peakAvg(arr, 5) : 0;
+  if (p5s > z.hrMax) note += (note ? ' ' : '') + 'La FC ha superato la FCmax stimata (' + z.hrMax + '): il picco su 5″ è ' + p5s + ' bpm. Se il dato è affidabile, inseriscilo come FCmax misurata in Impostazioni.';
   const p1 = peakAvg(arr, 60), p5 = peakAvg(arr, 300), hiMs = st.zoneMs[4] + st.zoneMs[5];
   const kc = has ? kcalKeytel(ses, i, z) : null, hv = hrvStats(ses.rr[i]);
   const rc = has ? recoveries(ses, i, z) : [], r60 = rc.filter(r => r.hrr60 != null), th = ses.rr[i].length >= 100 ? hrvFor(i).thr : null;
@@ -6057,7 +6224,12 @@ function buildProfile(i) {
     <div class="lbl" id="pt${i}"></div>
     <div class="athrow"><select id="as${i}" aria-label="Atleta da modificare"></select><button class="btn soft" id="an${i}" type="button">＋ Nuovo</button><button class="btn" id="ad${i}" type="button">Elimina</button></div>
     <div class="f"><label for="n${i}">Nome</label><input type="text" id="n${i}" autocomplete="off" maxlength="40"></div>
-    <div class="f"><label for="mx${i}">FC massima</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
+    <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
+    <div class="sub2" id="hl${i}">FC massima</div>
+    <span class="seg" id="hs${i}" role="group" aria-labelledby="hl${i}" style="margin-top:8px"><button type="button" data-v="mis" aria-pressed="true">Misurata</button><button type="button" data-v="est" aria-pressed="false">Stimata dall’età</button></span>
+    <div class="f" id="hw${i}" hidden><label for="hf${i}">Formula</label><select id="hf${i}" class="gsel">${Object.keys(HRMAX_F).map(k => `<option value="${k}">${HRMAX_F[k].n}: ${HRMAX_F[k].t}</option>`).join('')}</select></div>
+    <div class="f"><label for="mx${i}">FCmax</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
+    <div class="help" id="hh${i}"></div>
     <div class="f"><label for="rs${i}">FC a riposo</label><input type="number" id="rs${i}" inputmode="numeric" min="30" max="200"><span>bpm</span></div>
     <div class="help">Usata dal modello Karvonen e dal TRIMP di Banister.</div>
     <div class="sub2">Modello delle zone</div>
@@ -6069,9 +6241,8 @@ function buildProfile(i) {
     <div class="sub2">Dati per calorie e substrati</div>
     <div class="radrow"><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_M" value="M">Uomo</label><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_F" value="F">Donna</label></div>
     <div class="f"><label for="wt${i}">Peso</label><input type="text" class="num" id="wt${i}" inputmode="decimal" autocomplete="off" placeholder="—"><span>kg</span></div>
-    <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
     <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="stima" autocomplete="off"><span>ml/kg/min</span></div>
-    <div class="help">Peso ed età servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
+    <div class="help">Peso ed età (in alto) servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
     <details class="more">
       <summary>Alimentazione (per la stima dei substrati)</summary>
       <div class="f"><label for="cd${i}">Carboidrati al giorno</label><input type="text" class="num" id="cd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
@@ -6084,6 +6255,8 @@ function buildProfile(i) {
   for (let k = 0; k < 3; k++) $('m' + i + '_' + k).addEventListener('change', () => switchModel(i, k));
   ['mx', 'rs', 'n', 'wt', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
   ['M', 'F'].forEach(x => $('sx' + i + '_' + x).addEventListener('change', () => preview(i)));
+  $('hs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHrSrc(i, b.dataset.v); });
+  $('hf' + i).addEventListener('change', () => preview(i));
   $('rst' + i).addEventListener('click', () => fillProfile(i, defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'))));
   $('as' + i).addEventListener('change', () => pickFormAthlete(i));
   $('an' + i).addEventListener('click', () => newAthleteFromSettings(i));
@@ -6102,12 +6275,12 @@ function pickFormAthlete(i) {
 }
 function newAthleteFromSettings(i) {
   if (formState() !== setSnap && !saveSettings()) return;
-  askText('Nuovo atleta', '', name => {
+  askAthlete((name, age) => {
     if (!name) return;
-    const [p, fresh] = createAthlete(name);
+    const [p, fresh] = createAthlete(name, age);
     editAth = p.id;
     loadSettings(); renderAll();
-    toast(fresh ? 'Atleta creato: imposta FCmax, FC a riposo e zone' : p.athlete + ' era già nell’elenco: aperto il suo profilo');
+    toast(fresh ? newAthMsg(p) : p.athlete + ' era già nell’elenco: aperto il suo profilo');
   });
 }
 function deleteAthlete(i) {
@@ -6121,8 +6294,33 @@ function deleteAthlete(i) {
     loadSettings(); renderAll();
   });
 }
+/* FCmax misurata (campo libero) o stimata dall'età (calcolata, non modificabile); tornando a «Misurata» riappare il valore di prima. */
+function setHrSrc(i, src) {
+  const f = form[i], mx = $('mx' + i);
+  if (src === f.src) return;
+  if (src === 'est') f.mis = mx.value;
+  f.src = src;
+  if (src === 'mis') { mx.value = f.mis || (hrMaxEst(readOpt('ag' + i), $('hf' + i).value) ?? ''); }
+  preview(i);
+  if (src === 'est' && readOpt('ag' + i) == null) $('ag' + i).focus();
+}
+function renderHrMax(i) {
+  const f = form[i], est = f.src === 'est', mx = $('mx' + i), age = readOpt('ag' + i), k = $('hf' + i).value, v = hrMaxEst(age, k), F = HRMAX_F[k];
+  $('hs' + i).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === f.src)));
+  $('hw' + i).hidden = !est;
+  mx.readOnly = est;
+  if (est) mx.value = v ?? '';
+  const young = ageOk(age) && age < 18;
+  $('hh' + i).textContent = !est ? 'Il valore più alto di un test massimale o di una partita.' + (v ? ' Dall’età la stima sarebbe ' + hrMaxEst(age) + ' bpm.' : ' Se non ce l’hai, scegli «Stimata dall’età».')
+    : v == null ? 'Inserisci l’età: la FCmax si calcola da sola.'
+    : F.t.replace('età', String(age)) + ' = ' + v + ' bpm. Si aggiorna se cambi l’età. L’errore sul singolo atleta è di circa 11 bpm: appena hai una FCmax misurata, usa quella.'
+      + (young && k === 'fox' ? ' Sotto i 18 anni questa formula sovrastima di circa 12 bpm: meglio Tanaka.' : young && k !== 'tanaka' ? ' Sotto i 18 anni è preferibile Tanaka.' : '')
+      + (k === 'gulati' && !$('sx' + i + '_F').checked ? ' Questa formula è ricavata solo su donne.' : '');
+}
 function fillProfile(i, z) {
   $('n' + i).value = z.athlete;
+  Object.assign(form[i], {src: z.hrSrc === 'est' ? 'est' : 'mis', mis: z.hrSrc === 'est' ? '' : String(z.hrMax)});
+  $('hf' + i).value = z.hrForm in HRMAX_F ? z.hrForm : 'tanaka';
   $('mx' + i).value = z.hrMax;
   $('rs' + i).value = z.hrRest;
   const it = v => String(v).replace('.', ',');
@@ -6148,14 +6346,14 @@ function readThr(i) { const out = []; for (let k = 0; k < 5; k++) { const v = re
 function readProfile(i) {
   const f = form[i], z = defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'));
   z.model = f.model;
-  const mx = readInt('mx' + i), rs = readInt('rs' + i), t = readThr(i);
+  z.age = readOpt('ag' + i); z.hrSrc = f.src === 'est' ? 'est' : 'mis'; z.hrForm = $('hf' + i).value;
+  const mx = z.hrSrc === 'est' ? hrMaxEst(z.age, z.hrForm) ?? 190 : readInt('mx' + i), rs = readInt('rs' + i), t = readThr(i);   // senza età ci pensa validateProfile
   if (isNaN(mx) || isNaN(rs) || !t) return null;
   z.hrMax = mx; z.hrRest = rs;
   if (f.model === 2) { z.bpm = t; z.pct = f.pct.slice(); } else { z.pct = t; z.bpm = f.bpm.slice(); }
   z.sex = $('sx' + i + '_F').checked ? 'F' : 'M';
   z.weight = readDec('wt' + i);
   if (z.weight != null && isFinite(z.weight)) z.weight = Math.round(z.weight * 10) / 10;
-  z.age = readOpt('ag' + i);
   z.vo2max = readDec('vo' + i);
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
   z.choDay = orDef(readDec('cd' + i), 'choDay'); z.fatDay = orDef(readDec('fd' + i), 'fatDay');
@@ -6174,6 +6372,7 @@ function switchModel(i, m) {
   preview(i);
 }
 function preview(i) {
+  renderHrMax(i);
   const z = readProfile(i), err = z ? validateProfile(z) : 'Compila FC massima, FC a riposo e tutte le soglie.';
   const pv = $('pv' + i);
   pv.classList.toggle('bad', !!err);
@@ -6243,6 +6442,27 @@ async function onFontFile(e) {
   try { await applyUserFont(await file.arrayBuffer(), file.name, true); toast('Carattere applicato: ' + file.name); }
   catch (err) { info('Carattere non valido', 'Il file non è un carattere leggibile dal browser. Usa un file TTF, OTF, WOFF o WOFF2.'); }
 }
+
+/* ---------- app Android: testi, batteria, aggiornamenti ---------- */
+const APK_READY = false;
+function nativeUi() {
+  let inf = {};
+  try { inf = JSON.parse(NAT.info()); } catch (e) { /* versione sconosciuta */ }
+  $('bgT').textContent = 'Registra anche ad app chiusa';
+  $('bgS').textContent = 'Durante la sessione una notifica tiene viva la registrazione e mostra la FC, con il pulsante per mettere in pausa: puoi spegnere lo schermo, usare altre app o chiudere PalmHR dalle recenti. Si ferma con Stop.';
+  const bat = () => { let x = {}; try { x = JSON.parse(NAT.info()); } catch (e) { /* niente */ } $('batGo').hidden = !!x.battery; $('bgH').textContent = x.battery ? 'Batteria: nessun limite per PalmHR.' : 'Il risparmio energetico di alcuni telefoni può fermare le app in secondo piano: togli i limiti di batteria per PalmHR.'; };
+  bat();
+  $('batGo').addEventListener('click', () => NAT.battery());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(bat, 400); });
+  const ab = document.querySelector('.about');
+  ab.textContent = ab.textContent.replace(/ Usa Chrome su Android;[^.]*\./, ' App Android ' + (inf.app || '') + '.');
+  const sig = document.querySelector('#cc-sig details li:last-child');
+  if (sig) sig.textContent = 'L’intensità radio (RSSI, in dBm) è quella letta dal telefono ogni 3″ sulle fasce collegate.';
+  NAT.ready();
+}
+/* L'app Android ha già scaricato una versione nuova dell'interfaccia: si applica subito o alla prossima apertura. */
+window.palmUpdate = v => { if (keepNeed()) return; ask('Versione nuova pronta', 'PalmHR ' + v + ' è già sul telefono. La pagina si ricarica in un attimo; le fasce collegate vanno ricollegate.', 'Aggiorna ora', () => NAT.reload()); };
+window.palmApk = (v, url) => { if (!keepNeed()) ask('App Android ' + v, 'C’è una versione nuova dell’app. I dati restano: si installa sopra quella attuale.', 'Scarica', () => NAT.open(url)); };
 
 /* ---------- navigazione e rendering generale ---------- */
 function go(t) {
@@ -6433,7 +6653,8 @@ if (document.fonts) document.fonts.ready.then(() => { readFont(); tachFont++; ta
 idb.get('font').then(rec => { if (rec && rec.buf) return applyUserFont(rec.buf, rec.name || 'Carattere caricato', false); }).catch(() => {});
 if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(d => { permitted = d; }).catch(() => {});
 if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluetooth.addEventListener('availabilitychanged', renderWarn);
-if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NAT && 'serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (NAT) nativeUi(); else $('apkBox').hidden = !/Android/i.test(navigator.userAgent) || !APK_READY;
 renderAll();
 archLoad();
 if (canContinue()) toast('Sessione interrotta: ricollega la fascia e tocca “Continua sessione”');
