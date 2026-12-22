@@ -1,5 +1,5 @@
-"""Prove su emulatore Android. Uso: e2e.py <apk> <trasporto bumble> <cartella risultati> <completa | aggiornamenti | base>
-completa: con una fascia Polar H10 virtuale; aggiornamenti: interfaccia scaricata da un server locale; base: demo, senza Bluetooth."""
+"""Prove su emulatore Android. Uso: e2e.py <apk> <trasporto bumble> <cartella risultati> <completa | aggiornamenti | base | pulsanti | firmata>
+completa: con una fascia Polar H10 virtuale; aggiornamenti: interfaccia scaricata da un server locale; base: demo, senza Bluetooth; firmata: l'APK da distribuire, dove gli strumenti per sviluppatori sono chiusi."""
 import asyncio, hashlib, http.server, json, os, re, subprocess, sys, time, traceback, threading, urllib.request
 import websocket
 from bumble.transport import open_transport
@@ -108,7 +108,7 @@ def swipe_away():
     for k in range(3):
         sh('input keyevent KEYCODE_APP_SWITCH'); time.sleep(3)
         if k == 0: shot('recenti')
-        sh(f'input swipe {w // 2} {h * 6 // 10} {w // 2} {h // 20} 160'); time.sleep(2.5)
+        sh(f'input swipe {w // 2} {h * 6 // 10} {w // 2} {h // 20} {(160, 300, 90)[k]}'); time.sleep(2.5)
         if not tasks(): sh('input keyevent KEYCODE_HOME'); return 'con il gesto'
         sh('input keyevent KEYCODE_HOME'); time.sleep(1)
     m = re.search(r'Recent #\d+: Task\{\w+ #(\d+)[^\n]*' + re.escape(PKG), sh('dumpsys activity recents'))
@@ -179,7 +179,8 @@ def flow(strap, call):
     k = page.text('#k-lecg'); check(re.match(r'14[0-4]bpm', k or ''), 'ECG in diretta: ' + str(k)); check(strap.cmds[:2] == ['01 00', '02 00 00 01 82 00 01 01 0e 00'], 'comandi alla fascia: ' + str(strap.cmds[:2])); shot('07_ecg')
     page.click('#t-live'); time.sleep(1); check(until(lambda: '03 00' in strap.cmds, 8), 'uscendo dal Lab l’ECG si ferma')
     if page.js("document.getElementById('dlg').open"): print('   avviso al rientro:', page.text('#dlgM')); page.js('palmBack()')
-    page.click('#dispOpen'); time.sleep(3); shot('08_display'); sh('input keyevent KEYCODE_BACK'); time.sleep(1.5)
+    page.click('#dispOpen'); time.sleep(3); shot('08_display'); print('   avviso di sistema sullo schermo intero:', bool(tap('^Got it$', 8))); time.sleep(1.5); shot('08_display_b')
+    sh('input keyevent KEYCODE_BACK'); time.sleep(1.5)
     check(page.js("document.getElementById('disp').hidden"), 'il tasto Indietro chiude il display')
     # stop ed esportazione
     page.click('#b2'); page.click('#dlgA button:last-child'); time.sleep(2)
@@ -201,7 +202,7 @@ def end():
     sys.stdout.flush()
     print('--- registro dell’app'); print(adb('logcat', '-d', '-v', 'time', 'PalmHR:V', 'AndroidRuntime:E', 'BtGatt.GattService:W', '*:S')[-6000:])
     print(f'\nEmulatore: superati {len(good)}, falliti {len(bad)}'); [print('  -', b) for b in bad]
-    os._exit(1 if bad else 0)
+    sys.stdout.flush(); os._exit(1 if bad else 0)
 
 
 class Site(http.server.SimpleHTTPRequestHandler):
@@ -227,7 +228,7 @@ def updates():
     adb('install', '-r', APK, t=240)
     publish(own + 1, new); check(reopen() and not title().startswith('NUOVA'), 'prima apertura: interfaccia inclusa')
     page.js("localStorage.setItem('prova','42')")
-    check(until(lambda: 'già sul telefono' in page.text('#dlgM') and page.js("document.getElementById('dlg').open"), 40), 'avviso di versione nuova: ' + page.text('#dlgM')); shot('u1_avviso')
+    check(until(lambda: 'già sul telefono' in page.text('#dlgM') and page.js("document.getElementById('dlg').open"), 40), 'avviso di versione nuova: ' + page.text('#dlgM')); time.sleep(4); shot('u1_avviso')
     page.click('#dlgA button:last-child'); time.sleep(3); until(page.open, 20)
     check(until(lambda: title().startswith('NUOVA'), 20), 'applicata: ' + str(title())); check(page.js("localStorage.getItem('prova')") == '42', 'i dati restano')
     check(reopen() and title().startswith('NUOVA'), 'resta anche alla riapertura')
@@ -255,9 +256,40 @@ def base():
     page.click('#t-zone'); page.click('#xCsv'); tap('permission_allow_button$|^Allow$', 6); time.sleep(3); check('.csv' in sh('ls /sdcard/Download/PalmHR/'), 'CSV in Download: ' + sh('ls /sdcard/Download/PalmHR/'))
 
 
+def buttons():
+    """Pulsanti della notifica: quante volte rispondono al primo tocco, e che cosa registra il sistema."""
+    start(); until(page.open, 60); until(lambda: page.js('typeof palmBack') == 'function', 30)
+    page.click('#demoStart'); time.sleep(3); page.click('#b1'); tap('permission_allow_button$|^Allow$', 12); time.sleep(4)
+    for phase in ('app in secondo piano', 'app chiusa dalle recenti'):
+        if phase[4] == 'c': launch(); time.sleep(2); print('   ', 'chiusa', swipe_away())
+        z = phase[4]; sh('input keyevent KEYCODE_HOME'); time.sleep(1); sh('cmd statusbar expand-notifications'); time.sleep(3); shot(z + '0'); n = 0
+        for k in range(12):
+            e = next((q for q in ui() if re.search('^(Pausa|Riprendi)$', q[0])), None); before = note()[0]
+            if not e: print('   ', k, 'pulsante non trovato'); shot(f'{z}{k + 1}'); time.sleep(1); continue
+            t = sh('date +%T.%N')[:12]; sh(f'input tap {e[2]} {e[3]}' if k % 2 == 0 else f'input swipe {e[2]} {e[3]} {e[2]} {e[3]} 90')
+            want = 'In pausa' if e[0] == 'Pausa' else 'Registrazione'
+            ok = bool(until(lambda: note()[0].startswith(want), 5, .3)); n += ok
+            print('   ', k, t, 'tocco' if k % 2 == 0 else 'pressione 90 ms', e, before, '→', note()[0], 'OK' if ok else 'NON RISPONDE', flush=True)
+            if not ok: shot(f'{z}{k + 1}')
+            time.sleep(1.3)
+        check(n == 12, f'{phase}: i pulsanti della notifica rispondono {n} volte su 12 al primo tocco')
+        sh('cmd statusbar collapse'); time.sleep(1)
+    print('--- eventi'); print('\n'.join(l for l in adb('logcat', '-b', 'events', '-d', '-v', 'time').splitlines() if re.search('notification_action|notification_clicked|notification_panel', l))[-5000:])
+    print('--- sistema'); print('\n'.join(l for l in adb('logcat', '-d', '-v', 'time').splitlines() if re.search('palmhr|PendingIntent', l, re.I) and not re.search('chromium|cr_|AppsFilter|NotificationListener|ImeTracker|WindowManager|AiAi', l))[-5000:])
+
+
+def signed():
+    start(); time.sleep(8); shot('f1_avvio')
+    t = until(lambda: [q[0] for q in ui() if q[0]] if any('Avvia sessione' in q[0] for q in ui()) else None, 40, 2) or []
+    check(t, 'interfaccia avviata nella versione firmata: ' + ', '.join(t[:9]))
+    d = sh(f'dumpsys package {PKG}'); print('  ', re.findall(r'versionName=\S+|versionCode=\d+|flags=\[[^\]]*\]', d)[:4]); check('DEBUGGABLE' not in d, 'non è una versione di prova')
+    check('Success' in adb('install', '-r', APK, t=240), 'si installa sopra se stessa, come un aggiornamento')
+    launch(); tap('^Prova la demo$|Prova la demo', 25); time.sleep(4); shot('f2_demo'); check(any('Demo' in q[0] for q in ui()), 'demo avviata')
+
+
 async def main():
     if PART != 'completa':
-        try: await asyncio.to_thread(updates if PART == 'aggiornamenti' else base)
+        try: await asyncio.to_thread({'aggiornamenti': updates, 'base': base, 'firmata': signed, 'pulsanti': buttons}[PART])
         except Exception: traceback.print_exc(); bad.append('prova interrotta'); shot('errore')
         end()
     async with await open_transport(TRANSPORT) as tr:
