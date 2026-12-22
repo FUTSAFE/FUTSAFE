@@ -53,7 +53,8 @@ export function options() {
 async function choose(p, first = false) {
   const n = ++job; custom = null; tools(); clearMarks(); busy(p.name);
   try {
-    const via = JSON.stringify([p.pts, p.profile, p.stadio, p.tappe]); let src = saved.find(s => s.key === p.key && s.via === via); if (!src) { const r = p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? await planTour(p.tappe) : await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
+    const via = JSON.stringify([p.pts, p.profile, p.stadio, p.tappe]); let src = p.points ? p : saved.find(s => s.key === p.key && s.via === via); if (!src) { // un percorso tuo ha già la sua traccia
+      const r = p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? await planTour(p.tappe) : await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
   } catch (e) { if (n !== job) return; if (!first || navigator.onLine) toast(e.message, true); $('#scheda').innerHTML = `<h2>${esc(p.name)}</h2><p>Percorso non caricato. Tocca di nuovo il cartello per riprovare.</p>`; }
 }
 function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>${esc(name)}</h2><p>Calcolo la strada…</p>`; }
