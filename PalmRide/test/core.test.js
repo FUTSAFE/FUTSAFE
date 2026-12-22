@@ -74,6 +74,7 @@ test('mappe: tile e metri coincidono', () => {
   const f = makeFrame(7.7672, 45.0808), [tx, ty] = lonLatToTile(7.7672, 45.0808, 14), r = tileRect(f, 14, Math.floor(tx), Math.floor(ty)); assert.ok(r.x <= 0 && r.x + r.size > 0 && r.z <= 0 && r.z + r.size > 0); assert.ok(Math.abs(Math.hypot(f.x(7.78), f.z(45.09)) - haversine(45.0808, 7.7672, 45.09, 7.78)) < 3);
   assert.deepEqual(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@').map(p => p.map(v => +v.toFixed(3))), [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
 });
+test('BRouter: punti senza quota', () => { const r = parseBrouter({ features: [{ geometry: { coordinates: [[7, 45], [7.001, 45, 300], [7.002, 45], [7.003, 45, 310]] }, properties: { messages: [] } }] }); assert.deepEqual(r.points.map(p => p[2]), [300, 300, 300, 310]); });
 test('BRouter: tipi di strada, ponti, gallerie', () => { const j = { features: [{ geometry: { coordinates: [[7, 45, 1], [7.1, 45, 2]] }, properties: { messages: [['Longitude', 'Latitude', 'Elevation', 'Distance', 'WayTags'], ['1', '1', '1', '120', 'highway=tertiary surface=asphalt'], ['1', '1', '1', '80', 'highway=track surface=gravel tunnel=yes']] } }] }, r = parseBrouter(j); assert.deepEqual(r.ways[0], { to: 120, cls: 'tertiary', surface: 'asphalt', bridge: false, tunnel: false }); assert.equal(r.ways[1].to, 200); assert.equal(r.ways[1].tunnel, true); });
 
 test('analisi: zone, TRIMP, blocchi, CSV in italiano', () => {

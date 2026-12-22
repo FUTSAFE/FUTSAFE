@@ -30,6 +30,7 @@ export function parseBrouter(json) {
       bridge: !!tags.bridge && tags.bridge !== 'no', tunnel: tags.tunnel === 'yes' || tags.covered === 'yes',
     });
   }
+  const note = coords.filter(p => Number.isFinite(p[2])); if (note.length && note.length < coords.length) { let e = note[0][2]; for (const p of coords) if (Number.isFinite(p[2])) e = p[2]; else p[2] = e; } // a qualche punto manca la quota: vale quella del vicino
   return { points: coords, ways, eleFrom: 'router' };
 }
 

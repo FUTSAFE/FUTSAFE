@@ -72,7 +72,7 @@ export async function use(src, n = ++job, salvato = false) { // salvato: viene d
   if (dem) {
     if (r.eleFrom === 'file') { const d = gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), 900 / r.ds, r.closed); setElevation(r, Float64Array.from(r.raw, (v, i) => v + d[i]), 18); } else setElevation(r, dem, morbido(dem)); // quote del file, riallineate al terreno
     cur.climbs = findClimbs(r); cur.dem = true; card(); redraw(); ctx.pronto();
-  } else if (!r.eleFrom) toast('Quote non disponibili: il percorso sarà piatto finché la rete non torna.', true);
+  } else if (!r.eleFrom) { cur.piatto = true; card(); toast('Quote non disponibili: il percorso sarà piatto finché la rete non torna.', true); }
   if (salvato) return;
   const rec = scheda(src, r, dem);
   try { await data.put('percorsi', rec); await elenco(); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
@@ -87,8 +87,8 @@ export async function scorta(libero) {
   }
 }
 function card() {
-  const r = cur.route, w = Math.max(1, Math.round(100 / r.ds)); let mx = 0; for (let i = 0; i + w < r.n; i += 5) mx = Math.max(mx, (r.H[i + w] - r.H[i]) / (w * r.ds)); const net = (r.H[r.n - 1] - r.H[0]) / r.length, main = cur.climbs.slice().sort((a, b) => b.gain - a.gain)[0];
-  $('#scheda').innerHTML = `<h2>${esc(cur.name)}</h2><dl><dt>Lunghezza</dt><dd>${km(r.length, 1)} km${r.closed ? ', ad anello' : ''}</dd><dt>Dislivello</dt><dd>${num(r.ascent)} m</dd>${net > 0.03 ? `<dt>Pendenza media</dt><dd>${num(net * 100, 1)}%</dd>` : main ? `<dt>Salita principale</dt><dd>${km(main.to - main.from, 1)} km al ${num(main.grade * 100, 1)}%</dd>` : ''}<dt>Pendenza massima</dt><dd>${num(mx * 100, 0)}%</dd></dl>`;
+  const r = cur.route, w = Math.max(1, Math.round(100 / r.ds)); let mx = 0; for (let i = 0; i + w < r.n; i += 5) mx = Math.max(mx, (r.H[i + w] - r.H[i]) / (w * r.ds)); const net = (r.H[r.n - 1] - r.H[0]) / r.length, main = cur.climbs.slice().sort((a, b) => b.gain - a.gain)[0], note = cur.dem || cur.piatto || r.eleFrom; // le quote arrivano un attimo dopo la strada
+  $('#scheda').innerHTML = `<h2>${esc(cur.name)}</h2><dl><dt>Lunghezza</dt><dd>${km(r.length, 1)} km${r.closed ? ', ad anello' : ''}</dd><dt>Dislivello</dt><dd>${note ? num(r.ascent) + ' m' : '…'}</dd>${net > 0.03 ? `<dt>Pendenza media</dt><dd>${num(net * 100, 1)}%</dd>` : main ? `<dt>Salita principale</dt><dd>${km(main.to - main.from, 1)} km al ${num(main.grade * 100, 1)}%</dd>` : ''}<dt>Pendenza massima</dt><dd>${note ? num(mx * 100, 0) + '%' : '…'}</dd></dl>`;
 }
 
 // ---- Disegno a mano: si toccano i punti, la strada segue la rete OpenStreetMap ----

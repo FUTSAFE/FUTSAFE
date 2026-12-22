@@ -94,11 +94,14 @@ const jobs = {
   async heights({ lon0, lat0, X, Z }) { // quote del terreno lungo il percorso
     const frame = makeFrame(lon0, lat0), d = new Dem(12, terrarium, 60); d.setFrame(frame);
     const out = new Float32Array(X.length), step = 250;
-    for (let a = 0; a < X.length; a += step) {
+    const tratti = []; for (let a = 0; a < X.length; a += step) {
       const b = Math.min(X.length, a + step + 1); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = a; i < b; i++) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); z0 = Math.min(z0, Z[i]); z1 = Math.max(z1, Z[i]); }
-      await d.load(x0, z0, x1, z1); const w = d.window(x0, z0, x1, z1); if (!w || d.failed) return { fail: true };
-      for (let i = a; i < b; i++) out[i] = w(X[i], Z[i]);
+      tratti.push([a, b, x0, z0, x1, z1]);
+    }
+    for (let g = 0; g < tratti.length; g += 16) { // 16 km alla volta: le tessere del gruppo si scaricano insieme
+      const l = tratti.slice(g, g + 16); await Promise.all(l.map(t => d.load(...t.slice(2))));
+      for (const [a, b, ...q] of l) { const w = d.window(...q); if (!w || d.failed) return { fail: true }; for (let i = a; i < b; i++) out[i] = w(X[i], Z[i]); }
     }
     return { H: out, transfer: [out.buffer] };
   },
