@@ -77,6 +77,13 @@ final class Updater {
         else { chosen = null; build = own; if (got > 0) { wipe(p); wipe(v); } }
         Log.i(Web.TAG, "interfaccia " + build + (chosen == null ? " inclusa" : " scaricata"));
     }
+    /** La pagina caricata non funziona: se era scaricata la scarta e passa a quella inclusa. */
+    static boolean reject() {
+        if (chosen == null) return false;
+        mem().edit().putInt("trial", build).commit();
+        choose();
+        return true;
+    }
     private static void wipe(File f) { if (f.exists() && !f.delete()) Log.w(Web.TAG, "non eliminato: " + f); }
 
     static InputStream page() throws IOException { return chosen != null ? new FileInputStream(chosen) : App.it.getAssets().open("www/index.html"); }

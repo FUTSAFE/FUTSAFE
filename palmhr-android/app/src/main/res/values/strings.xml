@@ -10,4 +10,7 @@
     <string name="scan_busy">Ricerca in corso…</string>
     <string name="cancel">Annulla</string>
     <string name="no_name">Senza nome</string>
+    <string name="old_title">Serve un aggiornamento</string>
+    <string name="old_text">PalmHR usa «Android System WebView», che su questo telefono è troppo vecchio. Aggiornalo dal Play Store, poi riapri PalmHR.</string>
+    <string name="old_go">Apri il Play Store</string>
 </resources>

@@ -56,6 +56,14 @@ public final class MainActivity extends Activity {
         applyFull();
     }
 
+    void oldWebView() {
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.old_title).setMessage(R.string.old_text)
+            .setPositiveButton(R.string.old_go, (d, w) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); }
+                catch (ActivityNotFoundException e) { Web.openOutside("https://play.google.com/store/apps/details?id=com.google.android.webview"); }
+            }).setNegativeButton(R.string.cancel, null).show();
+    }
+
     @Override protected void onResume() { super.onResume(); Updater.check(false); }
 
     @Override protected void onDestroy() {

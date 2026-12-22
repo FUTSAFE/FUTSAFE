@@ -134,6 +134,16 @@ final class Web {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", head, new ByteArrayInputStream(new byte[0]));
         }
 
+        /** La pagina è partita? Se una versione scaricata non parte si torna a quella inclusa; se non parte nemmeno quella, la WebView è troppo vecchia. */
+        @Override public void onPageFinished(WebView v, String url) {
+            if (!PAGE.equals(url)) return;
+            v.evaluateJavascript("typeof window.palmBack", r -> {
+                if (v != view || "\"function\"".equals(r)) return;
+                if (Updater.reject()) { v.clearCache(true); v.loadUrl(PAGE); }
+                else if (host != null) host.oldWebView();
+            });
+        }
+
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) {
             if (HOST.equals(q.getUrl().getHost())) return false;
             openOutside(q.getUrl().toString());

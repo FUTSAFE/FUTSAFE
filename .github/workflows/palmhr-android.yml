@@ -11,6 +11,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions: { contents: write }     # solo per il ramo palmhr-android-build, con l'APK compilato
     defaults: { run: { working-directory: palmhr-android } }
     steps:
       - uses: actions/checkout@v4
@@ -22,10 +23,37 @@ jobs:
         run: gradle --no-daemon --console=plain :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleRelease
       - name: Rapporto di lint
         if: always()
-        run: cat app/build/reports/lint-results-release.txt 2>/dev/null || find app/build/reports -name '*.txt' | head
+        run: cat app/build/reports/lint-results-release.txt 2>/dev/null || true
       - name: APK
         run: |
-          mkdir -p out && cp app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk out/ && ls -l out
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging out/app-release-unsigned.apk | head -30
+          mkdir -p out && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk out/
+          (cd out && sha256sum *.apk | tee SHA256SUMS)
+          "$ANDROID_HOME"/build-tools/36.0.0/zipalign -c -v 4 out/app-release-unsigned.apk | tail -1
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: palmhr-android/out, retention-days: 7 }
+      - name: APK non firmato sul ramo di servizio
+        run: |
+          cd out && rm app-debug.apk && git init -q -b palmhr-android-build . && git add -A
+          git -c user.name='github-actions' -c user.email='github-actions@github.com' commit -q -m "PalmHR per Android, non firmato, da $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" palmhr-android-build
+  emulatore:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions: { contents: write }     # solo per il ramo palmhr-android-e2e, con le schermate della prova
+    strategy:
+      fail-fast: false
+      matrix: { api: [34] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - name: Emulatore Android ${{ matrix.api }}
+        env: { API: '${{ matrix.api }}' }
+        run: bash palmhr-android/ci/emulator.sh
+      - name: Schermate
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out" && ls -l && git init -q -b palmhr-android-e2e . && git add -A
+          git -c user.name='github-actions' -c user.email='github-actions@github.com' commit -q -m "Prova su emulatore di $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" palmhr-android-e2e
