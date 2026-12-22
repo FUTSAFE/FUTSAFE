@@ -1,0 +1,87 @@
+# PalmRide 1.0 – web app installabile
+
+In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
+
+Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmride/
+
+## Installarla sul tablet
+
+Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a schermata Home*). Serve Chrome: Firefox e i browser su iPad non hanno il Bluetooth per le pagine web.
+
+Sul Galaxy Tab S5e (Android 11 o precedente) la ricerca Bluetooth funziona solo con la **posizione del tablet accesa** e il permesso di posizione dato a Chrome.
+
+La grafica si regola da sola per restare fluida. Se scatta, metti in pausa e scegli **Grafica: Più fluida**.
+
+## Percorsi
+
+- **Pronti**: Superga, Colle della Maddalena, Lungo il Po, Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
+- **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
+- **GPX** oppure le tue **uscite Strava** con traccia GPS.
+
+I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare il paesaggio serve la rete.
+
+## Sensori
+
+Pagina **Sensori** → **Collega un sensore**. Solo Bluetooth: un sensore soltanto ANT+ non si collega. Se un sensore non compare, chiudi le altre app che lo stanno usando.
+
+| Sensore | Cosa legge PalmRide |
+|---|---|
+| Fascia o bracciale cardio | frequenza cardiaca |
+| Pedali, pedivelle, mozzi con potenza | watt e, se la trasmettono, cadenza |
+| Concept2 BikeErg (monitor PM5) | watt e cadenza |
+| Rullo smart (FTMS) | watt e cadenza; riceve pendenza simulata e watt degli allenamenti (ERG) |
+| Sensore di cadenza | cadenza |
+| Sensore di velocità su un rullo non smart | watt stimati dalla curva del rullo |
+
+**BikeErg**: sul PM5 tieni lo schermo acceso, apri *Altre opzioni* e attiva il wireless, poi scegli «PM5» nella finestra di Chrome. Il BikeErg non accetta comandi di resistenza: negli allenamenti i watt li regoli tu con il damper e la cadenza, seguendo il bersaglio a schermo.
+
+**Solo fascia cardio**: puoi pedalare lo stesso. I watt sono una **stima** e come tali vengono indicati; nel file FIT non vengono scritti.
+
+## Allenamenti
+
+Pagina **Allenamento** → **Nuovo**. Componi la seduta con blocchi, ripetute, rampe e tratti liberi. Per ogni parte scegli **minuti**, **watt** (assoluti o in % della FTP) e **cadenza**. In corsa vedi il bersaglio, il tempo che manca e il blocco successivo; con un rullo smart i watt vengono imposti in automatico. Gli allenamenti si importano ed esportano in formato `.zwo`.
+
+## Strava
+
+Dal giugno 2026 Strava apre le sue API solo a chi ha un abbonamento, e ogni atleta usa una propria app personale. Si fa una volta sola:
+
+1. Apri [strava.com/settings/api](https://www.strava.com/settings/api) e crea un'app.
+2. In *Authorization Callback Domain* scrivi `futsafe.github.io`.
+3. In PalmRide, pagina **Storico** → **Collega Strava**, incolla Client ID e Client Secret. Restano solo sul tablet: non scriverli altrove.
+
+**Senza abbonamento**: a fine uscita scarica il file FIT e caricalo da [strava.com/upload/select](https://www.strava.com/upload/select).
+
+## Come sono calcolati i numeri
+
+- **Velocità**: modello di Martin e coll. (1998), con resistenza dell'aria, rotolamento, pendenza, inerzia e rendimento della trasmissione. Il CdA è scalato sulla superficie corporea.
+- **Watt stimati dalla FC**: % della FC di riserva ≈ % del VO₂ di riserva (Swain e Leutholtz, 1997), equazione ACSM per il cicloergometro, retta ancorata alla tua soglia (FC di soglia ↔ FTP).
+- **Watt stimati dalla velocità del rullo**: polinomi dei rulli raccolti dal progetto GoldenCheetah.
+- **Zone cardiache**: 50–60–70–80–90 % della FC massima, le stesse di PalmHR. TRIMP secondo Edwards.
+
+Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sostituiscono un misuratore di potenza.
+
+## Cosa è stato provato
+
+Calcoli, file FIT, percorsi e mappe sono stati verificati. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e.
+
+## Riferimenti
+
+- Martin JC, Milliken DL, Cobb JE, McFadden KL, Coggan AR. Validation of a mathematical model for road cycling power. *J Appl Biomech* 1998. PMID 28121252.
+- Swain DP, Leutholtz BC. Heart rate reserve is equivalent to %VO₂ reserve, not to %VO₂max. *Med Sci Sports Exerc* 1997. PMID 9139182.
+- Bassett DR Jr e coll. Comparing cycling world hour records, 1967–1996: modeling with empirical data. *Med Sci Sports Exerc* 1999. PMID 10589872.
+
+## Dati e licenze
+
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+
+## Modificarla
+
+I sorgenti stanno nella cartella `PalmRide/`. Con Node 20 o successivo:
+
+```
+npm install
+npm test
+npm run build
+```
+
+Il risultato è in `dist/`, da copiare in `palmride/` sul ramo `gh-pages`.
