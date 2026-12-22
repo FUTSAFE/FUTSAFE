@@ -44,7 +44,7 @@ Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel de
 | Profilo di oggi | almeno due carichi, abbastanza distanti | retta carico-velocità della seduta, letta alla velocità dell'1RM (MVT) |
 | Tua pendenza | un carico oggi, più carichi nei 90 giorni prima | la tua pendenza abituale fatta passare per il carico di oggi |
 | Equazione generale | un carico solo, senza storico | squat completo, panca, stacco da terra, stacco trap bar |
-| Ripetizioni e RPE | se scegli l'RPE della serie | Epley su ripetizioni eseguite + di riserva (RPE 8 = 2 di riserva) |
+| Ripetizioni e RPE | se scegli l'RPE della serie | tabella ripetizioni–%1RM su ripetizioni eseguite + di riserva (RPE 8 = 2 di riserva) |
 
 - La retta si usa solo se non va prolungata troppo: al massimo quanto è lungo il tratto misurato (il 70% con due soli carichi).
 - L'errore standard unisce la dispersione dei punti e la variabilità della velocità all'1RM tra le persone (0,03 m/s); per le equazioni è quello pubblicato.
@@ -58,7 +58,19 @@ Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel de
 | Stacco da terra | −80,188·MV + 124,929; −71,681·MPV + 121,118 | 5,6; 5,6 | 0,33 |
 | Stacco trap bar (maniglie alte) | −68,648·MPV + 118,79 | 4,4 | 0,25 |
 
-Fonti: Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Nella trap bar le ripetizioni di riserva dalla velocità non sono affidabili (Chen et al. 2026, doi 10.1519/JSC.0000000000005549), quindi l'app non le mostra.
+### Lavori al 10RM, 8RM, 6RM, 3RM
+
+Dall'1RM stimato PalmLab ricava il carico che porta a esaurimento con quelle ripetizioni, l'intervallo e la velocità attesa della prima ripetizione. La relazione è quella della meta-regressione di Nuzzo et al. 2024 (269 studi, 7289 persone), con una tabella per la panca e una per gli altri esercizi:
+
+| | 10RM | 8RM | 6RM | 3RM |
+|---|---|---|---|---|
+| Esercizi in genere, % 1RM (± 1 DS tra persone) | 79 (74–84) | 83 (78–87) | 87 (83–92) | 95 (90–97) |
+| Panca piana, % 1RM (± 1 DS tra persone) | 78 (73–81) | 81 (77–85) | 86 (82–89) | 93 (89–96) |
+
+- L'intervallo mostrato nell'app comprende anche l'errore dell'1RM. Le ripetizioni possibili alla stessa percentuale cambiano molto da persona a persona: per più serie parti dal valore basso.
+- Le percentuali valgono per una serie sola a esaurimento. Per gli stacchi i dati specifici sono pochi: si usa la tabella generale.
+
+Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Nella trap bar le ripetizioni di riserva dalla velocità non sono affidabili (Chen et al. 2026, doi 10.1519/JSC.0000000000005549), quindi l'app non le mostra.
 
 ## Tappeto GT01
 

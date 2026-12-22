@@ -133,6 +133,7 @@ svg text{font-family:var(--disp);font-weight:500}
 .dt td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;white-space:nowrap}
 .dt .n{text-align:right}.dt tr.off td{color:var(--ink3);text-decoration:line-through}
 .dt tr.sel td{background:var(--fill)}
+.rmt td{padding:7px 10px 5px 0}.rmt td.k{font:600 25px/1 var(--disp)}
 .dt button.x{background:none;border:0;font:500 15px var(--disp);text-decoration:underline;cursor:pointer;padding:0}
 .tbl{display:none;margin-top:10px}.tbl.open{display:block}
 .empty{padding:28px 0 22px;border-bottom:1px solid var(--line)}
@@ -610,12 +611,33 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     return [...best.values()].sort((a, b) => a.load - b.load || a.t - b.t);
   };
 
+  /* ---------- ripetizioni a esaurimento e %1RM ----------
+     Media e deviazione standard tra persone delle ripetizioni possibili a ogni carico (Nuzzo et al., 2024: 269 studi, 7289 persone).
+     Una tabella per la panca, una per gli altri esercizi (la pressa ne avrebbe una sua). Una ripetizione = 100% per definizione. */
+  const REPS = {
+    all: [[100, 1, 0], [95, 3.28, 1.66], [90, 4.94, 1.90], [85, 7.15, 2.19], [80, 9.75, 2.51], [75, 12.37, 2.88], [70, 14.80, 3.31], [65, 17.11, 3.80], [60, 19.53, 4.37]],
+    bench: [[100, 1, 0], [95, 2.59, 1.25], [90, 4.11, 1.46], [85, 6.23, 1.71], [80, 8.82, 1.99], [75, 11.51, 2.33], [70, 14.08, 2.72], [65, 16.59, 3.17], [60, 19.34, 3.70]]
+  };
+  /* %1RM con cui si arriva a esaurimento dopo n ripetizioni; k: persona a k deviazioni standard dalla media. Interpolazione sul logaritmo, come nel modello originale */
+  PL.rmPct = (n, eqKey, k = 0) => {
+    const T = REPS[eqKey] || REPS.all; if (!(n >= 1)) return NaN;
+    for (let i = 1; i < T.length; i++) { const r0 = T[i - 1][1] + k * T[i - 1][2], r1 = T[i][1] + k * T[i][2]; if (n <= r1) return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * Math.log(n / r0) / Math.log(r1 / r0); }
+    return NaN;
+  };
+  /* carico per n ripetizioni massime da un 1RM: valore atteso e intervallo di ± 1 DS (differenze tra persone ed errore dell'1RM insieme) */
+  PL.rmLoad = (est, n, eqKey, body) => {
+    const B = body || 0, R = est.kg + B, p = PL.rmPct(n, eqKey) / 100, se = p * (est.se > 0 ? est.se : 0);
+    const kg = R * p - B, dn = R * (p - PL.rmPct(n, eqKey, -1) / 100), up = R * (PL.rmPct(n, eqKey, 1) / 100 - p);
+    return { n, pct: p * 100, kg, lo: kg - Math.hypot(dn, se), hi: kg + Math.hypot(up, se), v: est.vel ? est.vel(kg) : NaN };
+  };
+
   /* ---------- stima dell'1RM ----------
      Quattro vie, dalla più individuale alla più generica:
      day    retta carico-velocità dei carichi dati (almeno due), letta alla MVT
      slope  pendenza abituale dell'atleta, fatta passare per il carico più alto di oggi
      eq     equazione generale dell'esercizio, sul carico più alto di oggi
-     reps   ripetizioni eseguite + riserva ricavata dall'RPE (Epley)
+     reps   ripetizioni eseguite + riserva ricavata dall'RPE, con la tabella qui sopra
+     Ogni stima porta con sé vel(kg), la velocità attesa a un carico, e vm, la grandezza a cui si riferisce (MV o MPV).
      o: { mvt, eq, metric, pts: [{ load, v, mv, mpv, off }], sets, hist: lvProfile delle sedute precedenti, body: kg }
      body è la massa corporea sollevata per intero (trazioni): lì il carico è la zavorra. */
   /* Errore standard delle due stime individuali, in kg: dispersione della retta nel punto dell'1RM più la variabilità
@@ -623,7 +645,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
      Con pochi carichi il SEE osservato è instabile: lo si media con quello tipico di un profilo individuale (0,03 m/s, peso 2 gdl). */
   const SDV = 0.03, SEE0 = 0.03;
   const rmSe = (fit, lev) => { const df = Math.max(0, fit.n - 2), s2 = (df * (df ? fit.see ** 2 : 0) + 2 * SEE0 ** 2) / (df + 2); return Math.sqrt(s2 * lev + SDV ** 2) / Math.abs(fit.b); };
-  PL.epley = (load, reps, rir, body) => { const n = reps + (rir || 0), b = body || 0; return n >= 1 ? (load + b) * (n === 1 ? 1 : 1 + n / 30) - b : NaN; };
   /* Una retta serve per l'1RM se non la si prolunga troppo: con tre o più carichi al massimo quanto è lungo il tratto misurato,
      con due al massimo il 70% (con carichi vicini, tipo 60–80%, il metodo a due punti è poco affidabile: Çetin et al., 2022). */
   PL.lvGood = (lv, r2 = 0.9) => !!lv && lv.ok && lv.loads >= 2 && lv.e1rm > 0 && lv.e1rm - lv.lmax <= (lv.loads > 2 ? 1 : 0.7) * (lv.lmax - lv.lmin) && (lv.loads < 3 || lv.fit.r2 >= r2);
@@ -633,6 +654,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     const vm = U.isNum(o.mvt) && o.mvt > 0 ? o.mvt : NaN, q = PL.EQ[o.eq], B = o.body || 0;
     if (!q && !U.isNum(vm)) return { list, best: null, top };
     const relOf = (L, kg) => (L + B) / (kg + B);
+    const gm = q && q[o.metric] ? o.metric : 'mpv', genVel = kg => q ? l => PL.eqVel(o.eq, gm, l / kg * 100) : null;
     /* chi ha sollevato un carico ha un 1RM almeno pari a quel carico */
     const add = (key, kg, x) => { if (!(kg > 0) || !isFinite(kg)) return; kg = Math.max(kg, top ? top.load : 0); list.push(Object.assign({ key, kg, rel: top ? relOf(top.load, kg) : NaN, load: top ? top.load : NaN }, x, { se: x.se > 0 ? x.se : NaN })); };
     if (top && U.isNum(vm)) {
@@ -640,21 +662,26 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       /* oltre tre volte il tratto misurato non è più una stima */
       if (lv.ok && lv.loads >= 2 && lv.e1rm > 0 && lv.e1rm - lv.lmax <= 3 * (lv.lmax - lv.lmin)) {
         const f = lv.fit, kg = Math.max(lv.e1rm, top.load);
-        add('day', kg, { n: lv.loads, r2: f.r2, se: rmSe(f, 1 / f.n + (kg - f.xb) ** 2 / f.sxx), good: PL.lvGood(lv) });
+        add('day', kg, { n: lv.loads, r2: f.r2, se: rmSe(f, 1 / f.n + (kg - f.xb) ** 2 / f.sxx), good: PL.lvGood(lv), vel: l => f.at(l), vm: o.metric });
       }
       const h = o.hist;
       if (h && h.ok && h.loads >= 2 && h.e1rm > 0) {
         const f = h.fit, d = Math.max(0, top.v - vm) / -f.b, kg = top.load + d, rel = relOf(top.load, kg);
-        if (rel >= 0.3) add('slope', kg, { n: h.n, se: rmSe(f, 1 + d * d / f.sxx), good: rel >= 0.6 && PL.lvGood(h, 0.8) });
+        if (rel >= 0.3) add('slope', kg, { n: h.n, se: rmSe(f, 1 + d * d / f.sxx), good: rel >= 0.6 && PL.lvGood(h, 0.8), vel: l => top.v + f.b * (l - top.load), vm: o.metric });
       }
     }
     if (top && q) {
       const m = q[o.metric] ? o.metric : 'mpv', p = PL.pct1RM(o.eq, m, m === o.metric ? top.v : top[m]);
-      if (p >= 30) add('eq', top.load / (p / 100), { pct: p, src: q.src, se: q.see && q.see[m] ? top.load / (p / 100) * q.see[m] / p : NaN, good: p >= 50 });
+      if (p >= 30) add('eq', top.load / (p / 100), { pct: p, src: q.src, se: q.see && q.see[m] ? top.load / (p / 100) * q.see[m] / p : NaN, good: p >= 50, vel: genVel(top.load / (p / 100)), vm: m });
     }
     /* RPE 6–10 = 4–0 ripetizioni di riserva; si usa la serie più vicina all'1RM, al massimo 12 ripetizioni possibili */
     const rs = (o.sets || []).filter(s => s.load > 0 && s.rpe >= 6 && s.rpe <= 10).map(s => ({ s, n: s.reps.filter(r => !r.excl).length, rir: 10 - s.rpe })).filter(x => x.n >= 1 && x.n + x.rir <= 12).sort((a, b) => (a.n + a.rir) - (b.n + b.rir) || b.s.load - a.s.load)[0];
-    if (rs) add('reps', PL.epley(rs.s.load, rs.n, rs.rir, o.body), { load: rs.s.load, reps: rs.n, rpe: rs.s.rpe, good: rs.n + rs.rir <= 10 });
+    if (rs) {
+      const N = rs.n + rs.rir, p = PL.rmPct(N, o.eq), kg = (rs.s.load + B) / (p / 100) - B;
+      /* errore: differenze tra persone, più circa una ripetizione se la riserva è stimata */
+      const sp = (PL.rmPct(N, o.eq, 1) - PL.rmPct(N, o.eq, -1)) / 2, sr = rs.rir ? (PL.rmPct(Math.max(1, N - 1), o.eq) - PL.rmPct(N + 1, o.eq)) / 2 : 0;
+      add('reps', kg, { load: rs.s.load, reps: rs.n, rpe: rs.s.rpe, rel: p / 100, se: (kg + B) * Math.hypot(sp, sr) / p, good: N <= 10, vel: genVel(kg), vm: gm });
+    }
     const by = k2 => list.find(x => x.key === k2);
     const best = ['day', 'slope', 'eq', 'reps'].map(by).find(x => x && x.good) || ['slope', 'eq', 'reps', 'day'].map(by).find(Boolean) || null;
     return { list, best, top };
@@ -1725,7 +1752,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.3' };
+  const A = PL.App = { VERSION: '1.4' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -2508,7 +2535,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         <div class="fld"><span>Velocità</span>${segHtml('pMet', [['mv', 'MV'], ['mpv', 'MPV']], met)}</div>
       </div>
       <div class="blk"><div class="blk-h"><div><h3>Carico e velocità</h3><p>${one ? 'Con un carico solo: l’equazione generale dell’esercizio, riportata sul tuo 1RM stimato. Con un secondo carico compare la tua retta.' : 'Per ogni carico la ripetizione più veloce; retta dei minimi quadrati con banda di previsione al 95%.'} ${U.isNum(ex.mvt) ? '' : 'Imposta la MVT dell’esercizio in Altro per stimare l’1RM.'}</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="chart" id="pLV"></div><div class="tbl" id="pPts"></div></div>
-      <div class="two"><div class="blk" id="p1RM"></div><div id="pStats"></div></div>
+      <div class="two"><div class="blk" id="p1RM"></div><div><div id="pStats"></div><div class="blk" id="pRM"></div></div></div>
       <div class="blk" id="pPow"></div>
       <div class="two"><div class="blk" id="pTargets"></div><div class="blk" id="pHist"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Aggiungi un punto</h3><p>Per esempio da un test fatto con un altro strumento</p></div></div>
@@ -2554,6 +2581,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       ['Pendenza ogni 10 kg', U.n(lv.slope * 10, 3), 'm/s'], ['Errore della retta (SEE)', U.isNum(lv.fit.see) ? U.n(lv.fit.see, 3) : '–', 'm/s']] : [];
     if (rm) { const rel = A.extra.rmRel(rm.kg, ex, at.mass); cells.push(['Errore standard dell’1RM', U.isNum(rm.se) ? '± ' + U.int(rm.se) : '–', 'kg'], ['1RM / peso corporeo', U.isNum(rel) ? U.n(rel, 2) : '–', '']); }
     $('#pStats').innerHTML = cells.length ? statsHtml(cells) : '';
+    $('#pRM').classList.toggle('hide', !rm || !rm.good);
+    $('#pRM').innerHTML = rm && rm.good ? `<div class="blk-h"><div><h3>Lavori a ripetizioni massimali</h3><p>${A.extra.RMNOTE}</p></div></div>${A.extra.rmTable(rm, ex, at.mass)}` : '';
     /* velocità attesa a ogni percentuale: dalla retta individuale, altrimenti dall'equazione generale */
     const vel = rm && rm.key === 'day' ? l => lv.fit.at(l) : rm && ex.eq ? (l, p) => PL.eqVel(ex.eq, met, p) : lv.ok ? l => lv.fit.at(l) : null;
     if (rm && vel) {
@@ -2758,7 +2787,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio del tappeto</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}${s.matStart ? '<button class="b sm" id="mStX">Dimentica il comando di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
           <div class="form" style="align-items:end"><label class="fld"><span>Servizio Bluetooth aggiuntivo (UUID)</span><input id="mUuid" value="${esc(s.btExtra || '')}" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></label><button class="b sm" id="mUuidGo">Salva</button></div>
           <div class="form" style="align-items:end;margin-top:10px"><label class="fld"><span>Invia al tappeto (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
-      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, Epley su ripetizioni eseguite e di riserva. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
+      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva. Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
     bindSeg('mMet', k => { s.metric = k; A.save(); });
     bindSeg('mTheme', k => { s.theme = k; A.save(); A.applyTheme(); });
@@ -3009,9 +3038,17 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     day: () => `Dal profilo ${live ? 'di oggi' : 'carico-velocità'}: ${x.n} carichi, il più alto ${alPc(x.rel)} dell’1RM${x.n > 2 ? ', R² ' + A.fmt.r2(x.r2) : ''}`,
     slope: () => `Dalla tua pendenza degli ultimi 90 giorni e dalla velocità ${live ? 'di oggi ' : ''}a ${A.fmt.kg(x.load)} kg, ${pc(x.rel)} dell’1RM${live ? '. Vale se hai spinto alla massima velocità' : ''}`,
     eq: () => `Dall’equazione generale (${x.src}) a ${A.fmt.kg(x.load)} kg, ${pc(x.rel)} dell’1RM${live ? '. Vale se hai spinto alla massima velocità' : ''}`,
-    reps: () => `Da ${x.reps} ripetizioni a ${A.fmt.kg(x.load)} kg con RPE ${x.rpe} (Epley)`
+    reps: () => `Da ${x.reps} ripetizioni a ${A.fmt.kg(x.load)} kg con RPE ${x.rpe}, ${pc(x.rel)} dell’1RM (Nuzzo et al., 2024)`
   })[x.key]();
   const rmRow = (x, live, best) => ({ v: x.kg, se: x.se, main: x === best, weak: !x.good, label: { day: live ? 'Profilo di oggi' : 'Profilo', slope: 'Tua pendenza', eq: 'Equazione', reps: 'Rip. e RPE' }[x.key], tip: x.good ? '' : 'solo indicativo' });
+  /* carichi per lavori a ripetizioni massimali, con la velocità attesa della prima ripetizione */
+  X.RMS = [10, 8, 6, 3];
+  X.rmTable = (b, ex, body) => {
+    const B = whole(ex) ? body || 0 : 0, kg = l => l > 0 ? A.fmt.kg(roundLoad(l)) : 'corpo libero';
+    const rows = X.RMS.map(n => { const r = PL.rmLoad(b, n, ex.eq, B); return `<tr><td class="k">${n}RM</td><td class="n k">${kg(r.kg)}</td><td class="n">${r.lo > 0 ? A.fmt.kg(roundLoad(r.lo)) : '0'}–${A.fmt.kg(roundLoad(Math.max(0, r.hi)))}</td><td class="n">${U.n(r.pct, 0)}%</td><td class="n">${U.isNum(r.v) && r.v > 0 ? U.n(r.v, 2) : '–'}</td></tr>`; }).join('');
+    return `<div class="scroll"><table class="dt rmt"><thead><tr><th></th><th class="n">kg</th><th class="n">Intervallo</th><th class="n">% 1RM</th><th class="n">${b.vm === 'mpv' ? 'MPV' : 'MV'} 1ª rip.</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+  X.RMNOTE = 'Carico che porta a esaurimento con quelle ripetizioni e velocità attesa della prima (m/s). Intervallo: ± 1 deviazione standard tra persone, più l’errore dell’1RM (Nuzzo et al., 2024). Per più serie parti dal valore basso.';
   X.rmRel = (kg, ex, mass) => mass > 0 ? (whole(ex) ? kg + mass : kg) / mass : NaN;
   X.rmBlock = (el, est, o) => {
     const b = est.best, ex = o.ex, live = o.live;
@@ -3026,7 +3063,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     if (us) rows.push({ v: us.kg, se: us.sd, label: 'Ultime ' + us.n + ' sedute', tip: 'media ± deviazione standard' });
     const rel = X.rmRel(b.kg, ex, o.mass), d = us ? (b.kg - us.kg) / us.kg * 100 : NaN;
     const side = [U.isNum(b.se) ? '± ' + U.int(b.se) + ' kg' : '', U.isNum(rel) ? U.n(rel, 2) + ' volte il peso corporeo' : '', us ? (d >= 0 ? '+' : '−') + U.n(Math.abs(d), 1) + '% sulle ultime ' + us.n + ' sedute' : ''].filter(Boolean);
-    const loads = whole(ex) ? '' : `<p class="cap" style="margin-top:12px">Carichi per percentuale</p><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[90, 85, 80, 75, 70, 60].map(p => `<div><b>${A.fmt.kg(roundLoad(b.kg * p / 100))}<small>kg</small></b><span>${p}% 1RM</span></div>`).join('')}</div>`;
+    /* niente carichi da una stima solo indicativa; nelle trazioni la percentuale della zavorra non ha senso */
+    const loads = !b.good ? '' : `<p class="cap" style="margin-top:14px">Lavori a ripetizioni massimali</p>${X.rmTable(b, ex, o.mass)}<p class="small" style="margin:6px 0 0">${X.RMNOTE}</p>${whole(ex) ? '' : `<p class="cap" style="margin-top:14px">Carichi per percentuale</p><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[90, 85, 80, 75, 70, 60].map(p => `<div><b>${A.fmt.kg(roundLoad(b.kg * p / 100))}<small>kg</small></b><span>${p}% 1RM</span></div>`).join('')}</div>`}`;
     el.innerHTML = `<div class="blk-h"><div><h3>${live ? '1RM stimato oggi' : 'Come nasce la stima'}</h3><p>${esc(ex.name)}${whole(ex) ? ' (zavorra)' : ''}. ${esc(X.rmHow(b, live))}${b.good ? '' : '. Stima solo indicativa: ' + (b.key === 'day' ? 'servono carichi più distanti tra loro o più alti' : 'serve un carico più alto')}</p></div></div>
       ${live ? `<div class="rm"><b>${A.fmt.kg(A.half(b.kg))}<small>kg</small></b><span>${side.map(esc).join('<br>')}</span></div>` : ''}
       ${rows.length > 1 ? `<div class="chart" data-forest="1"></div><p class="small" style="margin:4px 0 0">Metodi a confronto, in kg. Linea: ± 1 errore standard${us ? ' (per le ultime sedute, ± 1 deviazione standard)' : ''}.</p>` : ''}
