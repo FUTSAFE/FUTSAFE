@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'io.github.futsafe.palmhr'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.futsafe.palmhr'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        // l'APK "release" esce senza firma: la chiave non sta nel repository
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; encoding 'UTF-8' }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency', 'SetJavaScriptEnabled', 'MissingPermission', 'BatteryLife' }
+    androidResources { noCompress 'html' }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+
+// Nessuna libreria di terzi nell'app: solo le API di Android. JUnit serve ai test.
+dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20240303' }
