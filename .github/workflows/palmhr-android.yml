@@ -18,9 +18,12 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.14.3' }
+        with: { gradle-version: '8.14.3', cache-read-only: false }
       - name: Compila, prova e controlla
-        run: gradle --no-daemon --console=plain :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleRelease
+        run: |
+          # Maven Central a volte limita i server di GitHub: prima si scaricano le dipendenze, con qualche tentativo
+          for k in 1 2 3 4; do gradle --no-daemon --console=plain -q :app:help && break; echo "tentativo $k non riuscito"; sleep $((k * 40)); done
+          gradle --no-daemon --console=plain :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleRelease
       - name: Rapporto di lint
         if: always()
         run: cat app/build/reports/lint-results-release.txt 2>/dev/null || true
