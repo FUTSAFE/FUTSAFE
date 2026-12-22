@@ -1,32 +1,81 @@
 {
-  "name": "PalmLab",
-  "short_name": "PalmLab",
-  "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01.",
-  "lang": "it",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#000000",
-  "icons": [
-    {
-      "src": "palmlab-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "palmlab-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "palmlab-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+ "name": "PalmLab",
+ "short_name": "PalmLab",
+ "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01.",
+ "lang": "it",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#000000",
+ "theme_color": "#000000",
+ "categories": [
+  "sports",
+  "fitness"
+ ],
+ "launch_handler": {
+  "client_mode": [
+   "focus-existing",
+   "auto"
   ]
+ },
+ "icons": [
+  {
+   "src": "palmlab-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "palmlab-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "palmlab-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Live",
+   "url": "./#live",
+   "icons": [
+    {
+     "src": "palmlab-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  },
+  {
+   "name": "Salti",
+   "url": "./#jump",
+   "icons": [
+    {
+     "src": "palmlab-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  },
+  {
+   "name": "Storico",
+   "url": "./#history",
+   "icons": [
+    {
+     "src": "palmlab-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  }
+ ]
 }

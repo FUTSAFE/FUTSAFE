@@ -1,0 +1,136 @@
+/* PalmLab · dati simulati per la demo e per i test (flusso encoder realistico, salti con l'encoder, tappeto). */
+(function (G) {
+  'use strict';
+  const PL = G.PL, DT = PL.DT, g = PL.g;
+  const D = PL.Demo = {};
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const rn = (a, b) => a + (b - a) * rnd();
+  D.seed = s => { seed = s; };
+
+  /* curva di velocità a campana asimmetrica: w(u) = u^a (1−u)^b, normalizzata sullo spostamento */
+  function shape(n, a, b) {
+    const w = []; let tot = 0;
+    for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; const x = Math.pow(u, a) * Math.pow(1 - u, b); w.push(x); tot += x; }
+    const cum = [0]; let c = 0; for (let k = 0; k < n; k++) { c += w[k] / tot; cum.push(c); }
+    return cum; // n+1 punti tra 0 e 1
+  }
+
+  /* Flusso dell'encoder per una seduta di squat. Restituisce campioni [pos mm, vel mm/s] come il VBT01:
+     velocità del sensore lisciata e in ritardo di ~5 campioni, posizione al mm, rari campioni fuori tempo. */
+  class VbtStream {
+    constructor(script, o = {}) {
+      this.script = script; this.base = o.base || 620; this.rom = o.rom || 500;
+      this.seg = []; this.tTrue = []; this.k = 0; this.si = -1; this.onSet = null; this.done = false;
+      this.hist = []; this.pos = this.base + this.rom; this.vBuf = [];
+      this.truth = [];
+    }
+    _plan() {
+      this.si++;
+      if (this.si >= this.script.length) { this.seg.push({ hold: 600, at: this.pos }); this.done = true; return; }
+      const st = this.script[this.si];
+      this.seg.push({ hold: Math.round(rn(140, 200)), at: this.pos, setStart: st });
+      for (let r = 0; r < st.reps; r++) {
+        const mv = st.mv * (1 - st.drop * Math.pow(r, 1.1)) * rn(0.975, 1.025);
+        const rom = (st.partialAt === r + 1 ? 0.76 : 1) * this.rom * rn(0.985, 1.015);
+        const top = this.base + this.rom, bot = top - rom;
+        const te = Math.round(rn(150, 210));
+        this.seg.push({ from: top, to: bot, n: te, a: 1.5, b: 1.3 });
+        this.seg.push({ hold: Math.round(rn(18, 40)), at: bot });
+        const tc = Math.max(20, Math.round(rom / mv / 1000 / DT));
+        this.seg.push({ from: bot, to: top, n: tc, a: mv > 0.6 ? 1.4 : 1.3, b: mv > 0.6 ? 0.75 : 1.5, truth: { set: this.si, rep: r + 1, mv: rom / (tc * DT) / 1000, rom } });
+        this.seg.push({ hold: Math.round(r === st.reps - 1 ? 120 : rn(110, 170)), at: top });
+      }
+      this.seg.push({ hold: 220, at: this.base + this.rom, setEnd: true });
+    }
+    /* posizione vera campione per campione */
+    _truePos() {
+      while (true) {
+        if (!this.cur) {
+          if (!this.seg.length) this._plan();
+          this.cur = this.seg.shift(); this.ck = 0;
+          if (this.cur.setStart && this.onSet) this.onSet(this.cur.setStart, this.si);
+          if (this.cur.setEnd && this.onSetEnd) this.onSetEnd(this.si);
+          if (this.cur.n) this.cur.cum = shape(this.cur.n, this.cur.a, this.cur.b);
+          if (this.cur.truth) this.truth.push(this.cur.truth);
+        }
+        const s = this.cur;
+        if (s.hold) { if (this.ck++ < s.hold) return s.at; this.cur = null; continue; }
+        if (this.ck < s.n) { const p = s.from + (s.to - s.from) * s.cum[this.ck + 1]; this.ck++; return p; }
+        this.cur = null;
+      }
+    }
+    sample() {
+      const p = this._truePos();
+      this.hist.push(p); if (this.hist.length > 20) this.hist.shift();
+      const L = this.hist.length;
+      const vTrue = L > 1 ? (this.hist[L - 1] - this.hist[L - 2]) / DT : 0;
+      this.vBuf.push(vTrue); if (this.vBuf.length > 14) this.vBuf.shift();
+      /* media mobile causale di 9 campioni, spostata di 1: ritardo ≈ 5 campioni come nel sensore */
+      const w = this.vBuf.slice(-10, -1); const vd = w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0;
+      let pm = p;
+      if (rnd() < 0.004 && L > 2) pm = this.hist[L - 2] + (p - this.hist[L - 2]) * rn(0.1, 0.4);
+      return [Math.round(pm), Math.round(vd * 0.97)];
+    }
+    /* la serie si è chiusa: niente altre ripetizioni (solo se è in piedi, fermo in alto) */
+    endSet() { const c = this.cur, i = this.seg.findIndex(s => s.setEnd); if (i > 0 && c && c.hold && c.at === this.base + this.rom) this.seg.splice(0, i); }
+    next20() { const out = []; for (let i = 0; i < 20; i++) out.push(this.sample()); return out; }
+  }
+  D.VbtStream = VbtStream;
+  D.squatScript = () => [
+    { load: 60, reps: 5, mv: 1.02, drop: 0.012 },
+    { load: 80, reps: 4, mv: 0.78, drop: 0.02 },
+    { load: 100, reps: 3, mv: 0.525, drop: 0.035 },
+    { load: 110, reps: 6, mv: 0.395, drop: 0.045, partialAt: 5 }
+  ];
+  /* pacchetto 0x33 del VBT01 */
+  D.packet = (samples) => {
+    const u8 = new Uint8Array(2 + samples.length * 4), dv = new DataView(u8.buffer);
+    u8[0] = 0x33; u8[1] = 0;
+    samples.forEach(([p, v], i) => { dv.setInt16(2 + i * 4, p, true); dv.setInt16(4 + i * 4, v, true); });
+    return u8;
+  };
+
+  /* traccia della cintura in un CMJ (m): stazione eretta, contromovimento, spinta, volo, atterraggio */
+  D.cmjTrace = (o = {}) => {
+    const vto = o.vto || 2.6, depth = o.depth == null ? 0.3 : o.depth, heel = o.heel || 0.08, ph = o.phase || 0;
+    const y = [];
+    const add = (n, f) => { for (let k = 0; k < n; k++) y.push(f(k / n)); };
+    const tq = (s) => Math.round(s / DT);
+    add(tq(0.6 + ph * DT), () => 0);
+    if (depth > 0) add(tq(0.45), u => -depth / 2 * (1 - Math.cos(Math.PI * u)));
+    /* spinta: velocità che sale fino al picco e cala leggermente al decollo */
+    const D0 = depth + heel, N = 300, vs = [];
+    for (let k = 0; k <= N; k++) { const u = k / N; vs.push(u < 0.88 ? Math.pow(u / 0.88, 1.6) * 1.05 : 1.05 - (u - 0.88) / 0.12 * 0.05); }
+    let area = 0; for (let k = 0; k < N; k++) area += (vs[k] + vs[k + 1]) / 2 / N;
+    const Tp = D0 / (vto * area);
+    const nP = Math.max(10, tq(Tp));
+    const cumAt = u => { const kk = Math.min(N, u * N); let a = 0; for (let k = 0; k < Math.floor(kk); k++) a += (vs[k] + vs[k + 1]) / 2 / N; return a / area; };
+    add(nP, u => -depth + D0 * cumAt(u));
+    const tf = 2 * vto / g, nF = Math.round(tf / DT);
+    const y0 = heel;
+    for (let k = 1; k <= nF; k++) { const t = k * DT; y.push(y0 + vto * t - g * t * t / 2); }
+    const yL = y[y.length - 1], vL = vto - g * nF * DT;
+    add(tq(0.28), u => yL + (vL * 0.28) * (u - u * u / 2) * 1.0 - 0.0 * u);
+    const yA = y[y.length - 1];
+    add(tq(0.9), u => yA + (0 - yA) * (1 - Math.cos(Math.PI * u)) / 2);
+    add(tq(0.5), () => 0);
+    return { y, h: vto * vto / (2 * g), tf: 2 * vto / g, vto };
+  };
+  /* converte una traccia in campioni dell'encoder (mm, velocità lisciata in ritardo) */
+  D.toEncoder = (ym, base = 900) => {
+    const out = [], buf = [];
+    for (let k = 0; k < ym.length; k++) {
+      const p = base + ym[k] * 1000;
+      const v = k ? (ym[k] - ym[k - 1]) * 1000 / DT : 0;
+      buf.push(v); if (buf.length > 10) buf.shift();
+      const w = buf.slice(0, -1); const vd = w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0;
+      out.push([Math.round(p), Math.round(vd)]);
+    }
+    return out;
+  };
+  /* tappeto: formato SIMULATO, solo per la demo e per provare l'apprendimento del formato */
+  D.matPacket = (tfMs, tcMs, seq) => Uint8Array.of(0x5a, 0x01, tfMs & 255, tfMs >> 8, tcMs & 255, tcMs >> 8, seq & 255);
+  D.matMap = { type: 0x5a, len: 7, main: { o: 2, d: 'u16le', scale: 1, kind: 'tf' }, tc: { o: 4, d: 'u16le', scale: 1, kind: 'tc' } };
+  D.rnd = rn;
+})(typeof window !== 'undefined' ? window : globalThis);

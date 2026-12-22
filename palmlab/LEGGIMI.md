@@ -8,22 +8,28 @@ Indirizzo: https://futsafe.github.io/FUTSAFE/palmlab/
 
 1. Apri il link con Chrome, menu ⋮ → **Installa app**.
 2. Al primo collegamento Chrome chiede il permesso «Dispositivi nelle vicinanze» (su Android 11 o precedenti, «Posizione»).
-3. Dopo la prima apertura l'app funziona anche senza rete.
+3. Dopo la prima apertura l'app parte sempre dalla copia sul telefono, quindi subito e anche senza rete. Quando esce una versione nuova si aggiorna da sola all'apertura; se la stai usando compare **Aggiorna** e decidi tu quando.
 
-Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome chiude il Bluetooth.
+Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome chiude il Bluetooth. Con il telefono di traverso il numero prende tutta l'altezza e si legge da lontano. Il tasto **Indietro** chiude il dettaglio o torna a Live; con un sensore collegato chiede conferma prima di uscire.
 
 ## Encoder VBT01
 
 - Accendilo **fuori carica** (in carica non si fa vedere) e chiudi FightTech: il sensore accetta un solo telefono alla volta.
-- **Collega encoder**: nel selettore compare come `$ENCODE-…`.
+- **Collega encoder**: nel selettore compare come `$ENCODE-…`. Finché la pagina resta aperta, dopo uno scollegamento basta **Ricollega**, senza ripassare dalla lista.
 - Le ripetizioni si riconoscono da sole. Atleta, esercizio e carico si scelgono in alto. Cambiarli, oppure fermarsi più di 30 secondi, apre una nuova serie.
 - Fase concentrica: di default è il cavo che esce, cioè encoder a terra e bilanciere che sale. Si cambia per esercizio in Altro › Esercizi.
+- Carico o esercizio sbagliato? In **Serie di questa sessione** tocca **modifica**: si correggono, o si elimina la serie, senza chiudere la seduta. In **Dati**, sotto il grafico della serie, **escludi** toglie una ripetizione dai calcoli.
+- La voce dice la velocità («zero virgola 47»); in Altro › Avvisi e voce c'è anche la versione breve, in cm/s («47»), utile quando le ripetizioni sono veloci.
+
+L'avviso arriva circa 0,2 s dopo la fine della spinta (misurato con il flusso simulato; il sensore spedisce i dati ogni 0,2 s, quindi varia tra 0,17 e 0,4 s).
+
+Se tra due pacchetti del sensore ne manca uno, la ripetizione che lo contiene avrebbe un tempo sbagliato: PalmLab la riconosce dal salto della posizione, la segna **dati persi** e la tiene fuori dai calcoli.
 
 ### Chiusura automatica della serie
 
 In **Live** tocca **Chiusura serie** e scegli il limite:
 
-- **Sotto una velocità** (MV o MPV, secondo Altro › Avvisi e voce): vale solo per l'esercizio scelto, perché ogni esercizio ha la sua. Si trova anche in Altro › Esercizi › modifica.
+- **Sotto una velocità** (MV o MPV, secondo Altro › Avvisi e voce): vale solo per l'esercizio scelto, perché ogni esercizio ha la sua. Si trova anche in Altro › Esercizi.
 - **VL oltre lo stop** (30%, modificabile): vale per tutti gli esercizi e si adatta da sola al carico.
 - **Chiudi dopo** una ripetizione oltre il limite, oppure due di fila, per non fermarsi su una sola ripetizione riuscita male.
 
@@ -104,7 +110,7 @@ Il protocollo del tappeto non è pubblico, quindi PalmLab lo impara:
 
 ### Se è collegato ma non arriva niente
 
-Il riquadro **Collegamento del tappeto** ha una riga per ricevitore, con i dati ricevuti da ciascuno. Procedi in quest'ordine:
+Il riquadro **Collegamento del tappeto** ha una riga per ricevitore, con i dati ricevuti da ciascuno (quando i salti arrivano scende in fondo alla pagina). Procedi in quest'ordine:
 
 1. **Collega l'altro ricevitore** e fai un salto.
 2. **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova 45 comandi uno alla volta (circa un minuto e mezzo), si ferma su quello giusto e lo reinvia a ogni collegamento. Se non basta, **Ricerca estesa** ne prova altri 48 con un parametro.
@@ -137,7 +143,9 @@ Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 - backup completo in JSON e ripristino;
 - **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»). Le serie già importate non si duplicano.
 
-Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto.
+Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
+
+La seduta in corso si salva da sola dopo ogni ripetizione. Se l'app si chiude all'improvviso, alla riapertura puoi **riprenderla** da dove eri, salvarla nello storico o eliminarla. Se lo spazio finisce mentre salvi, la seduta resta aperta e puoi scaricarla come file.
 
 ## Protocollo dell'encoder
 
@@ -148,6 +156,10 @@ Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup og
 | Dati (notifiche su TX) | `33 00` + 20 × (posizione int16 LE in mm, velocità int16 LE in mm/s), 100 Hz |
 
 Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'app FightTech (progetto open source `danho96/vbt`). PalmLab ha un proprio codice di analisi, provato su una registrazione reale di un sensore `$ENCODE`.
+
+## Sorgenti
+
+`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js` e simili.
 
 ## Licenze
 

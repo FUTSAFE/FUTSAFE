@@ -1,16 +1,30 @@
-// PalmLab: funzionamento offline. Rete prima (gli aggiornamenti arrivano subito), copia locale se offline.
-// Cancella solo le proprie cache: sullo stesso dominio c'è anche DualHR.
-const CACHE = 'palmlab-1.6';
-const FILES = ['./', './index.html', './manifest.webmanifest', './palmlab-192.png', './palmlab-512.png', './palmlab-maskable-512.png', './palmlab-180.png', './palmlab-48.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('palmlab-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+/* PalmLab 1.7-ad50e98d · funzionamento offline.
+   La pagina parte sempre dalla copia sul dispositivo: subito, anche con una rete lenta o assente. A ogni apertura il browser controlla
+   se questo file è cambiato; in quel caso scarica la versione nuova per intero e avvisa la pagina, che decide quando ricaricarsi.
+   Cancella solo le proprie copie: sullo stesso indirizzo ci sono altre app. */
+const BUILD = '1.7-ad50e98d', CACHE = 'palmlab-' + BUILD, FILES = ["palmlab-1.7-ad50e98d.js", "manifest.webmanifest", "palmlab-48.png", "palmlab-180.png", "palmlab-192.png", "palmlab-512.png", "palmlab-maskable-512.png"];
+const base = new URL('./', self.location).pathname, isPage = p => p === base || p === base + 'index.html';
+self.addEventListener('install', e => {
+  /* Chrome 123 e successivi: la pagina si legge dalla copia senza nemmeno avviare il service worker */
+  try { if (e.addRoutes) e.addRoutes(['', ...FILES].map(f => ({ condition: { urlPattern: { pathname: base + f, search: '' }, requestMethod: 'get' }, source: { cacheName: CACHE } }))).catch(() => {}); } catch (x) { }
+  e.waitUntil((async () => {
+    const get = u => fetch(new Request(u, { cache: 'reload' }));
+    /* il server può servire per qualche minuto la pagina vecchia: in quel caso si riprova alla prossima apertura */
+    const page = await get('./'); if (!page.ok || !(await page.clone().text()).includes(BUILD)) throw new Error('pagina non ancora aggiornata');
+    const all = await Promise.all(FILES.map(async f => [f, await get(f)])); if (all.some(([, r]) => !r.ok)) throw new Error('file mancanti');
+    const c = await caches.open(CACHE); await c.put('./', page); for (const [f, r] of all) await c.put(f, r);
+    await self.skipWaiting();
+  })());
 });
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('palmlab-') && k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+  for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ palmlab: BUILD });
+})()));
+/* la pagina chiede quale versione è attiva */
+self.addEventListener('message', e => { if (e.data === 'versione' && e.source) e.source.postMessage({ palmlab: BUILD }); });
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  /* la pagina si ricontrolla sempre sul server: GitHub Pages la terrebbe in cache 10 minuti */
-  const net = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : req;
-  e.respondWith(fetch(net).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
-    .catch(() => caches.open(CACHE).then(c => c.match(req)).then(hit => hit || caches.open(CACHE).then(c => c.match('./index.html')))));
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(base)) return;
+  const page = isPage(u.pathname); if (!page && !FILES.includes(u.pathname.slice(base.length))) return;
+  e.respondWith((async () => (await (await caches.open(CACHE)).match(page ? './' : e.request, { ignoreSearch: true })) || fetch(e.request))());
 });

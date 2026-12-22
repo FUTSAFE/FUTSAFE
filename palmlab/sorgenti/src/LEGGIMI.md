@@ -1,0 +1,166 @@
+# PalmLab
+
+App web per Chrome che sostituisce FightTech per due sensori Queling: l'encoder lineare **VBT01** (`$ENCODE-xxxx`) e il tappeto a infrarossi per i salti **GT01**. Funziona su Android e su computer (Windows, macOS, ChromeOS) con Chrome o Edge. Su iPhone e iPad Web Bluetooth non esiste, quindi lì l'app mostra solo i dati.
+
+Indirizzo: https://futsafe.github.io/FUTSAFE/palmlab/
+
+## Installazione sul telefono
+
+1. Apri il link con Chrome, menu ⋮ → **Installa app**.
+2. Al primo collegamento Chrome chiede il permesso «Dispositivi nelle vicinanze» (su Android 11 o precedenti, «Posizione»).
+3. Dopo la prima apertura l'app parte sempre dalla copia sul telefono, quindi subito e anche senza rete. Quando esce una versione nuova si aggiorna da sola all'apertura; se la stai usando compare **Aggiorna** e decidi tu quando.
+
+Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome chiude il Bluetooth. Con il telefono di traverso il numero prende tutta l'altezza e si legge da lontano. Il tasto **Indietro** chiude il dettaglio o torna a Live; con un sensore collegato chiede conferma prima di uscire.
+
+## Encoder VBT01
+
+- Accendilo **fuori carica** (in carica non si fa vedere) e chiudi FightTech: il sensore accetta un solo telefono alla volta.
+- **Collega encoder**: nel selettore compare come `$ENCODE-…`. Finché la pagina resta aperta, dopo uno scollegamento basta **Ricollega**, senza ripassare dalla lista.
+- Le ripetizioni si riconoscono da sole. Atleta, esercizio e carico si scelgono in alto. Cambiarli, oppure fermarsi più di 30 secondi, apre una nuova serie.
+- Fase concentrica: di default è il cavo che esce, cioè encoder a terra e bilanciere che sale. Si cambia per esercizio in Altro › Esercizi.
+- Carico o esercizio sbagliato? In **Serie di questa sessione** tocca **modifica**: si correggono, o si elimina la serie, senza chiudere la seduta. In **Dati**, sotto il grafico della serie, **escludi** toglie una ripetizione dai calcoli.
+- La voce dice la velocità («zero virgola 47»); in Altro › Avvisi e voce c'è anche la versione breve, in cm/s («47»), utile quando le ripetizioni sono veloci.
+
+L'avviso arriva circa 0,2 s dopo la fine della spinta (misurato con il flusso simulato; il sensore spedisce i dati ogni 0,2 s, quindi varia tra 0,17 e 0,4 s).
+
+Se tra due pacchetti del sensore ne manca uno, la ripetizione che lo contiene avrebbe un tempo sbagliato: PalmLab la riconosce dal salto della posizione, la segna **dati persi** e la tiene fuori dai calcoli.
+
+### Chiusura automatica della serie
+
+In **Live** tocca **Chiusura serie** e scegli il limite:
+
+- **Sotto una velocità** (MV o MPV, secondo Altro › Avvisi e voce): vale solo per l'esercizio scelto, perché ogni esercizio ha la sua. Si trova anche in Altro › Esercizi.
+- **VL oltre lo stop** (30%, modificabile): vale per tutti gli esercizi e si adatta da sola al carico.
+- **Chiudi dopo** una ripetizione oltre il limite, oppure due di fila, per non fermarsi su una sola ripetizione riuscita male.
+
+Quando il limite è superato PalmLab avvisa con suono, vibrazione e voce («0,47, serie chiusa»), mostra la fascia **Serie chiusa** e conta il recupero. Poi:
+
+- le ripetizioni fatte entro 10 secondi restano nella stessa serie, segnate come «extra»: contano nella VL perché le hai fatte davvero;
+- il bilanciere che torna sul rack non viene contato;
+- dopo una pausa più lunga, un cambio di carico o **Nuova serie**, la ripetizione successiva apre un'altra serie.
+
+Le ripetizioni parziali non chiudono la serie (salvo includerle in Altro › Riconoscimento delle ripetizioni), e nemmeno il distacco dal rack. Per questo alla prima serie in assoluto di un esercizio, quando la ROM abituale non è ancora nota, la chiusura parte dalla seconda ripetizione.
+
+Il limite in m/s non cambia con il carico: se già la prima ripetizione è più lenta, la serie si chiude subito e PalmLab lo segnala. Il motivo della chiusura resta nello Storico e nel CSV.
+
+### Cosa calcola
+
+| Grandezza | Come |
+|---|---|
+| MV | ROM / durata della concentrica |
+| MPV | fino a quando l'accelerazione scende sotto −g (Sánchez-Medina et al., 2010) |
+| PV, tempo al picco | dalla posizione: derivata, filtro di Hampel, Butterworth a fase zero (10 Hz) |
+| Eccentrica, pausa | fase precedente nel verso opposto e sosta in buca |
+| Potenza, forza, lavoro | massa del sistema = carico + % del peso corporeo (per esercizio) |
+| VL | dalla ripetizione più veloce; avvisi a 20% e 30% (modificabili) |
+| Parziale | ROM sotto l'85% della mediana della serie; esclusa da VL e profilo |
+| Profilo carico-velocità | retta dei minimi quadrati, banda di previsione al 95% |
+| 1RM e %1RM | vedi sotto |
+
+Il canale di velocità del sensore è lisciato e in ritardo di circa 50 ms, e sottostima i picchi: per questo PalmLab ricava la velocità dalla posizione.
+
+### 1RM stimato
+
+Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel dettaglio di ogni seduta e nel CSV. PalmLab usa il metodo più individuale tra quelli possibili e mostra gli altri a confronto, con il loro errore standard:
+
+| Metodo | Quando | Come |
+|---|---|---|
+| Profilo di oggi | almeno due carichi, abbastanza distanti | retta carico-velocità della seduta, letta alla velocità dell'1RM (MVT) |
+| Tua pendenza | un carico oggi, più carichi nei 90 giorni prima | la tua pendenza abituale fatta passare per il carico di oggi |
+| Equazione generale | un carico solo, senza storico | squat completo, panca, stacco da terra, stacco trap bar |
+| Ripetizioni e RPE | se scegli l'RPE della serie | tabella ripetizioni–%1RM su ripetizioni eseguite + di riserva (RPE 8 = 2 di riserva) |
+
+- La retta si usa solo se non va prolungata troppo: al massimo quanto è lungo il tratto misurato (il 70% con due soli carichi).
+- L'errore standard unisce la dispersione dei punti e la variabilità della velocità all'1RM tra le persone (0,03 m/s); per le equazioni è quello pubblicato.
+- Le stime valgono se ogni ripetizione è spinta alla massima velocità. In media superano il massimale vero del 3,7%, con un errore standard del 9,8% (Greig et al., 2023): vanno bene per seguire l'andamento, non sostituiscono un test diretto.
+- La MVT si cambia per esercizio in **Altro › Esercizi**: se conosci la velocità del tuo 1RM, scrivila lì. Con la MVT vuota e nessuna equazione l'1RM è disattivato.
+
+| Esercizio | Equazione (%1RM) | Errore | MVT |
+|---|---|---|---|
+| Squat completo | −12,87·MV² − 46,31·MV + 116,3; −5,961·MPV² − 50,71·MPV + 117,0 | 4,3; 4,0 | 0,30 |
+| Panca piana | 8,4326·MPV² − 73,501·MPV + 112,33 | – | 0,17 |
+| Stacco da terra | −80,188·MV + 124,929; −71,681·MPV + 121,118 | 5,6; 5,6 | 0,33 |
+| Stacco trap bar (maniglie alte) | −68,648·MPV + 118,79 | 4,4 | 0,25 |
+
+### Lavori al 10RM, 8RM, 6RM, 3RM
+
+Dall'1RM stimato PalmLab ricava il carico che porta a esaurimento con quelle ripetizioni, l'intervallo e la velocità attesa della prima ripetizione. La relazione è quella della meta-regressione di Nuzzo et al. 2024 (269 studi, 7289 persone), con una tabella per la panca e una per gli altri esercizi:
+
+| | 10RM | 8RM | 6RM | 3RM |
+|---|---|---|---|---|
+| Esercizi in genere, % 1RM (± 1 DS tra persone) | 79 (74–84) | 83 (78–87) | 87 (83–92) | 95 (90–97) |
+| Panca piana, % 1RM (± 1 DS tra persone) | 78 (73–81) | 81 (77–85) | 86 (82–89) | 93 (89–96) |
+
+- L'intervallo mostrato nell'app comprende anche l'errore dell'1RM. Le ripetizioni possibili alla stessa percentuale cambiano molto da persona a persona: per più serie parti dal valore basso.
+- Le percentuali valgono per una serie sola a esaurimento. Per gli stacchi i dati specifici sono pochi: si usa la tabella generale.
+
+Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Nella trap bar le ripetizioni di riserva dalla velocità non sono affidabili (Chen et al. 2026, doi 10.1519/JSC.0000000000005549), quindi l'app non le mostra.
+
+## Tappeto GT01
+
+Il tappeto ha due ricevitori e il telefono può vederli come due dispositivi diversi. In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli quello con il display. Se nella lista di Chrome compaiono due nomi e non sai qual è, collegali entrambi, uno alla volta, con **Collega l'altro ricevitore**: PalmLab riconosce quello che manda i risultati e conta ogni salto una volta sola. Chiudi FightTech prima di iniziare: ogni ricevitore accetta un solo collegamento.
+
+### La prima volta: imparare il formato
+
+Il protocollo del tappeto non è pubblico, quindi PalmLab lo impara:
+
+1. fai un salto e scrivi il valore che leggi sul display (altezza in cm o tempo di volo in ms);
+2. premi **Registra salto** e ripeti con altezze diverse: al terzo salto PalmLab cerca il formato;
+3. controlla che i salti ricalcolati coincidano con il display e premi **Usa questo formato**. Serve una volta sola.
+
+### Se è collegato ma non arriva niente
+
+Il riquadro **Collegamento del tappeto** ha una riga per ricevitore, con i dati ricevuti da ciascuno (quando i salti arrivano scende in fondo alla pagina). Procedi in quest'ordine:
+
+1. **Collega l'altro ricevitore** e fai un salto.
+2. **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova 45 comandi uno alla volta (circa un minuto e mezzo), si ferma su quello giusto e lo reinvia a ogni collegamento. Se non basta, **Ricerca estesa** ne prova altri 48 con un parametro.
+3. **Leggi una registrazione di FightTech**. È la strada sicura: Android registra il traffico Bluetooth mentre usi FightTech e dal file PalmLab ricava il ricevitore, il canale e i comandi esatti.
+   - Impostazioni › Informazioni sul telefono: tocca 7 volte **Numero build**.
+   - In **Opzioni sviluppatore** attiva il log **HCI Bluetooth** (completo, non filtrato), poi spegni e riaccendi il Bluetooth.
+   - Apri FightTech, collega il tappeto, fai tre salti e chiudi FightTech.
+   - In **Opzioni sviluppatore** crea una **segnalazione di bug** e salva lo `.zip` sul telefono.
+   - In PalmLab scegli il file e premi **Fai come FightTech**, poi ricollega il tappeto.
+
+Il file si legge solo sul telefono. Lo `.zip` contiene dati privati, non mandarlo a nessuno: se serve aiuto, **Salva il traffico** crea un testo con i soli messaggi del tappeto. Alla fine disattiva il log HCI.
+
+Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**, contiene quello che serve per aggiungere il protocollo esatto. Se il tappeto usa un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
+
+### Senza tappeto
+
+Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
+
+Test disponibili: CMJ, SJ, Abalakov, drop jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI, rigidità verticale (Dalleau et al., 2004).
+
+## Carattere Juventus Fans
+
+È il carattere proprietario della Juventus e non è incluso nel sito. In **Altro › Aspetto › Carica carattere** scegli il file `.ttf` o `.otf` che hai sul telefono: resta salvato solo su quel dispositivo e sostituisce Teko in tutta l'app, grafici compresi. Su un computer basta averlo installato.
+
+## Dati
+
+Tutto resta nel browser del dispositivo. In **Altro › Dati**:
+
+- ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano);
+- backup completo in JSON e ripristino;
+- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»). Le serie già importate non si duplicano.
+
+Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
+
+La seduta in corso si salva da sola dopo ogni ripetizione. Se l'app si chiude all'improvviso, alla riapertura puoi **riprenderla** da dove eri, salvarla nello storico o eliminarla. Se lo spazio finisce mentre salvi, la seduta resta aperta e puoi scaricarla come file.
+
+## Protocollo dell'encoder
+
+| | |
+|---|---|
+| Servizio | Nordic UART `6e400001-b5a3-f393-e0a9-e50e24dcca9e` |
+| Comandi (1 byte su RX) | `0x20` batteria → `21 00 LL HH` (centesimi di volt), `0x30` avvio, `0x31` arresto |
+| Dati (notifiche su TX) | `33 00` + 20 × (posizione int16 LE in mm, velocità int16 LE in mm/s), 100 Hz |
+
+Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'app FightTech (progetto open source `danho96/vbt`). PalmLab ha un proprio codice di analisi, provato su una registrazione reale di un sensore `$ENCODE`.
+
+## Sorgenti
+
+`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js` e simili.
+
+## Licenze
+
+Carattere di serie: Teko, SIL Open Font License 1.1 (vedi `OFL-Teko.txt`).
