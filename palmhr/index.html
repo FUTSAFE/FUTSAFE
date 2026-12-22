@@ -2,9 +2,9 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.10">
+<meta name="application-name" content="PalmHR 1.11">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -289,7 +289,8 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 
 <div class="vbar"><span class="n" id="vN"></span><span class="seg" id="viewSeg" role="group" aria-label="Vista della frequenza cardiaca"><button type="button" data-v="num" aria-pressed="true">Cifre</button><button type="button" data-v="tach" aria-pressed="false">Contagiri</button></span></div>
 <div class="sensors" id="sensors"></div>
-<div class="lmini" id="lmini" hidden><figure class="gz gz3" id="lvf3" role="img"><canvas id="lvg3" aria-hidden="true"></canvas></figure><figure class="gz gz4" id="lvf4" role="img"><canvas id="lvg4" aria-hidden="true"></canvas></figure><figure class="gz gz0" id="lvf0" role="img"><canvas id="lvg0" aria-hidden="true"></canvas><figcaption id="lvc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="lvf2" role="img"><canvas id="lvg2" aria-hidden="true"></canvas><figcaption id="lvc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="lvf1" role="img"><canvas id="lvg1" aria-hidden="true"></canvas><figcaption id="lvc1" aria-hidden="true"></figcaption></figure><button class="lnk" id="lvAdd" type="button" hidden></button><details class="more method" id="lvHow"><summary>Come leggere gli strumenti piccoli</summary><ul>
+<div class="lmini" id="lmini" hidden><figure class="gz gz3" id="lvf3" role="img"><canvas id="lvg3" aria-hidden="true"></canvas><figcaption id="lvc3" aria-hidden="true"></figcaption></figure><figure class="gz gz4" id="lvf4" role="img"><canvas id="lvg4" aria-hidden="true"></canvas><figcaption id="lvc4" aria-hidden="true"></figcaption></figure><figure class="gz gz0" id="lvf0" role="img"><canvas id="lvg0" aria-hidden="true"></canvas><figcaption id="lvc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="lvf2" role="img"><canvas id="lvg2" aria-hidden="true"></canvas><figcaption id="lvc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="lvf1" role="img"><canvas id="lvg1" aria-hidden="true"></canvas><figcaption id="lvc1" aria-hidden="true"></figcaption></figure><div class="dnav" id="lNav"><button type="button" id="lPrev" aria-label="Strumenti precedenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><button type="button" id="lNext" aria-label="Strumenti successivi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="lnk" id="lvAdd" type="button" hidden></button><details class="more method" id="lvHow"><summary>Come leggere gli strumenti piccoli</summary><ul>
+<li>Sul telefono ne vedi due alla volta: scorri con il dito, o tocca le frecce, per passare agli altri. PalmHR ricorda gli ultimi che hai scelto.</li>
 <li><b>Turbo, glicogeno.</b> La lancetta segna i grammi di glicogeno muscolare che stai usando al minuto, il display il totale della sessione, la tacca gialla il massimo. La spia del turbo si accende quando i carboidrati superano i grassi; il rosso parte da Z5.</li>
 <li><b>Grassi e carboidrati.</b> Due lancette sulla stessa scala di kcal/min: quando si sovrappongono sei al crossover point. Il triangolo giallo è la massima ossidazione di grassi. Nel display la FC a FATmax e al crossover: la riga si illumina quando sei nella zona FATmax (entro il 10% dal massimo) o oltre il crossover.</li>
 <li><b>Temperatura muscolare.</b> Quadricipite a 3–4 cm. Nei primi 4′ di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico: finché non è completo il muscolo produce meno calore. Blu sotto 37,5 °C: muscolo ancora freddo. Rosso da 40 °C.</li>
@@ -899,7 +900,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
-<p class="about">PalmHR 1.10 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.11 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -935,29 +936,40 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .dp .dzs .zsm{width:6px;height:28px;margin-left:-3px}
 .dp .xt{display:none;flex:1 1 auto;min-height:0;width:100%;contain:size}
 /* contagiri a tutto schermo: il quadro strumenti */
-.lmini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;width:100%;max-width:440px;margin:8px auto 0}
+.lmini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 6px;width:100%;max-width:min(460px,80vh);margin:10px auto 0}
 .lmini[hidden]{display:none}
 .gz{margin:0;min-width:0;text-align:center}
 .gz canvas{display:block;width:100%;aspect-ratio:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.gz figcaption{font-size:15px;line-height:20px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gz figcaption{font-size:17px;line-height:23px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gz figcaption.w{color:var(--warn);font-weight:700}
+.gz figcaption b{color:var(--ink)}
+.gz figcaption .fa{color:#F5A81C}
+.gz figcaption .ca{color:#5BAAFB}
 .lmini .gz{grid-column:span 2}
 .lmini .gz3,.lmini .gz4{grid-column:span 3}
+@media (max-width:699px),(max-height:699px){
+  .lmini{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;touch-action:pan-y pinch-zoom}
+  .lmini .gz{display:none;grid-row:1}
+  .lmini .gz.pl{display:block;grid-column:1}
+  .lmini .gz.pr{display:block;grid-column:2}
+  .lmini .dnav{display:flex;grid-column:1/-1;grid-row:1;align-self:end;height:23px;margin:0 -8px}
+  .lmini .lnk{margin-top:12px}
+}
 .lmini .lnk{grid-column:1/-1;justify-self:center}
 .lmini details{grid-column:1/-1;margin-top:6px;text-align:left}
 .dbtn{display:flex;gap:12px}
 .disp.tach .db,.disp.tach .dz,.disp.tach .dzs,.disp.tach .dzb,.disp.tach .dm{display:none}
 .disp.tach .dgrid .xt{display:block;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .disp.tach .dp{border:0!important}
-.dq,.dwho,.disp .gz,.disp .trip,.disp #voAdd{display:none}
+.dq,.dwho,.dnav,.disp .gz,.disp .trips,.disp #voAdd{display:none}
 .dq{position:absolute;bottom:2px;flex-direction:column;font-size:26px;font-weight:700;line-height:1;color:var(--ink)}
 .dq small{font-size:15px;font-weight:500;color:var(--ink2);margin-bottom:3px}
 .dq.l{left:14px;text-align:left}
 .dq.r{right:14px;text-align:right}
 /* una fascia: quadro strumenti completo */
-.dwho{align-items:center;gap:9px;min-width:0;max-width:var(--who);margin-left:auto;font-size:18px;color:var(--ink2);white-space:nowrap}
+.dwho{align-items:center;justify-content:flex-end;gap:9px;min-width:0;max-width:max(var(--who),34px);margin-left:auto;font-size:18px;color:var(--ink2);white-space:nowrap}
 .dwho b{overflow:hidden;text-overflow:ellipsis}
-.dwho svg{display:block;flex:none}
+.dwho span,.dwho svg{display:block;flex:none}
 .disp.tach.one{display:grid;overflow:hidden}
 .disp.tach.one .dwho{display:flex}
 .disp.tach.one .dgrid{grid-area:main;display:block;margin:0;width:var(--dial);height:var(--dial);justify-self:center;align-self:center}
@@ -967,12 +979,13 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .disp.tach.one .gz{display:block;justify-self:center;width:var(--small)}
 .disp.tach.one .gz3,.disp.tach.one .gz4{width:var(--big)}
 .disp.tach.one .gz canvas{height:auto!important;min-height:0;contain:none;margin:0;cursor:default}
-.disp.tach.one .gz figcaption{margin:0 -8px;line-height:var(--cap);font-size:clamp(13px,calc(var(--small) * .125),20px)}
+.disp.tach.one .gz figcaption{line-height:var(--cap);font-size:20px}
 .disp.tach.one .gz0{grid-area:g0} .disp.tach.one .gz1{grid-area:g1} .disp.tach.one .gz2{grid-area:g2} .disp.tach.one .gz3{grid-area:g3} .disp.tach.one .gz4{grid-area:g4}
 .disp.tach.one.nomini .gz{display:none}
 .trip{margin:0;border-radius:7px;background:linear-gradient(#020303,#0C0E10);border:1px solid #000;border-bottom-color:#5A5C5F;box-shadow:0 0 0 1px #1A1B1D,0 1px 0 1px #54565A}
-.disp.tach.one .trip{grid-area:data;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-self:center;width:100%}
-.disp.tach.one .trip[hidden],.disp.tach.one.nodata .trip{display:none}
+.disp.tach.one .trips{grid-area:data;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-self:center;width:100%}
+.disp.tach.one .trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.disp.tach.one .trips[hidden],.disp.tach.one.nodata .trips{display:none}
 .disp.tach.one #voAdd:not([hidden]){grid-area:data;display:block;justify-self:center;align-self:center;font-size:17px;color:var(--ink)}
 .trip div{padding:4px 1px 5px;text-align:center;min-width:0}
 .trip div+div{border-left:1px solid #1E1F21}
@@ -992,10 +1005,10 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   .disp.tach.one{grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--dial) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"g3 g3 main g4 g4" "g0 g1 main g2 data";gap:2px 6px}
   .disp.tach.one .gz3,.disp.tach.one .gz4{align-self:end;padding-top:56px}
   .disp.tach.one .gz0,.disp.tach.one .gz1,.disp.tach.one .gz2{padding-bottom:4px}
-  .disp.tach.one .trip{grid-template-columns:repeat(2,minmax(0,1fr));max-width:var(--small);justify-self:center;margin-bottom:22px}
+  .disp.tach.one .trips{max-width:var(--small);justify-self:center;margin-bottom:22px;gap:2px}
+  .disp.tach.one .trip{grid-template-columns:minmax(0,1fr)}
   .disp.tach.one .trip div{padding:3px 1px 4px}
-  .disp.tach.one .trip div:nth-child(odd){border-left:0}
-  .disp.tach.one .trip div:nth-child(n+3){border-top:1px solid #1E1F21}
+  .disp.tach.one .trip div+div{border-left:0;border-top:1px solid #1E1F21}
   .disp.tach.one .trip dt{font-size:clamp(12px,calc(var(--small) * .115),18px)}
   .disp.tach.one .trip dd{font-size:clamp(15px,calc(var(--small) * .16),28px)}
   .disp.tach.one #voAdd:not([hidden]){font-size:15px;white-space:normal}
@@ -1035,7 +1048,47 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 @keyframes ign{0%{opacity:0}30%{opacity:.25}100%{opacity:1}}
 @media (orientation:landscape) and (max-width:840px){.disp.tach.one #dView{display:none}.disp.tach.one .dtime{font-size:34px}}
 .disp.tach .dgrid.many .xt{width:var(--ds);height:var(--ds)!important;flex:none;contain:none}
-@media (orientation:landscape) and (min-height:600px){.disp.tach.one .gz0,.disp.tach.one .gz1,.disp.tach.one .gz2,.disp.tach.one .trip{margin-bottom:9vh}}
+@media (orientation:landscape) and (min-height:600px){.disp.tach.one .gz0,.disp.tach.one .gz1,.disp.tach.one .gz2,.disp.tach.one .trips{margin-bottom:9vh}}
+/* telefono: contagiri a tutta larghezza e due strumenti grandi alla volta */
+.disp.tach.one.zoom{padding-left:calc(4px + env(safe-area-inset-left));padding-right:calc(4px + env(safe-area-inset-right));touch-action:pan-y pinch-zoom;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+.disp.tach.one.zoom .gz{display:none;width:var(--big)}
+.disp.tach.one.zoom .gz.pl{display:block;grid-area:pl;justify-self:center}
+.disp.tach.one.zoom .gz.pr{display:block;grid-area:pr;justify-self:center}
+.disp.tach.one.zoom .gz figcaption{font-size:min(18px,5vw)}
+.disp.tach.paged .gz canvas{animation:none!important}
+.disp.tach.one.zoom.nomini .gz,.disp.tach.one.zoom.nomini .dnav{display:none}
+.dnav{justify-content:space-between;align-items:center;pointer-events:none}
+.disp.tach.one.zoom .dnav{display:flex;z-index:2}
+.dnav button{width:40px;height:44px;padding:0;border:0;background:none;color:var(--ink2);display:grid;place-items:center;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.dnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dots{display:flex;gap:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#3C3D40}
+.dots i.on{background:#FBF9F2}
+@media (orientation:portrait){
+  .disp.tach.one.zoom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"top top" "main main" "pl pr" "data data";gap:4px 0;align-content:space-between}
+  .disp.tach.one.zoom .dtop{margin:0 10px}
+  .disp.tach.one.zoom .dnav{grid-column:1/-1;grid-row:3;align-self:end;height:var(--cap)}
+  .disp.tach.one.zoom .trips{width:auto;margin:0 6px}
+  .disp.tach.one.zoom.rows2 .trips{grid-template-columns:minmax(0,1fr)}
+  .disp.tach.one.zoom .trip dt{font-size:15px}
+  .disp.tach.one.zoom .trip dd{font-size:23px}
+  .disp.tach.one.zoom.rows2 .trip dt{font-size:16px}
+  .disp.tach.one.zoom.rows2 .trip dd{font-size:27px}
+}
+@media (orientation:landscape){
+  .disp.tach.one.zoom{padding-left:calc(8px + env(safe-area-inset-left));padding-right:calc(8px + env(safe-area-inset-right));grid-template-columns:minmax(0,1fr) var(--dial) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pl main pr" "ta main tb";gap:0 8px}
+  .disp.tach.one.zoom .gz.pl,.disp.tach.one.zoom .gz.pr{align-self:end;padding:54px 0 0}
+  .disp.tach.one.zoom .trips:not([hidden]){display:contents}
+  .disp.tach.one.zoom .trip{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:var(--big);justify-self:center;margin:0 0 5px}
+  .disp.tach.one.zoom.nodata .trip{display:none}
+  .disp.tach.one.zoom .trip:first-child{grid-area:ta} .disp.tach.one.zoom .trip:last-child{grid-area:tb}
+  .disp.tach.one.zoom .trip div+div{border-top:0;border-left:1px solid #1E1F21}
+  .disp.tach.one.zoom .trip dt{font-size:14px}
+  .disp.tach.one.zoom .trip dd{font-size:20px}
+  .disp.tach.one.zoom #voAdd:not([hidden]){grid-area:ta}
+  .disp.tach.one.zoom .dnav{position:absolute;bottom:4px;left:calc(50% - var(--dial) * .27 - 50px);right:calc(50% - var(--dial) * .27 - 50px)}
+  .disp.tach.one.zoom .dots{display:none}
+}
 .disp .dfoot{flex:none;font-size:clamp(16px,4vmin,30px);color:var(--ink2);text-align:center;margin-top:8px;min-height:1.3em}
 </style>
 <div class="chartcard disp" id="disp" role="dialog" aria-label="Display a schermo intero" hidden>
@@ -1049,8 +1102,9 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
     <button class="fsb" type="button" aria-label="Esci dallo schermo intero"></button>
   </div>
   <div class="dgrid" id="dgrid"></div>
-  <figure class="gz gz3" id="fsf3" role="img"><canvas id="fsg3" aria-hidden="true"></canvas></figure><figure class="gz gz4" id="fsf4" role="img"><canvas id="fsg4" aria-hidden="true"></canvas></figure><figure class="gz gz0" id="fsf0" role="img"><canvas id="fsg0" aria-hidden="true"></canvas><figcaption id="fsc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="fsf2" role="img"><canvas id="fsg2" aria-hidden="true"></canvas><figcaption id="fsc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="fsf1" role="img"><canvas id="fsg1" aria-hidden="true"></canvas><figcaption id="fsc1" aria-hidden="true"></figcaption></figure>
-  <dl class="trip" id="dTrip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div><div><dt>TRIMP</dt><dd id="tpT">—</dd></div><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div><div><dt>Batteria</dt><dd id="tpB">—</dd></div></dl>
+  <figure class="gz gz3" id="fsf3" role="img"><canvas id="fsg3" aria-hidden="true"></canvas><figcaption id="fsc3" aria-hidden="true"></figcaption></figure><figure class="gz gz4" id="fsf4" role="img"><canvas id="fsg4" aria-hidden="true"></canvas><figcaption id="fsc4" aria-hidden="true"></figcaption></figure><figure class="gz gz0" id="fsf0" role="img"><canvas id="fsg0" aria-hidden="true"></canvas><figcaption id="fsc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="fsf2" role="img"><canvas id="fsg2" aria-hidden="true"></canvas><figcaption id="fsc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="fsf1" role="img"><canvas id="fsg1" aria-hidden="true"></canvas><figcaption id="fsc1" aria-hidden="true"></figcaption></figure>
+  <div class="dnav" id="dNav"><button type="button" id="dPrev" aria-label="Strumenti precedenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><button type="button" id="dNext" aria-label="Strumenti successivi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="trips" id="dTrip"><dl class="trip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div><div><dt>TRIMP</dt><dd id="tpT">—</dd></div></dl><dl class="trip"><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div><div><dt>Batteria</dt><dd id="tpB">—</dd></div></dl></div>
   <button class="lnk" id="voAdd" type="button" hidden></button>
   <div class="dfoot" id="dFoot"></div>
 </div>
@@ -6464,7 +6518,7 @@ function tachFit(cv) {
   const [bw, bh] = cv.dp && d === r && Math.abs(cv.dp[0] - W * d) < 2 && Math.abs(cv.dp[1] - H * d) < 2 ? cv.dp : [Math.round(W * d), Math.round(H * d)], n = Math.min(bw, bh);
   if (cv.width !== bw || cv.height !== bh) {                  // rotazione o barre che spariscono: si ridisegna quando la misura è ferma
     const now = performance.now(), k = bw + 'x' + bh;
-    if (cv.want !== k) { cv.want = k; cv.since = now; }
+    if (cv.want !== k) { cv.want = k; cv.since = cv.now ? now - 1000 : now; cv.now = false; }
     if (now - cv.since < 70) { tachWait = true; return null; }
     cv.width = bw; cv.height = bh;
   }
@@ -6563,21 +6617,23 @@ function sideSet(i) {
       {lab: ['20', '40', '60', '80'], red: null, num: vo ? String(Math.round(vo)) : '—', cap: 'VO2max' + (vo && q.src !== 'mis' ? ' stimato' : ''), say: vo ? 'VO2max ' + Math.round(vo) + ' ml/kg/min' : 'VO2max: mancano dati'},
       {lab: ['35', '37', '39', '41'], red: [5 / 6, 1], cold: [0, 2.5 / 6], sym: 'temp', num: tm ? dec(tm, 1) + '°' : '—', cap: aer < 100 ? 'Aerobico ' + aer + '%' : 'Temp. muscolo', warn: aer < 100,
         say: tm ? 'Temperatura muscolare stimata ' + dec(tm, 1) + ' gradi' + (aer < 100 ? ', metabolismo aerobico attivo al ' + aer + '%' : '') : 'Temperatura muscolare'},
-      {full: f ? f.full : 4, red: f ? f.red : .8, num: f ? String(Math.round(f.tot)) : '—', peak: f && f.peak > 0 ? Math.min(1, f.peak / f.full) : null, on: !!more,
+      {full: f ? f.full : 4, red: f ? f.red : .8, num: f ? String(Math.round(f.tot)) : '—', peak: f && f.peak > 0 ? Math.min(1, f.peak / f.full) : null, on: !!more, cap: f ? '<b>' + dec(f.gly, 1) + '</b> g/min' : 'Glicogeno',
         say: f ? 'Glicogeno muscolare: ' + dec(f.gly, 1) + ' grammi al minuto, ' + Math.round(f.tot) + ' grammi in totale' : 'Glicogeno muscolare: servono peso ed età'},
       {lab: [0, 1, 2, 3, 4].map(k => String(k * s)), red: null, duo: true, peak: p ? at(p.kcal, 0, 4 * s) : null,
         rows: [{l: 'FATmax', v: p ? String(p.fat) : '—', on: !!zone, c: 0}, {l: 'crossover', v: p && p.cross !== null ? String(p.cross) : '—', on: !!more, c: 1}],
+        cap: f ? '<b class="fa">' + dec(f.fat / KCAL_G.fat, 2) + '</b> · <b class="ca">' + dec(f.cho / KCAL_G.cho, 2) + '</b> g/min' : 'Grassi e carboidrati',
         say: f ? 'Grassi ' + dec(f.fat / KCAL_G.fat, 2) + ', carboidrati ' + dec(f.cho / KCAL_G.cho, 2) + ' grammi al minuto. ' + fuelText(z, ses.activeMs / 60000) : 'Grassi e carboidrati: servono peso ed età'}]
   };
   for (const k of SIDE) for (const pre of ['lv', 'fs']) {
     const m = sideS.m[k], c = $(pre + 'c' + k), e = $(pre + 'f' + k);
     if (e.getAttribute('aria-label') !== m.say) e.setAttribute('aria-label', m.say);
-    if (c) { if (c.textContent !== m.cap) c.textContent = m.cap; c.classList.toggle('w', !!m.warn); }
+    if (c.cap !== m.cap) { c.cap = m.cap; c.innerHTML = m.cap; }      // solo numeri e testi fissi
+    c.classList.toggle('w', !!m.warn);
   }
 }
 /* Ridisegna uno strumento piccolo solo se è cambiato qualcosa: così le lancette ferme non consumano. */
 function drawSide(cv, k) {
-  const m = sideS.m[k], sig = [cv.clientWidth, cv.dp, devicePixelRatio, tachFont, tachGen, side[k].x.toFixed(4), k === 4 ? side[5].x.toFixed(4) : '', JSON.stringify(m)].join('|');
+  const m = sideS.m[k], sig = [cv.clientWidth, cv.dp, devicePixelRatio, tachFont, tachGen, side[k].x.toFixed(4), k === 4 ? side[5].x.toFixed(4) : '', JSON.stringify(Object.assign({}, m, {cap: 0, say: 0}))].join('|');
   if (cv.sig === sig) return;
   const f = tachFit(cv), g = f && f.g;
   if (!f) return;
@@ -6620,40 +6676,87 @@ async function dispRotate() {
   if (NAT) { NAT.full(true, !land); return; }
   try { await screen.orientation.lock(land ? 'portrait' : 'landscape'); } catch (e) { toast('Qui la rotazione non si può forzare: gira il telefono con la rotazione automatica attiva'); }
 }
-/* Grandezza degli strumenti. Con una fascia: il principale, due medi (glicogeno, grassi e carboidrati) e tre piccoli; in verticale su tre file, in
-   orizzontale ai due lati. Se lo spazio manca spariscono prima i riquadri dei dati, poi si riducono i piccoli. Da 3 fasce in su la griglia che dà
-   i quadranti più grandi. */
+/* Sul telefono il contagiri occupa tutta la larghezza e gli strumenti si vedono grandi, due alla volta, in Live e a tutto schermo. Si cambia coppia scorrendo
+   con il dito o con le frecce; dopo l'ultima si ricomincia. La coppia scelta resta per la volta dopo. */
+const PAIRS = [[3, 4], [2, 0], [0, 1]], PAIR_K = 'palmhr.pair';
+let pair = 0;
+try { pair = PAIRS[+localStorage.getItem(PAIR_K)] ? +localStorage.getItem(PAIR_K) : 0; } catch (e) { /* preferenza non disponibile */ }
+function pairShow(step) {
+  if (step) { pair = (pair + step + PAIRS.length) % PAIRS.length; try { localStorage.setItem(PAIR_K, pair); } catch (e) { /* resta per questa volta */ } }
+  const q = PAIRS[pair];
+  for (const pre of ['lv', 'fs']) for (const k of SIDE) {
+    const f = $(pre + 'f' + k); f.classList.toggle('pl', k === q[0]); f.classList.toggle('pr', k === q[1]);
+    if (step && !calm.matches && q.includes(k) && f.offsetWidth) f.animate([{opacity: 0, transform: 'translateX(' + 36 * step + 'px)'}, {opacity: 1, transform: 'none'}], {duration: 220, easing: 'ease-out'});
+  }
+  for (const n of ['dNav', 'lNav']) $(n).querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === pair));
+  if (!step) return;
+  $('disp').classList.add('paged');
+  renderDisplay(); tachTick();
+  if (sideS) for (const k of q) { const cv = $((dispOn() ? 'fsg' : 'lvg') + k); cv.now = true; drawSide(cv, k); }      // subito, così entrano già disegnati
+}
+function pairSwipe(box) {
+  const nav = box.querySelector('.dnav'); let at = null, eat = 0;
+  box.addEventListener('pointerdown', e => { at = e.isPrimary && nav.offsetWidth && !e.target.closest('button,details') ? [e.clientX, e.clientY] : null; });
+  box.addEventListener('pointerup', e => {
+    if (!at) return;
+    const dx = e.clientX - at[0], dy = e.clientY - at[1]; at = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { eat = Date.now(); pairShow(dx < 0 ? 1 : -1); }
+  });
+  box.addEventListener('pointercancel', () => { at = null; });
+  box.addEventListener('click', e => { if (Date.now() - eat < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // lo scorrimento non vale come tocco
+}
+/* Grandezza degli strumenti. Con una fascia sul telefono (classe zoom): principale a tutta larghezza, o a tutta altezza in orizzontale, e due strumenti
+   grandi. Se lo spazio manca spariscono i riquadri dei dati, poi si stringono gli strumenti e solo alla fine il principale. Su tablet e computer si
+   vedono tutti: principale, due medi e tre piccoli, purché i piccoli restino di almeno 150 px. Da 3 fasce in su la griglia che dà i quadranti più grandi. */
 function dispFit(n) {
-  const d = $('disp'), q = getComputedStyle(d), h = s => { const e = d.querySelector(s); return e ? e.offsetHeight : 0; }, land = innerWidth > innerHeight, r = window.devicePixelRatio || 1;
-  const W = d.clientWidth - parseFloat(q.paddingLeft) - parseFloat(q.paddingRight), H = d.clientHeight - parseFloat(q.paddingTop) - parseFloat(q.paddingBottom), top = h('.dtop'), fit = v => Math.floor(Math.max(0, v) * r) / r + 'px';
+  const d = $('disp'), land = innerWidth > innerHeight, r = window.devicePixelRatio || 1, fit = v => Math.floor(Math.max(0, v) * r) / r + 'px', h = s => { const e = d.querySelector(s); return e ? e.offsetHeight : 0; };
+  const room = () => { const q = getComputedStyle(d), p = (a, b) => parseFloat(q[a]) + parseFloat(q[b]); return [d.clientWidth - p('paddingLeft', 'paddingRight'), d.clientHeight - p('paddingTop', 'paddingBottom')]; };
   if (n > 2) {
-    const G = H - top - h('.dfoot') - 20; let best = [0, 1];
+    const [W, H] = room(), G = H - h('.dtop') - h('.dfoot') - 20; let best = [0, 1];
     for (let c = 1; c <= n; c++) { const s = Math.min((W + 20) / c, G / Math.ceil(n / c) - 44); if (s > best[0]) best = [s, c]; }
     const g = document.querySelector('.dgrid').style; g.setProperty('--dc', best[1]); g.setProperty('--dr', Math.ceil(n / best[1])); g.setProperty('--ds', fit(best[0]));
     return;
   }
   if (n === 2) return;
-  const set = (k, v) => d.style.setProperty(k, fit(v)), CAP = Math.min(W, H) > 600 ? 27 : 20;
-  let D, B, S, who, data = true;
-  if (land) {
-    const tall = H - 66;
-    D = Math.min(H - 4, W * .46);
-    const w = (W - D) / 2 - 12;
-    S = Math.min((w - 6) / 2, tall * .36);
-    B = Math.min(w, tall - Math.max(S + CAP + 10, 134));      // 134: altezza minima dei riquadri dei dati
-    who = W / 2 - D * .28 - 170;
-  } else {
-    const b = Math.min((W - 8) / 2, 420), s = (b * 2 + 8 - 12) / 3, tall = H - top, bar = 54;
-    const plan = (strip, f0, dMin) => { const free = tall - (strip ? bar : 0) - CAP - 20, f = Math.max(f0, Math.min(1, (free - W * (W > 600 ? .76 : .9)) / (b + s))); D = Math.min(W + 14, free - f * (b + s)); B = b * f; S = s * f; data = strip; return D >= W * dMin; };
-    const least = Math.max(.55, Math.min(1, 148 / b));
-    const ok = W > 600 ? .74 : .78;
-    if (!plan(true, least, ok) && !plan(false, least, ok)) plan(false, least * .8, 0);
-    who = W - 210;
-  }
-  set('--who', who < 96 ? 0 : who);
-  set('--dial', D); set('--big', B); set('--small', S); set('--cap', CAP);
-  d.classList.toggle('nodata', !data);
-  d.classList.toggle('nomini', D < 130 || S < 48);
+  const all = () => {
+    const [W, H] = room(), CAP = 27; let D, B, S, rows = 1;
+    if (land) {
+      const tall = H - 66;
+      D = Math.min(H - 4, W * .46);
+      const w = (W - D) / 2 - 12;
+      S = Math.min((w - 6) / 2, tall * .36);
+      B = Math.min(w, tall - Math.max(S + CAP + 10, 134) - CAP);   // 134: altezza minima dei riquadri dei dati
+    } else {
+      const b = Math.min((W - 8) / 2, 420), s = (b * 2 + 8 - 12) / 3;
+      for (rows = 1; rows >= 0; rows--) {
+        const free = H - h('.dtop') - 54 * rows - 2 * CAP - 20, f = Math.max(.5, Math.min(1, (free - W * .76) / (b + s)));
+        D = Math.min(W + 14, free - f * (b + s)); B = b * f; S = s * f;
+        if (D >= W * .7 && S >= 150) break;
+      }
+    }
+    return S < 150 || D < W * (land ? .4 : .7) ? null : {D, B, S, rows, CAP, who: land ? W / 2 - D * .28 - 170 : W - 210};
+  };
+  const two = () => {
+    const [W, H] = room(), CAP = 30;
+    if (land) {
+      const tall = H - 58, D = Math.min(H - 4, W * .52), w = (W - D) / 2 - 8, rows = tall - CAP - 56 >= Math.min(w, tall) * .8 ? 1 : 0;
+      return {D, B: Math.min(w, tall - CAP - 56 * rows), S: 0, rows, CAP, who: W / 2 - D * .28 - 170};
+    }
+    const tall = H - h('.dtop') - 14 - CAP, low = W * .42;         // 14: spazi tra le righe
+    let D = W, B = (W - 4) / 2, rows = 0;
+    const free = tall - D - B, cut = (x, k) => { const b = Math.min(x * k, B - low); B -= b; D -= x - b; };
+    if (free >= 108) rows = 2;
+    else if (free + B - low + W * .02 >= 56) { rows = 1; cut(Math.max(0, 56 - free), 1); }
+    else { cut(Math.max(0, -free), .75); if (D < W * .86) { D = tall * .672; B = tall * .328; } }
+    return {D, B, S: 0, rows, CAP, who: W - 220};
+  };
+  const key = innerWidth + 'x' + innerHeight, zoom = Math.min(innerWidth, innerHeight) < 700 || d.tight === key;
+  d.classList.toggle('zoom', zoom);
+  let p = zoom ? null : all();
+  if (!p) { if (!zoom) { d.tight = key; d.classList.add('zoom'); } p = two(); }
+  const set = (k, v) => d.style.setProperty(k, fit(v));
+  set('--who', p.who < 96 ? 0 : p.who); set('--dial', p.D); set('--big', p.B); set('--small', p.S); set('--cap', p.CAP);
+  d.classList.toggle('nodata', !p.rows); d.classList.toggle('rows2', p.rows > 1); d.classList.toggle('nomini', p.D < 130 || p.B < 80);
 }
 /* ---------- schermo intero ---------- */
 function setFsIcon(card, on) {
@@ -6691,7 +6794,7 @@ function afterFs() {
   document.querySelectorAll('.chartcard').forEach(card => {
     const on = fsOn(card);
     setFsIcon(card, on);
-    if (card.id === 'disp') { card.hidden = !on; if (!on) { dispSolo = -1; tachFree(); } }
+    if (card.id === 'disp') { card.hidden = !on; if (!on) { dispSolo = -1; tachFree(); card.classList.remove('paged'); } }
   });
   if (!document.fullscreenElement) { try { screen.orientation.unlock(); } catch (e) { /* niente */ } }
   renderDisplay();
@@ -7283,6 +7386,8 @@ $('lrGo').addEventListener('click', () => { if (lab.rec) labRecStop(); else if (
 $('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) labExport(+b.dataset.x); });
 $('dView').addEventListener('click', () => setView(tachOn() ? 'num' : 'tach'));
 $('dRot').addEventListener('click', dispRotate);
+for (const p of ['d', 'l']) { $(p + 'Prev').addEventListener('click', () => pairShow(-1)); $(p + 'Next').addEventListener('click', () => pairShow(1)); }
+pairSwipe($('disp')); pairSwipe($('lmini')); pairShow(0);
 for (const id of ['voAdd', 'lvAdd']) $(id).addEventListener('click', () => addVoData(sideCh()));
 for (const id of SIDE.map(k => 'lvg' + k)) $(id).addEventListener('click', () => openTach(soloCh()));
 $('dgrid').addEventListener('click', e => {                   // con più fasce un tocco ingrandisce un quadrante, il successivo le rimostra tutte
