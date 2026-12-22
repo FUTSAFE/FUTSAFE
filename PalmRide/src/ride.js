@@ -80,7 +80,7 @@ export class Ride {
   }
   goal() { if (!this.plan) return null; const g = targetAt(this.plan, this.wt); return g; }
   second() {
-    this.t++; const wall = Date.now() / 1000; this.ts = this.ts && Math.abs(wall - this.ts - 1) < 3 ? this.ts + 1 : Math.round(wall); const p = this.p, f = this.route.frame, g = this.goal(), real = this.kind === 'misurata'; if (real) this.measured++;
+    this.t++; const wall = Date.now() / 1000; this.ts = this.ts && Math.abs(wall - this.ts - 1) < 3 ? this.ts + 1 : Math.round(wall); const p = this.p, f = this.route.frame, g = this.goal(), real = this.kind === 'misurata'; if (real) this.measured++; if (this.hr !== null || (this.kind && this.kind !== 'manuale')) this.vere = (this.vere || 0) + 1;
     const gi = g ? g.i : -1; if (this.plan) { if (gi !== this.seg) { this.seg = gi; this.onEvent('blocco', g); } else if (g && g.left <= 4 && g.left >= 2 && g.next) this.onEvent('conto', g.left - 1); this.wt++; }
     this.rec.push({ ts: this.ts, d: this.S, lat: f.lat(p.z), lon: f.lon(p.x), alt: p.y, v: this.bike.v, hr: this.hr, w: this.kind ? this.watts : NaN, cad: this.cadReal ?? NaN, g: p.grade, tw: g && g.watts !== null ? g.watts * this.bias : NaN, tc: g?.cad ?? NaN, seg: g ? g.i : NaN });
     if (this.S >= this.route.length && !this.done) { this.done = this.t; this.rec.meta.finish = this.t; if (!this.corto) this.onEvent('arrivo', this.t); }
@@ -133,7 +133,7 @@ export class Ride {
   resume() { if (this.state === 'pausa') { this.state = this.back; this.last = performance.now(); } }
   skip() { const g = this.goal(); if (g) this.wt = g.seg.to; }
   finish() { // chiude la registrazione
-    const n = this.rec.n, m = this.rec.meta; m.power = n && this.measured > n * 0.9 ? 'misurata' : this.rec.c.w.some(Number.isFinite) ? 'stimata' : null; m.how = this.kind; m.laps = this.S / this.route.length; return this.rec.pack();
+    const n = this.rec.n, m = this.rec.meta; m.power = n && this.measured > n * 0.9 ? 'misurata' : this.rec.c.w.some(Number.isFinite) ? 'stimata' : null; m.how = this.kind; m.vera = (this.vere || 0) > n / 2; m.laps = this.S / this.route.length; return this.rec.pack();
   }
   dispose() { this.dead = true; const sc = this.world.scene; for (const r of [this.me, this.gh, ...(this.others || []).map(o => o.r)]) if (r) { sc.remove(r.group); r.dispose(); } for (const m of [...(this.props || []), ...this.signs.values(), ...(this.chalks || []).map(c => c.m)]) if (m) { sc.remove(m); dispose(m); } this.world.clear(); }
 }

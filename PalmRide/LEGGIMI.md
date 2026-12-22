@@ -1,4 +1,4 @@
-# PalmRide 1.2 – web app installabile
+# PalmRide 1.3 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -15,7 +15,10 @@ Sul Galaxy Tab S5e (Android 11 o precedente) la ricerca Bluetooth funziona solo 
 La nitidezza si regola da sola per restare fluida. Nel menu di pausa puoi scegliere:
 
 - **Grafica**: automatica, più fluida o più dettagliata.
+- **Riquadri in orizzontale**: piccoli (due righe sottili, il resto è paesaggio) o grandi, per chi legge da lontano.
 - **Fotogrammi al secondo**: 30, 60, 144 oppure automatici. In automatico decide la GPU: 30 sui chip di fascia media come quello del Tab S5e (Adreno 615), 60 su quelli intermedi, 144 su quelli potenti.
+
+Un tocco sul paesaggio nasconde tutti i riquadri; un altro li riporta.
 
 Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144 equivale a 60. Con **Mostra i fotogrammi al secondo** controlli il valore reale.
 
@@ -62,7 +65,9 @@ Dal giugno 2026 Strava apre le sue API solo a chi ha un abbonamento, e ogni atle
 2. In *Authorization Callback Domain* scrivi `futsafe.github.io`.
 3. In PalmRide, pagina **Storico** → **Collega Strava**, incolla Client ID e Client Secret. Restano solo sul tablet: non scriverli altrove.
 
-**Senza abbonamento**: a fine uscita scarica il file FIT e caricalo da [strava.com/upload/select](https://www.strava.com/upload/select).
+Da quel momento **ogni uscita va su Strava da sola** quando la termini. Se manca la rete resta in coda e parte appena torna. Non partono da sole le uscite sotto i 3 minuti e quelle senza sensori, con i watt impostati a mano. Per disattivare l'invio: **Storico** → **Invia da sola ogni uscita quando la termini**.
+
+**Senza abbonamento**: in **Storico** attiva **salva da solo il file FIT a fine uscita**, poi nel riepilogo tocca **Apri Strava** e scegli il file nella pagina che si apre.
 
 ## Come sono calcolati i numeri
 
