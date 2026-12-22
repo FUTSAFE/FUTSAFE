@@ -52,7 +52,7 @@ export function options() {
 async function choose(p, first = false) {
   const n = ++job; custom = null; tools(); clearMarks(); busy(p.name);
   try {
-    let src = saved.find(s => s.key === p.key); if (!src) { const r = await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
+    const via = JSON.stringify([p.pts, p.profile]); let src = saved.find(s => s.key === p.key && s.via === via); if (!src) { const r = await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
   } catch (e) { if (n !== job) return; if (!first || navigator.onLine) toast(e.message, true); $('#scheda').innerHTML = `<h2>${esc(p.name)}</h2><p>Percorso non caricato. Tocca di nuovo il cartello per riprovare.</p>`; }
 }
 function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>${esc(name)}</h2><p>Calcolo la strada…</p>`; }
@@ -67,7 +67,7 @@ export async function use(src, n = ++job) {
     if (r.eleFrom === 'file') { const d = gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), 900 / r.ds, r.closed); setElevation(r, Float64Array.from(r.raw, (v, i) => v + d[i]), 18); } else setElevation(r, dem, 55); // quote del file, riallineate al terreno
     cur.climbs = findClimbs(r); cur.dem = true; card(); redraw();
   } else if (!r.eleFrom) toast('Quote non disponibili: il percorso sarà piatto finché la rete non torna.', true);
-  const rec = { key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false };
+  const rec = { key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null };
   try { await data.put('percorsi', rec); saved = (await data.all('percorsi')).sort((a, b) => b.when - a.when); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
 }
 function card() {

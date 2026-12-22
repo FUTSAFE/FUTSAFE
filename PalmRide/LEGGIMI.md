@@ -1,4 +1,4 @@
-# PalmRide 1.0 – web app installabile
+# PalmRide 1.0.1 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -10,7 +10,7 @@ Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a
 
 Sul Galaxy Tab S5e (Android 11 o precedente) la ricerca Bluetooth funziona solo con la **posizione del tablet accesa** e il permesso di posizione dato a Chrome.
 
-La grafica si regola da sola per restare fluida. Se scatta, metti in pausa e scegli **Grafica: Più fluida**.
+La grafica si regola da sola per restare fluida. Sui tablet di fascia media, come il Tab S5e, parte già alleggerita e punta a 30 fotogrammi al secondo regolari. Se scatta ancora, metti in pausa e scegli **Grafica: Più fluida**.
 
 ## Percorsi
 

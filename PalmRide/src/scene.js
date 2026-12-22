@@ -60,6 +60,7 @@ function facadeTexture() {
   const t = new THREE.DataArrayTexture(all, S, S, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
+const MEMO = 'palmride.nitidezza';
 export class World {
   constructor(canvas, call, { quality = 'auto' } = {}) {
     this.call = call; this.canvas = canvas;
@@ -77,6 +78,9 @@ export class World {
     this.sky.frustumCulled = false; this.sky.renderOrder = 50; this.scene.add(this.sky);
     this.mk = mk; this.U = U; this.cells = new Map(); this.pending = new Map(); this.ready = []; this.far = null; this.farAt = null; this.epoch = 0;
     this.names = []; this.onNames = null; this.stats = { fps: 60, ms: 0, calls: 0, tris: 0, chunkMs: [] };
+    // Tablet di fascia media (il Tab S5e ha una Adreno 615): si parte già leggeri e a 30 fotogrammi regolari.
+    const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''), ad = +(gpu.match(/Adreno\D*(\d{3})/)?.[1] || 0);
+    this.modest = (ad > 0 && ad < 640) || /Mali-(T|G[357][0-6]\b)|PowerVR/i.test(gpu);
     this.setLight('mattina'); this.setQuality(quality); this.resize();
   }
   setLight(name) {
@@ -86,8 +90,10 @@ export class World {
   }
   // Qualità: raggio visibile, dettaglio, risoluzione. "auto" parte dal livello medio e si adatta ai tempi misurati.
   setQuality(q) {
-    this.quality = q; const t = { fluida: [560, 1, 0.8, 0.62], auto: [760, 2, 1.15, 0.6], bella: [980, 3, 1.5, 0.9] }[q] || [760, 2, 1.15, 0.6];
-    [this.radius, this.detail, this.maxScale, this.minScale] = t; this.scale = Math.min(this.maxScale, Math.min(devicePixelRatio || 1, 2)); this.cap30 = false; this.resize();
+    this.quality = q; const light = q === 'auto' && this.modest, t = light ? [600, 1, 1, 0.55] : { fluida: [560, 1, 0.8, 0.55], auto: [760, 2, 1.15, 0.6], bella: [980, 3, 1.5, 0.9] }[q] || [760, 2, 1.15, 0.6];
+    [this.radius, this.detail, this.maxScale, this.minScale] = t; this.scale = Math.min(this.maxScale, Math.min(devicePixelRatio || 1, 2)); this.cap30 = light || q === 'fluida'; if (light) this.scale = 0.85;
+    if (q === 'auto') { const m = +localStorage.getItem(MEMO); if (m) this.scale = Math.max(this.minScale, Math.min(this.maxScale, m)); } // la nitidezza trovata nell'ultima uscita
+    this.resize();
   }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; if (!w || !h) return;
@@ -154,9 +160,9 @@ export class World {
     const s = this.stats; s.acc = (s.acc || 0) + dt; s.n = (s.n || 0) + 1; if (dt > 0.045) s.slow = (s.slow || 0) + 1;
     if (s.acc < 1.5) return; const fps = s.n / s.acc; s.fps = fps; s.acc = 0; s.n = 0; s.slow = 0; if (this.ready.length || this.quality === 'bella') return;
     const goal = this.cap30 ? 30 : 60; let k = this.scale;
-    if (fps < goal * 0.86) { if (k > this.minScale + 0.01) k = Math.max(this.minScale, k * (fps < goal * 0.65 ? 0.8 : 0.9)); else if (!this.cap30 && fps < 46) { this.cap30 = true; k = Math.min(this.maxScale, k * 1.35); } s.good = 0; }
+    if (fps < goal * 0.86) { if (k > this.minScale + 0.01) k = Math.max(this.minScale, k * (fps < goal * 0.65 ? 0.8 : 0.9)); else if (!this.cap30 && fps < 46) { this.cap30 = true; k = Math.min(this.maxScale, k * 1.35); } else if (fps < 25 && this.radius > 460) this.radius = 460; s.good = 0; }
     else if (fps > goal * 0.965) { s.good = (s.good || 0) + 1; if (s.good > 7 && k < this.maxScale) { k = Math.min(this.maxScale, k * 1.07); s.good = 0; } } else s.good = 0;
-    if (Math.abs(k - this.scale) > 0.01) { this.scale = k; this.resize(); }
+    if (Math.abs(k - this.scale) > 0.01) { this.scale = k; this.resize(); if (this.quality === 'auto') try { localStorage.setItem(MEMO, k.toFixed(2)); } catch { /* memoria piena */ } }
   }
 }
 function freeze(m) { m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }

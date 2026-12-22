@@ -1,6 +1,6 @@
 {
   "name": "palmride",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "PalmRide: in bici sulle strade vere di OpenStreetMap, con fascia cardio, misuratori di potenza e allenamenti.",
   "type": "module",
