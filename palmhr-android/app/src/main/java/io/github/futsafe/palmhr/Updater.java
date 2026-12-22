@@ -27,7 +27,8 @@ import java.security.NoSuchAlgorithmException;
  */
 final class Updater {
     static final int BRIDGE = 1;                              // funzioni offerte alla pagina: una pagina che ne vuole di più recenti non si scarica
-    private static final String BASE = "https://futsafe.github.io/FUTSAFE/palmhr/";
+    private static final String SITE = "https://futsafe.github.io/FUTSAFE/palmhr/";
+    static String base = SITE;                                // cambia solo nelle prove automatiche della versione di debug
     private static final long EVERY = 30 * 60 * 1000L;
     private static final int MAX = 8 * 1024 * 1024;
 
@@ -66,21 +67,21 @@ final class Updater {
         File p = new File(dir(), "index.html"), v = new File(dir(), "version.json");
         if (p.isFile() && v.isFile()) { try { got = json(new FileInputStream(v)).getInt("build"); } catch (IOException | JSONException e) { got = 0; } }
         SharedPreferences m = mem();
-        int trial = m.getInt("trial", 0);
-        if (got > own && trial == got) {
+        int tries = m.getInt("trial", 0) == got ? m.getInt("tries", 0) : 0;
+        if (got > own && tries >= 3) {
             Log.e(Web.TAG, "la versione " + got + " non è partita: torno a quella inclusa");
-            m.edit().putInt("bad", got).putInt("trial", 0).commit();
+            m.edit().putInt("bad", got).putInt("tries", 0).commit();
             wipe(p); wipe(v);
             got = 0;
         }
-        if (got > own) { chosen = p; build = got; m.edit().putInt("trial", got).commit(); }
+        if (got > own) { chosen = p; build = got; m.edit().putInt("trial", got).putInt("tries", tries + 1).commit(); }
         else { chosen = null; build = own; if (got > 0) { wipe(p); wipe(v); } }
         Log.i(Web.TAG, "interfaccia " + build + (chosen == null ? " inclusa" : " scaricata"));
     }
     /** La pagina caricata non funziona: se era scaricata la scarta e passa a quella inclusa. */
     static boolean reject() {
         if (chosen == null) return false;
-        mem().edit().putInt("trial", build).commit();
+        mem().edit().putInt("trial", build).putInt("tries", 3).commit();
         choose();
         return true;
     }
@@ -89,7 +90,7 @@ final class Updater {
     static InputStream page() throws IOException { return chosen != null ? new FileInputStream(chosen) : App.it.getAssets().open("www/index.html"); }
 
     /** Chiamato dalla pagina quando ha finito di avviarsi. */
-    static void works() { mem().edit().putInt("trial", 0).apply(); }
+    static void works() { mem().edit().putInt("tries", 0).apply(); }
 
     static void check(boolean now) {
         long t = SystemClock.elapsedRealtime();
@@ -109,16 +110,16 @@ final class Updater {
     }
 
     private static void look() throws IOException, JSONException {
-        JSONObject v = json(new ByteArrayInputStream(get(BASE + "version.json?t=" + System.currentTimeMillis(), 65536)));
+        JSONObject v = json(new ByteArrayInputStream(get(base + "version.json?t=" + System.currentTimeMillis(), 65536)));
         SharedPreferences m = mem();
         int b = v.getInt("build");
         JSONObject apk = v.optJSONObject("apk");
         if (apk != null && apk.optInt("code") > BuildConfig.VERSION_CODE && System.currentTimeMillis() - m.getLong("apkAsk", 0) > 20 * 3600 * 1000L) {
             m.edit().putLong("apkAsk", System.currentTimeMillis()).apply();
-            Web.js("window.palmApk&&palmApk(" + JSONObject.quote(apk.optString("name")) + "," + JSONObject.quote(BASE + "PalmHR.apk") + ")");
+            Web.js("window.palmApk&&palmApk(" + JSONObject.quote(apk.optString("name")) + "," + JSONObject.quote(SITE + "PalmHR.apk") + ")");
         }
         if (b <= build || b == m.getInt("bad", 0) || v.optInt("bridge", 1) > BRIDGE) return;
-        byte[] html = get(BASE + "index.html?b=" + b, MAX);
+        byte[] html = get(base + "index.html?b=" + b, MAX);
         if (!sha256(html).equals(v.getString("sha256"))) throw new IOException("impronta diversa: riprovo più tardi");
         File d = dir();
         if (!d.isDirectory() && !d.mkdirs()) throw new IOException("cartella");

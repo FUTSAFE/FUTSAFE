@@ -1,11 +1,12 @@
-"""Prova completa su emulatore Android con una fascia Polar H10 virtuale. Uso: e2e.py <apk> <trasporto bumble> <cartella risultati>"""
-import asyncio, json, os, re, subprocess, sys, time, traceback, urllib.request
+"""Prove su emulatore Android. Uso: e2e.py <apk> <trasporto bumble> <cartella risultati> <completa | aggiornamenti | base>
+completa: con una fascia Polar H10 virtuale; aggiornamenti: interfaccia scaricata da un server locale; base: demo, senza Bluetooth."""
+import asyncio, hashlib, http.server, json, os, re, subprocess, sys, time, traceback, threading, urllib.request
 import websocket
 from bumble.transport import open_transport
 from strap import Strap
 
 PKG = 'io.github.futsafe.palmhr'
-APK, TRANSPORT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+APK, TRANSPORT, OUT, PART = sys.argv[1:5]
 os.makedirs(OUT, exist_ok=True)
 good, bad = [], []
 
@@ -15,10 +16,14 @@ def check(c, what):
     print(('OK    ' if c else 'ERRORE ') + what, flush=True)
 
 
-def adb(*a, t=90): return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout.strip()
+def adb(*a, t=90):
+    try: return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout.strip()
+    except subprocess.TimeoutExpired: print('   (adb non risponde: ' + ' '.join(a)[:60] + ')', flush=True); return ''
 def sh(cmd, t=90): return adb('shell', cmd, t=t)
 def shot(n):
-    with open(f'{OUT}/{n}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+    try: b = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout
+    except subprocess.TimeoutExpired: return
+    with open(f'{OUT}/{n}.png', 'wb') as f: f.write(b)
 
 
 def until(f, t=30, every=.5):
@@ -100,17 +105,24 @@ def launch(): sh(f'am start -W -n {PKG}/.MainActivity')
 def swipe_away():
     """Chiude l'app dalle recenti con il gesto dell'utente; se il lanciatore non collabora, con il comando equivalente."""
     w, h = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
-    sh('input keyevent KEYCODE_APP_SWITCH'); time.sleep(2.5); shot('recenti')
-    sh(f'input swipe {w // 2} {h // 2} {w // 2} {h // 20} 220'); time.sleep(2)
-    if not tasks(): return 'con il gesto'
+    for k in range(3):
+        sh('input keyevent KEYCODE_APP_SWITCH'); time.sleep(3)
+        if k == 0: shot('recenti')
+        sh(f'input swipe {w // 2} {h * 6 // 10} {w // 2} {h // 20} 160'); time.sleep(2.5)
+        if not tasks(): sh('input keyevent KEYCODE_HOME'); return 'con il gesto'
+        sh('input keyevent KEYCODE_HOME'); time.sleep(1)
     m = re.search(r'Recent #\d+: Task\{\w+ #(\d+)[^\n]*' + re.escape(PKG), sh('dumpsys activity recents'))
     if m: sh(f'am stack remove {m[1]}'); time.sleep(1.5)
     return 'con il comando' if not tasks() else 'non riuscita'
 
 
-def flow(strap, call):
+def start():
     check('Success' in adb('install', '-r', APK, t=240), 'installazione')
     launch()
+
+
+def flow(strap, call):
+    start()
     check(until(page.open, 60), 'pagina raggiungibile')
     check(until(lambda: page.js("typeof palmBack") == 'function', 40), 'interfaccia avviata')
     print('  ', page.js('navigator.userAgent')); print('  ', page.js('PalmNative.info()'))
@@ -160,12 +172,15 @@ def flow(strap, call):
     # riapertura: la stessa pagina, con la sessione in corso
     launch(); time.sleep(3)
     check(page.text('#st0') == 'Connesso · RR' and page.text('#b1') == 'Pausa' and abs(seconds(page.text('#timer')) - seconds(note()[0])) <= 3, 'riaperta: sessione ancora in corso, ' + page.text('#timer'))
+    print('  ', 'messaggio:', page.text('#toast'), '| finestra:', page.js("document.getElementById('dlg').open ? document.getElementById('dlgM').textContent : 'nessuna'"))
     shot('06_riaperta')
     # ECG
     page.click('#ecg0'); time.sleep(8)
     k = page.text('#k-lecg'); check(re.match(r'14[0-4]bpm', k or ''), 'ECG in diretta: ' + str(k)); check(strap.cmds[:2] == ['01 00', '02 00 00 01 82 00 01 01 0e 00'], 'comandi alla fascia: ' + str(strap.cmds[:2])); shot('07_ecg')
     page.click('#t-live'); time.sleep(1); check(until(lambda: '03 00' in strap.cmds, 8), 'uscendo dal Lab l’ECG si ferma')
-    page.click('#dispOpen'); time.sleep(3); shot('08_display'); page.js('palmBack()'); time.sleep(1)
+    if page.js("document.getElementById('dlg').open"): print('   avviso al rientro:', page.text('#dlgM')); page.js('palmBack()')
+    page.click('#dispOpen'); time.sleep(3); shot('08_display'); sh('input keyevent KEYCODE_BACK'); time.sleep(1.5)
+    check(page.js("document.getElementById('disp').hidden"), 'il tasto Indietro chiude il display')
     # stop ed esportazione
     page.click('#b2'); page.click('#dlgA button:last-child'); time.sleep(2)
     check(not foreground() and note()[0] == '', 'con Stop servizio e notifica spariscono')
@@ -173,7 +188,7 @@ def flow(strap, call):
     f = sh('ls /sdcard/Download/PalmHR/').split('\n')[-1]; csv = sh(f'cat "/sdcard/Download/PalmHR/{f}"').splitlines()
     head = csv[0].split(';'); c = next((i for i, x in enumerate(head) if x.startswith('fc_A')), -1); v = [int(r.split(';')[c] or 0) for r in csv[1:] if r]
     miss = [i for i, x in enumerate(v) if x <= 0]
-    check(len(v) > 200 and len(miss) <= 26, f'CSV in Download: {f}, {len(v)} secondi, {len(miss)} senza dato (la fascia è mancata 12 s)')
+    check(len(v) > 120 and 8 <= len(miss) <= 20, f'CSV in Download: {f}, {len(v)} secondi, {len(miss)} senza dato (la fascia è mancata 12 s)')
     check(all(130 <= x <= 155 for x in v if x > 0), 'valori di FC corretti'); print('   secondi senza dato:', miss)
     shot('09_zone')
     # chiusura senza sessione: non resta niente in esecuzione
@@ -182,15 +197,75 @@ def flow(strap, call):
     page.click('#t-hist'); time.sleep(2); check(page.js("document.querySelectorAll('#hList .hi').length") == 1, 'la sessione è nello Storico'); shot('10_storico')
 
 
+def end():
+    sys.stdout.flush()
+    print('--- registro dell’app'); print(adb('logcat', '-d', '-v', 'time', 'PalmHR:V', 'AndroidRuntime:E', 'BtGatt.GattService:W', '*:S')[-6000:])
+    print(f'\nEmulatore: superati {len(good)}, falliti {len(bad)}'); [print('  -', b) for b in bad]
+    os._exit(1 if bad else 0)
+
+
+class Site(http.server.SimpleHTTPRequestHandler):
+    files = {}
+    def do_GET(self):
+        b = self.files.get(self.path.split('?')[0])
+        self.send_response(200 if b else 404); self.end_headers(); self.wfile.write(b or b'')
+    def log_message(self, *a): print('   server:', self.path, flush=True)
+
+
+def updates():
+    """Interfaccia nuova scaricata e applicata; una rotta viene scartata; una con l'impronta sbagliata non si usa."""
+    www = '../app/src/main/assets/www/'
+    html = open(www + 'index.html', encoding='utf-8').read(); own = json.load(open(www + 'version.json'))['build']
+    def publish(build, body, sha=None):
+        b = body.encode(); Site.files = {'/index.html': b, '/version.json': json.dumps({'v': f'prova {build}', 'build': build, 'bridge': 1, 'sha256': sha or hashlib.sha256(b).hexdigest()}).encode()}
+    def reopen():
+        sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'am start -W -n {PKG}/.MainActivity --es base http://10.0.2.2:8099/')
+        return until(page.open, 40) and until(lambda: page.js("typeof palmBack") == 'function', 30)
+    title = lambda: page.js('document.title')
+    srv = http.server.ThreadingHTTPServer(('0.0.0.0', 8099), Site); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    new = html.replace('<title>PalmHR', '<title>NUOVA PalmHR', 1); assert new != html
+    adb('install', '-r', APK, t=240)
+    publish(own + 1, new); check(reopen() and not title().startswith('NUOVA'), 'prima apertura: interfaccia inclusa')
+    page.js("localStorage.setItem('prova','42')")
+    check(until(lambda: 'già sul telefono' in page.text('#dlgM') and page.js("document.getElementById('dlg').open"), 40), 'avviso di versione nuova: ' + page.text('#dlgM')); shot('u1_avviso')
+    page.click('#dlgA button:last-child'); time.sleep(3); until(page.open, 20)
+    check(until(lambda: title().startswith('NUOVA'), 20), 'applicata: ' + str(title())); check(page.js("localStorage.getItem('prova')") == '42', 'i dati restano')
+    check(reopen() and title().startswith('NUOVA'), 'resta anche alla riapertura')
+    publish(own + 2, '<html><title>NUOVA rotta</title><body>rotta</body></html>'); check(reopen(), 'versione rotta pubblicata'); time.sleep(8)
+    check(reopen() and not title().startswith('NUOVA'), 'versione rotta scartata, si torna a quella inclusa: ' + str(title())); time.sleep(6)
+    check(reopen() and not title().startswith('NUOVA') and page.js("localStorage.getItem('prova')") == '42', 'e non si riprova con la stessa')
+    publish(own + 3, new, 'f' * 64); reopen(); time.sleep(8); check(reopen() and not title().startswith('NUOVA'), 'impronta sbagliata: non si usa')
+    publish(own + 4, new); reopen(); time.sleep(8)                     # chiusa subito due volte: la versione buona non va scartata
+    for _ in range(2): sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(.6)
+    check(reopen() and title().startswith('NUOVA'), 'dopo una rotta, quella successiva si applica anche se l’app è stata chiusa subito')
+
+
+def base():
+    """Senza Bluetooth: con una WebView troppo vecchia spiega cosa fare, altrimenti demo registrata ad app chiusa ed esportata."""
+    start(); until(page.open, 60); time.sleep(6)
+    ver = page.js('navigator.userAgent'); print('  ', ver); shot('b1')
+    if page.js('typeof window.palmBack') != 'function':
+        check(any('Android System WebView' in q[0] for q in ui()), 'WebView troppo vecchia: l’app dice di aggiornarla'); return
+    check(True, 'interfaccia avviata'); page.click('#act0'); time.sleep(3)
+    print('   ricerca senza Bluetooth:', page.text('#dlgM'), [q[0] for q in ui() if q[0]][:6]); tap('permission_deny_button|^Deny$', 6); time.sleep(1); shot('b2')
+    if page.js("document.getElementById('dlg').open"): page.js('palmBack()')
+    page.click('#demoStart'); time.sleep(3); page.click('#b1'); time.sleep(4); check(foreground() and 'bpm' in note()[1], 'demo registrata: ' + ' | '.join(note()))
+    how = swipe_away(); a = seconds(note()[0]); time.sleep(15); b = seconds(note()[0]); check(tasks() == 0 and 12 <= b - a <= 20, f'ad app chiusa ({how}) avanza: {a} → {b} s')
+    launch(); time.sleep(3); shot('b3'); page.click('#b2'); page.click('#dlgA button:last-child'); time.sleep(2); check(not foreground(), 'fermata con Stop')
+    page.click('#t-zone'); page.click('#xCsv'); tap('permission_allow_button$|^Allow$', 6); time.sleep(3); check('.csv' in sh('ls /sdcard/Download/PalmHR/'), 'CSV in Download: ' + sh('ls /sdcard/Download/PalmHR/'))
+
+
 async def main():
+    if PART != 'completa':
+        try: await asyncio.to_thread(updates if PART == 'aggiornamenti' else base)
+        except Exception: traceback.print_exc(); bad.append('prova interrotta'); shot('errore')
+        end()
     async with await open_transport(TRANSPORT) as tr:
         strap = Strap(tr.source, tr.sink)
         await strap.start()
         loop = asyncio.get_running_loop()
         try: await asyncio.to_thread(flow, strap, lambda c: asyncio.run_coroutine_threadsafe(c, loop).result(60))
         except Exception: traceback.print_exc(); bad.append('prova interrotta'); shot('errore')
-    print('--- registro dell’app'); print(adb('logcat', '-d', '-v', 'time', 'PalmHR:V', 'AndroidRuntime:E', 'BtGatt.GattService:W', '*:S')[-7000:])
-    print(f'\nEmulatore: superati {len(good)}, falliti {len(bad)}'); [print('  -', b) for b in bad]
-    os._exit(1 if bad else 0)
+    end()
 
 asyncio.run(main())

@@ -828,6 +828,7 @@ input[type=text]:focus,input[type=number]:focus,select:focus{border-bottom-color
 input[type=text]{text-align:left;width:10em}
 input[type=text].num{text-align:center;width:5.4em}
 input[type=number]{-moz-appearance:textfield}
+input[readonly]{border-bottom-color:transparent;color:var(--ink)}
 input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input::placeholder{color:var(--ink3);font-weight:500}
 .rad{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px}
@@ -951,6 +952,7 @@ nav button{flex:1 1 0;background:none;border:0;min-height:56px;color:var(--ink2)
 nav button[aria-selected=true]{background:var(--ink);color:var(--on)}
 nav button:focus-visible{outline-offset:-5px}
 nav button[aria-selected=true]:focus-visible{outline-color:#000}
+dialog input.dlgin{width:100%;text-align:left;margin-top:0}
 dialog{background:#000;color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:18px;width:min(440px,calc(100vw - 24px))}
 dialog::backdrop{background:rgba(0,0,0,.72)}
 dialog h3{margin:0 0 8px;font-size:28px;line-height:1.08}
@@ -977,8 +979,20 @@ const ZONES = 5, MIN_BPM = 25, MAX_BPM = 250;
 const CH = 7, CHS = [0, 1, 2, 3, 4, 5, 6], LET = 'ABCDEFG';
 const chFill = v => CHS.map(() => typeof v === 'function' ? v() : v);
 
+/* FCmax dall'età. Tanaka et al. (2001) è la predefinita: vale per uomini e donne, allenati e no, ed è la meno lontana dal vero anche sotto i
+   18 anni (Cicone et al., 2019). Tutte sbagliano di circa 11 bpm sul singolo atleta (Nes et al., 2013: errore standard 10,8). */
+const HRMAX_F = {
+  tanaka: {n: 'Tanaka (2001)', t: '208 − 0,7 × età', a: 208, b: 0.7},
+  nes: {n: 'Nes, HUNT (2013)', t: '211 − 0,64 × età', a: 211, b: 0.64},
+  gellish: {n: 'Gellish (2007)', t: '207 − 0,7 × età', a: 207, b: 0.7},
+  gulati: {n: 'Gulati, donne (2010)', t: '206 − 0,88 × età', a: 206, b: 0.88},
+  fox: {n: 'Classica', t: '220 − età', a: 220, b: 1}
+};
+const ageOk = v => Number.isInteger(v) && v >= 10 && v <= 100;
+function hrMaxEst(age, form) { const f = HRMAX_F[form] || HRMAX_F.tanaka; return ageOk(age) ? Math.round(f.a - f.b * age) : null; }
+
 function defaultProfile(name) {
-  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null,
+  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null, hrSrc: 'mis', hrForm: 'tanaka',
     vo2max: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
 }
 function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
@@ -1013,6 +1027,7 @@ function rangeLabel(lb, zone) {
 }
 function thresholdsSummary(z) { return lowerBounds(z).map((v, k) => 'Z' + (k + 1) + ' ' + v).join(' · ') + ' bpm'; }
 function validateProfile(z) {
+  if (z.hrSrc === 'est' && !ageOk(z.age)) return 'Per stimare la FCmax inserisci l’età dell’atleta (tra 10 e 100 anni), oppure scegli «Misurata».';
   if (!Number.isInteger(z.hrMax) || z.hrMax < 100 || z.hrMax > 240) return 'La FCmax deve essere compresa tra 100 e 240 bpm.';
   if (!Number.isInteger(z.hrRest) || z.hrRest < 30 || z.hrRest > z.hrMax - 40) return 'La FC a riposo deve essere compresa tra 30 e ' + (z.hrMax - 40) + ' bpm.';
   const arr = z.model === 2 ? z.bpm : z.pct;
@@ -2347,6 +2362,9 @@ function cleanProfile(saved, name) {
   if (p.sex !== 'F') p.sex = 'M';
   p.weight = typeof p.weight === 'number' && isFinite(p.weight) ? Math.round(p.weight * 10) / 10 : null;
   p.age = Number.isInteger(p.age) ? p.age : null;
+  if (!(p.hrForm in HRMAX_F)) p.hrForm = 'tanaka';
+  p.hrSrc = p.hrSrc === 'est' && ageOk(p.age) ? 'est' : 'mis';
+  if (p.hrSrc === 'est') p.hrMax = hrMaxEst(p.age, p.hrForm);
   p.vo2max = typeof p.vo2max === 'number' && isFinite(p.vo2max) ? p.vo2max : null;
   p.choDay = fin(p.choDay, def.choDay); p.fatDay = fin(p.fatDay, def.fatDay); p.choPre = fin(p.choPre, def.choPre); p.choDuring = fin(p.choDuring, def.choDuring);
   const out = validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
@@ -2396,10 +2414,11 @@ const athByName = n => { const k = String(n || '').trim().toLowerCase(); return 
 const typeName = t => t || 'Non specificato';
 const clone = o => JSON.parse(JSON.stringify(o));
 /* Nuovo atleta nell'elenco; con un nome già presente si usa l'atleta esistente. Restituisce [profilo, creato]. */
-function createAthlete(name) {
+function createAthlete(name, age) {
   const ex = athByName(name);
   if (ex) return [ex, false];
   const p = defaultProfile(name);
+  if (ageOk(age)) { p.age = age; p.hrSrc = 'est'; p.hrMax = hrMaxEst(age, p.hrForm); }   // finché non c'è un valore misurato
   p.id = newAthId();
   cfg.athletes.push(p); store.set(K.cfg, cfg);
   return [p, true];
@@ -3532,9 +3551,12 @@ async function updateWake() {
   } catch (e) { wake = null; }
 }
 /* App Android: il servizio dà il tempo una volta al secondo anche a schermo spento o ad app chiusa, quando il browser interno rallenta i timer. */
+let natLast = 0, natGap = 0;                                  // pausa più lunga tra due battiti del servizio con l'app in secondo piano
 window.palmTick = () => {
   if (document.visibilityState === 'visible') return;
   const now = Date.now();
+  if (natLast) natGap = Math.max(natGap, now - natLast);
+  natLast = now;
   flush(); keepMeta();
   if (htest) htTick();
   sensors.forEach((s, i) => { if (s.rtAt && now >= s.rtAt) { clearTimeout(s.rt); s.rtAt = 0; openGatt(i); } });
@@ -3550,6 +3572,7 @@ let bgMark = null;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     bgMark = ses.state === 'rec' ? {idx: ses.dt.length, at: Date.now()} : null;
+    natGap = 0; natLast = NAT ? Date.now() : 0;
     if (sesActive(ses)) saveSession();
     return;
   }
@@ -3566,6 +3589,10 @@ function bgReport(from) {
   let ok = 0;
   for (let i = from; i < ses.dt.length; i++) if (act.some(c => validBpm(ses.hr[c][i]))) ok++;
   const pct = Math.round(ok * 100 / n);
+  if (NAT) {                                                  // l'app ha lavorato sempre? allora i secondi mancanti sono della fascia
+    const gap = Math.max(natGap, natLast ? Date.now() - natLast : 0);
+    if (gap < 15000) { toast('In secondo piano per ' + fmtDur(n * 1000) + ': registrato il ' + pct + '% dei secondi' + (pct >= 98 ? '' : ', gli altri senza segnale dalla fascia')); return; }
+  }
   if (pct >= 95) toast('Schermo spento per ' + fmtDur(n * 1000) + ': registrato il ' + pct + '% dei secondi');
   else dialog('Dati mancanti a schermo spento', 'Mentre lo schermo era spento (' + fmtDur(n * 1000) + ') sono stati registrati solo il ' + pct + '% dei secondi.'
     + (keep.cut ? '\n\nLa traccia che tiene attiva l’app è stata interrotta, di solito da un’altra app audio (musica, video, chiamate).' : '')
@@ -3853,11 +3880,11 @@ function pickAthlete(k) {
   const el = $('aSel' + k), i = aMap[k] ?? k;
   if (el.value !== '__new') { assignAth(i, el.value); return; }
   renderAssign();
-  askText('Nuovo atleta', '', name => {
+  askAthlete((name, age) => {
     if (!name) return;
-    const [p, fresh] = createAthlete(name);
+    const [p, fresh] = createAthlete(name, age);
     assignAth(i, p.id);
-    toast(fresh ? 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni' : p.athlete + ' era già nell’elenco degli atleti');
+    toast(fresh ? newAthMsg(p) : p.athlete + ' era già nell’elenco degli atleti');
   });
 }
 function setType(t) {
@@ -4838,7 +4865,7 @@ function drawPeak(cv) {
     $(sumId).textContent = 'Picco 1′: ' + pair(60) + ' bpm. Picco 5′: ' + pair(300) + ' bpm.';
   } else {
     const top = cur[gCh][0];
-    $(sumId).textContent = top ? 'Picco su 5″: ' + Math.round(top.v) + ' bpm, il ' + pctMax(gCh, top.v) + '% della FCmax impostata (' + zones(gCh).hrMax + ').' : '';
+    $(sumId).textContent = top ? 'Picco su 5″: ' + Math.round(top.v) + ' bpm, il ' + pctMax(gCh, top.v) + '% della FCmax ' + (zones(gCh).hrSrc === 'est' ? 'stimata dall’età' : 'impostata') + ' (' + zones(gCh).hrMax + ').' : '';
   }
 }
 
@@ -5107,6 +5134,18 @@ function askText(title, value, onOk, onCancel) {
   $('dlgM').appendChild(inp);
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
+/* Nuovo atleta: con l'età la FCmax è già stimata, poi si può sostituire con quella misurata. */
+function askAthlete(onOk, onCancel) {
+  const age = () => { const v = $('naA').value.trim(); return /^\d+$/.test(v) && ageOk(+v) ? +v : null; };
+  dialog('Nuovo atleta', '', [{t: 'Annulla', f: onCancel}, {t: 'Salva', main: true, f: () => onOk($('naN').value.trim().slice(0, 40), age())}]);
+  const box = document.createElement('div');
+  box.innerHTML = '<label class="dlgf"><span>Nome</span><input type="text" class="dlgin" id="naN" maxlength="40" autocomplete="off"></label><label class="dlgf"><span>Età (facoltativa)</span><input type="number" class="dlgin" id="naA" inputmode="numeric" min="10" max="100"></label><div class="note" id="naH"></div>';
+  $('dlgM').appendChild(box);
+  const hint = () => { const a = age(), v = $('naA').value.trim(); $('naH').textContent = a ? 'FCmax stimata: ' + hrMaxEst(a) + ' bpm (' + HRMAX_F.tanaka.t + '). Quella misurata si inserisce in Impostazioni.' : v ? 'Età tra 10 e 100 anni.' : 'Con l’età la FCmax viene stimata da sola.'; };
+  $('naA').addEventListener('input', hint); hint();
+  setTimeout(() => $('naN').focus(), 50);
+}
+const newAthMsg = p => p.hrSrc === 'est' ? 'Atleta creato: FCmax stimata ' + p.hrMax + ' bpm' : 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni';
 function renameLap(k) {
   const ls = lapStats(ses, gCh, zones(gCh), trimpM), cur = ls[k] ? ls[k].name : 'Giro ' + (k + 1);
   askText('Nome del giro ' + (k + 1), cur, v => {
@@ -5622,10 +5661,13 @@ async function editArchived(id, pre) {
   const fields = ks.map(k => ({k: 'a' + k, l: two ? 'Atleta della fascia ' + L(k) : 'Atleta', add: 'Nuovo atleta', v: v0['a' + k],
     o: (cur[k] ? [] : [['', ((prof0[same ? 0 : k] || {}).athlete || 'Atleta') + ' (non più in elenco)']]).concat(roster)}));
   fields.push({k: 't', l: 'Tipo di allenamento', add: 'Nuovo tipo', v: v0.t, o: [['', 'Non specificato']].concat(types.map(t => [t, t]), v0.t && !types.includes(v0.t) ? [[v0.t, v0.t]] : [])});
-  const onAdd = (f, v) => askText(f.k === 't' ? 'Nuovo tipo di allenamento' : 'Nuovo atleta', '', name => {
-    if (name) { if (f.k === 't') { addType(name); v.t = name; } else { const [p, fresh] = createAthlete(name); v[f.k] = p.id; if (fresh) toast('Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni'); } }
-    editArchived(id, v);
-  }, () => editArchived(id, v));
+  const onAdd = (f, v) => {
+    const done = (name, age) => {
+      if (name) { if (f.k === 't') { addType(name); v.t = name; } else { const [p, fresh] = createAthlete(name, age); v[f.k] = p.id; if (fresh) toast(newAthMsg(p)); } }
+      editArchived(id, v);
+    }, back = () => editArchived(id, v);
+    if (f.k === 't') askText('Nuovo tipo di allenamento', '', done, back); else askAthlete(done, back);
+  };
   formDialog('Sessione del ' + fmtIt(id), 'Se cambi atleta, zone e carico si ricalcolano con il suo profilo.', fields, 'Salva', async v => {
     const nid = CHS.map(k => { const j = same ? 0 : k; return ('a' + j) in v ? v['a' + j] : cur[j]; });
     const prof = CHS.map(k => { const j = same ? 0 : k, a = athById(nid[j]), z = clone(nid[j] && nid[j] !== cur[j] && a ? a : prof0[j] || a || cfg.athletes[0]); if (nid[j]) z.id = nid[j]; return z; });
@@ -6118,7 +6160,7 @@ function renderChannel(i) {
   const s = sensors[i], arr = ses.hr[i], first = CHS.find(c => ses.has[c]) ?? 0;
   const device = ses.names[i] || (s.wanted ? s.name : '');
   const who = sesSame() && i !== first ? 'stesso atleta di ' + L(first) : z.athlete;
-  const sub = who + ' · ' + modelName(z) + (z.model !== 2 ? ' · FCmax ' + z.hrMax : '') + ' · FC riposo ' + z.hrRest;
+  const sub = who + ' · ' + modelName(z) + (z.model !== 2 ? ' · FCmax ' + z.hrMax + (z.hrSrc === 'est' ? ' (stimata)' : '') : '') + ' · FC riposo ' + z.hrRest;
   const max = Math.max(...st.zoneMs);
   const rows = [5, 4, 3, 2, 1, 0].map(k => `
     <div class="zr">
@@ -6130,7 +6172,8 @@ function renderChannel(i) {
   let note = '';
   if (ses.state !== 'idle' && st.validMs === 0) note = 'Nessun dato valido registrato da questa fascia.';
   else if (st.totalMs > 0 && st.validMs / st.totalMs < 0.95) note = 'Dati mancanti per ' + fmtDur(st.totalMs - st.validMs) + ' (fascia scollegata, senza contatto o pagina sospesa): esclusi dai tempi in zona.';
-  const has = st.validMs > 0;
+  const has = st.validMs > 0, p5s = has && z.hrSrc === 'est' ? peakAvg(arr, 5) : 0;
+  if (p5s > z.hrMax) note += (note ? ' ' : '') + 'La FC ha superato la FCmax stimata (' + z.hrMax + '): il picco su 5″ è ' + p5s + ' bpm. Se il dato è affidabile, inseriscilo come FCmax misurata in Impostazioni.';
   const p1 = peakAvg(arr, 60), p5 = peakAvg(arr, 300), hiMs = st.zoneMs[4] + st.zoneMs[5];
   const kc = has ? kcalKeytel(ses, i, z) : null, hv = hrvStats(ses.rr[i]);
   const rc = has ? recoveries(ses, i, z) : [], r60 = rc.filter(r => r.hrr60 != null), th = ses.rr[i].length >= 100 ? hrvFor(i).thr : null;
@@ -6181,7 +6224,12 @@ function buildProfile(i) {
     <div class="lbl" id="pt${i}"></div>
     <div class="athrow"><select id="as${i}" aria-label="Atleta da modificare"></select><button class="btn soft" id="an${i}" type="button">＋ Nuovo</button><button class="btn" id="ad${i}" type="button">Elimina</button></div>
     <div class="f"><label for="n${i}">Nome</label><input type="text" id="n${i}" autocomplete="off" maxlength="40"></div>
-    <div class="f"><label for="mx${i}">FC massima</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
+    <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
+    <div class="sub2" id="hl${i}">FC massima</div>
+    <span class="seg" id="hs${i}" role="group" aria-labelledby="hl${i}" style="margin-top:8px"><button type="button" data-v="mis" aria-pressed="true">Misurata</button><button type="button" data-v="est" aria-pressed="false">Stimata dall’età</button></span>
+    <div class="f" id="hw${i}" hidden><label for="hf${i}">Formula</label><select id="hf${i}" class="gsel">${Object.keys(HRMAX_F).map(k => `<option value="${k}">${HRMAX_F[k].n}: ${HRMAX_F[k].t}</option>`).join('')}</select></div>
+    <div class="f"><label for="mx${i}">FCmax</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
+    <div class="help" id="hh${i}"></div>
     <div class="f"><label for="rs${i}">FC a riposo</label><input type="number" id="rs${i}" inputmode="numeric" min="30" max="200"><span>bpm</span></div>
     <div class="help">Usata dal modello Karvonen e dal TRIMP di Banister.</div>
     <div class="sub2">Modello delle zone</div>
@@ -6193,9 +6241,8 @@ function buildProfile(i) {
     <div class="sub2">Dati per calorie e substrati</div>
     <div class="radrow"><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_M" value="M">Uomo</label><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_F" value="F">Donna</label></div>
     <div class="f"><label for="wt${i}">Peso</label><input type="text" class="num" id="wt${i}" inputmode="decimal" autocomplete="off" placeholder="—"><span>kg</span></div>
-    <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
     <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="stima" autocomplete="off"><span>ml/kg/min</span></div>
-    <div class="help">Peso ed età servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
+    <div class="help">Peso ed età (in alto) servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
     <details class="more">
       <summary>Alimentazione (per la stima dei substrati)</summary>
       <div class="f"><label for="cd${i}">Carboidrati al giorno</label><input type="text" class="num" id="cd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
@@ -6208,6 +6255,8 @@ function buildProfile(i) {
   for (let k = 0; k < 3; k++) $('m' + i + '_' + k).addEventListener('change', () => switchModel(i, k));
   ['mx', 'rs', 'n', 'wt', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
   ['M', 'F'].forEach(x => $('sx' + i + '_' + x).addEventListener('change', () => preview(i)));
+  $('hs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHrSrc(i, b.dataset.v); });
+  $('hf' + i).addEventListener('change', () => preview(i));
   $('rst' + i).addEventListener('click', () => fillProfile(i, defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'))));
   $('as' + i).addEventListener('change', () => pickFormAthlete(i));
   $('an' + i).addEventListener('click', () => newAthleteFromSettings(i));
@@ -6226,12 +6275,12 @@ function pickFormAthlete(i) {
 }
 function newAthleteFromSettings(i) {
   if (formState() !== setSnap && !saveSettings()) return;
-  askText('Nuovo atleta', '', name => {
+  askAthlete((name, age) => {
     if (!name) return;
-    const [p, fresh] = createAthlete(name);
+    const [p, fresh] = createAthlete(name, age);
     editAth = p.id;
     loadSettings(); renderAll();
-    toast(fresh ? 'Atleta creato: imposta FCmax, FC a riposo e zone' : p.athlete + ' era già nell’elenco: aperto il suo profilo');
+    toast(fresh ? newAthMsg(p) : p.athlete + ' era già nell’elenco: aperto il suo profilo');
   });
 }
 function deleteAthlete(i) {
@@ -6245,8 +6294,33 @@ function deleteAthlete(i) {
     loadSettings(); renderAll();
   });
 }
+/* FCmax misurata (campo libero) o stimata dall'età (calcolata, non modificabile); tornando a «Misurata» riappare il valore di prima. */
+function setHrSrc(i, src) {
+  const f = form[i], mx = $('mx' + i);
+  if (src === f.src) return;
+  if (src === 'est') f.mis = mx.value;
+  f.src = src;
+  if (src === 'mis') { mx.value = f.mis || (hrMaxEst(readOpt('ag' + i), $('hf' + i).value) ?? ''); }
+  preview(i);
+  if (src === 'est' && readOpt('ag' + i) == null) $('ag' + i).focus();
+}
+function renderHrMax(i) {
+  const f = form[i], est = f.src === 'est', mx = $('mx' + i), age = readOpt('ag' + i), k = $('hf' + i).value, v = hrMaxEst(age, k), F = HRMAX_F[k];
+  $('hs' + i).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === f.src)));
+  $('hw' + i).hidden = !est;
+  mx.readOnly = est;
+  if (est) mx.value = v ?? '';
+  const young = ageOk(age) && age < 18;
+  $('hh' + i).textContent = !est ? 'Il valore più alto di un test massimale o di una partita.' + (v ? ' Dall’età la stima sarebbe ' + hrMaxEst(age) + ' bpm.' : ' Se non ce l’hai, scegli «Stimata dall’età».')
+    : v == null ? 'Inserisci l’età: la FCmax si calcola da sola.'
+    : F.t.replace('età', String(age)) + ' = ' + v + ' bpm. Si aggiorna se cambi l’età. L’errore sul singolo atleta è di circa 11 bpm: appena hai una FCmax misurata, usa quella.'
+      + (young && k === 'fox' ? ' Sotto i 18 anni questa formula sovrastima di circa 12 bpm: meglio Tanaka.' : young && k !== 'tanaka' ? ' Sotto i 18 anni è preferibile Tanaka.' : '')
+      + (k === 'gulati' && !$('sx' + i + '_F').checked ? ' Questa formula è ricavata solo su donne.' : '');
+}
 function fillProfile(i, z) {
   $('n' + i).value = z.athlete;
+  Object.assign(form[i], {src: z.hrSrc === 'est' ? 'est' : 'mis', mis: z.hrSrc === 'est' ? '' : String(z.hrMax)});
+  $('hf' + i).value = z.hrForm in HRMAX_F ? z.hrForm : 'tanaka';
   $('mx' + i).value = z.hrMax;
   $('rs' + i).value = z.hrRest;
   const it = v => String(v).replace('.', ',');
@@ -6272,14 +6346,14 @@ function readThr(i) { const out = []; for (let k = 0; k < 5; k++) { const v = re
 function readProfile(i) {
   const f = form[i], z = defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'));
   z.model = f.model;
-  const mx = readInt('mx' + i), rs = readInt('rs' + i), t = readThr(i);
+  z.age = readOpt('ag' + i); z.hrSrc = f.src === 'est' ? 'est' : 'mis'; z.hrForm = $('hf' + i).value;
+  const mx = z.hrSrc === 'est' ? hrMaxEst(z.age, z.hrForm) ?? 190 : readInt('mx' + i), rs = readInt('rs' + i), t = readThr(i);   // senza età ci pensa validateProfile
   if (isNaN(mx) || isNaN(rs) || !t) return null;
   z.hrMax = mx; z.hrRest = rs;
   if (f.model === 2) { z.bpm = t; z.pct = f.pct.slice(); } else { z.pct = t; z.bpm = f.bpm.slice(); }
   z.sex = $('sx' + i + '_F').checked ? 'F' : 'M';
   z.weight = readDec('wt' + i);
   if (z.weight != null && isFinite(z.weight)) z.weight = Math.round(z.weight * 10) / 10;
-  z.age = readOpt('ag' + i);
   z.vo2max = readDec('vo' + i);
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
   z.choDay = orDef(readDec('cd' + i), 'choDay'); z.fatDay = orDef(readDec('fd' + i), 'fatDay');
@@ -6298,6 +6372,7 @@ function switchModel(i, m) {
   preview(i);
 }
 function preview(i) {
+  renderHrMax(i);
   const z = readProfile(i), err = z ? validateProfile(z) : 'Compila FC massima, FC a riposo e tutte le soglie.';
   const pv = $('pv' + i);
   pv.classList.toggle('bad', !!err);
@@ -6369,7 +6444,7 @@ async function onFontFile(e) {
 }
 
 /* ---------- app Android: testi, batteria, aggiornamenti ---------- */
-const APK_READY = false;
+const APK_READY = true;
 function nativeUi() {
   let inf = {};
   try { inf = JSON.parse(NAT.info()); } catch (e) { /* versione sconosciuta */ }

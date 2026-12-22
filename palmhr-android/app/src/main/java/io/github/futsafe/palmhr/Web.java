@@ -107,6 +107,7 @@ final class Web {
         s.setTextZoom(100);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         w.setBackgroundColor(Color.BLACK);
+        w.setVisibility(android.view.View.INVISIBLE);                             // si mostra quando la pagina è disegnata
         w.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);   // importante anche quando non si vede
         w.addJavascriptInterface(new Bridge(), "PalmNative");
@@ -133,6 +134,8 @@ final class Web {
             } catch (IOException e) { Log.w(TAG, "file mancante: " + p); }
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", head, new ByteArrayInputStream(new byte[0]));
         }
+
+        @Override public void onPageCommitVisible(WebView v, String url) { v.setVisibility(android.view.View.VISIBLE); }
 
         /** La pagina è partita? Se una versione scaricata non parte si torna a quella inclusa; se non parte nemmeno quella, la WebView è troppo vecchia. */
         @Override public void onPageFinished(WebView v, String url) {

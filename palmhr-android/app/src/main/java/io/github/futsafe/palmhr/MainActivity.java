@@ -46,8 +46,10 @@ public final class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
+        String test = BuildConfig.DEBUG ? getIntent().getStringExtra("base") : null;
+        if (test != null) Updater.base = test;
         attach();
-        Updater.check(false);
+        Updater.check(test != null);
     }
 
     void attach() {

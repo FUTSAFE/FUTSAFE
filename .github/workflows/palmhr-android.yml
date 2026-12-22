@@ -41,22 +41,37 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" palmhr-android-build
   emulatore:
     needs: build
+    name: emulatore ${{ matrix.api }} ${{ matrix.parte }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    permissions: { contents: write }     # solo per il ramo palmhr-android-e2e, con le schermate della prova
     strategy:
       fail-fast: false
-      matrix: { api: [34] }
+      matrix:
+        include:
+          - { api: 34, parte: completa }
+          - { api: 36, parte: completa }
+          - { api: 34, parte: aggiornamenti }
+          - { api: 30, parte: base }
+          - { api: 28, parte: base }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apk, path: apk }
-      - name: Emulatore Android ${{ matrix.api }}
-        env: { API: '${{ matrix.api }}' }
+      - name: Emulatore Android
+        env: { API: '${{ matrix.api }}', PART: '${{ matrix.parte }}' }
         run: bash palmhr-android/ci/emulator.sh
-      - name: Schermate
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          cd "$RUNNER_TEMP/out" && ls -l && git init -q -b palmhr-android-e2e . && git add -A
-          git -c user.name='github-actions' -c user.email='github-actions@github.com' commit -q -m "Prova su emulatore di $GITHUB_SHA"
+        with: { name: 'prova-${{ matrix.api }}-${{ matrix.parte }}', path: '${{ runner.temp }}/out', retention-days: 7 }
+  schermate:
+    needs: emulatore
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }     # solo per il ramo palmhr-android-e2e, con le schermate delle prove
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'prova-*', path: out }
+      - run: |
+          cd out && git init -q -b palmhr-android-e2e . && git add -A
+          git -c user.name='github-actions' -c user.email='github-actions@github.com' commit -q -m "Prove su emulatore di $GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" palmhr-android-e2e

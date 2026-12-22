@@ -170,7 +170,7 @@ final class Ble {
         private final Runnable goOn = this::settled;
         private final Runnable nextOp = this::next;
         private final Runnable slow = () -> { if (cur != null) { Log.w(Web.TAG, Link.this.d + ": nessuna risposta a " + cur.kind); fail("NetworkError", "La fascia non risponde."); } };
-        private final Runnable rssi = new Runnable() { @Override public void run() { if (ready && g != null) { try { g.readRemoteRssi(); } catch (RuntimeException e) { /* si riprova */ } h.postDelayed(this, 3000); } } };
+        private final Runnable rssi = new Runnable() { @Override public void run() { if (ready && g != null) { try { if (Web.host != null) g.readRemoteRssi(); } catch (RuntimeException e) { /* si riprova */ } h.postDelayed(this, 3000); } } };
 
         void connect(int id) {
             if (ready) { answer(id); return; }
@@ -319,6 +319,12 @@ final class Ble {
                 boolean mine = false;
                 for (String k : kinds) mine |= k.equals(cur.kind);
                 if (!mine) return;
+                if ((status == 5 || status == 8 || status == 15) && cur.again++ < 4) {      // la fascia chiede l'abbinamento: Android lo avvia, poi si riprova
+                    Op o = cur;
+                    cur = null; q.addFirst(o);
+                    h.removeCallbacks(slow); h.postDelayed(nextOp, 2500);
+                    return;
+                }
                 if (status != BluetoothGatt.GATT_SUCCESS) { fail(status == 5 || status == 15 ? "SecurityError" : "NetworkError", "Errore GATT " + status); return; }
                 try { finish(v == null ? null : new JSONObject().put("v", Base64.encodeToString(v, Base64.NO_WRAP))); } catch (JSONException e) { fail("DataError", "valore"); }
             });
