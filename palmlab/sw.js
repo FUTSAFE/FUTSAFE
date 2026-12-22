@@ -9,6 +9,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
+  /* la pagina si ricontrolla sempre sul server: GitHub Pages la terrebbe in cache 10 minuti */
+  const net = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : req;
+  e.respondWith(fetch(net).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
     .catch(() => caches.open(CACHE).then(c => c.match(req)).then(hit => hit || caches.open(CACHE).then(c => c.match('./index.html')))));
 });
