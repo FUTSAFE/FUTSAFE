@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { GLSL } from './shaders.js';
 import { at } from './route.js';
 
-const VS = `in vec4 aC; ${GLSL.lightDecl} uniform float uLit; out vec3 vC; out vec2 vU; out float vT; out float vF; out vec3 vD; void main(){ vC=aC.rgb*mix(vec3(1.),light(normalize(mat3(modelMatrix)*normal)),uLit); vT=aC.a; vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vF=length(mv.xyz); vD=(vec4(mv.xyz,0.)*viewMatrix).xyz; gl_Position=projectionMatrix*mv; }`;
-const FS = `precision highp float; in vec3 vC; in vec2 vU; in float vT; in float vF; in vec3 vD; uniform sampler2D uMap; uniform vec3 uSun; uniform float uA; ${GLSL.fogDecl} out vec4 o; void main(){ vec4 t=vT>.5?texture(uMap,vU):vec4(1.); if(uA>.5&&t.a<.04) discard; o=vec4(fog(vC*t.rgb,vF,vD),uA>.5?t.a:1.); }`;
+const VS = `in vec4 aC; ${GLSL.lightDecl} uniform float uLit; ${GLSL.fogDecl} out vec3 vC; out vec2 vU; out float vT; void main(){ vC=aC.rgb*mix(vec3(1.),light(normalize(mat3(modelMatrix)*normal)),uLit); vT=aC.a; vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); fog(mv.xyz); gl_Position=projectionMatrix*mv; }`;
+const FS = `precision mediump float; in vec3 vC; in highp vec2 vU; in float vT; in vec4 vFog; uniform sampler2D uMap; uniform float uA; out vec4 o; void main(){ vec4 t=vT>.5?texture(uMap,vU):vec4(1.); if(uA>.5&&t.a<.04) discard; o=vec4(vC*t.rgb*vFog.a+vFog.rgb,uA>.5?t.a:1.); }`;
 
 class Kit { // scatole colorate e pannelli con immagine in una sola geometria
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; }
@@ -45,4 +45,9 @@ export function chalk(light, route, s, lines, dir = 1) {
 export function tag(name, sub) { // nome sopra un compagno di strada
   const t = canvasTex(256, 72, (g, W, H) => { g.font = F(600, 40); const w = Math.min(W - 8, g.measureText(name).width + (sub ? g.measureText(' ' + sub).width * 0.8 : 0) + 36); g.fillStyle = 'rgba(38,40,43,.78)'; g.beginPath(); g.roundRect((W - w) / 2, 8, w, 52, 6); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; const x = (W - w) / 2 + 18; g.fillText(name, x, 36); if (sub) { const o = g.measureText(name + ' ').width; g.font = F(500, 32); g.fillStyle = '#c4c9ce'; g.fillText(sub, x + o, 37); } });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(1.5, 0.42, 1); s.position.y = 2.15; s.renderOrder = 60; return s;
+}
+// Un cartello, una scritta e un'etichetta qualunque: servono solo a preparare i programmi grafici prima della partenza.
+export function campioni(light) {
+  const k = () => { const q = new Kit(); q.quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], 1); return q; }, t = () => canvasTex(4, 4, () => {});
+  return [k().mesh(light, t()), k().mesh(light, t(), { alpha: true, decal: true, side: THREE.DoubleSide }), tag('', '')];
 }

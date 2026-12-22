@@ -148,7 +148,7 @@ dialog h2{font:600 26px/1.15 Barlow;margin-bottom:10px}dialog p{margin:0 0 12px;
 
 /* ---- In corsa ---- */
 #hud{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
-#hud .q{position:absolute;top:14px;background:rgba(38,40,43,.80);border-radius:6px}
+#hud .q{position:absolute;top:14px;background:rgba(38,40,43,.80);border-radius:6px;contain:layout style}
 .corpo{left:calc(14px + var(--sx));width:196px;padding:6px 0 10px}
 .voce{position:relative;display:flex;align-items:baseline;gap:7px;padding:4px 14px 0}.voce b{font:700 58px/1 "Barlow Condensed";min-width:92px;text-align:right}.voce span{color:var(--tenue);font-size:17px}
 .voce.fc{padding-left:52px}.voce.fc b{min-width:72px;text-align:right}.zona{position:absolute;left:0;top:9px;bottom:1px;width:44px;display:grid;place-items:center;background:var(--c,var(--cordolo));color:#1b1d1f;font:700 25px/1 "Barlow Condensed";border-radius:0 4px 4px 0}
@@ -206,3 +206,4 @@ dialog h2{font:600 26px/1.15 Barlow;margin-bottom:10px}dialog p{margin:0 0 12px;
 /* Un tocco sul paesaggio nasconde tutto tranne i due tasti. */
 #hud.nudo>:not(.basso),.nudo .riga,.nudo .striscione canvas{visibility:hidden}.nudo .tasti{opacity:.55;margin-left:auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.nuova{position:absolute;z-index:1500;left:50%;top:calc(var(--testa,72px) + 14px);transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:8px 8px 8px 18px;background:var(--bianco);color:#1b1d1f;font-weight:600;border-radius:8px;box-shadow:0 3px 14px rgba(0,0,0,.4)}.nuova .piatto{background:var(--blu);color:#fff}

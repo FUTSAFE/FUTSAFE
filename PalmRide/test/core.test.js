@@ -103,3 +103,30 @@ test('stadi: giri chiusi e piatti, tappe unite in una traccia sola', async () =>
   const r = buildRoute(t); setElevation(r, r.raw, 55); assert.deepEqual(r.zone.map(z => z.key), ['filadelfia', 'olimpico']); for (const z of r.zone) for (let i = z.a; i <= z.b; i++) assert.equal(r.H[i], z.y);
   let g = 0; for (const v of r.G) g = Math.max(g, Math.abs(v)); assert.ok(g < 0.06, `pendenza ${g}`); assert.ok(t.ways.every((w, i) => !i || w.to >= t.ways[i - 1].to));
 });
+
+test('regia: nitidezza e ritmo si assestano su dispositivi diversi', async () => {
+  const { Regia } = await import('../src/rhythm.js');
+  // Dispositivo finto: la GPU impiega a + b · nitidezza² ms, il codice c ms, e lo schermo mostra solo a scatti di 1/hz.
+  const corri = ([a, b, c], opt = {}, sec = 240, hz = 60) => {
+    const r = new Regia().avvia({ rate: 'auto', tier: 0, hz, min: 0.55, max: 1, scale: 0.85, ...opt }), vs = 1000 / hz; let t = 0, cambi = 0, coda = [];
+    while (t < sec) { const costo = Math.max(a + b * r.scale ** 2, c), dt = Math.max(Math.ceil(costo / vs - 0.02), Math.round(hz / r.goal)) * vs / 1000; t += dt; if (r.passo(dt, c)) cambi++; if (t > sec - 60) coda.push(dt); }
+    const fps = coda.length / coda.reduce((x, y) => x + y); return { goal: r.goal, scale: +r.scale.toFixed(2), corta: r.corta, cambi, fps: Math.round(fps), esito: r.esito };
+  };
+  let x = corri([2, 9, 4]); assert.deepEqual([x.goal, x.scale, x.fps, x.corta], [60, 1, 60, false], JSON.stringify(x)); // con margine sale a 60 e a piena nitidezza
+  x = corri([3, 16, 4]); assert.ok(x.goal === 60 && x.scale >= 0.75 && x.scale <= 0.93 && x.fps >= 57, JSON.stringify(x)); // 60 con qualche pixel in meno
+  x = corri([5, 22, 4]); assert.deepEqual([x.goal, x.scale, x.fps], [30, 1, 30], JSON.stringify(x)); // 60 non regge: torna a 30 e tiene la nitidezza
+  x = corri([8, 45, 4]); assert.ok(x.goal === 30 && x.scale >= 0.6 && x.scale <= 0.76 && x.fps >= 29, JSON.stringify(x)); // GPU debole
+  x = corri([3, 5, 20]); assert.deepEqual([x.goal, x.scale, x.fps], [30, 1, 30], JSON.stringify(x)); assert.equal(x.esito, 0); // codice lento: nessuna prova a 60
+  x = corri([3, 5, 25], { tier: 1 }); assert.ok(x.goal === 30 && x.scale > 0.8 && x.fps === 30, JSON.stringify(x)); // il limite non è la grafica: la nitidezza torna su
+  x = corri([3, 5, 25], { rate: '60' }); assert.ok(x.goal === 60 && x.scale > 0.8 && x.corta, JSON.stringify(x)); // ritmo scelto a mano: si accorcia la vista
+  x = corri([2, 9, 4], { memo: 30, tentativi: 0 }); assert.equal(x.goal, 30); x = corri([2, 9, 4], { memo: 60 }); assert.equal(x.goal, 60);
+  x = corri([1, 2, 1], { tier: 2, max: 1.15, scale: 1.15 }, 120, 120); assert.deepEqual([x.goal, x.fps], [120, 120], JSON.stringify(x));
+  x = corri([1, 30, 1], { rate: '30', fissa: true, scale: 1, max: 1.5 }); assert.deepEqual([x.scale, x.goal], [1, 30]);
+  // Costo che cambia nel tempo: avvio lento, un intoppo ogni tanto, GPU allo stremo con misure rumorose, tablet che si scalda.
+  const segui = (f, sec = 240) => { const r = new Regia().avvia({ scale: 0.85 }); let t = 0, n = 0; while (t < sec) { const dt = Math.max(Math.ceil(f(r.scale, t) / 16.667 - 0.02), Math.round(60 / r.goal)) / 60; t += dt; if (t > sec - 30) n++; r.passo(dt, 3); } return { goal: r.goal, scale: r.scale, fps: n / 30 }; };
+  let k = 5; const caso = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  x = segui((s, t) => (t < 2.5 ? 60 : 2 + 9 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.99, JSON.stringify(x));
+  x = segui((s, t) => (t % 20 < 0.5 ? 60 : 2 + 9 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.99, JSON.stringify(x));
+  x = segui(s => (60 + 160 * s * s) * (0.75 + 0.5 * caso())); assert.ok(x.goal === 30 && x.scale < 0.6, JSON.stringify(x));
+  x = segui((s, t) => (t < 100 ? 2 + 11 * s * s : 4 + 20 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.7 && x.scale < 0.9 && x.fps > 55, JSON.stringify(x));
+});

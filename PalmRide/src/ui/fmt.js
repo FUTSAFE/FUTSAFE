@@ -1,5 +1,6 @@
 // Numeri, tempi e distanze all'italiana.
-export const num = (v, d = 0) => (Number.isFinite(v) ? v.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: Math.abs(v) >= 10000 }) : '–');
+const NF = {}; // un formato per tipo, creato una volta: crearlo a ogni numero era metà del costo dei riquadri
+export const num = (v, d = 0) => { if (!Number.isFinite(v)) return '–'; const g = Math.abs(v) >= 10000; return (NF[d + '' + g] ||= new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: g })).format(v); };
 export const km = (m, d = 1) => num(m / 1000, d);
 export const time = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export const minutes = s => (s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s / 60));

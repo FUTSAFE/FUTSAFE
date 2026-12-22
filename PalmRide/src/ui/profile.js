@@ -4,10 +4,23 @@ import { km, num } from './fmt.js';
 
 // Una sola tinta, più scura dove sale di più.
 export const gradeInk = g => (g < 0.02 ? '#747a80' : g < 0.05 ? '#dba697' : g < 0.08 ? '#d66b50' : g < 0.11 ? '#c43a2c' : '#8f1822');
-export function fitCanvas(c, dpr = Math.min(2, devicePixelRatio || 1)) { const w = c.clientWidth, h = c.clientHeight, W = Math.round(w * dpr), H = Math.round(h * dpr); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
+// Le misure delle tele si leggono una volta e si aggiornano solo quando cambiano: leggerle a ogni giro obbliga il browser a ricalcolare la pagina.
+let misure = new WeakMap(); const visti = new WeakSet(), righello = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(l => { for (const { target: c } of l) misure.set(c, [c.clientWidth, c.clientHeight]); });
+export const misura = c => { let m = misure.get(c); if (!m) { m = [c.clientWidth, c.clientHeight]; if (righello) { misure.set(c, m); if (!visti.has(c)) { visti.add(c); righello.observe(c); } } } return m; };
+export const rimisura = () => { misure = new WeakMap(); }; // dopo un cambio di disposizione
+export function fitCanvas(c, dpr = Math.min(2, devicePixelRatio || 1)) { const [w, h] = misura(c), W = Math.round(w * dpr), H = Math.round(h * dpr); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
 
+// In corsa la figura non cambia, si muove solo il segnaposto: la parte fissa si disegna una volta e poi si copia.
+let fisso = null;
+export function profiloInCorsa(c, r, o) {
+  const dpr = Math.min(2, devicePixelRatio || 1), [w, h] = misura(c); if (!r || !w) return; const k = [r.key, r.length, r.H[0], r.H[r.n >> 1], w, h, dpr, o.from, o.to].join();
+  if (fisso?.k !== k) { const tela = () => { const t = document.createElement('canvas'); t.width = Math.round(w * dpr); t.height = Math.round(h * dpr); return t; }, s = fisso?.w === w && fisso.h === h && fisso.dpr === dpr, a = s ? fisso.a : tela(), b = s ? fisso.b : tela(); fisso = { k, a, b, w, h, dpr }; for (const [t, x] of [[a, {}], [b, { pos: o.to ?? r.length, velo: true }]]) fisso.P = drawProfile(t, r, { compact: true, from: o.from, to: o.to, w, h, ...x }); }
+  const [g] = fitCanvas(c), { a, b, P } = fisso, x = Math.round(Math.max(0, Math.min(w, P.X(o.pos))) * dpr), H = b.height; g.setTransform(1, 0, 0, 1, 0, 0); if (x > 0) g.drawImage(b, 0, 0, x, H, 0, 0, x, H); if (x < a.width) g.drawImage(a, x, 0, a.width - x, H, x, 0, a.width - x, H); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#b9bec3'; g.beginPath(); for (const m of o.others) if (m >= P.a && m <= P.b) { const X = P.X(m), Y = P.Y(at(r, m).y); g.moveTo(X + 3, Y); g.arc(X, Y, 3, 0, 7); } g.fill();
+  const X = P.X(Math.max(P.a, Math.min(P.b, o.pos))), Y = P.Y(at(r, o.pos).y); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X, P.y0); g.lineTo(X, Y); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#26282b'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.stroke();
+}
 export function drawProfile(c, r, o = {}) {
-  const [g, w, h] = fitCanvas(c); if (!r || !w) return null;
+  let g, w, h; if (o.w) { w = o.w; h = o.h; const d = c.width / w, W = c.width, H = c.height; g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(d, 0, 0, d, 0, 0); } else [g, w, h] = fitCanvas(c); if (!r || !w) return null;
   const pad = o.compact ? [6, 8, 4, 8] : [46, 18, 26, 52], a = o.from ?? 0, b = o.to ?? r.length, x0 = pad[3], x1 = w - pad[1], y0 = h - pad[2], y1 = pad[0];
   const N = Math.max(2, Math.min(700, Math.round((x1 - x0) / 1.5))), P = {}, pt = []; let lo = Infinity, hi = -Infinity;
   for (let i = 0; i <= N; i++) { const s = a + (b - a) * i / N, p = at(r, s, P); pt.push([s, p.y]); lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); }
@@ -25,7 +38,7 @@ export function drawProfile(c, r, o = {}) {
     let last = -1e9; for (const cl of (o.climbs || findClimbs(r)).slice().sort((p, q) => q.gain - p.gain).slice(0, 6).sort((p, q) => p.to - q.to)) { const x = X(cl.to), y = Y(at(r, cl.to).y), t1 = `${num(at(r, cl.to).y)} m`, t2 = `${num(cl.grade * 100, 1)}% per ${km(cl.to - cl.from, 1)} km`; g.font = '600 15px "Barlow Condensed", sans-serif'; const tw = g.measureText(t2).width; if (x - tw / 2 < last + 10) continue; const cx = Math.max(x0 + tw / 2, Math.min(x1 - tw / 2, x)); last = cx + tw / 2; g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(x) + 0.5, y - 3); g.lineTo(Math.round(x) + 0.5, 38); g.stroke(); g.fillStyle = '#fff'; g.fillText(t1, cx, 12); g.font = '500 14px "Barlow Condensed", sans-serif'; g.fillStyle = '#d5d9dc'; g.fillText(t2, cx, 28); }
   }
   for (const m of o.others || []) if (m >= a && m <= b) { g.fillStyle = '#b9bec3'; g.beginPath(); g.arc(X(m), Y(at(r, m).y), 3, 0, 7); g.fill(); }
-  const mark = o.pos ?? o.cursor; if (mark !== undefined && mark !== null) { const x = X(Math.max(a, Math.min(b, mark))), y = Y(at(r, mark).y); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#26282b'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, o.compact ? 6 : 5, 0, 7); g.fill(); g.stroke(); }
-  return { s: px => a + Math.max(0, Math.min(1, (px - x0) / (x1 - x0))) * (b - a), X, Y };
+  const mark = o.velo ? null : o.pos ?? o.cursor; if (mark !== undefined && mark !== null) { const x = X(Math.max(a, Math.min(b, mark))), y = Y(at(r, mark).y); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#26282b'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, o.compact ? 6 : 5, 0, 7); g.fill(); g.stroke(); }
+  return { s: px => a + Math.max(0, Math.min(1, (px - x0) / (x1 - x0))) * (b - a), X, Y, a, b, y0 };
 }
 export function nice(v) { const p = 10 ** Math.floor(Math.log10(Math.max(1e-6, v))), n = v / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; }

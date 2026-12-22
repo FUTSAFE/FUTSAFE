@@ -7,7 +7,7 @@ import { buildRoute, setElevation, gaussian, at, findClimbs, morbido } from '../
 import { settings, data } from '../store.js';
 import { drawProfile } from './profile.js';
 import { $, el, esc, km, num, toast } from './fmt.js';
-import { LIGHTS } from '../scene.js';
+import { LIGHTS } from '../luci.js';
 import { haversine } from '../geo.js';
 import { PRESETS as WORKOUTS } from '../workout.js';
 
@@ -28,7 +28,10 @@ export function init(c) {
   const leave = () => { $('#altiNota').hidden = true; eye.remove(); if (cur) P = drawProfile(c2, cur.route, { climbs: cur.climbs }); };
   c2.addEventListener('pointerdown', move); c2.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) move(e); }); c2.addEventListener('pointerleave', leave); c2.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') leave(); });
   redraw = () => { if (cur) P = drawProfile(c2, cur.route, { climbs: cur.climbs }); };
-  new ResizeObserver(() => { map.invalidateSize(); redraw(); }).observe($('#percorso')); refresh().then(() => { const last = localStorage.getItem('palmride.ultimo'); choose(PRESETS.find(p => p.key === last) || saved.find(p => p.key === last) || PRESETS.find(p => p.key === 'superga'), true); });
+  Promise.all(['500 13px Barlow', '600 13px Barlow', '500 14px "Barlow Condensed"', '600 14px "Barlow Condensed"', '700 14px "Barlow Condensed"'].map(f => document.fonts.load(f))).then(() => redraw()).catch(() => {}); // le tele non aspettano i caratteri: vanno chiesti prima
+  new ResizeObserver(() => { map.invalidateSize(); redraw(); }).observe($('#percorso')); signs(); options();
+  const ultimo = localStorage.getItem('palmride.ultimo'), pronto = PRESETS.find(p => p.key === ultimo); // l'ultimo percorso si apre senza aspettare l'elenco degli altri
+  if (pronto || !ultimo) choose(pronto || PRESETS.find(p => p.key === 'superga'), true); else data.get('percorsi', ultimo).catch(() => null).then(r => choose(r || PRESETS.find(p => p.key === 'superga'), true)); elenco().then(signs).catch(() => {});
 }
 let redraw = () => {};
 const hash = pts => { let h = 5381; for (let i = 0; i < pts.length; i += Math.max(1, Math.floor(pts.length / 400))) h = (h * 33 ^ Math.round(pts[i][0] * 1e5) ^ Math.round(pts[i][1] * 1e5) * 7) >>> 0; return h.toString(36) + pts.length.toString(36); };
@@ -37,7 +40,7 @@ function ghostOf(g) { // un GPX con gli orari diventa anche il fantasma da inseg
   const T = g.times[g.times.length - 1], v = d[d.length - 1] / T * 3.6; return v > 4 && v < 75 && g.times.every((t, i) => !i || t >= g.times[i - 1]) ? { t: g.times, d, label: 'dal GPX' } : null;
 }
 
-export async function refresh() { try { saved = (await data.all('percorsi')).sort((a, b) => b.when - a.when); } catch { saved = []; } signs(); options(); }
+const elenco = async () => { saved = (await data.indice('percorsi')).sort((a, b) => b.when - a.when); };
 function signs() {
   const box = $('#cartelli'), mine = saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(0, 14); box.innerHTML = '';
   const add = (p, cls) => { const b = el(`<button type="button" class="cartello ${cls}" aria-pressed="${cur?.key === p.key}"><span>${esc(p.name)}</span><b>${num(p.km, p.km < 9.95 ? 1 : 0)}</b></button>`); b.onclick = () => choose(p); box.append(b); };
@@ -47,30 +50,41 @@ function signs() {
 export function options() {
   const o = settings.get('corsa'), w = workouts(), box = $('#scelte'), sel = (id, name, list, v) => `<label for="${id}">${name}</label><select id="${id}">${list.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   box.innerHTML = sel('oW', 'Allenamento', [['', 'Nessuno'], ...w.map(x => [x.id, x.name])], o.allenamento || '') + sel('oC', 'Compagni', [[0, 'Nessuno'], [4, '4 simulati'], [8, '8 simulati']], o.compagni) + sel('oL', 'Luce', Object.entries(LIGHTS).map(([k, l]) => [k, l.name]), o.luce);
-  $('#oW').onchange = e => settings.patch('corsa', { allenamento: e.target.value || null }); $('#oC').onchange = e => settings.patch('corsa', { compagni: +e.target.value }); $('#oL').onchange = e => settings.patch('corsa', { luce: e.target.value });
+  $('#oW').onchange = e => settings.patch('corsa', { allenamento: e.target.value || null }); $('#oC').onchange = e => settings.patch('corsa', { compagni: +e.target.value }); $('#oL').onchange = e => { settings.patch('corsa', { luce: e.target.value }); ctx.pronto(); };
 }
 
+const firma = p => JSON.stringify([p.pts, p.profile, p.stadio, p.tappe]);
+const calcola = p => (p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? planTour(p.tappe) : planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }));
 async function choose(p, first = false) {
   const n = ++job; custom = null; tools(); clearMarks(); busy(p.name);
   try {
-    const via = JSON.stringify([p.pts, p.profile, p.stadio, p.tappe]); let src = p.points ? p : saved.find(s => s.key === p.key && s.via === via); if (!src) { // un percorso tuo ha già la sua traccia
-      const r = p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? await planTour(p.tappe) : await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
+    const via = firma(p), mio = !p.pts && !p.stadio && !p.tappe; let src = await data.get('percorsi', p.key).catch(() => null); if (n !== job) return; if (src && !mio && src.via !== via) src = null; if (!src) { // un percorso già usato ha la sua traccia sul tablet
+      src = { ...await calcola(p), key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n, !!src.dem);
   } catch (e) { if (n !== job) return; if (!first || navigator.onLine) toast(e.message, true); $('#scheda').innerHTML = `<h2>${esc(p.name)}</h2><p>Percorso non caricato. Tocca di nuovo il cartello per riprovare.</p>`; }
 }
 function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>${esc(name)}</h2><p>Calcolo la strada…</p>`; }
 
 // Rende attivo un percorso: geometria subito, poi le quote del terreno, le stesse del mondo 3D.
-export async function use(src, n = ++job) {
-  const r = buildRoute(src); if (n !== job) return; r.key = src.key; cur = { key: src.key, name: src.name, da: src.da || '', route: r, src, climbs: findClimbs(r), ghost: src.ghost || null };
+export async function use(src, n = ++job, salvato = false) { // salvato: viene dal tablet, non va riscritto
+  let r = buildRoute(src, !src.dem); if (src.dem && src.dem.length !== r.n) r = buildRoute(src); if (n !== job) return; r.key = src.key; cur = { key: src.key, name: src.name, da: src.da || '', route: r, src, climbs: [], ghost: src.ghost || null };
   const ll = src.points.map(p => [p[1], p[0]]); line.setLatLngs(ll); line2.setLatLngs(ll); const b = line.getBounds(), wide = innerWidth > 860; map.fitBounds(b, { paddingTopLeft: [wide ? 380 : 40, 70], paddingBottomRight: [50, 60], maxZoom: 17 });
-  signs(); card(); redraw(); $('#vai').disabled = false; localStorage.setItem('palmride.ultimo', src.key);
-  let dem = src.dem && src.dem.length === r.n ? src.dem : null; if (!dem) { const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (n !== job) return; if (h.H) dem = h.H; }
+  localStorage.setItem('palmride.ultimo', src.key); let dem = src.dem && src.dem.length === r.n ? src.dem : null; if (!dem) salvato = false; $('#vai').disabled = false; signs(); if (!dem) { cur.climbs = findClimbs(r); card(); redraw(); const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (n !== job) return; if (h.H) dem = h.H; }
   if (dem) {
     if (r.eleFrom === 'file') { const d = gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), 900 / r.ds, r.closed); setElevation(r, Float64Array.from(r.raw, (v, i) => v + d[i]), 18); } else setElevation(r, dem, morbido(dem)); // quote del file, riallineate al terreno
-    cur.climbs = findClimbs(r); cur.dem = true; card(); redraw();
+    cur.climbs = findClimbs(r); cur.dem = true; card(); redraw(); ctx.pronto();
   } else if (!r.eleFrom) toast('Quote non disponibili: il percorso sarà piatto finché la rete non torna.', true);
-  const rec = { key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null };
-  try { await data.put('percorsi', rec); saved = (await data.all('percorsi')).sort((a, b) => b.when - a.when); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
+  if (salvato) return;
+  const rec = scheda(src, r, dem);
+  try { await data.put('percorsi', rec); await elenco(); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
+}
+const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null });
+// Ad app ferma mette sul tablet, uno alla volta e con calma, i percorsi pronti non ancora aperti: poi si aprono subito, anche senza rete.
+export async function scorta(libero) {
+  for (const p of PRESETS) {
+    if (p.gruppo) continue; const via = firma(p); if (saved.some(s => s.key === p.key && s.via === via)) continue;
+    await new Promise(r => setTimeout(r, 7000)); if (!libero()) return;
+    try { const src = { ...await calcola(p), key: p.key, name: p.name, da: p.da, via }, r = buildRoute(src); if (!libero()) return; const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (!h.H) return; await data.put('percorsi', scheda(src, r, h.H)); await elenco(); } catch { return; } // servizio occupato o rete assente: sarà per la prossima volta
+  }
 }
 function card() {
   const r = cur.route, w = Math.max(1, Math.round(100 / r.ds)); let mx = 0; for (let i = 0; i + w < r.n; i += 5) mx = Math.max(mx, (r.H[i + w] - r.H[i]) / (w * r.ds)); const net = (r.H[r.n - 1] - r.H[0]) / r.length, main = cur.climbs.slice().sort((a, b) => b.gain - a.gain)[0];

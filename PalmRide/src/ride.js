@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Rider } from './rider.js';
 import { Bike, HrPower, airDensity, cdaFor, cornerLimit, draftAt, TRAINERS } from './physics.js';
 import { at, findClimbs } from './route.js';
-import { arch, kmSign, chalk, tag, dispose } from './props.js';
+import { arch, campioni, chalk, dispose, kmSign, tag } from './props.js';
 import { compile, targetAt } from './workout.js';
 import { Recorder } from './record.js';
 
@@ -11,7 +11,11 @@ const NAMES = ['Alma', 'Bice', 'Dino', 'Ettore', 'Gemma', 'Gino', 'Ivo', 'Lia', 
 const KITS = [['#f2c200', '#1d1f22', 1], ['#e9573f', '#ffffff', 3], ['#1e9e8a', '#0f3d3a', 0], ['#ffffff', '#c8102e', 5], ['#7a4fb0', '#f3d34a', 4], ['#0b57a4', '#ffffff', 1], ['#ef8fb0', '#3a1c2b', 0], ['#2b2d31', '#e88f2a', 6]];
 const SKIN = ['#f1c8a4', '#d9a07a', '#b97c55', '#8a5638', '#5d3a28'];
 const FANS = n => { const s = (n || '').toUpperCase().slice(0, 9); return s ? [['DAI', s], [s], ['FORZA', s], ['VAI', 'VAI', 'VAI'], ['W', s], ['SU', 'SU', 'SU'], [s, 'NON MOLLARE'], ['MANCA', 'POCO']] : [['DAI', 'DAI', 'DAI'], ['FORZA'], ['VAI', 'VAI', 'VAI'], ['NON', 'MOLLARE'], ['SU', 'SU', 'SU'], ['MANCA', 'POCO']]; };
-export const CAMERAS = ['Dietro', 'Dall\'alto', 'Dal manubrio', 'Di fianco', 'Di fronte'];
+// Un esemplare di ogni oggetto che può comparire in corsa: il mondo li compila in anticipo, così nessuno scatto al primo cartello.
+export function provini(world) {
+  const g = new THREE.Group(), look = { pelle: '#d9a07a', capelli: '#3a2a1e', maglia: '#ffffff', maglia2: '#111111', motivo: 2, pantaloni: '#15171a', casco: '#f2f2f0', scarpe: '#f4f4f2', calze: '#ffffff', telaio: '#0b57a4', cerchi: '#26282c', numero: '1' };
+  for (const r of [new Rider(world.shared, look), new Rider(world.shared, look, { ghost: true })]) g.add(r.group); g.add(...campioni(world.light)); return g;
+}
 
 export class Ride {
   constructor(o) {
@@ -61,8 +65,9 @@ export class Ride {
     if (this.kind === 'manuale' && !hr) { const a = this.athlete, want = a.hrRest + (a.hrThr - a.hrRest) * (10.8 * w / a.kg + 3.5) / (10.8 * a.ftp / a.kg + 3.5); this.demoHr = (this.demoHr ?? a.hrRest + 18) + (Math.min(a.hrMax, Math.max(a.hrRest + 14, want)) - (this.demoHr ?? a.hrRest + 18)) * Math.min(1, dt / 32); }
     this.cadReal = cd ? cd.v : null; const guess = this.watts < 8 ? 0 : Math.max(52, 91 - Math.max(0, (this.p?.grade || 0)) * 230 + Math.min(8, this.watts / 60)); const c = cd ? cd.v : guess; this.cad += (c - this.cad) * Math.min(1, dt * 4);
   }
-  frame(now) {
-    if (this.dead || this.state === 'carico') return; let dt = Math.min(0.25, (now - this.last) / 1000); this.last = now; if (dt <= 0) return; this.world.pace(dt); const run = this.state !== 'pausa'; if (!run) { this.camera(dt); this.world.integrate(1); this.world.render(now / 1000); return; }
+  frame(now) { const t0 = performance.now(); this.passo(now); if (this.world) this.world.lavoro = performance.now() - t0; }
+  passo(now) {
+    if (this.dead || this.state === 'carico') return; let dt = Math.min(0.25, (now - this.last) / 1000); this.last = now; if (dt <= 0) return; const run = this.state !== 'pausa'; if (run) this.world.pace(dt); if (!run) { this.camera(dt); this.world.integrate(1); this.world.render(now / 1000); return; }
     this.effort(dt); const r = this.route, p = this.locate(this.S, this.p), b = this.bike;
     if (this.state === 'fermo' && this.watts > 12) { this.state = 'corsa'; this.onEvent('via'); }
     // scia
@@ -95,7 +100,7 @@ export class Ride {
     if (Math.abs(gap) > 420) { const side = gap > 0 ? -1 : 1; o.S = this.S + side * (240 + Math.random() * 120); if (o.S < 0) o.S = this.S + 300; o.base = Math.max(1.2, Math.min(5.5, this.watts / this.athlete.kg * (side > 0 ? 0.80 : 1.16) || o.wkg)); o.b.v = this.bike.v; } // chi è troppo lontano rientra più avanti o da dietro
     let lane = o.lane; for (const q of [...this.others, { S: this.S, lat: this.lat }]) if (q !== o) { const g = q.S - o.S; if (g > 0 && g < 5 && Math.abs(q.lat - o.lat) < 0.8) lane = q.lat - 1.05; } o.lat += (Math.max(-0.4, lane) - o.lat) * Math.min(1, dt * 0.9);
     const w2 = (p.width || 6) / 2, off = Math.min(o.lat, w2 - 0.45), far = Math.abs(gap) > 260; o.r.group.visible = !far; if (far) return;
-    const lean = Math.max(-0.5, Math.min(0.5, -Math.atan(o.b.v ** 2 * p.curv / 9.81))); o.r.pose(dt, o.b.v, w < 30 ? 0 : o.cad - Math.max(0, p.grade) * 160, p.grade > 0.085 ? 0.7 + 0.3 * Math.sin(o.k * 2) : 0); o.r.place(p.x - p.tz * off, p.y, p.z + p.tx * off, p.tx, p.tz, p.grade, lean); o.label.visible = Math.abs(gap) < 45 && gap > -3; o.r.shadow.visible = Math.abs(gap) < 60;
+    const lean = Math.max(-0.5, Math.min(0.5, -Math.atan(o.b.v ** 2 * p.curv / 9.81))); o.r.pose(dt, o.b.v, w < 30 ? 0 : o.cad - Math.max(0, p.grade) * 160, p.grade > 0.085 ? 0.7 + 0.3 * Math.sin(o.k * 2) : 0); o.r.place(p.x - p.tz * off, p.y, p.z + p.tx * off, p.tx, p.tz, p.grade, lean); o.label.visible = Math.abs(gap) < 45 && gap > -3; o.r.shadow.visible = Math.abs(gap) < 60; o.r.lontano(Math.abs(gap) > 16);
   }
   place(dt) {
     const p = this.locate(this.S, this.p), b = this.bike, w = (p.width || 6) / 2; if (p.dir !== this.flip) { this.flip = p.dir; this.lat = -this.lat; this.turn = 1; }

@@ -58,8 +58,8 @@ function clean(points) {
   return out;
 }
 
-// src: { points: [[lon,lat,quota?]…], ways: [{ to: metri, cls, surface, bridge, tunnel }]?, name }
-export function buildRoute(src) {
+// src: { points: [[lon,lat,quota?]…], ways: [{ to: metri, cls, surface, bridge, tunnel }]?, name }. quote = false: le quote arrivano subito dopo da setElevation.
+export function buildRoute(src, quote = true) {
   const pts = clean(src.points);
   if (pts.length < 2) throw new Error('Il percorso ha meno di due punti.');
   const frame = makeFrame(pts[0][0], pts[0][1]);
@@ -120,7 +120,7 @@ export function buildRoute(src) {
   for (let i = 0; i < n; i++) if (F[i] & F_STADIO) { // tratti dentro gli stadi: quota unica, quella del campo
     let j = i; while (j < n - 1 && F[j + 1] & F_STADIO) j++; const m = (i + j) >> 1, key = stadioVicino(frame.lon(X[m]), frame.lat(Z[m])); if (key) r.zone.push({ key, name: STADI[key].name, a: i, b: j, y: 0 }); i = j;
   }
-  setElevation(r, hasEle ? H0 : new Float64Array(n), hasEle ? (src.eleFrom === 'router' ? 45 : 22) : 0);
+  if (quote) setElevation(r, hasEle ? H0 : new Float64Array(n), hasEle ? (src.eleFrom === 'router' ? 45 : 22) : 0);
   // Curvatura con segno (1/m), su una finestra di circa 16 m.
   for (let i = 0; i < n; i++) {
     const [ax, az] = tangent(r, i - 2), [bx, bz] = tangent(r, i + 2);

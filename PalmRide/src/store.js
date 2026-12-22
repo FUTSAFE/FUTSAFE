@@ -26,9 +26,19 @@ const db = () => (dbp ||= new Promise((ok, no) => {
   r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
 }));
 const run = async (name, mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(name, mode), q = fn(t.objectStore(name)); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error || q?.error); }); };
+// Riepiloghi leggeri di uscite e percorsi: gli elenchi non rileggono ogni volta campioni al secondo e tracce intere.
+const SUNTO = { uscite: r => ({ id: r.id, meta: r.meta, sum: r.sum }), percorsi: r => ({ key: r.key, name: r.name, da: r.da, km: r.km, when: r.when, via: r.via }) };
+const indici = {}, segna = (s, k, v) => { if (!indici[s]) return; v === null ? indici[s].delete(k) : indici[s].set(k, SUNTO[s](v)); conserva(s); };
+const conserva = s => { clearTimeout(conserva[s]); conserva[s] = setTimeout(() => run('varie', 'readwrite', o => o.put([...indici[s]], 'indice-' + s)).catch(() => {}), 300); };
+async function indice(s) {
+  const chiavi = await run(s, 'readonly', o => o.getAllKeys()), ci = new Set(chiavi); if (!indici[s]) { const v = await run('varie', 'readonly', o => o.get('indice-' + s)).catch(() => null); indici[s] ||= new Map(v || []); }
+  const m = indici[s]; let nuovo = false; for (const k of chiavi) if (!m.has(k)) { const r = await run(s, 'readonly', o => o.get(k)); if (r) { m.set(k, SUNTO[s](r)); nuovo = true; } }
+  for (const k of [...m.keys()]) if (!ci.has(k)) { m.delete(k); nuovo = true; } if (nuovo) conserva(s); return [...m.values()];
+}
 export const data = {
-  put: (s, v, k) => run(s, 'readwrite', o => (k === undefined ? o.put(v) : o.put(v, k))),
+  put: async (s, v, k) => { const r = await run(s, 'readwrite', o => (k === undefined ? o.put(v) : o.put(v, k))); if (SUNTO[s]) { if (!indici[s]) await indice(s).catch(() => {}); segna(s, v.id ?? v.key, v); } return r; },
   get: (s, k) => run(s, 'readonly', o => o.get(k)),
-  del: (s, k) => run(s, 'readwrite', o => o.delete(k)),
+  del: async (s, k) => { const r = await run(s, 'readwrite', o => o.delete(k)); if (SUNTO[s]) { if (!indici[s]) await indice(s).catch(() => {}); segna(s, k, null); } return r; },
   all: s => run(s, 'readonly', o => o.getAll()),
+  indice,
 };

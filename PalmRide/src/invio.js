@@ -22,10 +22,10 @@ export async function accoda(r) { r.meta.invio = { stato: 'attesa' }; await data
 export async function coda() {
   if (occupato || !automatico() || !navigator.onLine) return; occupato = true;
   try {
-    const l = (await data.all('uscite')).filter(r => !r.meta.strava && /attesa|corso/.test(r.meta.invio?.stato || '')).sort((a, b) => a.id - b.id);
-    for (const r of l) try { await invia(r); } catch (e) { if (e.attesa) break; }
+    const l = (await data.indice('uscite')).filter(r => !r.meta.strava && /attesa|corso/.test(r.meta.invio?.stato || '')).sort((a, b) => a.id - b.id);
+    for (const v of l) { const r = await data.get('uscite', v.id); if (r) try { await invia(r); } catch (e) { if (e.attesa) break; } }
   } catch { /* archivio non disponibile */ } finally { occupato = false; }
 }
 // Dopo un nuovo collegamento si riprovano anche quelle rifiutate.
-export async function riprova() { for (const r of await data.all('uscite')) if (r.meta.invio?.stato === 'errore' && !r.meta.strava) { r.meta.invio.stato = 'attesa'; await data.put('uscite', r); } return coda(); }
+export async function riprova() { for (const v of await data.indice('uscite')) if (v.meta.invio?.stato === 'errore' && !v.meta.strava) { const r = await data.get('uscite', v.id); if (!r?.meta.invio) continue; r.meta.invio.stato = 'attesa'; await data.put('uscite', r); } return coda(); }
 export function avvia() { setTimeout(coda, 4000); addEventListener('online', () => setTimeout(coda, 1500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) coda(); }); setInterval(coda, 600000); }

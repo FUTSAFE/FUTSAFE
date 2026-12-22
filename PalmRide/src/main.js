@@ -3,31 +3,48 @@ import { RATES, screenHz } from './rhythm.js';
 import { makeWorker } from './api.js';
 import { settings, data } from './store.js';
 import { Sensors } from './sensors.js';
-import { World, LIGHTS } from './scene.js';
-import { Ride, CAMERAS } from './ride.js';
+import { CAMERAS, LIGHTS } from './luci.js';
+import { aggiornamenti } from './aggiorna.js';
 import * as strava from './strava.js';
 import * as invio from './invio.js';
 import * as percorso from './ui/percorso.js';
 import * as allenamento from './ui/allenamento.js';
-import * as ciclista from './ui/ciclista.js';
 import * as sensori from './ui/sensori.js';
 import * as storico from './ui/storico.js';
 import * as hud from './ui/hud.js';
 import { $, $$, el, esc, km, num, time, toast } from './ui/fmt.js';
 
 const call = makeWorker(), sensors = new Sensors(() => settings.get('sensori'));
-let world = null, ride = null, lock = null, page = 'percorso', raf = 0;
+let world = null, ride = null, lock = null, page = 'percorso', raf = 0, garage = null;
+// La grafica 3D è un file a parte: il menu compare prima e lei arriva subito dopo.
+let m3 = null; const mondo = () => (m3 ||= import('./mondo.js').then(m => { garage = m.ciclista; garage.init(ctx); return m; }).catch(e => { m3 = null; throw e; }));
+async function terra() {
+  const { World } = await mondo(); if (world) return world; const o = settings.get('corsa'), c = $('#gl'); world = new World(c, call, { quality: o.qualita, rate: o.ritmo, hz }); world.setLight(o.luce);
+  addEventListener('resize', () => world.resize()); let persa = 0; // Android può togliere la grafica a un'app in secondo piano e poi ridarla: la scena si ricarica da sola
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(attesa); world.smetti(); persa = setTimeout(() => { if (ride) toast('La grafica si è interrotta. Ricarica la pagina: l\'uscita è salvata.', true); }, 4000); });
+  c.addEventListener('webglcontextrestored', () => { clearTimeout(persa); if (!ride) { world.clear(); prepara(); } }); return world;
+}
 // Frequenza dello schermo, misurata a pagina ferma: serve a scegliere il ritmo dei fotogrammi.
 let hz = 60; { const g = []; let p = 0; const f = t => { if (p) g.push(t - p); p = t; if (g.length < 60) { requestAnimationFrame(f); return; } hz = Math.max(hz, screenHz(g)); if (world && !ride) { world.rhythm.hz = hz; world.setRate(settings.get('corsa').ritmo); } }; setTimeout(() => requestAnimationFrame(f), 1500); }
 const ctx = {
   call, sensors, version: __VERSION__, go, ask, start,
-  world() { if (!world) { world = new World($('#gl'), call, { quality: settings.get('corsa').qualita }); world.rhythm.hz = hz; world.setRate(settings.get('corsa').ritmo); world.setLight(settings.get('corsa').luce); addEventListener('resize', () => world.resize()); $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); toast('La grafica si è interrotta. Ricarica la pagina: l\'uscita è salvata.', true); }); } return world; },
+  world: () => world, pronto: () => prepara(),
   strava: { setup, pick },
 };
-const pages = { percorso: [percorso.show], allenamento: [allenamento.show], ciclista: [ciclista.show, ciclista.hide], sensori: [sensori.showPage, sensori.hidePage], storico: [storico.show] };
+const pages = { percorso: [percorso.show], allenamento: [allenamento.show], ciclista: [async () => { const w = await terra(); await w.trame; if (page !== 'ciclista') return; w.accendi(true); garage.show(); }, () => { garage?.hide(); world?.accendi(false); }], sensori: [sensori.showPage, sensori.hidePage], storico: [storico.show] };
 
 function go(p) {
-  if (page !== p) pages[page][1]?.(); page = p; for (const b of $$('.testa nav button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of $$('.pagina')) s.hidden = s.id !== p; try { pages[p][0](); } catch (e) { console.error(e); toast(p === 'ciclista' ? 'La grafica 3D non parte su questo dispositivo.' : e.message, true); }
+  if (page !== p) pages[page][1]?.(); page = p; for (const b of $$('.testa nav button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of $$('.pagina')) s.hidden = s.id !== p; const ko = e => { console.error(e); toast(p === 'ciclista' ? 'La grafica 3D non parte su questo dispositivo.' : e.message, true); }; try { pages[p][0]()?.catch?.(ko); } catch (e) { ko(e); } if (p === 'percorso') prepara();
+}
+
+// ---- Anticipo: mentre si guarda il percorso, la partenza si costruisce da sola ----
+let attesa = 0, scorta = false; const rete = navigator.connection, parco = () => rete?.saveData === true, calmo = () => !ride && !document.hidden && navigator.onLine && !parco() && rete?.type !== 'cellular';
+function prepara() {
+  clearTimeout(attesa); world?.smetti(); if (ride || document.hidden || parco() || rete?.type === 'cellular') return;
+  attesa = setTimeout(async () => {
+    const c = percorso.current(); if (!c?.dem || ride || page !== 'percorso') return;
+    try { const respiro = () => new Promise(r => setTimeout(r, 40)), { provini } = await mondo(); await respiro(); const w = await terra(); await respiro(); if (ride) return; if (await w.anticipa(c.route, settings.get('corsa').luce, provini, () => !ride && page === 'percorso' && !document.hidden) && !scorta) { scorta = true; setTimeout(() => { if (calmo()) percorso.scorta(calmo); else scorta = false; }, 15000); } } catch (e) { console.warn(e); } // senza anticipo si carica tutto a «Pedala»
+  }, 900);
 }
 function dialog(html, wire) { const d = $('#dlg'); d.innerHTML = html; wire?.(d); d.showModal(); return d; }
 function ask(title, text, yes, fn) { dialog(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="azioni"><button type="button" class="piatto male" id="dSi">${esc(yes)}</button><button type="button" class="piatto scuro" id="dNo">Annulla</button></div>`, d => { d.querySelector('#dSi').onclick = () => { d.close(); fn(); }; d.querySelector('#dNo').onclick = () => d.close(); }); }
@@ -44,20 +61,24 @@ function who(next) {
 }
 
 // ---- Corsa ----
+let parte = false;
 async function launch(manual) {
-  const c = percorso.current(), o = settings.get('corsa'); let w; try { w = ctx.world(); } catch (e) { console.error(e); toast('La grafica 3D non parte: in questo browser manca WebGL 2 oppure è disattivato.', true); return; } try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* resta in finestra */ }
-  hud.beep(1, 10, 0.0001); w.setLight(o.luce); w.rhythm.hz = hz; w.rate = o.ritmo; w.setQuality(o.qualita); $('#carico').hidden = false; $('#menu').hidden = true; $('#gl').classList.remove('spento'); $('#caricoTitolo').textContent = c.name; $('#caricoNota').textContent = 'Costruisco strade, case e montagne dalle mappe aperte.'; $('#caricoBarra').style.transform = 'scaleX(0)';
-  const wo = percorso.workouts().find(x => x.id === o.allenamento) || null, ghost = o.fantasma === false ? null : c.ghost ? { ...c.ghost, label: c.ghost.label } : await storico.best(c.key);
-  ride = new Ride({ world: w, route: c.route, sensors, athlete: settings.get('atleta'), look: settings.get('look'), opts: o, cfg: () => settings.get('sensori'), workout: wo, ghost, onTick: hud.tick, onEvent: event }); if (manual) ride.manual = Math.round(settings.get('atleta').ftp * 0.7 / 10) * 10; const mine = ride; $('#caricoStop').onclick = () => leave();
+  const c = percorso.current(), o = settings.get('corsa'); if (!c || parte) return; parte = true; clearTimeout(attesa); try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* resta in finestra */ }
+  setTimeout(() => hud.beep(1, 10, 0.0001), 50); $('#carico').hidden = false; $('#menu').hidden = true; $('#gl').classList.remove('spento'); $('#caricoTitolo').textContent = c.name; $('#caricoNota').textContent = 'Costruisco strade, case e montagne dalle mappe aperte.'; $('#caricoBarra').style.transform = 'scaleX(0)'; let annullato = false; $('#caricoStop').onclick = () => { annullato = true; leave(); };
+  let w, M; try { M = await mondo(); w = await terra(); } catch (e) { console.error(e); leave(); toast(e instanceof TypeError && !navigator.onLine ? 'Manca un pezzo dell\'app: riaprila una volta con la rete accesa.' : 'La grafica 3D non parte: in questo browser manca WebGL 2 oppure è disattivato.', true); return; } finally { parte = false; }
+  if (annullato) return; if (w.renderer.getContext().isContextLost()) { toast('La grafica si era interrotta: riapro l\'app.'); setTimeout(() => location.reload(), 1200); return; } w.smetti(); w.acceso = true; w.setLight(o.luce); w.rhythm.hz = hz; w.rate = o.ritmo; w.setQuality(o.qualita);
+  const wo = percorso.workouts().find(x => x.id === o.allenamento) || null, ghost = o.fantasma === false ? null : c.ghost ? { ...c.ghost, label: c.ghost.label } : await storico.best(c.key); if (annullato) return;
+  ride = new M.Ride({ world: w, route: c.route, sensors, athlete: settings.get('atleta'), look: settings.get('look'), opts: o, cfg: () => settings.get('sensori'), workout: wo, ghost, onTick: hud.tick, onEvent: event }); if (manual) ride.manual = Math.round(settings.get('atleta').ftp * 0.7 / 10) * 10; const mine = ride; $('#caricoStop').onclick = () => leave();
   try { await ride.start(f => { $('#caricoBarra').style.transform = `scaleX(${f})`; }); } catch (e) { if (ride === mine) { leave(); toast(e.message, true); } return; } if (ride !== mine) return;
-  w.resize(); $('#carico').hidden = true; hud.open(ride); wake(); hud.sign(c.name, manual ? 'Regola i watt con − e + sotto la cadenza' : 'Pedala per partire', manual ? 5000 : 0); cancelAnimationFrame(raf); const loop = t => { raf = requestAnimationFrame(loop); if (w.rhythm.due(t)) mine.frame(t); }; if (!window.PALM_STEP) raf = requestAnimationFrame(loop);
+  w.resize(); $('#carico').hidden = true; hud.open(ride); wake(); hud.sign(c.name, manual ? 'Regola i watt con − e + sotto la cadenza' : 'Pedala per partire', manual ? 5000 : 0); cancelAnimationFrame(raf); let ultimo = 0; const loop = t => { raf = requestAnimationFrame(loop); if (mine.state === 'pausa' && t - ultimo < 180) return; if (w.rhythm.due(t)) { ultimo = t; mine.frame(t); } }; if (!window.PALM_STEP) raf = requestAnimationFrame(loop); // in pausa bastano pochi fotogrammi: la batteria ringrazia
+  setTimeout(() => { if (ride === mine && w.guasto()) toast('La scheda grafica non accetta un pezzo del disegno. Riavvia Chrome e riprova.', true); }, 1500);
 }
 function event(k, x) {
   if (k === 'via') { hud.unsign(); } else if (k === 'blocco') { if (!x) { hud.sign('Allenamento finito', 'Continua libero o premi pausa per chiudere'); hud.say('Allenamento finito'); hud.beep(660, 500); return; } hud.beep(1180, 380); const w = x.watts === null ? null : Math.round(x.watts * ride.bias); hud.say(`${x.seg.name}. ${w === null ? 'Libero' : w + ' watt'}${x.cad ? ', cadenza ' + x.cad : ''}. ${say(x.seg.sec)}`); } else if (k === 'conto') hud.beep(760, 110); else if (k === 'giro') { hud.sign(`Giro ${x.n}: ${time(x.t)}`, x.meglio ? 'Il più veloce finora' : ''); hud.beep(x.meglio ? 1180 : 880, 160); } else if (k === 'arrivo') { const g = ride.ghost?.t; hud.sign(`Arrivo in ${time(x)}`, g ? (x < g[g.length - 1] ? `${time(g[g.length - 1] - x)} meglio del fantasma` : `${time(x - g[g.length - 1])} dietro il fantasma`) : ride.route.closed ? 'Continua per un altro giro' : 'Continua: si torna indietro', 7000); hud.beep(988, 160); setTimeout(() => hud.beep(1319, 420), 170); } else if (k === 'salva') data.put('varie', ride.rec.pack(), 'corso').catch(() => {});
 }
 const say = s => { const m = Math.floor(s / 60), r = s % 60; return `${m ? `${m} ${m === 1 ? 'minuto' : 'minuti'}` : ''}${m && r ? ' e ' : ''}${r ? `${r} secondi` : ''}`; };
 async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ride && ride.state !== 'carico') { wake(); ride.last = performance.now(); } else if (ride?.rec?.n) data.put('varie', ride.rec.pack(), 'corso').catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ride && ride.state !== 'carico') { wake(); ride.last = performance.now(); } else if (ride?.rec?.n) data.put('varie', ride.rec.pack(), 'corso').catch(() => {}); else if (document.hidden) world?.smetti(); else if (page === 'percorso') prepara(); });
 
 function pause() {
   if (!ride || ride.state === 'carico') return; ride.pause(); hud.folla(0); const o = settings.get('corsa'), q = ride.plan && ride.goal();
@@ -70,7 +91,7 @@ async function finish() {
   const r = ride; if (!r) return; const p = r.finish(); leave(true); if (p.c.ts.length < 30) { data.del('varie', 'corso').catch(() => {}); toast('Uscita sotto i 30 secondi: non salvata.'); return; } const s = await storico.keep(p), da = invio.vera(s); if (da && invio.automatico()) s.meta.invio = { stato: 'attesa' };
   storico.sheet(s, true); if (s.meta.invio) invio.accoda(s); else if (da && !strava.ready() && settings.get('strava').fit) storico.fitFile(s);
 }
-function leave() { cancelAnimationFrame(raf); ride?.dispose(); ride = null; hud.close(); lock?.release?.().catch(() => {}); lock = null; $('#carico').hidden = true; $('#menu').hidden = false; $('#gl').classList.add('spento'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go('percorso'); }
+function leave() { cancelAnimationFrame(raf); ride?.dispose(); ride = null; world?.accendi(false); hud.close(); lock?.release?.().catch(() => {}); lock = null; $('#carico').hidden = true; $('#menu').hidden = false; $('#gl').classList.add('spento'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go('percorso'); }
 
 // ---- Strava ----
 function setup(after = null) {
@@ -93,10 +114,10 @@ $('#hPausa').onclick = pause; $('#hCam').onclick = () => { if (!ride) return; ri
 addEventListener('keydown', e => { if (!ride || $('#dlg').open) return; if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); pause(); } else if (e.key === 'c') $('#hCam').click(); else if (e.key === 'ArrowUp' && ride.manual !== null) ride.manual = Math.min(900, ride.manual + 10); else if (e.key === 'ArrowDown' && ride.manual !== null) ride.manual = Math.max(0, ride.manual - 10); });
 { const c = $('#gl'); let p = null, giu = null; c.addEventListener('pointerdown', e => { if (!ride) return; p = [e.clientX, e.clientY]; giu = [e.clientX, e.clientY, e.timeStamp]; ride.dragging = true; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (!p || !ride) return; ride.orbit.a += (e.clientX - p[0]) * 0.006; ride.orbit.h = Math.max(-0.2, Math.min(1.6, ride.orbit.h + (e.clientY - p[1]) * 0.004)); p = [e.clientX, e.clientY]; }); const up = () => { p = null; if (ride) ride.dragging = false; }; c.addEventListener('pointerup', e => { up(); if (ride && giu && Math.hypot(e.clientX - giu[0], e.clientY - giu[1]) < 9 && e.timeStamp - giu[2] < 350 && hud.nudo() && !localStorage.getItem('palmride.nudo')) { localStorage.setItem('palmride.nudo', '1'); toast('Riquadri nascosti. Tocca di nuovo il paesaggio per riaverli.'); } giu = null; }); c.addEventListener('pointercancel', up); }
 $('#gl').classList.add('spento');
-allenamento.init(ctx); ciclista.init(ctx); sensori.init(ctx); storico.init(ctx);
+allenamento.init(ctx); sensori.init(ctx); storico.init(ctx);
 (async () => {
   if (window.PALM_SRC) await call('sources', { src: window.PALM_SRC }); percorso.init(ctx); go('percorso'); sensors.restore(); await storico.rescue(); invio.avvia();
   try { const t = await strava.comeBack(); if (t) { toast(`Strava collegato${t.name ? ': ciao ' + t.name.split(' ')[0] : ''}. Da ora le uscite partono da sole.`); go('storico'); const id = +localStorage.getItem('palmride.dopo'); localStorage.removeItem('palmride.dopo'); if (id) { const r = await data.get('uscite', id); if (r) { r.meta.invio = { stato: 'attesa' }; await data.put('uscite', r); storico.sheet(r); } } invio.riprova(); } } catch (e) { toast(e.message, true); }
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.PALM = { ctx, settings, data, sensors, call, percorso, storico, ciclista, get ride() { return ride; }, get world() { return world; }, LIGHTS };
+aggiornamenti(__VERSION__, () => !ride && !parte && $('#foglio').hidden && !$('#dlg').open, vai => { const t = el('<div class="nuova"><span>È pronta una versione nuova.</span><button type="button" class="piatto">Aggiorna</button></div>'); t.querySelector('button').onclick = () => { t.remove(); vai(); }; $('#menu').append(t); });
+window.PALM = { ctx, settings, data, sensors, call, percorso, storico, mondo, terra, get ciclista() { return garage; }, get ride() { return ride; }, get world() { return world; }, LIGHTS };

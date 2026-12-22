@@ -216,12 +216,18 @@ function matchWays(R, near, cell, X, Zt, ox, oz) {
 
 // ---- Suolo: le mappe dipinte su una tela, una per cella ----
 const canvases = new Map();
-const canvas = (name, s, read) => { let c = canvases.get(name + s); if (!c) { c = new OffscreenCanvas(s, s); c.ctx = c.getContext('2d', { willReadFrequently: read, alpha: true }); canvases.set(name + s, c); } return c; };
+// Si dipinge con la CPU di questo worker: la GPU resta tutta per i fotogrammi.
+const canvas = (name, s) => { let c = canvases.get(name + s); if (!c) { c = new OffscreenCanvas(s, s); c.ctx = c.getContext('2d', { willReadFrequently: true, alpha: true }); canvases.set(name + s, c); } return c; };
 const trace = (g, r) => { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); };
+// Raggruppa gli elementi con la stessa chiave, nell'ordine in cui compaiono: un tracciato solo costa meno di tanti.
+const fasci = (list, chiave) => { const m = new Map(); for (const o of list) { const k = chiave(o); (m.get(k) || m.set(k, []).get(k)).push(o); } return m; };
+// Un anello sempre nello stesso verso: così tante case in un tracciato solo si sommano invece di cancellarsi dove si toccano.
+const anello = (g, r, su) => { if (ringArea(r) > 0 === su) return trace(g, r); const n = r.length; g.moveTo(r[n - 2], r[n - 1]); for (let i = n - 4; i >= 0; i -= 2) g.lineTo(r[i], r[i + 1]); };
+const pianta = (g, h) => h.p.forEach((r, i) => anello(g, r, i === 0));
 const fillPoly = (g, p) => { g.beginPath(); for (const r of p) trace(g, r); g.fill('evenodd'); };
 
 function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
-  const c = canvas('m', M, true), g = c.ctx, s = M / (C / k);
+  const c = canvas('m', M), g = c.ctx, s = M / (C / k);
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, M, M); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
   for (const a of cell.area) {
     let f = null; const v = a.kind;
@@ -234,9 +240,9 @@ function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
     else if (v === 'cemetery') f = '#004600';
     if (!f) continue; g.fillStyle = f; fillPoly(g, a.p);
   }
-  g.fillStyle = '#0000ff'; for (const p of cell.water) fillPoly(g, p); for (const h of cell.house) fillPoly(g, h.p);
+  g.fillStyle = '#0000ff'; for (const p of cell.water) fillPoly(g, p); g.beginPath(); for (const h of cell.house) pianta(g, h); g.fill();
   g.strokeStyle = '#0000ff'; g.lineJoin = 'round'; g.lineCap = 'round';
-  for (const { g: l, r } of cell.road) { if (r.tunnel) continue; g.lineWidth = (r.w + (r.rank < 2 ? 1.5 : 3.4)) / k; g.beginPath(); trace(g, l); g.stroke(); }
+  for (const [w, l] of fasci(cell.road.filter(o => !o.r.tunnel), ({ r }) => r.w + (r.rank < 2 ? 1.5 : 3.4))) { g.lineWidth = w / k; g.beginPath(); for (const o of l) trace(g, o.g); g.stroke(); }
   g.lineWidth = 7 / k; for (const l of cell.rail) { g.beginPath(); trace(g, l); g.stroke(); }
   g.lineWidth = 5 / k; for (const l of cell.stream) { if (l.tunnel) continue; g.beginPath(); trace(g, l.g); g.stroke(); }
   g.fillStyle = '#0000ff'; for (const S of SD) { const q = M / C * S.k; g.setTransform(S.ux * q, S.uz * q, S.vx * q, S.vz * q, (S.x - ox) * M / C, (S.z - oz) * M / C); g.beginPath(); g.roundRect(-S.area[0] - 5, -S.area[1] - 5, 2 * S.area[0] + 10, 2 * S.area[1] + 10, S.area[2]); g.fill(); }
@@ -244,7 +250,7 @@ function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
 }
 
 function paintGround(W, cell, T, k, u0, v0, C, o) {
-  const c = canvas('g', T, false), g = c.ctx, s = T / (C / k), px = 1 / s; // px: un pixel in unità di tile
+  const c = canvas('g', T), g = c.ctx, s = T / (C / k), px = 1 / s; // px: un pixel in unità di tile
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.fillStyle = INK.prato; g.fillRect(0, 0, T, T); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
   g.lineJoin = 'round'; g.lineCap = 'round';
@@ -258,21 +264,23 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
       else f = { rock: INK.roccia, ice: INK.ghiaccio, sand: INK.sabbia, wetland: INK.palude, commercial: INK.commercio, retail: INK.commercio, industrial: INK.industria, school: INK.scuola, university: INK.scuola, college: INK.scuola, kindergarten: INK.scuola, hospital: INK.ospedale, cemetery: INK.cimitero, railway: INK.ferrovia, pitch: INK.campo, playground: INK.gioco, stadium: INK.stadio, track: INK.gioco, piazza: INK.piazza, quarry: INK.roccia, military: INK.erba }[v];
       if (!f) continue;
       g.fillStyle = f; fillPoly(g, a.p);
-      if (v === 'farmland' && T > 200) rows(g, a, k, u === 'vineyard' ? 2.6 : u === 'orchard' ? 5 : 3.4, u === 'vineyard' ? 0.30 : 0.10, u === 'vineyard' ? '#56702f' : '#5d5a2a');
+      if (v === 'farmland' && T > 200) rows(g, a, k, u0, v0, u === 'vineyard' ? 2.6 : u === 'orchard' ? 5 : 3.4, u === 'vineyard' ? 0.30 : 0.10, u === 'vineyard' ? '#56702f' : '#5d5a2a');
       if (v === 'pitch' && T > 200) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(px, 0.25 / k); g.beginPath(); trace(g, a.p[0]); g.stroke(); }
     }
     g.fillStyle = INK.acqua; for (const p of cell.water) fillPoly(g, p);
     g.strokeStyle = INK.acqua; for (const l of cell.stream) { if (l.tunnel) continue; g.lineWidth = (l.kind === 'river' ? 7 : l.kind === 'canal' ? 5 : 2.2) / k; g.beginPath(); trace(g, l.g); g.stroke(); }
-    for (const l of cell.rail) { g.strokeStyle = '#8f8578'; g.lineWidth = 4.4 / k; g.beginPath(); trace(g, l); g.stroke(); g.strokeStyle = '#6a615a'; g.lineWidth = 1.9 / k; g.setLineDash([0.5 / k, 0.7 / k]); g.lineCap = 'butt'; g.beginPath(); trace(g, l); g.stroke(); g.setLineDash([]); g.lineCap = 'round'; }
+    if (cell.rail.length) { // binari: massicciata e traversine (da lontano un filo unico)
+      g.beginPath(); for (const l of cell.rail) trace(g, l); g.strokeStyle = '#8f8578'; g.lineWidth = 4.4 / k; g.stroke(); g.lineWidth = 1.9 / k; g.lineCap = 'butt'; if (T > 400) { g.strokeStyle = '#6a615a'; g.setLineDash([0.5 / k, 0.7 / k]); } else g.strokeStyle = '#80766b'; g.stroke(); g.setLineDash([]); g.lineCap = 'round';
+    }
     // Strade: prima i bordi, poi il fondo, dalla più piccola alla più grande.
     const urban = o.town > 10, roads = [...cell.road].filter(r => !r.r.tunnel).sort((a, b) => a.r.rank - b.r.rank);
-    for (const { g: l, r } of roads) { if (r.rank < 2) continue; g.strokeStyle = r.rough ? INK.ciglio : urban ? INK.marciapiede : INK.ciglio; g.lineWidth = (r.w + (urban && r.rank > 2 ? 3.4 : 1.3)) / k; g.beginPath(); trace(g, l); g.stroke(); }
-    for (const { g: l, r } of roads) {
-      g.strokeStyle = r.rough ? INK.sterrato : r.kind === 'path' ? (r.sub === 'pedestrian' || r.sub === 'footway' ? INK.piazza : r.sub === 'cycleway' ? '#a8695a' : INK.sentiero) : r.rank > 5 ? INK.asfaltoGrande : INK.asfalto;
-      g.lineWidth = Math.max(px, r.w / k); g.beginPath(); trace(g, l); g.stroke();
-      if (T > 400 && r.rank >= 5) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(px * 0.7, 0.14 / k); g.setLineDash([3 / k, 4.5 / k]); g.lineCap = 'butt'; g.beginPath(); trace(g, l); g.stroke(); g.setLineDash([]); g.lineCap = 'round'; }
+    for (const [k0, l] of fasci(roads.filter(o => o.r.rank > 1), ({ r }) => `${r.rough || !urban ? INK.ciglio : INK.marciapiede}|${r.w + (urban && r.rank > 2 ? 3.4 : 1.3)}`)) { const [col, w] = k0.split('|'); g.strokeStyle = col; g.lineWidth = w / k; g.beginPath(); for (const o of l) trace(g, o.g); g.stroke(); }
+    const fondo = r => (r.rough ? INK.sterrato : r.kind === 'path' ? (r.sub === 'pedestrian' || r.sub === 'footway' ? INK.piazza : r.sub === 'cycleway' ? '#a8695a' : INK.sentiero) : r.rank > 5 ? INK.asfaltoGrande : INK.asfalto);
+    for (const [k0, l] of fasci(roads, ({ r }) => `${r.rank}|${fondo(r)}|${r.w}`)) {
+      const [rank, col, w] = k0.split('|'); g.strokeStyle = col; g.lineWidth = Math.max(px, w / k); g.beginPath(); for (const o of l) trace(g, o.g); g.stroke();
+      if (T > 400 && rank >= 5) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(px * 0.7, 0.14 / k); g.setLineDash([3 / k, 4.5 / k]); g.lineCap = 'butt'; g.stroke(); g.setLineDash([]); g.lineCap = 'round'; }
     }
-    g.fillStyle = 'rgba(70,64,56,.55)'; for (const h of cell.house) if (!h.gone) fillPoly(g, h.p);
+    g.fillStyle = 'rgba(70,64,56,.55)'; g.beginPath(); for (const h of cell.house) if (!h.gone) pianta(g, h); g.fill();
   }
   for (const S of o.stadi) dipingi(g, S, o.ox, o.oz, T / C); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s); g.lineJoin = 'round'; g.lineCap = 'round';
   // Bordo e sottofondo della strada del percorso, sulla curva già arrotondata.
@@ -288,37 +296,45 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
       }
     }
   }
+  // Grana larga del terreno (72 m di periodo), stesa una volta qui invece che a ogni pixel di ogni fotogramma.
+  const gr = W.grana[T > 400 ? 0 : T > 200 ? 1 : 2], kp = T / C, off = v => -(((v % 72) + 72) % 72) * kp, pat = g.createPattern(gr, 'repeat'), sc = 72 / gr.width * kp;
+  g.setTransform(1, 0, 0, 1, 0, 0); pat.setTransform(new DOMMatrix([sc, 0, 0, sc, off(o.ox), off(o.oz)])); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = false; g.fillStyle = pat; g.fillRect(0, 0, T, T); g.globalCompositeOperation = 'source-over';
   // Ombre: tolgono opacità. Con l'alfa premoltiplicata il suolo si scurisce da solo e la strada può leggere l'ombra dal canale alfa.
-  const sh = canvas('s', T, false), q = sh.ctx; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, T, T); q.setTransform(s, 0, 0, s, -u0 * s, -v0 * s); q.fillStyle = '#000';
-  const { dx, dz, cot } = o.sun;
+  // Un tracciato solo, tutto nello stesso verso: dove due ombre si coprono non si sommano. Gli stadi passano da una tela a parte.
+  const { dx, dz, cot } = o.sun, parte = o.stadi.length > 0, q = parte ? canvas('s', T).ctx : g;
+  if (parte) q.clearRect(0, 0, T, T); else { q.globalCompositeOperation = 'destination-out'; q.globalAlpha = o.sun.shadow; } q.setTransform(s, 0, 0, s, -u0 * s, -v0 * s); q.fillStyle = '#000'; q.beginPath();
   if (cell && T > 128) for (const h of cell.house) {
-    if (h.gone || h.h0 > 2) continue; const L = Math.min(38, (h.tall || h.h) * cot) / k, a = dx * L, b = dz * L;
-    q.beginPath(); const r = h.p[0];
-    for (let i = 0; i + 3 < r.length; i += 2) { q.moveTo(r[i], r[i + 1]); q.lineTo(r[i + 2], r[i + 3]); q.lineTo(r[i + 2] + a, r[i + 3] + b); q.lineTo(r[i] + a, r[i + 1] + b); q.closePath(); q.fill(); q.beginPath(); }
-    trace(q, r); q.fill(); q.beginPath(); for (let i = 0; i < r.length; i += 2) i ? q.lineTo(r[i] + a, r[i + 1] + b) : q.moveTo(r[i] + a, r[i + 1] + b); q.fill();
+    if (h.gone || h.h0 > 2) continue; const alta = h.tall || statura(h, Math.abs(ringArea(h.p[0])) * k * k, seme(h, (h.p[0][0] - u0) * k + o.ox, (h.p[0][1] - v0) * k + o.oz)), L = Math.min(38, alta * cot) / k, a = dx * L, b = dz * L, B = h.b;
+    if (B[2] + Math.max(0, a) < u0 || B[0] + Math.min(0, a) > u0 + CELL || B[3] + Math.max(0, b) < v0 || B[1] + Math.min(0, b) > v0 + CELL) continue; const r = h.p[0], n = r.length; let area = 0;
+    for (let i = 0; i + 3 < n; i += 2) area += r[i] * r[i + 3] - r[i + 2] * r[i + 1]; // bastano i muri opposti al sole e la pianta spostata: il resto sta sotto la casa
+    for (let i = 0; i + 3 < n; i += 2) { const x = r[i], y = r[i + 1], X = r[i + 2], Y = r[i + 3], c = (X - x) * b - (Y - y) * a; if (c * area >= 0) continue; q.moveTo(x, y); if (c > 0) { q.lineTo(X, Y); q.lineTo(X + a, Y + b); q.lineTo(x + a, y + b); } else { q.lineTo(x + a, y + b); q.lineTo(X + a, Y + b); q.lineTo(X, Y); } }
+    if (area > 0) { q.moveTo(r[0] + a, r[1] + b); for (let i = 2; i < n; i += 2) q.lineTo(r[i] + a, r[i + 1] + b); } else { q.moveTo(r[n - 2] + a, r[n - 1] + b); for (let i = n - 4; i >= 0; i -= 2) q.lineTo(r[i] + a, r[i + 1] + b); }
   }
-  for (const S of o.stadi) ombra(q, S, o.ox, o.oz, T / C, o.sun); q.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
-  const ang = Math.atan2(dz, dx);
-  for (const t of o.shade) { const L = t.h * cot * 0.5; q.beginPath(); q.ellipse((t.x + dx * L) / k + u0, (t.z + dz * L) / k + v0, Math.max(t.r, t.h * cot * 0.42) / k, t.r / k, ang, 0, 7); q.fill(); }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = o.sun.shadow; g.drawImage(sh, 0, 0);
+  const ang = Math.atan2(dz, dx), ca = Math.cos(ang), sa = Math.sin(ang);
+  for (const t of o.shade) { const L = t.h * cot * 0.5, x = (t.x + dx * L) / k + u0, y = (t.z + dz * L) / k + v0, R = Math.max(t.r, t.h * cot * 0.42) / k; q.moveTo(x + ca * R, y + sa * R); q.ellipse(x, y, R, t.r / k, ang, 0, 2 * Math.PI); }
+  q.fill();
+  if (parte) { for (const S of o.stadi) ombra(q, S, o.ox, o.oz, T / C, o.sun); q.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = o.sun.shadow; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(canvas('s', T), 0, 0); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   return c.transferToImageBitmap();
 }
 
-function rows(g, a, k, gap, alpha, col) { // solchi e filari
-  const ang = a.seed * Math.PI, c = Math.cos(ang), s = Math.sin(ang), b = a.b, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, r = Math.hypot(b[2] - b[0], b[3] - b[1]) / 2, d = gap / k;
-  if (r / d > 900) return;
+function rows(g, a, k, u0, v0, gap, alpha, col) { // solchi e filari, solo nella parte del campo che cade nella cella
+  const b = [Math.max(a.b[0], u0), Math.max(a.b[1], v0), Math.min(a.b[2], u0 + CELL), Math.min(a.b[3], v0 + CELL)]; if (b[2] <= b[0] || b[3] <= b[1]) return;
+  const ang = a.seed * Math.PI, c = Math.cos(ang), s = Math.sin(ang), d = gap / k, r = Math.hypot(b[2] - b[0], b[3] - b[1]) / 2, m = (b[0] + b[2]) / 2, n = (b[1] + b[3]) / 2, f = Math.round((n * c - m * s) / d) * d - (n * c - m * s), cx = m - s * f, cy = n + c * f; // righe allineate da una cella all'altra
   g.save(); g.beginPath(); for (const p of a.p) trace(g, p); g.clip('evenodd'); g.globalAlpha = alpha; g.strokeStyle = col; g.lineWidth = d * 0.45; g.beginPath();
-  for (let t = -r; t < r; t += d) { g.moveTo(cx - s * t - c * r, cy + c * t - s * r); g.lineTo(cx - s * t + c * r, cy + c * t + s * r); }
+  for (let t = -Math.ceil(r / d) * d; t < r; t += d) { g.moveTo(cx - s * t - c * r, cy + c * t - s * r); g.lineTo(cx - s * t + c * r, cy + c * t + s * r); }
   g.stroke(); g.restore();
 }
 
 // ---- Case ----
+// Altezza in metri; se la mappa non la dice si stima dalla pianta. Vale la stessa da ogni cella: le ombre continuano oltre il confine.
+function statura(h, area, s) { return (h.tall ||= Math.max(2.4, h.h !== 5 && h.h !== 4 ? h.h : area > 900 ? 7 + s * 5 : area > 260 ? 8 + Math.floor(s * 3) * 3 : area < 45 ? 3 : 5.6 + s * 1.6)); }
+const seme = (h, x, z) => h.seed ?? hash2(x * 2, z * 2, 1);
 function house(m, h, X, Zt, surf, ox, oz, dist, R, near, W) {
   const o = h.p[0], pts = []; for (let i = 0; i < o.length - 2; i += 2) pts.push([X(o[i]), Zt(o[i + 1])]);
   let area = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; } area = Math.abs(area / 2);
   if (area < (dist > 150 ? 60 : 12)) { h.gone = true; return 0; }
-  const wx = pts[0][0] + ox, wz = pts[0][1] + oz, s1 = h.seed ?? hash2(wx * 2, wz * 2, 1), s2 = hash2(wx * 2, wz * 2, 2), s3 = hash2(wx * 2, wz * 2, 3);
+  const wx = pts[0][0] + ox, wz = pts[0][1] + oz, s1 = seme(h, wx, wz), s2 = hash2(wx * 2, wz * 2, 2), s3 = hash2(wx * 2, wz * 2, 3);
   // Il percorso non può attraversare una casa: se succede è un sottopasso o un'imprecisione, e la casa si toglie.
   const bx = [X(h.b[0]), Zt(h.b[1]), X(h.b[2]), Zt(h.b[3])];
   for (const i of near) {
@@ -326,9 +342,7 @@ function house(m, h, X, Zt, surf, ox, oz, dist, R, near, W) {
     if (x < bx[0] - pad || x > bx[2] + pad || z < bx[1] - pad || z > bx[3] + pad) continue;
     if (inside(pts, x, z) || edgeDist(pts, x, z) < pad * 0.72) { h.gone = true; return 0; }
   }
-  let ht = h.h;
-  if (ht === 5 || ht === 4) ht = area > 900 ? 7 + s1 * 5 : area > 260 ? 8 + Math.floor(s1 * 3) * 3 : area < 45 ? 3 : 5.6 + s1 * 1.6; // altezza non mappata
-  ht = Math.max(2.4, ht); h.tall = ht;
+  const ht = statura(h, area, s1);
   let lo = 1e9, sum = 0; for (const p of pts) { const y = surf(p[0], p[1]); lo = Math.min(lo, y); sum += y; } const mid = sum / pts.length, g0 = Math.min(mid, lo + 2.5);
   const y0 = h.h0 > 1.5 ? g0 + h.h0 : lo - 0.8, y1 = g0 + ht;
   const shed = area > 1100 && ht < 14, block = ht > 15.5, glass = ht > 52;
@@ -425,12 +439,12 @@ function ribbon(W, R, mine, ox, oz, cell, X, Zt, m, surf, town, C) {
   };
   const runs = []; for (const i of mine) { const l = runs[runs.length - 1]; if (l && i === l[1] + 1) l[1] = i; else runs.push([i, i]); }
   for (const [a, b0] of runs) {
-    const b = Math.min(R.n - 1, b0 + 1); if (b <= a) continue;
+    const b = Math.min(R.n - 1, b0 + 1), giro = Math.floor(a * R.ds / 6045) * 6045; if (b <= a) continue;
     let prev = -1;
     for (let i = a; i <= b; i++) {
       if (R.dup[i] && (i === a || R.dup[i - 1]) && (i === b || R.dup[i + 1])) { prev = -1; continue; }
       const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = R.T[i] + (mark(i) ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0);
-      for (const [o, d] of [[-w - 0.3, -0.35], [-w, 0], [w, 0], [w + 0.3, -0.35]]) { P.push(x - tz * o, y + d, z + tx * o); N.push(-tx * g / l * 127, 127 / l, -tz * g / l * 127, 0); A.push(o, i * R.ds, w, look); }
+      for (const [o, d] of [[-w - 0.3, -0.35], [-w, 0], [w, 0], [w + 0.3, -0.35]]) { P.push(x - tz * o, y + d, z + tx * o); N.push(-tx * g / l * 127, 127 / l, -tz * g / l * 127, 0); A.push(o, i * R.ds - giro, w, look); }
       if (prev >= 0) for (let c = 0; c < 3; c++) { const p = prev + c, q = nv + c; I.push(p, p + 1, q, p + 1, q + 1, q); }
       prev = nv; nv += 4;
     }

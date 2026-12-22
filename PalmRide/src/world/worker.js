@@ -5,6 +5,8 @@ import { makeFrame, tileRect } from '../geo.js';
 import { Dem, decodeTerrarium } from './dem.js';
 import { buildChunk, indexTile, WANTED } from './chunk.js';
 import { buildFar } from './far.js';
+import { facciate, grana, rumore, STRATI } from './trame.js';
+import { corpo } from './corpo.js';
 
 const SRC = {
   tilejson: 'https://tiles.openfreemap.org/planet',
@@ -12,9 +14,9 @@ const SRC = {
 };
 const CACHE = 'palmride-mappe-1', DAYS = 90, MAXTILES = 2600;
 
-// ---- Rete: al massimo 4 richieste insieme, copia locale per ripedalare senza rete ----
+// ---- Rete: al massimo 8 richieste insieme, copia locale per ripedalare senza rete ----
 let running = 0; const queue = [];
-const slot = () => new Promise(r => { if (running < 4) { running++; r(); } else queue.push(r); });
+const slot = () => new Promise(r => { if (running < 8) { running++; r(); } else queue.push(r); });
 const free = () => { const n = queue.shift(); n ? n() : running--; };
 const stats = { net: 0, cache: 0, bytes: 0, errors: 0 };
 let store = null;
@@ -63,7 +65,7 @@ async function terrarium(z, x, y) {
 const dem = new Dem(12, terrarium, 20), dem11 = new Dem(11, terrarium, 12), dem10 = new Dem(10, terrarium, 18);
 
 // ---- Mondo attuale ----
-let W = null, epoch = 0;
+let W = null, epoch = 0, GRANA = null;
 function setWorld(m) {
   const R = m.route; epoch = m.epoch;
   R.dup = new Uint8Array(R.n);
@@ -81,12 +83,14 @@ function setWorld(m) {
   }
   const distance = (x, z) => { let b = 1e18; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
-  W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight };
+  W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight, grana: GRANA ||= grana(rumore()) };
   W.stadi = Object.keys(STADI).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
   dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame);
 }
 
 const jobs = {
+  // Tutto ciò che si calcola una volta sola per la scheda grafica: rumore, facciate, forma del ciclista.
+  async trame() { const noise = rumore(), fac = facciate(), corpi = [corpo(1), corpo(0.5)]; GRANA = grana(noise); return { noise, fac, strati: STRATI, corpi, transfer: [noise.buffer, fac.buffer, ...corpi.flatMap(c => [c.P.buffer, c.N.buffer, c.S.buffer, c.I.buffer])] }; },
   async heights({ lon0, lat0, X, Z }) { // quote del terreno lungo il percorso
     const frame = makeFrame(lon0, lat0), d = new Dem(12, terrarium, 60); d.setFrame(frame);
     const out = new Float32Array(X.length), step = 250;

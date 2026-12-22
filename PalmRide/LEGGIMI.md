@@ -1,4 +1,4 @@
-# PalmRide 1.3 – web app installabile
+# PalmRide 1.4 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -10,13 +10,19 @@ Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a
 
 Sul Galaxy Tab S5e (Android 11 o precedente) la ricerca Bluetooth funziona solo con la **posizione del tablet accesa** e il permesso di posizione dato a Chrome.
 
+## Apertura e aggiornamenti
+
+PalmRide si apre dalla copia sul tablet, senza aspettare la rete. La versione nuova si scarica da sola: se l'app è appena aperta e non l'hai ancora toccata si aggiorna subito, altrimenti compare **È pronta una versione nuova** con il tasto **Aggiorna**.
+
+Mentre guardi un percorso, la partenza si costruisce da sola in sottofondo: quando tocchi **Pedala** la strada c'è già. Ad app ferma vengono messi da parte anche i percorsi pronti che non hai ancora aperto. Con la rete del telefono o il risparmio dati attivo non succede, e tutto si carica quando serve.
+
 ## Grafica e fotogrammi al secondo
 
 La nitidezza si regola da sola per restare fluida. Nel menu di pausa puoi scegliere:
 
 - **Grafica**: automatica, più fluida o più dettagliata.
 - **Riquadri in orizzontale**: piccoli (due righe sottili, il resto è paesaggio) o grandi, per chi legge da lontano.
-- **Fotogrammi al secondo**: 30, 60, 144 oppure automatici. In automatico decide la GPU: 30 sui chip di fascia media come quello del Tab S5e (Adreno 615), 60 su quelli intermedi, 144 su quelli potenti.
+- **Fotogrammi al secondo**: 30, 60, 144 oppure automatici. In automatico si parte dalla classe della GPU (30 per quella del Tab S5e, Adreno 615; 60 per le intermedie; 144 per le potenti). Se c'è margine, PalmRide prova i 60 per qualche secondo e li tiene solo se sono regolari. La volta dopo parte dal ritmo che ha funzionato.
 
 Un tocco sul paesaggio nasconde tutti i riquadri; un altro li riporta.
 
@@ -30,7 +36,7 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
-I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare il paesaggio serve la rete.
+I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
 
 ### Gli stadi in 3D
 

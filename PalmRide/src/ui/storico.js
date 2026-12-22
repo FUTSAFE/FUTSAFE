@@ -13,12 +13,12 @@ const athlete = r => ({ ...settings.get('atleta'), hrMax: r.meta.hrMax || settin
 const slug = r => `PalmRide ${r.meta.name} ${new Date(r.meta.start).toISOString().slice(0, 10)}`.replace(/[^\p{L}\d _-]+/gu, '').replace(/ +/g, '-');
 
 export async function show() {
-  const box = $('#uscite'); let l = []; try { l = (await data.all('uscite')).sort((a, b) => b.id - a.id); } catch { /* archivio non disponibile */ }
+  const box = $('#uscite'); let l = []; try { l = (await data.indice('uscite')).sort((a, b) => b.id - a.id); } catch { /* archivio non disponibile */ }
   if (!l.length) { box.innerHTML = '<h2 class="capo">Nessuna uscita</h2><p class="tenue">Le uscite che finisci compaiono qui, con grafici, file FIT e caricamento su Strava.</p>'; box.append(connectRow()); return; }
   const tot = l.reduce((s, r) => ({ d: s.d + r.sum.dist, t: s.t + r.sum.sec, u: s.u + r.sum.up }), { d: 0, t: 0, u: 0 });
   box.innerHTML = `<h2 class="capo">${l.length} ${l.length === 1 ? 'uscita' : 'uscite'}, ${km(tot.d, 0)} km, ${time(tot.t)} ore, ${num(tot.u)} m di dislivello</h2>`.replace(' ore', tot.t >= 3600 ? ' ore' : ' minuti'); box.append(connectRow());
   const t = el('<table><thead><tr><th>Percorso</th><th>Distanza</th><th>Tempo</th><th>Dislivello</th><th>FC media</th><th>Watt medi</th><th>TRIMP</th></tr></thead><tbody></tbody></table>');
-  for (const r of l) { const s = r.sum, tr = el(`<table><tbody><tr class="apri" tabindex="0"><td>${esc(r.meta.name)}<small>${day(r.meta.start)}${r.meta.recovered ? ', recuperata' : ''}${r.meta.strava ? ', su Strava' : { attesa: ', in attesa di Strava', corso: ', invio a Strava in corso', errore: ', non inviata a Strava' }[r.meta.invio?.stato] || ''}</small></td><td>${km(s.dist, 1)} km</td><td>${time(s.sec)}</td><td>${num(s.up)} m</td><td>${num(s.hrAvg)}</td><td>${s.wAvg ? num(s.wAvg) + (s.real ? '' : ' <small>stimati</small>') : '–'}</td><td>${s.hrAvg ? num(s.trimp) : '–'}</td></tr></tbody></table>`).querySelector('tr'); tr.onclick = () => sheet(r); tr.onkeydown = e => { if (e.key === 'Enter') sheet(r); }; t.tBodies[0].append(tr); }
+  for (const r of l) { const s = r.sum, tr = el(`<table><tbody><tr class="apri" tabindex="0"><td>${esc(r.meta.name)}<small>${day(r.meta.start)}${r.meta.recovered ? ', recuperata' : ''}${r.meta.strava ? ', su Strava' : { attesa: ', in attesa di Strava', corso: ', invio a Strava in corso', errore: ', non inviata a Strava' }[r.meta.invio?.stato] || ''}</small></td><td>${km(s.dist, 1)} km</td><td>${time(s.sec)}</td><td>${num(s.up)} m</td><td>${num(s.hrAvg)}</td><td>${s.wAvg ? num(s.wAvg) + (s.real ? '' : ' <small>stimati</small>') : '–'}</td><td>${s.hrAvg ? num(s.trimp) : '–'}</td></tr></tbody></table>`).querySelector('tr'); const apri = async () => { const x = await data.get('uscite', r.id); if (x) sheet(x); }; tr.onclick = apri; tr.onkeydown = e => { if (e.key === 'Enter') apri(); }; t.tBodies[0].append(tr); }
   box.append(t);
 }
 let aperta = null;
@@ -76,4 +76,4 @@ export async function rescue() { // uscita interrotta da una chiusura improvvisa
   try { const r = await data.get('varie', 'corso'); if (r && r.c.ts.length > 60) { r.meta.recovered = true; await keep(r); toast('Ho recuperato l\'uscita interrotta: è nello Storico.'); } else if (r) await data.del('varie', 'corso'); } catch { /* niente da recuperare */ }
 }
 // Miglior tempo sullo stesso percorso, per il fantasma.
-export async function best(key) { try { const l = (await data.all('uscite')).filter(r => r.meta.key === key && r.meta.finish); if (!l.length) return null; const b = l.reduce((a, c) => (c.meta.finish < a.meta.finish ? c : a)), n = b.meta.finish; return { t: Array.from({ length: n }, (_, i) => i + 1), d: Array.from(b.c.d.slice(0, n)), label: time(n) }; } catch { return null; } }
+export async function best(key) { try { const l = (await data.indice('uscite')).filter(r => r.meta.key === key && r.meta.finish); if (!l.length) return null; const b = await data.get('uscite', l.reduce((a, c) => (c.meta.finish < a.meta.finish ? c : a)).id), n = b.meta.finish; return { t: Array.from({ length: n }, (_, i) => i + 1), d: Array.from(b.c.d.slice(0, n)), label: time(n) }; } catch { return null; } }
