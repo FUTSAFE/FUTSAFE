@@ -10,7 +10,15 @@ Indirizzo: https://futsafe.github.io/FUTSAFE/palmlab/
 2. Al primo collegamento Chrome chiede il permesso «Dispositivi nelle vicinanze» (su Android 11 o precedenti, «Posizione»).
 3. Dopo la prima apertura l'app parte sempre dalla copia sul telefono, quindi subito e anche senza rete. Quando esce una versione nuova si aggiorna da sola all'apertura; se la stai usando compare **Aggiorna** e decidi tu quando.
 
-Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome chiude il Bluetooth. Con il telefono di traverso il numero prende tutta l'altezza e si legge da lontano. Il tasto **Indietro** chiude il dettaglio o torna a Live; con un sensore collegato chiede conferma prima di uscire.
+Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome chiude il Bluetooth. Il tasto **Indietro** chiude il dettaglio o torna a Live; con un sensore collegato chiede conferma prima di uscire.
+
+### Grandezza
+
+Sul telefono PalmLab parte ingrandita al 120%, con il numero largo quanto lo schermo. In **Altro › Aspetto › Grandezza sul telefono** si sceglie 100%, 120% o 140%. È un ingrandimento vero: cresce tutto in proporzione e niente esce di lato.
+
+Con il telefono di traverso il numero viene per primo e riempie lo schermo; atleta, esercizio e carico si trovano scorrendo appena più giù.
+
+Chrome ricorda lo zoom e la modalità «Sito desktop» per tutto l'indirizzo, quindi anche per le altre app FUTSAFE. Se la pagina ne esce rimpicciolita PalmLab lo compensa da sola, e nello stesso punto c'è scritto che cosa sta succedendo.
 
 ## Encoder VBT01
 

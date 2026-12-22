@@ -43,7 +43,7 @@
     const title = rm ? `1RM stimato ${A.fmt.kg(A.half(rm.kg))} kg` : !U.isNum(ex.mvt) && !ex.eq ? 'Profilo carico-velocità' : !pts.length ? 'Nessun dato' : 'Servono almeno due carichi';
     el.innerHTML = `<h2>${esc(title)}</h2>
       <p class="muted" style="margin:-6px 0 10px">${esc(ex.name)}, ${esc(at.name)}, ${esc(scope)}.${lv.ok && U.isNum(ex.mvt) ? ` MVT ${U.n(ex.mvt, 2)} m/s, ${lv.n} punti.` : ''}</p>
-      <div class="ctx" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="ctx sel">
         <label class="fld"><span>Atleta</span><select id="pAth">${opts(A.ath, at.id)}</select></label>
         <label class="fld"><span>Esercizio</span><select id="pEx">${opts(A.ex, ex.id)}</select></label>
         <div class="fld wide"><span>Periodo</span>${segHtml('pPer', [['last', 'Ultima'], ['30', '30 g'], ['90', '90 g'], ['all', 'Tutto']], A.set.pPeriod)}</div>
@@ -125,7 +125,7 @@
     const t0 = since(A.set.period);
     const pool = A.sessions.filter(s => s.startedAt >= t0 && (type === 'vbt' ? isVbt(s) && (s.sets || []).some(x => x.athleteId === at.id) : s.type === 'jump' && s.athleteId === at.id)).sort((a, b) => b.startedAt - a.startedAt);
     el.innerHTML = `<h2>Storico</h2>
-      <div class="ctx" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="ctx sel">
         <label class="fld"><span>Atleta</span><select id="hAth">${opts(A.ath, at.id)}</select></label>
         <div class="fld"><span>Tipo</span>${segHtml('hType', [['vbt', 'Ripetizioni'], ['jump', 'Salti']], type)}</div>
         <div class="fld wide"><span>Periodo</span>${segHtml('hPer', [['30', '30 g'], ['90', '90 g'], ['365', '1 anno'], ['all', 'Tutto']], A.set.period)}</div>
@@ -243,7 +243,7 @@
   H.selOf = s => s.sets[Math.min(H.selSet, s.sets.length - 1)];
   H.reps = s => {
     const met = A.set.metric, mk = H.met || 'mv', md = A.extra.METRICS.find(q => q[0] === mk);
-    const groups = s.sets.map(x => { const vl = PL.liveVL(x, { metric: met, exclPartial: A.set.exclPartial }); return { label: 'S' + x.n + ' ' + A.fmt.kg(x.load) + ' kg' + (x.rpe ? ' RPE ' + x.rpe : ''), bars: x.reps.map(r => { const st = A.statusOf(vl[r.i]), val = A.extra.repVal(r, x, mk); return { v: val, x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, tip: [{ v: U.n(val, md[3]) + ' ' + md[2], l: md[1] + ', serie ' + x.n + ', rip. ' + r.i }, { v: vl[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vl[r.i] * 100) + '%' }, { v: U.n(r[met], 2) + ' m/s', l: met === 'mpv' ? 'MPV' : 'MV' }] }; }) }; });
+    const groups = s.sets.map(x => { const vl = PL.liveVL(x, { metric: met, exclPartial: A.set.exclPartial }); return { label: 'S' + x.n + ' ' + A.fmt.kg(x.load) + ' kg' + (x.rpe ? ' RPE ' + x.rpe : ''), short: 'S' + x.n + ' ' + A.fmt.kg(x.load), tiny: 'S' + x.n, bars: x.reps.map(r => { const st = A.statusOf(vl[r.i]), val = A.extra.repVal(r, x, mk); return { v: val, x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, tip: [{ v: U.n(val, md[3]) + ' ' + md[2], l: md[1] + ', serie ' + x.n + ', rip. ' + r.i }, { v: vl[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vl[r.i] * 100) + '%' }, { v: U.n(r[met], 2) + ' m/s', l: met === 'mpv' ? 'MPV' : 'MV' }] }; }) }; });
     C.bars($('#dB'), { h: 240, groups, xlab: false, aria: md[1] + ' per ripetizione in tutte le serie' });
   };
   H.setPart = s => {
@@ -320,7 +320,7 @@
         <label class="fld"><span>Sedute per la fascia di riferimento</span><input data-s="jump.baseN" inputmode="decimal" value="${num(s.jump.baseN)}"></label>
         <label class="fld"><span>Ampiezza fascia (× CV)</span><input data-s="jump.swcK" inputmode="decimal" value="${num(s.jump.swcK)}"></label>
       </div><p class="hint">Altezza dal tempo di volo: h = g·t²/8. La compensazione aggiunge l’alzata sulle punte, come «height offset» di FightTech; lasciala a 0 per confrontare i dati con il tappeto.</p></div>
-      <div class="sect"><h3>Aspetto</h3><div class="form" style="align-items:end"><div class="fld"><span>Tema</span>${segHtml('mTheme', [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']], s.theme)}</div></div>
+      <div class="sect"><h3>Aspetto</h3><div class="sel"><div class="fld"><span>Tema</span>${segHtml('mTheme', [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']], s.theme)}</div>${window.PalmSize && PalmSize.on ? `<div class="fld"><span id="mSizeL">Grandezza sul telefono</span>${segHtml('mSize', [[1, '100%'], [1.2, '120%'], [1.4, '140%']], s.size || PalmSize.def)}</div>` : ''}</div>${window.PalmSize && PalmSize.on ? '<p class="hint" id="mSizeH"></p>' : ''}
         <p class="d" style="font-size:22px;margin:12px 0 2px">Carattere: ${esc(fontState)}</p>
         <p class="hint">Juventus Fans è il carattere proprietario della Juventus: non posso pubblicarlo nel sito. Carica il file .ttf o .otf che hai sul telefono: resta salvato solo su questo dispositivo e sostituisce Teko in tutta l’app, grafici compresi.</p>
         <div class="row" style="margin-top:10px"><label class="b">Carica carattere<input type="file" id="mFont" accept=".ttf,.otf,.woff,.woff2,font/*" hidden></label>${PL.Font.name ? '<button class="b" id="mFontX">Torna a Teko</button>' : ''}</div></div>
@@ -338,6 +338,8 @@
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
     bindSeg('mMet', k => { s.metric = k; A.save(); });
     bindSeg('mTheme', k => { s.theme = k; A.save(); A.applyTheme(); });
+    /* la pagina cambia altezza: il comando resta sotto il dito */
+    bindSeg('mSize', k => { s.size = +k; A.save(); const b = $('#mSize'), y = b.getBoundingClientRect().top / innerHeight; PalmSize.set(s.size); M.sizeHint(); scrollBy(0, b.getBoundingClientRect().top - y * innerHeight); }); M.sizeHint();
     el.onclick = M.click;
     $('#mFont').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { await PL.Font.set(f); A.toast('Carattere applicato: ' + f.name); A.redraw(); M.render(); } catch (err) { A.toast('Non riesco a leggere questo file di carattere'); } };
     if ($('#mFontX')) $('#mFontX').onclick = async () => { await PL.Font.clear(); A.redraw(); M.render(); };
@@ -365,6 +367,11 @@
   };
   /* un numero fuori dai limiti si riporta al limite più vicino, un testo non valido lascia il valore di prima; il campo mostra sempre quello che vale */
   const num = x => U.n(x, x % 1 === 0 ? 0 : Math.round(x * 10) === x * 10 ? 1 : 2);
+  M.sizeHint = () => {
+    const el = $('#mSizeH'), P = window.PalmSize; if (!el) return;
+    const far = P.css !== 1 && P.chrome < 0.7 ? 'Chrome sta mostrando questo indirizzo come «Sito desktop», cioè molto più piccolo: PalmLab lo compensa da solo. Per toglierlo: menu ⋮ di Chrome › Sito desktop.' : P.chrome < 0.92 ? `In Chrome lo zoom di questo indirizzo è al ${Math.round(P.chrome * 100)}%: PalmLab lo compensa da solo.` : '';
+    el.textContent = `Vale per tutta l’app, dritta e di traverso. ${far} Schermo ${screen.width} × ${screen.height}, pagina larga ${P.page}.`.replace(/\s+/g, ' ');
+  };
   M.setVal = (inp) => {
     const s = A.set, key = inp.dataset.s, [obj, k] = A.path(key);
     if (inp.type === 'checkbox') obj[k] = inp.checked;

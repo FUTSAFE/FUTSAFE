@@ -9,10 +9,10 @@
   C.css = css;
   const FONT = () => css('--disp') || 'sans-serif';
   let mctx = null;
-  const tw = (s, px) => {
-    const k = px + '|' + s; let w = twC.get(k); if (w !== undefined) return w;
+  const tw = C.tw = (s, px, wt = 500) => {
+    const k = px + '|' + wt + '|' + s; let w = twC.get(k); if (w !== undefined) return w;
     if (!mctx) mctx = document.createElement('canvas').getContext('2d');
-    mctx.font = `500 ${px}px ${FONT()}`; w = mctx.measureText(String(s)).width;
+    mctx.font = `${wt} ${px}px ${FONT()}`; w = mctx.measureText(String(s)).width;
     if (twC.size > 3000) twC.clear(); twC.set(k, w); return w;
   };
 
@@ -51,12 +51,15 @@
       tt.appendChild(d);
     }
     tt.hidden = false;
-    const W = innerWidth, H = innerHeight, bw = tt.offsetWidth, bh = tt.offsetHeight;
+    /* se la pagina è ingrandita con lo zoom dei CSS, le coordinate del tocco e quelle del riquadro hanno unità diverse */
+    const bw = tt.offsetWidth, bh = tt.offsetHeight, z = tt.getBoundingClientRect().width / bw || 1, W = innerWidth / z, H = innerHeight / z; x /= z; y /= z;
     let px = x + 14, py = y - bh - 12; if (px + bw > W - 8) px = x - bw - 14; if (px < 8) px = 8; if (py < 8) py = y + 16; if (py + bh > H - 8) py = H - bh - 8;
     tt.style.transform = `translate(${Math.round(px)}px,${Math.round(py)}px)`;
   };
   /* il riquadro si chiude scorrendo o toccando altrove. Con il dito resta 4 secondi dopo averlo alzato: prima lo copre la mano */
   let tipT = 0, tipOff = null;
+  /* punto toccato, nelle unità del disegno */
+  const at = (svg, ev) => { const b = svg.getBoundingClientRect(), z = b.width / svg.width.baseVal.value || 1; return [(ev.clientX - b.left) / z, (ev.clientY - b.top) / z]; };
   const hideTip = () => { clearTimeout(tipT); if (tipOff) tipOff(); tipOff = null; C.tip(null); };
   const onLeave = (hit, off) => hit.addEventListener('pointerleave', e => { clearTimeout(tipT); if (tipOff && tipOff !== off) tipOff(); tipOff = off || null; if (e.pointerType === 'touch') tipT = setTimeout(hideTip, 4000); else hideTip(); });
   document.addEventListener('scroll', hideTip, { passive: true, capture: true });
@@ -85,7 +88,7 @@
   /* ---------- grafico XY: linee, punti, bande, riferimenti ---------- */
   C.xy = (el, spec) => mount(el, () => drawXY(el, spec));
   function drawXY(el, sp) {
-    const W = Math.max(260, el._plW), H = sp.h || 240;
+    const W = Math.max(230, el._plW), H = sp.h || 240;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     const eat = (x, y) => { if (isFinite(x)) { if (x < x0) x0 = x; if (x > x1) x1 = x; } if (isFinite(y)) { if (y < y0) y0 = y; if (y > y1) y1 = y; } };
     for (const s of sp.series) { if (s.band) for (const b of s.band) { eat(b[0], b[1]); eat(b[0], b[2]); } else for (const p of s.pts || []) eat(p[0], p[1]); }
@@ -142,7 +145,7 @@
     const svg = el.querySelector('svg'), hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh');
     const ser = sp.series.filter(s => !s.band && s.pts && s.pts.length && s.name);
     const move = (ev) => {
-      const b = svg.getBoundingClientRect(), mx = ev.clientX - b.left, my = ev.clientY - b.top;
+      const [mx, my] = at(svg, ev);
       if (sp.hover === 'pt') {
         let best = null, bd = 1e9;
         for (const s of ser) for (const p of s.pts) { if (!isFinite(p[1])) continue; const d = Math.hypot(sx(p[0]) - mx, sy(p[1]) - my); if (d < bd) { bd = d; best = { s, p }; } }
@@ -165,7 +168,7 @@
   /* ---------- barre verticali (le «strisce»): una per ripetizione, gruppi per serie ---------- */
   C.bars = (el, spec) => mount(el, () => drawBars(el, spec));
   function drawBars(el, sp) {
-    const W = Math.max(260, el._plW), H = sp.h || 220;
+    const W = Math.max(230, el._plW), H = sp.h || 220;
     const groups = sp.groups.filter(g2 => g2.bars.length);
     let top = Math.max(sp.y && sp.y.max || 0, sp.band ? sp.band.hi : 0);
     for (const g2 of groups) for (const b of g2.bars) if (b.v > top && isFinite(b.v)) top = b.v;
@@ -185,6 +188,9 @@
     /* etichette sotto le barre: tutte se ci stanno, altrimenti una ogni tante */
     let lw = 0; if (sp.xlab !== false) for (const g2 of groups) g2.bars.forEach((b, i) => { lw = Math.max(lw, tw(b.x != null ? b.x : i + 1, 14)); });
     const every = Math.max(1, Math.ceil((lw + 5) / unit));
+    /* nomi dei gruppi: interi se ci stanno, altrimenti in breve, altrimenti uno ogni tanti */
+    const pitch = Math.min(...groups.map(q => (q.bars.length + 0.9) * unit)), wide = f => Math.max(0, ...groups.map(q => tw(f(q), 15))) + 7;
+    const gname = [q => q.label, q => q.short || q.label, q => q.tiny || q.short || q.label], gn = gname.find(f => wide(f) <= pitch) || gname[2], gev = Math.max(1, Math.ceil(wide(gn) / pitch));
     let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sp.aria || '')}">`;
     for (const v of Y.t) { if (v > Y.hi + 1e-9) continue; const y = sy(v).toFixed(1); o += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml - 8}" y="${+y + 5}" text-anchor="end">${esc(fy(v))}</text>`; }
     if (sp.band) { const y1 = sy(Math.min(sp.band.hi, Y.hi)), y0 = sy(sp.band.lo); o += `<rect x="${ml}" y="${y1}" width="${pw}" height="${Math.max(0, y0 - y1)}" fill="${sp.band.color || 'var(--acc)'}" fill-opacity=".1"/>`; if (sp.band.label) o += `<text class="rlab" x="${W - mr + 6}" y="${y1 + 12}">${esc(sp.band.label)}</text>`; }
@@ -204,7 +210,7 @@
         marks.push({ x0: x, x1: x + unit, b, g: g2 });
         x += unit;
       });
-      if (groups.length > 1 || sp.glab) o += `<text class="glab" x="${((gx0 + x) / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(g2.label)}</text>`;
+      if ((groups.length > 1 || sp.glab) && gi % gev === 0) o += `<text class="glab" x="${((gx0 + x) / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(gn(g2))}</text>`;
       if (gi < groups.length - 1) { x += unit * 0.9; }
     });
     o += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${sy(0)}" y2="${sy(0)}"/>`;
@@ -217,7 +223,7 @@
     el.innerHTML = o;
     const svg = el.querySelector('svg'), hit = svg.querySelector('.hit');
     const move = ev => {
-      const bb = svg.getBoundingClientRect(), mx = ev.clientX - bb.left;
+      const [mx] = at(svg, ev);
       const m = marks.find(q => mx >= q.x0 && mx < q.x1);
       if (!m) { C.tip(null); return; }
       C.tip(m.b.tip || [{ v: fy(m.b.v) }], ev.clientX, ev.clientY);
@@ -228,7 +234,7 @@
 
   /* ---------- barre orizzontali segmentate (tempi eccentrica / pausa / concentrica) ---------- */
   C.seg = (el, spec) => mount(el, () => {
-    const W = Math.max(260, el._plW), rows = spec.rows, rh = 14, gap = 8;
+    const W = Math.max(230, el._plW), rows = spec.rows, rh = 14, gap = 8;
     const tot = Math.max(...rows.map(r => r.parts.reduce((a, p) => a + (p.v || 0), 0)), 0.1);
     const X = C.ticks(0, tot, Math.max(3, Math.round(W / 120))); X.lo = 0;
     const ml = 34, mr = 12, mt = 4, pw = W - ml - mr, H = mt + rows.length * (rh + gap) + 26;
@@ -246,13 +252,13 @@
     if (spec.legend) o = `<div class="lg">${spec.legend.map(l => `<span><i style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
     el.innerHTML = o;
     const svg = el.querySelector('svg');
-    const hit = svg.querySelector('.hit'), move = ev => { const bb = svg.getBoundingClientRect(), my = ev.clientY - bb.top; const m = marks.find(q => my >= q.y0 && my < q.y1); if (!m) return C.tip(null); C.tip([{ v: 'rip. ' + m.r.label, l: '' }].concat(m.r.parts.map(p => ({ v: U.n(p.v, 2) + ' s', l: p.name, c: p.color }))), ev.clientX, ev.clientY); };
+    const hit = svg.querySelector('.hit'), move = ev => { const [, my] = at(svg, ev), m = marks.find(q => my >= q.y0 && my < q.y1); if (!m) return C.tip(null); C.tip([{ v: 'rip. ' + m.r.label, l: '' }].concat(m.r.parts.map(p => ({ v: U.n(p.v, 2) + ' s', l: p.name, c: p.color }))), ev.clientX, ev.clientY); };
     hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
   });
 
   /* ---------- stime a confronto: un punto per metodo, linea = ± errore standard, valore scritto a destra ---------- */
   C.forest = (el, spec) => mount(el, () => {
-    const rows = spec.rows.filter(r => isFinite(r.v)), W = Math.max(260, el._plW), rh = 30, FS = 16;
+    const rows = spec.rows.filter(r => isFinite(r.v)), W = Math.max(230, el._plW), rh = 30, FS = 16;
     const fmt = spec.fmt || (v => U.n(v, 1)), se = r => isFinite(r.se) ? r.se : 0, txt = r => fmt(r.v) + (se(r) ? ' ± ' + spec.fmtSe(r.se) : '');
     const a = Math.min(...rows.map(r => r.v - se(r))), b = Math.max(...rows.map(r => r.v + se(r))), pad = Math.max((b - a) * 0.06, b * 0.015);
     const ml = Math.ceil(Math.max(...rows.map(r => tw(r.label, FS)))) + 14, mr = Math.ceil(Math.max(...rows.map(r => tw(txt(r), FS)))) + 16;
@@ -270,7 +276,7 @@
     });
     el.innerHTML = o + `<rect class="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>`;
     const svg = el.querySelector('svg'), hit = svg.querySelector('.hit');
-    const move = ev => { const k = Math.floor((ev.clientY - svg.getBoundingClientRect().top - mt) / rh), r = rows[k]; if (!r) return C.tip(null); C.tip([{ v: txt(r) + (spec.unit ? ' ' + spec.unit : ''), l: r.label }].concat(r.tip ? [{ v: r.tip }] : []), ev.clientX, ev.clientY); };
+    const move = ev => { const k = Math.floor((at(svg, ev)[1] - mt) / rh), r = rows[k]; if (!r) return C.tip(null); C.tip([{ v: txt(r) + (spec.unit ? ' ' + spec.unit : ''), l: r.label }].concat(r.tip ? [{ v: r.tip }] : []), ev.clientX, ev.clientY); };
     hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
   });
 
@@ -299,7 +305,7 @@
     /* d: { eng, i0, i1, shades }, campioni da i0 a i1 del motore */
     set(d) { this.data = d; this.kick(); }
     draw() {
-      const cv = this.cv, d = this.data, W = this.W, H = this.H, dpr = Math.min(2, devicePixelRatio || 1); if (!W || !H) return;
+      const cv = this.cv, d = this.data, W = this.W, H = this.H, dpr = Math.min(2, devicePixelRatio || 1) * (window.PalmSize ? PalmSize.k : 1); if (!W || !H) return;
       const cw = Math.round(W * dpr), ch = Math.round(H * dpr); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
       const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
       const ink2 = css('--ink2'), line = css('--line'), acc = css('--acc'), ink = css('--ink');

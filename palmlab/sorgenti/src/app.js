@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.7', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '1.8', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -25,7 +25,7 @@
     { name: 'Forza-velocità', lo: 0.75, hi: 1.0 }, { name: 'Velocità-forza', lo: 1.0, hi: 1.3 }, { name: 'Velocità', lo: 1.3, hi: 99 }
   ];
   const DEF = {
-    theme: 'auto', athleteId: null, exerciseId: 'bsq', load: 60, step: 2.5,
+    theme: 'auto', size: 0, athleteId: null, exerciseId: 'bsq', load: 60, step: 2.5,
     vlWarn: 20, vlStop: 30, metric: 'mv', stop: { n: 1, vl: false }, target: { on: false, lo: 0.5, hi: 0.75 },
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
@@ -120,7 +120,9 @@
   A.ordinal = (i, n) => { const k = n <= 1 ? 4 : Math.round(i / (n - 1) * 4); return `var(--o${k + 1})`; };
 
   /* ---------- tema ---------- */
-  A.redraw = () => { C.redrawAll(); A.trace && A.trace.kick(); };
+  /* larghezza di un numero come «0,77» nel carattere in uso, in em: così il numero grande riempie lo schermo con qualsiasi carattere */
+  A.fitBig = () => { const w = Math.max(...[...'0123456789'].map(c => C.tw(c, 100, 600))), r = (w * 3 + C.tw(',', 100, 600)) / 100; if (!(r > 0.6 && r < 4)) return; document.documentElement.style.setProperty('--r', r.toFixed(3)); document.documentElement.classList.toggle('wf', r > 1.85); };
+  A.redraw = () => { C.redrawAll(); A.fitBig(); A.trace && A.trace.kick(); };
   A.applyTheme = () => {
     const mq = matchMedia('(prefers-color-scheme: dark)');
     const t = A.set.theme === 'auto' ? (mq.matches ? 'dark' : 'light') : A.set.theme;
@@ -552,11 +554,11 @@
       <div class="ctx lv">
         <label class="fld"><span>Atleta</span><select id="lAth">${opts(A.ath, A.set.athleteId)}</select></label>
         <div class="pair"><label class="fld"><span>Esercizio</span><select id="lEx">${opts(A.ex, A.set.exerciseId)}</select></label>
-        <div class="fld"><span id="lStopL">Chiusura serie</span><button class="selb" id="lStop" data-act="stop-set" aria-describedby="lStopL"></button></div></div>
+        <div class="fld"><span id="lStopL">Chiusura<span class="w"> serie</span></span><button class="selb" id="lStop" data-act="stop-set" aria-describedby="lStopL"></button></div></div>
         <div class="fld"><span>Carico (kg)</span><div class="step"><button data-act="load" data-d="-1" aria-label="Diminuisci il carico">−</button><input id="lLoad" inputmode="decimal" aria-label="Carico in kg" value="${A.fmt.kg(A.set.load)}"><button data-act="load" data-d="1" aria-label="Aumenta il carico">+</button></div></div>
       </div>
       <div id="lMode"></div>
-      <div id="lHero"></div>
+      <div id="lHero" class="hb"></div>
       <div id="lEnd" role="status"></div>
       <div class="two">
         <div><div id="lStats"></div><div class="blk hide" id="lSetB"></div><div class="blk hide" id="l1RM"></div></div>
@@ -604,23 +606,23 @@
     return d ? `<button class="b pri" data-act="again" data-role="${role}">Ricollega ${esc(d.name)}</button><button class="b" data-act="connect" data-role="${role}">Scegli dalla lista</button>` : `<button class="b pri" data-act="connect" data-role="${role}">Collega ${role === 'encoder' ? 'encoder' : 'tappeto'}</button>`;
   };
   L.hero = () => {
-    const h = $('#lHero');
-    if (!A.encLive() && !A.live) {
+    const h = $('#lHero'), num = A.encLive() || !!A.live; L.el.classList.toggle('num', num);
+    if (!num) {
       h.innerHTML = `<div class="empty"><p class="t">Collega l’encoder</p><p>Accendi il Queling VBT01 fuori carica e chiudi FightTech: nel selettore di Chrome compare come <b>$ENCODE-…</b>. Le ripetizioni si riconoscono da sole: esercizio e carico si cambiano qui sopra in qualsiasi momento.</p><div class="row">${A.connectBtns('encoder')}<button class="b" data-act="demo" data-kind="vbt">Prova con dati simulati</button></div></div>`;
       return;
     }
     const lr = lastRep(), met = A.set.metric, lab = met === 'mpv' ? 'MPV' : 'MV';
-    if (!lr) { h.innerHTML = `<div class="hero"><div><div class="lab">In attesa della prima ripetizione</div><div class="big" style="color:var(--line)">–<span class="u">m/s</span></div></div><div class="side"><span class="lab">${esc(A.exercise().name)}, ${A.fmt.kg(A.set.load)} kg</span></div></div>`; return; }
+    if (!lr) { h.innerHTML = `<div class="hero"><div><div class="lab hl">In attesa della prima ripetizione</div><div class="big" style="color:var(--line)">–<span class="u">m/s</span></div></div><div class="side"><span class="lab">${esc(A.exercise().name)}, ${A.fmt.kg(A.set.load)} kg</span></div></div>`; return; }
     const { set, rep } = lr, vl = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial })[rep.i], st = A.statusOf(vl);
     const z = A.zoneOf(rep.mv), rm = A.liveRM(set).best;
     const tgt = A.set.target.on ? (rep[met] < A.set.target.lo ? 'sotto il bersaglio' : rep[met] > A.set.target.hi ? 'sopra il bersaglio' : 'nel bersaglio') : '';
     h.innerHTML = `<div class="hero">
-      <div><div class="lab">${lab} della ripetizione ${rep.i}, serie ${set.n}${rep.partial ? ' (parziale)' : ''}</div><div class="big">${U.n(rep[met], 2)}<span class="u">m/s</span></div></div>
+      <div><div class="lab hl">${lab} della ripetizione ${rep.i}, serie ${set.n}${rep.partial ? ' (parziale)' : ''}</div><div class="big">${U.n(rep[met], 2)}<span class="u">m/s</span></div></div>
       <div class="side">
-        ${vl == null ? `<span class="tag warn"><i></i>${rep.hole ? 'Dati persi' : rep.partial ? 'Parziale' : 'Esclusa'}</span>` : `<span class="tag ${st}"><i></i>VL ${Math.round(vl * 100)}%</span>`}
+        ${vl == null ? `<span class="tag vl warn"><i></i>${rep.hole ? 'Dati persi' : rep.partial ? 'Parziale' : 'Esclusa'}</span>` : `<span class="tag vl ${st}"><i></i>VL ${Math.round(vl * 100)}%</span>`}
         ${tgt ? `<span class="lab">${tgt}</span>` : ''}
         ${A.readyLab(set)}
-        <span class="lab">${z ? esc(z.name) : ''}</span>
+        ${z ? `<span class="lab zn">${esc(z.name)}</span>` : ''}
         ${rm && rm.good && set.load > 0 ? `<span class="lab">1RM ≈ ${A.fmt.kg(A.half(rm.kg))} kg</span><span class="lab">≈ ${Math.round(A.extra.relSet(set, rm.kg) * 100)}% 1RM</span>` : ''}
       </div></div>`;
   };
@@ -727,7 +729,7 @@
         <label class="fld" id="jBoxF" style="width:110px"><span>Rialzo (cm)</span><input id="jBox" inputmode="decimal" value="${A.fmt.kg(jp.boxH)}"></label>
       </div>
       <div id="jPanel"></div>
-      <div id="jHero"></div>
+      <div id="jHero" class="hb"></div>
       <div id="jStats"></div>
       <div class="two"><div class="blk" id="jB1"></div><div class="blk" id="jB2"></div></div>
       <div class="blk" id="jList"></div>
@@ -823,10 +825,10 @@ const rec = A.set.matRec, was = map && map.name;
       ${good.length && A.set.matMap ? '' : '<p class="small">Se resta bloccato, fai uno screenshot di questo riquadro: contiene quello che serve per aggiungere il protocollo esatto.</p>'}`;
   };
   JV.hero = () => {
-    const el = $('#jHero'), js = curJumps(), j = js[js.length - 1];
-    if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big" style="color:var(--line)">–<span class="u">cm</span></div></div></div>`; return; }
-    el.innerHTML = `<div class="hero"><div><div class="lab">${esc(TESTS[j.test].name)}, salto ${js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
-      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(j.h / j.ttt, 2)}</span>` : ''}</div></div>`;
+    const el = $('#jHero'), js = curJumps(), j = js[js.length - 1]; JV.el.classList.toggle('num', !!j && A.set.jump.src !== 'manual' && !A.learn.on);
+    if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab hl">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big" style="color:var(--line)">–<span class="u">cm</span></div></div></div>`; return; }
+    el.innerHTML = `<div class="hero"><div><div class="lab hl">${esc(TESTS[j.test].name)}, salto ${js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
+      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(j.h / j.ttt, 2)}</span>` : ''}</div></div>`;
   };
   JV.stats = () => {
     const el = $('#jStats'), js = curJumps(), sm = J.summary(js);
@@ -1010,7 +1012,7 @@ const rec = A.set.matRec, was = map && map.name;
     sw.addEventListener('message', e => A.fresh(e.data && e.data.palmlab));
     sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
       r.update().catch(() => {}); if (r.active) r.active.postMessage('versione');
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 36e5) { last = Date.now(); r.update().catch(() => {}); } });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 3e5) { last = Date.now(); r.update().catch(() => {}); } });
     }).catch(() => {});
   };
 

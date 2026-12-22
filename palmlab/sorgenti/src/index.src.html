@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <title>PalmLab</title>
 <meta name="description" content="PalmLab: velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01, per Chrome.">
 <meta name="theme-color" content="#000000">
@@ -13,17 +13,18 @@
 <style>
 /*@FONTS*/
 @font-face{font-family:'Juventus Fans';src:local('Juventus Fans Bold'),local('JuventusFans-Bold'),local('Juventus Fans');font-weight:100 900}
-:root{--nav:50px;color-scheme:light;--bg:#fff;--ink:#000;--ink2:#5c5c5c;--ink3:#8c8c8c;--line:#e6e6e6;--rule:#c2c2c2;--fill:#f3f3f3;--acc:#257de0;--acc-ink:#1b64be;--s2:#f47230;--s3:#00b894;--good:#0aac23;--warn:#fbb315;--ser:#f18a59;--crit:#dc3c3d;--crit-ink:#c92a2b;--good-ink:#006c10;--o1:#84b9f3;--o2:#519ced;--o3:#2370cd;--o4:#1757ac;--o5:#0e3d7e;
+/* --W, --H: lati dello schermo (size.js li corregge se la pagina è ingrandita con lo zoom dei CSS); --r: vedi A.fitBig */
+:root{--nav:50px;--pad:16px;--r:1.45;--W:100vw;--H:100dvh;color-scheme:light;--bg:#fff;--ink:#000;--ink2:#5c5c5c;--ink3:#8c8c8c;--line:#e6e6e6;--rule:#c2c2c2;--fill:#f3f3f3;--acc:#257de0;--acc-ink:#1b64be;--s2:#f47230;--s3:#00b894;--good:#0aac23;--warn:#fbb315;--ser:#f18a59;--crit:#dc3c3d;--crit-ink:#c92a2b;--good-ink:#006c10;--o1:#84b9f3;--o2:#519ced;--o3:#2370cd;--o4:#1757ac;--o5:#0e3d7e;
 --disp:'PalmUser','Juventus Fans','PalmTeko','Arial Narrow',sans-serif;--txt:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#fff;--ink2:#a3a3a3;--ink3:#6b6b6b;--line:#1f1f1f;--rule:#3d3d3d;--fill:#121212;--acc:#338ced;--acc-ink:#6aabf1;--s2:#e76624;--s3:#00a888;--good-ink:#53c556;--crit-ink:#f05a5b;--o1:#1757ac;--o2:#2370cd;--o3:#338ced;--o4:#6aabf1;--o5:#b6d5f8}
 *{box-sizing:border-box;min-width:0}
 /* niente ricarica involontaria tirando giù la pagina: scollegherebbe il sensore */
-html{-webkit-text-size-adjust:100%;overscroll-behavior-y:contain;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}:root.z{--pad:13px}
 body{margin:0;overscroll-behavior-y:contain;background:var(--bg);color:var(--ink);font:15px/1.5 var(--txt);overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-h2{font:600 42px/1 var(--disp);margin:10px 0 14px;letter-spacing:.005em}
+h2{font:600 min(42px,var(--W)*.12)/1 var(--disp);margin:10px 0 14px;letter-spacing:.005em}
 h3{font:600 23px/1.1 var(--disp);margin:0}
 .d{font-family:var(--disp)}
 .muted{color:var(--ink2)}
@@ -35,29 +36,33 @@ h3{font:600 23px/1.1 var(--disp);margin:0}
 <body>
 <div class="app" id="app">
 <style>
-header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px calc(8px);padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:3px solid var(--ink)}
+header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px var(--pad);padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:3px solid var(--ink)}
 .logo{display:flex;align-items:center;gap:10px;margin:0;font:600 32px/1 var(--disp);letter-spacing:.01em;white-space:nowrap}
-.mark{width:24px;height:26px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 8px);flex:none}
+.mark{--b:4px;width:calc(5*var(--b));height:26px;margin-right:2px;background:linear-gradient(var(--ink) 0 0) 0/var(--b) 100% no-repeat,linear-gradient(var(--ink) 0 0) 50%/var(--b) 100% no-repeat,linear-gradient(var(--ink) 0 0) 100%/var(--b) 100% no-repeat;flex:none}
 .devs{display:flex;gap:8px}
 .dv{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 10px;border:2px solid var(--ink);background:none;font:500 18px/1 var(--disp);cursor:pointer;white-space:nowrap}
 .dv .dot{width:10px;height:10px;border-radius:50%;background:var(--ink3);flex:none}
 .dv.on .dot{background:var(--good)}.dv.retry .dot,.dv.connecting .dot{background:var(--warn)}.dv.demo .dot{background:var(--acc)}
 .dv small{font:inherit;color:var(--ink2)}
-@media (max-width:420px){.logo{font-size:27px;gap:8px}.mark{width:20px}.dv{padding:0 7px;font-size:16px;gap:5px}}@media (max-width:350px){.dv small{display:none}}
+@media (max-width:420px){.logo{font-size:27px;gap:8px}.mark{margin:0}.dv{padding:0 7px;font-size:16px;gap:5px}}
+@media (max-width:350px){header.top{gap:8px}.logo{font-size:24px;gap:6px}.devs{gap:6px}.dv{padding:0 6px}header.top:has(#dvEncB:not(:empty)):has(#dvMatB:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:330px){.logo{font-size:23px}.mark{--b:3px;height:22px}header.top:has(.dv small:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}@media (max-width:285px){.logo{font-size:21px;gap:5px}}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{background:none;border:0;padding:14px 2px 13px;font:600 20px/1 var(--disp);color:var(--ink2);cursor:pointer}
+nav.tabs button{background:none;border:0;min-height:47px;padding:14px 2px 13px;font:600 20px/1 var(--disp);color:var(--ink2);cursor:pointer}
 nav.tabs button[aria-current=page]{background:var(--ink);color:var(--bg)}
-main{width:100%;max-width:1240px;margin:0 auto;padding:6px 16px 110px}
+@media (max-width:330px){nav.tabs button{font-size:18px;padding-left:0;padding-right:0}}
+main{width:100%;max-width:1240px;margin:0 auto;padding:6px var(--pad) 110px}
 @media (min-width:1000px){.app{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr}header.top{grid-column:1/-1}
-nav.tabs{position:sticky;top:62px;align-self:start;height:calc(100dvh - 62px);display:flex;flex-direction:column;border-top:0;border-right:3px solid var(--ink)}
+nav.tabs{position:sticky;top:62px;align-self:start;height:calc(var(--H) - 62px);display:flex;flex-direction:column;border-top:0;border-right:3px solid var(--ink)}
 nav.tabs button{text-align:left;padding:16px 20px;font-size:24px}main{padding:10px 28px 40px}}
-/* telefono di traverso: sezioni a sinistra, tutta l'altezza al numero */
-@media (max-height:520px) and (orientation:landscape) and (max-width:999px){.app{display:grid;grid-template-columns:86px minmax(0,1fr);grid-template-rows:auto 1fr}header.top{grid-column:1/-1;padding:4px 16px;padding-left:max(16px,env(safe-area-inset-left))}.logo{font-size:26px}.dv{min-height:36px}
-nav.tabs{position:sticky;top:47px;align-self:start;height:calc(100dvh - 47px);display:flex;flex-direction:column;border-top:0;border-right:3px solid var(--ink);padding:0}nav.tabs button{flex:1;padding:0 2px}
-main{padding:0 max(16px,env(safe-area-inset-right)) 14px 18px;--nav:0px}}
+/* telefono di traverso: sezioni a sinistra per tutta l'altezza, l'intestazione scorre via con la pagina */
+@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr}
+header.top{grid-column:2;position:static;padding:5px max(var(--pad),env(safe-area-inset-right)) 5px var(--pad)}.dv{min-height:36px}
+nav.tabs{grid-column:1;grid-row:1/3;position:sticky;top:0;align-self:start;width:calc(86px + env(safe-area-inset-left));height:var(--H);display:flex;flex-direction:column;border-top:0;border-right:3px solid var(--ink);padding:0 0 0 env(safe-area-inset-left)}nav.tabs button{flex:1;padding:0 2px}
+main{grid-column:2;padding:0 max(var(--pad),env(safe-area-inset-right)) 14px var(--pad);--nav:0px}}
 </style>
 <header class="top">
-  <h1 class="logo"><span class="mark" aria-hidden="true"></span>PalmLab</h1>
+  <h1 class="logo"><span class="mark" aria-hidden="true"></span><span class="wm">PalmLab</span></h1>
   <div class="devs">
     <button class="dv" id="dvEnc" data-act="sheet-dev" data-role="encoder"><span class="dot"></span>Encoder<small id="dvEncB"></small></button>
     <button class="dv" id="dvMat" data-act="sheet-dev" data-role="mat"><span class="dot"></span>Tappeto<small id="dvMatB"></small></button>
@@ -77,8 +82,11 @@ main{padding:0 max(16px,env(safe-area-inset-right)) 14px 18px;--nav:0px}}
 .ctx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px 16px;padding:8px 0 12px;border-bottom:1px solid var(--line)}
 .ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr)}.pair{display:contents}
 @media (max-width:760px){.ctx.lv{grid-template-columns:1fr 1fr}.pair{grid-column:1/-1;order:3;display:grid;grid-template-columns:minmax(0,1.76fr) minmax(0,1fr);gap:12px}}
+@media (max-width:345px){.ctx.lv{grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:9px 12px}.ctx.lv .pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.w{display:none}}
 @media (max-width:560px){.ctx{grid-template-columns:1fr 1fr}.ctx .fx{grid-column:1/-1;order:3}.ctx .wide{grid-column:1/-1}}
-.ctx.jp{grid-template-columns:minmax(0,.9fr) minmax(0,.5fr) minmax(0,3.2fr)}@media (max-width:759px){.ctx.jp{grid-template-columns:1fr 1fr}.ctx.jp .wide{grid-column:1/-1}}
+.ctx.jp{grid-template-columns:minmax(0,.9fr) minmax(0,.5fr) minmax(0,3.2fr)}@media (max-width:999px){.ctx.jp{grid-template-columns:1fr 1fr}.ctx.jp .wide{grid-column:1/-1}}
+/* scelte in fila: i selettori a più voci occupano sempre lo spazio che serve per vederle tutte */
+.sel{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.sel>.fld{flex:1 1 110px}.sel>.fld:has(.seg){flex:1 1 auto}@media (min-width:480px){.sel>.fld:has(.seg){max-width:340px}}@media (max-width:479px){.sel>.wide{flex-basis:100%!important}}
 .fld{display:flex;flex-direction:column;gap:2px}
 .fld>span{font-size:13px;color:var(--ink2)}
 select,input[type=text],input[type=number],input:not([type]),input[inputmode]{font:600 23px/1.15 var(--disp);background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:6px 0 4px;min-height:44px;width:100%}
@@ -88,6 +96,7 @@ select option{font:16px var(--txt);color:#000}
 input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:end}
 .step button{height:44px;border:2px solid var(--ink);background:none;font:600 26px/1 var(--disp);cursor:pointer;touch-action:manipulation}
+@media (max-width:345px){.step{grid-template-columns:40px minmax(0,1fr) 40px}}
 .step input{text-align:center}
 .b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid var(--ink);background:none;font:600 20px/1 var(--disp);cursor:pointer;text-decoration:none;white-space:nowrap;touch-action:manipulation}
 .b.pri{background:var(--ink);color:var(--bg)}
@@ -99,20 +108,32 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .steps{margin:10px 0 14px;padding-left:20px}.steps li{margin:0 0 7px}.mono{font-variant-numeric:tabular-nums}
 .lnk{background:none;border:0;padding:10px 6px;margin:-6px;font:500 17px var(--disp);text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.chk{flex-wrap:nowrap}label.row{min-height:42px;cursor:pointer}summary{padding:9px 0}
-.seg{display:flex;flex-wrap:nowrap;overflow-x:auto;border:2px solid var(--ink);scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
-.seg button{flex:1 0 auto;min-height:42px;padding:0 12px;background:none;border:0;border-right:2px solid var(--ink);font:600 19px/1 var(--disp);cursor:pointer;white-space:nowrap}
-.seg button:last-child{border-right:0}
+/* se le voci non stanno su una riga (carattere largo, schermo stretto) vanno a capo: nessuna resta nascosta */
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--ink);border:2px solid var(--ink)}
+.seg button{flex:1 0 auto;min-height:42px;padding:0 12px;background:var(--bg);border:0;font:600 19px/1 var(--disp);cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* tante opzioni: su telefono si vedono tutte, su più righe */
-.seg.wrap{flex-wrap:wrap;gap:6px;border:0;overflow:visible}.seg.wrap button{flex:0 0 auto;min-width:46px;border:2px solid var(--ink);padding:0 8px}
-@media (max-width:759px){.seg.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--ink)}.seg.g3 button{border:0;background:var(--bg);padding:0 4px}}
+.seg.wrap{gap:6px;border:0;background:none}.seg.wrap button{flex:0 0 auto;min-width:46px;border:2px solid var(--ink);padding:0 8px}
+@media (min-width:560px) and (max-width:999px){.seg.g3 button{padding:0 9px}}@media (max-width:345px){.seg button{padding:0 8px}}@media (max-width:290px){.seg button{font-size:17.5px;padding:0 7px}}
+@media (max-width:559px){.seg.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--ink)}.seg.g3 button{border:0;background:var(--bg);padding:0 4px}}@media (max-width:330px){.seg.g3 button{font-size:16px;padding:0 1px}}@media (max-width:290px){.seg.g3 button{font-size:14px;padding:0 1px}}
 .seg.wrap button[aria-pressed=true],.seg.g3 button[aria-pressed=true]{background:var(--ink)}
+
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 18px;padding:10px 0 14px;border-bottom:1px solid var(--line)}
-.big{font:600 clamp(110px,33vw,200px)/.78 var(--disp);letter-spacing:-.01em;white-space:nowrap}
-@media (max-height:520px) and (orientation:landscape) and (max-width:999px){.big{font-size:min(34vw,58dvh)}.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr)}.ctx.lv .pair{display:contents}.ctx{padding:4px 0 8px}.toast{bottom:14px}.view>h2:not(.vh){font-size:30px;margin:6px 0 4px}}
+.big{font:600 clamp(110px,var(--W)*.33,200px)/.78 var(--disp);letter-spacing:-.01em;white-space:nowrap}
 .big .u{font-size:26px;font-weight:500;letter-spacing:0;color:var(--ink2);margin-left:8px}
 .hero .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right;padding-bottom:6px}
 .hero .lab{font:500 19px/1.1 var(--disp);color:var(--ink2)}
+/* telefono ingrandito: il numero prende tutta la larghezza (--r: larghezza di «0,00» nel carattere in uso), il resto va sotto */
+@media (max-width:479px){:root.z .hero{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0 12px}:root.z .hero>div{display:contents}
+:root.z .hero .hl{flex:1 1 50%}:root.z .hero .vl{order:1}:root.z .hero .big{order:2;flex:0 0 100%;font-size:min((var(--W) - 2*var(--pad) - 48px)/var(--r),var(--H)*.44)}:root.z .hero .side>*:not(.vl){order:3}
+/* salti in corso: atleta e test, poi subito il risultato */
+#v-jump.num{display:flex;flex-direction:column}#v-jump.num>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#v-jump.num>*:not(.ctx,.hb){order:1}}
+/* di traverso il numero viene per primo e prende tutto lo schermo; i pulsanti stanno sotto i dati di fianco, non sopra il numero */
+@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.ctx{padding:4px 0 8px}.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr) 136px;gap:8px 14px}.ctx.lv .pair{display:contents}.toast{bottom:14px}.view>h2:not(.vh){font-size:30px;margin:6px 0 4px}
+.num{display:grid;grid-template-columns:minmax(0,1fr)}.num>*{grid-column:1}.num>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.num>.hb{grid-row:1}
+.num .hero{min-height:calc(var(--H) - 49px);align-items:start;padding:7px 0 10px}.num .hero .side{gap:5px;padding-top:2px}.num .big{margin-top:7px;font-size:min((var(--H) - 98px)/.78,(var(--W) - 86px - 2*var(--pad) - 226px)/var(--r))}
+.num>.actions{grid-row:1;align-self:end;justify-self:end;position:static;flex-direction:column;gap:7px;background:none;padding:0 0 10px}.num>.actions .b{min-height:38px}}
+@media (max-height:300px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.num .hero .zn{display:none}}
 .end{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;background:var(--ink);color:var(--bg);padding:13px 14px 10px;margin:12px 0 4px}
 .end b{font:600 36px/.9 var(--disp)}.end span{font:500 18px/1.2 var(--disp)}.end .t{text-align:right}
 .tag{display:inline-flex;align-items:center;gap:8px;font:600 24px/1 var(--disp);white-space:nowrap}
@@ -122,8 +143,9 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .tag.crit i{background:var(--crit)}
 .tag.info i{background:var(--acc);border-radius:50%}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:0 20px}
+@media (max-width:330px){.stats{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:0 16px}}
 .stats>div{padding:11px 0 9px;border-bottom:1px solid var(--line)}
-.stats b{display:block;font:600 32px/1 var(--disp);white-space:nowrap}
+.stats b{display:block;font:600 calc(32px*min(1,1.8/var(--r)))/1 var(--disp);white-space:nowrap}
 .stats b small{font-size:17px;font-weight:500;color:var(--ink2);margin-left:3px}
 .stats span{font-size:13px;color:var(--ink2)}
 .blk{padding:16px 0 14px;border-bottom:1px solid var(--line)}
@@ -159,10 +181,11 @@ svg text{font-family:var(--disp);font-weight:500}
 .dt .a{position:sticky;right:0;background:var(--bg);text-align:right;padding-right:0;padding-left:14px}.dt .a button.x{margin-right:0;padding-right:0}
 .tbl{display:none;margin-top:10px}.tbl.open{display:block}
 .empty{padding:28px 0 22px;border-bottom:1px solid var(--line)}
-.empty .t{font:600 clamp(34px,8vw,52px)/1 var(--disp);margin:0 0 12px}
+.empty .t{font:600 clamp(34px,var(--W)*.08,52px)/1 var(--disp);margin:0 0 12px}
 .empty p{max-width:62ch;margin:0 0 16px}
 /* 3 px sotto la barra delle sezioni: su schermi con pixel frazionari resterebbe una fessura */
 .actions{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) - 3px);z-index:10;display:flex;gap:10px;justify-content:flex-end;padding:14px 0 15px;background:linear-gradient(transparent,var(--bg) 14px)}.actions:empty{display:none}
+@media (max-width:330px){.actions{gap:8px}.actions .b{padding:0 13px}}
 @media (min-width:1000px){.actions{position:static;background:none;padding-top:16px}}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:0 32px}
 @media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
@@ -174,6 +197,7 @@ canvas.live{width:100%;height:230px;display:block}
 @media (hover:hover){.li:hover{background:var(--fill)}}
 .li .t1{font:600 22px/1.1 var(--disp)}.li .t2{font-size:13px;color:var(--ink2)}
 .li .r{display:flex;align-items:center;gap:12px;font:600 22px var(--disp)}
+@media (max-width:345px){.li .spark{width:56px}.dt th,.dt td{padding-right:7px}.dt .a{padding-left:7px}.rmt td{padding-right:6px}.rmt td.k{font-size:22px}}@media (max-width:290px){.li .spark{display:none}}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;padding:10px 0;align-items:end}
 .sect{padding:18px 0;border-bottom:1px solid var(--line)}
 .sect>h3{margin-bottom:10px}
@@ -181,7 +205,7 @@ canvas.live{width:100%;height:230px;display:block}
 .kv label{display:contents}
 .hint{font-size:13px;color:var(--ink2);margin:6px 0 0;max-width:70ch}
 .log{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill);padding:10px;max-height:260px;overflow:auto;white-space:pre}
-dialog.sheet{border:3px solid var(--ink);background:var(--bg);color:var(--ink);padding:0;width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 40px)}
+dialog.sheet{border:3px solid var(--ink);background:var(--bg);color:var(--ink);padding:0;width:min(560px,calc(100% - 20px));max-height:calc(var(--H) - 40px)}
 dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .sheet .in{padding:18px 18px 16px;overflow:auto}
 .sheet h3{font-size:30px;margin-bottom:8px}
@@ -189,6 +213,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
 @media (min-width:1000px){.toast{bottom:24px}}
 .pill{display:inline-block;padding:2px 8px;border:1.5px solid currentColor;font:500 15px/1.3 var(--disp)}
+/* carattere largo caricato dall'utente (vedi A.fitBig): su telefono le scritte si riducono, così stanno tutte */
+@media (max-width:479px){.wf .seg.g3{display:flex}.wf .seg button,.wf .seg.g3 button{font-size:15.5px;padding:0 8px}.wf .logo{font-size:19px}.wf .dv{font-size:13px;padding:0 6px}.wf .b{font-size:16px;padding:0 10px}.wf nav.tabs button{font-size:14.5px;padding-left:0;padding-right:0}.wf .hero .lab{font-size:15.5px}.wf .hero .tag{font-size:17px!important}.wf select,.wf .selb,.wf .step input{font-size:19px}.wf .li .t1,.wf .li .r{font-size:18px}}
+@media (max-width:330px){.wf .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wf .actions .b{padding:0 5px}}
 .stripebar{height:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 20px);margin:14px 0 0}
 </style>
 <section id="v-live" class="view"></section>

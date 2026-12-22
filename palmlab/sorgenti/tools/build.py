@@ -12,13 +12,14 @@ faces = ''.join("@font-face{font-family:'PalmTeko';font-style:normal;font-weight
 page = (SRC/'index.src.html').read_text(); ver = re.search(r"VERSION: '([\d.]+)'", (SRC/'app.js').read_text()).group(1)
 js = mini('\n'.join((SRC/f).read_text() for f in ORDER), 'js')
 css = '\n'.join(re.findall(r'<style>(.*?)</style>', page, re.S)); page = re.sub(r'<style>.*?</style>\n?', '', page, flags=re.S); css = mini(css, 'css')
-swt = (SRC/'sw.src.js').read_text(); build = ver + '-' + hashlib.sha256((js + css + page + faces + swt).encode()).hexdigest()[:8]
+head = mini((SRC/'size.js').read_text(), 'js').strip()  # grandezza sul telefono: prima che si disegni la pagina, dopo gli stili
+swt = (SRC/'sw.src.js').read_text(); build = ver + '-' + hashlib.sha256((js + css + page + faces + swt + head).encode()).hexdigest()[:8]
 js = js.replace('@BUILD@', build); name = f'palmlab-{build}.js'
 for old in OUT.glob('palmlab-*.js'): old.unlink()
 (OUT/name).write_text(js)
 # se il server ha già la pagina ma non ancora lo script (o viceversa) si riprova da soli, al massimo quattro volte
 RETRY = "try{var n=+sessionStorage.plRetry||0;if(n<4){sessionStorage.plRetry=n+1;setTimeout(function(){location.reload()},4000)}}catch(e){}document.addEventListener('DOMContentLoaded',function(){var t=document.getElementById('toast');t.textContent='PalmLab si sta aggiornando: riprovo tra pochi secondi';t.hidden=false})"
-page = page.replace('</head>', f'<style>{faces}{css}</style>\n<script defer src="{name}" onerror="{RETRY}"></script>\n</head>').replace('<!--@SCRIPTS-->\n', '').replace('<html lang="it">', f'<html lang="it" data-build="{build}">')
+page = page.replace('</head>', f'<style>{faces}{css}</style>\n<script>{head}</script>\n<script defer src="{name}" onerror="{RETRY}"></script>\n</head>').replace('<!--@SCRIPTS-->\n', '').replace('<html lang="it">', f'<html lang="it" data-build="{build}">')
 (OUT/'index.html').write_text(page)
 for f in ICONS: shutil.copy(R/'icon'/'out'/f, OUT/f)
 shutil.copy(SRC/'fonts'/'OFL.txt', OUT/'OFL-Teko.txt'); shutil.copy(SRC/'LEGGIMI.md', OUT/'LEGGIMI.md')
