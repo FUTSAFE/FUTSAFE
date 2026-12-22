@@ -21,5 +21,5 @@ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell settings put secure navigation_mode 2 || true; adb shell svc bluetooth enable || true; adb logcat -G 8M
 sleep 12; find / -name 'netsim*.ini' 2>/dev/null | head; cat "$XDG_RUNTIME_DIR"/netsim*.ini 2>/dev/null || true
-python3 -m venv "$RUNNER_TEMP/py"; "$RUNNER_TEMP/py/bin/pip" install -q bumble==0.0.236 websocket-client==1.8.0
+python3 -m venv "$RUNNER_TEMP/py"; "$RUNNER_TEMP/py/bin/pip" install -q bumble==0.0.236 websocket-client==1.8.0 grpcio protobuf
 cd palmhr-android/ci && timeout 1200 "$RUNNER_TEMP/py/bin/python" e2e.py ../../apk/app-debug.apk android-netsim "$OUT"
