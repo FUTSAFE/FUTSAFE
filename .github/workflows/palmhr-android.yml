@@ -1,0 +1,18 @@
+name: PalmHR Android
+on:
+  push:
+    branches: [palmhr-android]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ambiente
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          ls "$ANDROID_HOME/emulator" | head -5 || true
+          java -version 2>&1; ls /usr/lib/jvm; gradle --version | head -8
+          ls -l /dev/kvm || true; nproc; free -g | head -2
