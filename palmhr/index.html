@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.9">
+<meta name="application-name" content="PalmHR 1.10">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -289,7 +289,12 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 
 <div class="vbar"><span class="n" id="vN"></span><span class="seg" id="viewSeg" role="group" aria-label="Vista della frequenza cardiaca"><button type="button" data-v="num" aria-pressed="true">Cifre</button><button type="button" data-v="tach" aria-pressed="false">Contagiri</button></span></div>
 <div class="sensors" id="sensors"></div>
-<div class="lmini" id="lmini" hidden><canvas id="lg0" aria-hidden="true"></canvas><canvas id="lg1" aria-hidden="true"></canvas><button class="lnk" id="lvAdd" type="button" hidden></button></div>
+<div class="lmini" id="lmini" hidden><figure class="gz gz3" id="lvf3" role="img"><canvas id="lvg3" aria-hidden="true"></canvas></figure><figure class="gz gz4" id="lvf4" role="img"><canvas id="lvg4" aria-hidden="true"></canvas></figure><figure class="gz gz0" id="lvf0" role="img"><canvas id="lvg0" aria-hidden="true"></canvas><figcaption id="lvc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="lvf2" role="img"><canvas id="lvg2" aria-hidden="true"></canvas><figcaption id="lvc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="lvf1" role="img"><canvas id="lvg1" aria-hidden="true"></canvas><figcaption id="lvc1" aria-hidden="true"></figcaption></figure><button class="lnk" id="lvAdd" type="button" hidden></button><details class="more method" id="lvHow"><summary>Come leggere gli strumenti piccoli</summary><ul>
+<li><b>Turbo, glicogeno.</b> La lancetta segna i grammi di glicogeno muscolare che stai usando al minuto, il display il totale della sessione, la tacca gialla il massimo. La spia del turbo si accende quando i carboidrati superano i grassi; il rosso parte da Z5.</li>
+<li><b>Grassi e carboidrati.</b> Due lancette sulla stessa scala di kcal/min: quando si sovrappongono sei al crossover point. Il triangolo giallo è la massima ossidazione di grassi. Nel display la FC a FATmax e al crossover: la riga si illumina quando sei nella zona FATmax (entro il 10% dal massimo) o oltre il crossover.</li>
+<li><b>Temperatura muscolare.</b> Quadricipite a 3–4 cm. Nei primi 4′ di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico: finché non è completo il muscolo produce meno calore. Blu sotto 37,5 °C: muscolo ancora freddo. Rosso da 40 °C.</li>
+<li>Sono stime dalla FC, non misure. FATmax e crossover sono medie di gruppo: se li hai da un test, inseriscili in Impostazioni. La temperatura non conosce clima e abbigliamento; sui valori misurati negli studi l’errore è di circa 0,2 °C in media, fino a 0,4. Formule e fonti in Grafici › Energia e nelle Impostazioni.</li>
+</ul></details></div>
 <p class="tnote">Tocca il contagiri per vederlo a tutto schermo. I numeri sono le zone, il fondo scala è la FCmax. Lancetta gialla: massima della sessione. Cuore acceso: Z5.</p>
 <button class="btn soft addsens" id="addSens" type="button" hidden>+ Collega la seconda fascia</button>
 
@@ -508,9 +513,11 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <ul>
     <li>Energia dalla FC con le equazioni di Keytel et al. (2005); con un VO2max misurato si usa la versione che lo comprende.</li>
     <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza un VO2max misurato si usa quello stimato nel profilo: da peso, altezza, età e sesso (de Souza e Silva et al., 2018; tra 12 e 17 anni Blanchard et al., 2018) o dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
-    <li>Rapporto carboidrati/grassi: RER dal modello II di Rothschild et al. (2022), che considera intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max: oltre, la quota di carboidrati sale fino al 100% al VO2max. RER convertito in quote di energia secondo Gan et al. (2025).</li>
+    <li>Quota di grassi e carboidrati: dipende dall’intensità con una curva che ha un massimo (FATmax), calibrata sui valori normativi dei test FATmax (Maunder et al., 2018), e si azzera intorno all’86% del VO2max (Achten e Jeukendrup, 2003). Durata, sesso, età, VO2max e alimentazione la spostano con i coefficienti del modello II di Rothschild et al. (2022). RER convertito in quote di energia secondo Gan et al. (2025).</li>
+    <li>FATmax è la FC a cui bruci più grassi in g/min; il crossover point è la FC oltre la quale i carboidrati danno più energia dei grassi. Dopo i primi 10′ si spostano verso l’alto con la durata. Se li hai misurati, inseriscili in Impostazioni.</li>
+    <li>Glicogeno muscolare: circa il 76% dei carboidrati ossidati dal 44% del VO2max in su (van Loon et al., 2001), meno sotto; il resto è glucosio del sangue. Non conta la parte trasformata in lattato: negli sprint e oltre la seconda soglia l’uso vero è più alto.</li>
     <li>Proteine: 5% dell’energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.</li>
-    <li>È una stima, non una misura: i fattori del modello spiegano circa il 39% della variabilità del RER, che è stato sviluppato su ciclismo a intensità costante.</li>
+    <li>È una stima, non una misura: FATmax varia molto tra atleti simili (deviazione standard 8–15% del VO2max) e i fattori considerati spiegano circa il 39% della variabilità del RER. I dati vengono soprattutto dal ciclismo a intensità costante: nei primi minuti e nei cambi di ritmo la stima vale meno.</li>
     </ul>
   </details>
 </div>
@@ -892,7 +899,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
-<p class="about">PalmHR 1.9 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.10 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -928,38 +935,53 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .dp .dzs .zsm{width:6px;height:28px;margin-left:-3px}
 .dp .xt{display:none;flex:1 1 auto;min-height:0;width:100%;contain:size}
 /* contagiri a tutto schermo: il quadro strumenti */
-.lmini{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;width:100%;max-width:min(440px,60vh);margin:8px auto 0}
+.lmini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;width:100%;max-width:440px;margin:8px auto 0}
 .lmini[hidden]{display:none}
-.lmini canvas{width:100%;aspect-ratio:1;cursor:pointer}
-.lmini .lnk{grid-column:1/-1;justify-self:end}
+.gz{margin:0;min-width:0;text-align:center}
+.gz canvas{display:block;width:100%;aspect-ratio:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gz figcaption{font-size:15px;line-height:20px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gz figcaption.w{color:var(--warn);font-weight:700}
+.lmini .gz{grid-column:span 2}
+.lmini .gz3,.lmini .gz4{grid-column:span 3}
+.lmini .lnk{grid-column:1/-1;justify-self:center}
+.lmini details{grid-column:1/-1;margin-top:6px;text-align:left}
 .dbtn{display:flex;gap:12px}
 .disp.tach .db,.disp.tach .dz,.disp.tach .dzs,.disp.tach .dzb,.disp.tach .dm{display:none}
 .disp.tach .dgrid .xt{display:block;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .disp.tach .dp{border:0!important}
-.dq,.dside{display:none}
+.dq,.dwho,.disp .gz,.disp .trip,.disp #voAdd{display:none}
 .dq{position:absolute;bottom:2px;flex-direction:column;font-size:26px;font-weight:700;line-height:1;color:var(--ink)}
 .dq small{font-size:15px;font-weight:500;color:var(--ink2);margin-bottom:3px}
 .dq.l{left:14px;text-align:left}
 .dq.r{right:14px;text-align:right}
-.dside{flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}
-.disp.tach .dside .dmini{width:var(--mini);height:var(--mini)!important;min-height:0;flex:none}
-.dsn{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;font-weight:700;font-size:clamp(17px,calc(var(--mini) * .1),28px);line-height:1.2;color:var(--ink2);white-space:nowrap;overflow:hidden}
-.trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,max(200px,calc(var(--mini) * 1.25)));margin:0;border-radius:7px;background:linear-gradient(#020303,#0C0E10);border:1px solid #000;border-bottom-color:#5A5C5F;box-shadow:0 0 0 1px #1A1B1D,0 1px 0 1px #54565A}
-.trip div{padding:6px 1px 7px;text-align:center;min-width:0}
-.trip div+div{border-left:1px solid #1E1F21}
-.trip dt{font-size:clamp(14px,calc(var(--mini) * .08),23px);line-height:1.1;color:var(--ink2)}
-.trip dd{margin:1px 0 0;font-size:clamp(22px,calc(var(--mini) * .135),40px);line-height:1;font-weight:700;color:#FBF9F2;text-shadow:0 0 9px rgba(255,250,235,.35)}
-.disp.tach.one .dside{display:flex}
-.disp.tach.one.nomini .dside .dmini{display:none}
+/* una fascia: quadro strumenti completo */
+.dwho{align-items:center;gap:9px;min-width:0;max-width:var(--who);margin-left:auto;font-size:18px;color:var(--ink2);white-space:nowrap}
+.dwho b{overflow:hidden;text-overflow:ellipsis}
+.dwho svg{display:block;flex:none}
 .disp.tach.one{display:grid;overflow:hidden}
-.disp.tach.one .dgrid{display:block;margin:0;width:var(--dial);height:var(--dial);justify-self:center}
+.disp.tach.one .dwho{display:flex}
+.disp.tach.one .dgrid{grid-area:main;display:block;margin:0;width:var(--dial);height:var(--dial);justify-self:center;align-self:center}
 .disp.tach.one .dp{padding:0;height:100%}
 .disp.tach.one .dp .xt{width:var(--dial);height:var(--dial)!important;min-height:0;flex:none;contain:none}
 .disp.tach.one .dh,.disp.tach.one .dq,.disp.tach.one .dfoot{display:none}
+.disp.tach.one .gz{display:block;justify-self:center;width:var(--small)}
+.disp.tach.one .gz3,.disp.tach.one .gz4{width:var(--big)}
+.disp.tach.one .gz canvas{height:auto!important;min-height:0;contain:none;margin:0;cursor:default}
+.disp.tach.one .gz figcaption{margin:0 -8px;line-height:var(--cap);font-size:clamp(13px,calc(var(--small) * .125),20px)}
+.disp.tach.one .gz0{grid-area:g0} .disp.tach.one .gz1{grid-area:g1} .disp.tach.one .gz2{grid-area:g2} .disp.tach.one .gz3{grid-area:g3} .disp.tach.one .gz4{grid-area:g4}
+.disp.tach.one.nomini .gz{display:none}
+.trip{margin:0;border-radius:7px;background:linear-gradient(#020303,#0C0E10);border:1px solid #000;border-bottom-color:#5A5C5F;box-shadow:0 0 0 1px #1A1B1D,0 1px 0 1px #54565A}
+.disp.tach.one .trip{grid-area:data;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-self:center;width:100%}
+.disp.tach.one .trip[hidden],.disp.tach.one.nodata .trip{display:none}
+.disp.tach.one #voAdd:not([hidden]){grid-area:data;display:block;justify-self:center;align-self:center;font-size:17px;color:var(--ink)}
+.trip div{padding:4px 1px 5px;text-align:center;min-width:0}
+.trip div+div{border-left:1px solid #1E1F21}
+.trip dt{font-size:14px;line-height:1.1;color:var(--ink2);white-space:nowrap}
+.trip dd{margin:1px 0 0;font-size:21px;line-height:1;font-weight:700;color:#FBF9F2;text-shadow:0 0 9px rgba(255,250,235,.35)}
 @media (orientation:portrait){
-  .disp.tach.one{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:12px;align-items:center;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
-  .disp.tach.one .dtop,.disp.tach.one .dgrid{grid-column:1/-1}
-  .disp.tach.one .dgrid{margin:4px calc(50% - var(--dial) / 2)}
+  .disp.tach.one{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"top top top top top top" "main main main main main main" "g3 g3 g3 g4 g4 g4" "g0 g0 g2 g2 g1 g1" "data data data data data data";column-gap:6px;row-gap:5px;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .disp.tach.one .dtop{grid-area:top}
+  .disp.tach.one .dgrid{margin:0 calc(50% - var(--dial) / 2)}
   .disp.tach .dbtn{position:absolute;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));justify-content:center}
   .disp.tach .dbtn .btn{flex:0 1 128px}
   .disp.tach.two{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
@@ -967,12 +989,22 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 }
 @media (orientation:landscape){
   .disp.tach.one,.disp.tach.two{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-  .disp.tach.one{grid-template-columns:minmax(0,1fr) var(--dial) minmax(0,1fr);grid-template-rows:minmax(0,1fr);column-gap:12px;align-items:center}
+  .disp.tach.one{grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--dial) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"g3 g3 main g4 g4" "g0 g1 main g2 data";gap:2px 6px}
+  .disp.tach.one .gz3,.disp.tach.one .gz4{align-self:end;padding-top:56px}
+  .disp.tach.one .gz0,.disp.tach.one .gz1,.disp.tach.one .gz2{padding-bottom:4px}
+  .disp.tach.one .trip{grid-template-columns:repeat(2,minmax(0,1fr));max-width:var(--small);justify-self:center;margin-bottom:22px}
+  .disp.tach.one .trip div{padding:3px 1px 4px}
+  .disp.tach.one .trip div:nth-child(odd){border-left:0}
+  .disp.tach.one .trip div:nth-child(n+3){border-top:1px solid #1E1F21}
+  .disp.tach.one .trip dt{font-size:clamp(12px,calc(var(--small) * .115),18px)}
+  .disp.tach.one .trip dd{font-size:clamp(15px,calc(var(--small) * .16),28px)}
+  .disp.tach.one #voAdd:not([hidden]){font-size:15px;white-space:normal}
   .disp.tach.one .dtop,.disp.tach.two .dtop{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));pointer-events:none}
   .disp.tach.one .dtop>*,.disp.tach.two .dtop>*{pointer-events:auto}
-  .disp.tach.one .dgrid{grid-column:2;grid-row:1}
-  .disp.tach.one .dside{grid-row:1;padding-top:62px}
-  #dsL{grid-column:1} #dsR{grid-column:3}
+  .disp.tach.one .dtime{flex:none}
+  .disp.tach.one .dwho{margin:0 auto 0 0;font-size:16px}
+  .disp.tach.one .dbtn{order:1}
+  .disp.tach.one .dtop .fsb{order:2}
 }
 /* due quadranti affiancati o impilati, con i dati negli angoli liberi */
 .disp.tach.two .dgrid{margin:0 -10px}
@@ -999,12 +1031,11 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   .disp.tach.two .dq{display:none}
   .disp.tach.two .dfoot{position:absolute;left:35%;right:35%;bottom:calc(8px + env(safe-area-inset-bottom))}
 }
-@media (prefers-reduced-motion:no-preference){.disp.tach .xt,.disp.tach .dmini{animation:ign .6s ease-out}}
+@media (prefers-reduced-motion:no-preference){.disp.tach .xt,.disp.tach .gz canvas{animation:ign .6s ease-out}}
 @keyframes ign{0%{opacity:0}30%{opacity:.25}100%{opacity:1}}
-@media (orientation:landscape) and (max-width:780px){.disp.tach.one #dView{display:none}.disp.tach.one .dtime{font-size:34px}}
+@media (orientation:landscape) and (max-width:840px){.disp.tach.one #dView{display:none}.disp.tach.one .dtime{font-size:34px}}
 .disp.tach .dgrid.many .xt{width:var(--ds);height:var(--ds)!important;flex:none;contain:none}
-.dside .lnk.dsn{min-height:0;padding:0;text-underline-offset:3px;color:var(--ink)}
-.dside .dsn[hidden]{display:none}
+@media (orientation:landscape) and (min-height:600px){.disp.tach.one .gz0,.disp.tach.one .gz1,.disp.tach.one .gz2,.disp.tach.one .trip{margin-bottom:9vh}}
 .disp .dfoot{flex:none;font-size:clamp(16px,4vmin,30px);color:var(--ink2);text-align:center;margin-top:8px;min-height:1.3em}
 </style>
 <div class="chartcard disp" id="disp" role="dialog" aria-label="Display a schermo intero" hidden>
@@ -1014,11 +1045,13 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
     <span class="dbtn"><button class="btn soft" id="dLap" type="button" aria-label="Nuovo giro" hidden>⚑<span> Giro</span></button>
     <button class="btn soft" id="dView" type="button">Contagiri</button>
     <button class="btn soft" id="dRot" type="button">Ruota</button></span>
+    <span class="dwho"><b id="dsA"></b><span id="dsB"></span></span>
     <button class="fsb" type="button" aria-label="Esci dallo schermo intero"></button>
   </div>
   <div class="dgrid" id="dgrid"></div>
-  <div class="dside" id="dsL"><div class="dsn" id="dsA"></div><canvas class="dmini" id="dg0" aria-hidden="true"></canvas><dl class="trip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div><div><dt>TRIMP</dt><dd id="tpT">—</dd></div></dl></div>
-  <div class="dside" id="dsR"><div class="dsn" id="dsB"></div><button class="lnk dsn" id="voAdd" type="button" hidden></button><canvas class="dmini" id="dg1" aria-hidden="true"></canvas><dl class="trip"><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div><div><dt>Batteria</dt><dd id="tpB">—</dd></div></dl></div>
+  <figure class="gz gz3" id="fsf3" role="img"><canvas id="fsg3" aria-hidden="true"></canvas></figure><figure class="gz gz4" id="fsf4" role="img"><canvas id="fsg4" aria-hidden="true"></canvas></figure><figure class="gz gz0" id="fsf0" role="img"><canvas id="fsg0" aria-hidden="true"></canvas><figcaption id="fsc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="fsf2" role="img"><canvas id="fsg2" aria-hidden="true"></canvas><figcaption id="fsc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="fsf1" role="img"><canvas id="fsg1" aria-hidden="true"></canvas><figcaption id="fsc1" aria-hidden="true"></figcaption></figure>
+  <dl class="trip" id="dTrip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div><div><dt>TRIMP</dt><dd id="tpT">—</dd></div><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div><div><dt>Batteria</dt><dd id="tpB">—</dd></div></dl>
+  <button class="lnk" id="voAdd" type="button" hidden></button>
   <div class="dfoot" id="dFoot"></div>
 </div>
 
@@ -1069,7 +1102,7 @@ function hrMaxEst(age, form) { const f = HRMAX_F[form] || HRMAX_F.tanaka; return
 
 function defaultProfile(name) {
   return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, height: null, age: null, hrSrc: 'mis', hrForm: 'tanaka',
-    vo2max: null, voForm: 'ant', choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
+    vo2max: null, voForm: 'ant', fatHr: null, crossHr: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
 }
 function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
 /* Limite inferiore (incluso) di Z1..Z5. Modelli: 0 = % FCmax, 1 = % FC di riserva (Karvonen), 2 = bpm. */
@@ -1118,6 +1151,8 @@ function validateProfile(z) {
   if (z.height != null && !num(z.height, 100, 230)) return 'L’altezza deve essere compresa tra 100 e 230 cm, oppure lascia il campo vuoto.';
   if (z.age != null && (!Number.isInteger(z.age) || z.age < 10 || z.age > 100)) return 'L’età deve essere un numero intero tra 10 e 100 anni, oppure lascia il campo vuoto.';
   if (z.vo2max != null && !num(z.vo2max, 20, 95)) return 'Il VO2max misurato deve essere compreso tra 20 e 95 ml/kg/min. Se non ce l’hai scegli «Stimato».';
+  for (const [k, t] of [['fatHr', 'a FATmax'], ['crossHr', 'al crossover']]) if (z[k] != null && (!Number.isInteger(z[k]) || z[k] < z.hrRest + 5 || z[k] > z.hrMax - 5)) return 'La FC ' + t + ' deve essere un numero intero tra ' + (z.hrRest + 5) + ' e ' + (z.hrMax - 5) + ' bpm, oppure lascia il campo vuoto.';
+  if (z.fatHr != null && z.crossHr != null && z.weight != null && z.age != null && kcalMin(z, z.crossHr) > 1.6 * kcalMin(z, z.fatHr)) return 'FATmax e crossover sono troppo distanti: al crossover si brucerebbero più grassi che a FATmax. Controlla le due FC.';
   if (!num(z.choDay, 0, 15)) return 'I carboidrati giornalieri devono essere compresi tra 0 e 15 g/kg.';
   if (!num(z.fatDay, 0, 5)) return 'I grassi giornalieri devono essere compresi tra 0 e 5 g/kg.';
   if (!num(z.choPre, 0, 400)) return 'I carboidrati nelle 4 ore prima devono essere compresi tra 0 e 400 g.';
@@ -1179,7 +1214,7 @@ function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two
 /* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
 function newSession() {
   return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, hr: chFill(() => []), dt: [], wall: [], rr: chFill(() => []), rrT: chFill(() => []), names: chFill(''), has: chFill(false),
-    recovered: false, wasState: '', rpe: chFill(null), laps: [], lapNames: [], ath: null, athName: chFill(''), same: null, type: '', prof: null};
+    recovered: false, wasState: '', rpe: chFill(null), laps: [], lapNames: [], ath: null, athName: chFill(''), same: null, type: '', prof: null, th0: null};
 }
 function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
 function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
@@ -1251,13 +1286,17 @@ function kcalMin(p, hr) {
   return kj > 0 ? kj / 4.184 : 0;
 }
 
-/* ===== Substrati energetici: stima di carboidrati (glicogeno), grassi e proteine ossidati =====
+/* ===== Substrati energetici: stima di carboidrati, glicogeno muscolare, grassi e proteine ossidati =====
    1) energia: Keytel et al. (2005);  2) %VO2max dalla FC: %FCR = %VO2R (Swain e Leutholtz, 1997), VO2 a riposo 3,5 ml/kg/min,
-   VO2max misurato o stimato (vo2Info);  3) RER: modello II di Rothschild et al. (2022)
-   (intensità, durata, sesso, età, VO2max, alimentazione), valido fino al 75% VO2max: oltre, la quota di carboidrati sale
-   linearmente fino al 100% al VO2max;  4) RER → quota energetica dei carboidrati: Gan et al. (2025), tabella di Péronnet e
-   Massicotte;  5) proteine: 5% dell'energia (1–6% in letteratura);  6) grammi: 4,1 kcal/g carboidrati e proteine, 9,4 kcal/g grassi. */
+   VO2max misurato o stimato (vo2Info);  3) quota dei grassi: curva con un massimo (FATmax), calibrata sui valori normativi dei test
+   FATmax (Maunder et al., 2018) e sull'intensità a cui i grassi si azzerano (Achten e Jeukendrup, 2003: 86% del VO2max), poi spostata
+   per durata, sesso, età, VO2max e alimentazione con i coefficienti del modello II di Rothschild et al. (2022);  4) RER ↔ quota di
+   energia: Gan et al. (2025), tabella di Péronnet e Massicotte;  5) proteine: 5% dell'energia (1–6% in letteratura);
+   6) grammi: 4,1 kcal/g carboidrati e proteine, 9,4 kcal/g grassi;  7) glicogeno muscolare: 76% dei carboidrati dal 44% del VO2max in su
+   (van Loon et al., 2001: 75–77% tra 44 e 72%), in proporzione tra riposo e 44%; i carboidrati presi durante l'esercizio non lo cambiano
+   (Areta e Hopkins, 2018). */
 const VO2_REST = 3.5, PROT_SHARE = 0.05, KCAL_G = {cho: 4.1, fat: 9.4, prot: 4.1};
+const FAT_CURVE = {rest: 0.674, min: 85.3, n: 2.5}, GLY = {share: 0.76, from: 44}, FUEL_T0 = 10;
 function vo2maxEst(p) { return (p.sex === 'F' ? 14.5 : 15.3) * p.hrMax / p.hrRest; }
 /* VO2max senza test, in ml/kg/min, da peso (kg), altezza (cm), età e sesso. Dai 18 anni l'equazione del registro FRIEND, sul nastro (de Souza e
    Silva et al., 2018: 10.881 persone sane tra 20 e 85 anni, errore standard 6,6; in origine libbre e pollici). Da 12 a 17 anni il picco in ml/min di
@@ -1282,32 +1321,85 @@ function pctVo2max(p, hr) {
   const vm = vo2maxOf(p), r = Math.min(1, Math.max(0, (hr - p.hrRest) / (p.hrMax - p.hrRest)));
   return 100 * (VO2_REST + r * (vm - VO2_REST)) / vm;
 }
-function rerModel(p, pct, min) {
-  const m = p.sex === 'F' ? 0 : 1, d = Math.min(180, Math.max(0, min)), c = p.choDuring;
-  return 0.912 + 0.0058 * p.choDay - 0.0129 * p.fatDay + 0.0002 * p.choPre + 0.0007 * c - 0.0004 * d + 0.0008 * Math.min(75, pct)
-    + 0.0328 * m - 0.0012 * p.age - 0.0013 * vo2maxOf(p) + 6.0e-7 * d * c - 0.0004 * m * c;
+/* Spostamento del RER rispetto all'atleta di riferimento: uomo di 26,5 anni, VO2max 53,6, 5 g/kg di carboidrati e 1,2 g/kg di grassi al
+   giorno, dopo 10 minuti. Coefficienti di Rothschild et al. (2022); età e durata restano nei limiti dei loro dati. */
+function rerShift(p, min, c = p.choDuring) {
+  const m = p.sex === 'F' ? 0 : 1, d = Math.min(180, Math.max(FUEL_T0, min)), age = Math.min(52, Math.max(19, p.age));
+  return 0.0058 * (p.choDay - 5) - 0.0129 * (p.fatDay - 1.2) + 0.0002 * p.choPre + 0.0007 * c - 0.0004 * (d - FUEL_T0) + 0.0328 * (m - 1)
+    - 0.0012 * (age - 26.5) - 0.0013 * (vo2maxOf(p) - 53.6) + 6.0e-7 * d * c - 0.0004 * m * c;
 }
 function choFromRer(rer) { return Math.min(1, Math.max(0, 15.307 * (rer - 0.7036) / (3.4825 + rer))); }
 function rerFromCho(f) { return (f * 3.4825 + 15.307 * 0.7036) / (15.307 - f); }
-function choShare(p, pct, min) {
-  const sh = choFromRer(rerModel(p, pct, min));
-  return pct <= 75 ? sh : sh + (1 - sh) * Math.min(1, (pct - 75) / 25);
+/* RER a una certa intensità (% VO2max) e durata (minuti). Curva dei grassi: rest·(1 − (x/min)^n), massima a min·(n + 1)^(−1/n). */
+function rerModel(p, pct, min, cal, c) {
+  const k = cal || fuelCal(p), x = Math.max(0, k.a + k.b * pct);
+  return rerFromCho(1 - k.rest * (1 - Math.pow(x / k.min, k.n))) + rerShift(p, min, c) - k.s0;
+}
+/* Curva dell'atleta. Senza misure è quella calibrata sugli studi. Con FATmax o crossover misurati (bpm) è ricostruita perché il massimo e il
+   punto di parità cadano lì, con l'energia come intensità (x = kcal/min, lineare con la % VO2max); s0 toglie gli effetti già compresi nella misura. */
+const FUEL_STD = {a: 0, b: 1, rest: FAT_CURVE.rest, min: FAT_CURVE.min, n: FAT_CURVE.n, s0: 0};
+let fuelMemo = {k: '', v: null};
+function fuelCal(p) {
+  if (p.fatHr == null && p.crossHr == null) return FUEL_STD;
+  const key = [p.hrMax, p.hrRest, p.sex, p.age, p.weight, p.height, p.vo2max, p.voForm, p.choDay, p.fatDay, p.choPre, p.fatHr, p.crossHr].join('|');
+  if (fuelMemo.k === key) return fuelMemo.v;
+  const own = Object.assign({}, p, {fatHr: null, crossHr: null, choDuring: 0}), e = hr => Math.max(0.1, kcalMin(p, hr));
+  const est = fuelPoints(own, 0) || {fat: Math.round((p.hrRest + p.hrMax) / 2)};
+  let n = FAT_CURVE.n, xm = e(p.fatHr != null ? p.fatHr : est.fat), F = Math.max(0.05, fatShare(own, pctVo2max(own, est.fat), FUEL_T0));
+  if (p.fatHr == null && p.crossHr != null) xm = Math.max(xm, e(p.crossHr) / 1.35);
+  while (n < 40 && xm * Math.pow(n + 1, 1 / n) > e(p.hrMax)) n += 0.5;      // FATmax alto: la curva scende più ripida per azzerarsi entro il VO2max
+  if (p.crossHr != null) {
+    const xc = e(p.crossHr);
+    const need = q => 0.5 * q / (q + 1 - Math.pow(xc / xm, q));             // quota di grassi a FATmax perché al crossover sia 0,5
+    while (n > 0.05 && !(need(n) > 0 && need(n) <= 0.95)) n -= 0.05;
+    F = Math.min(0.97, Math.max(0.05, need(n)));
+  }
+  const b = (kcalMin(p, p.hrMax) - kcalMin(p, p.hrMax - 40)) / (100 - pctVo2max(p, p.hrMax - 40));
+  fuelMemo = {k: key, v: {a: kcalMin(p, p.hrMax) - 100 * b, b, rest: F * (n + 1) / n, min: xm * Math.pow(n + 1, 1 / n), n, s0: rerShift(p, FUEL_T0, 0)}};
+  return fuelMemo.v;
+}
+/* Quota di energia dai carboidrati e dai grassi, proteine escluse; negli ultimi punti prima del VO2max i carboidrati salgono comunque al 100%.
+   c = carboidrati presi durante l'esercizio (g/h), se diversi dal profilo. */
+function choShare(p, pct, min, cal, c) { return Math.max(choFromRer(rerModel(p, pct, min, cal, c)), Math.min(1, 1 - (100 - pct) / 20)); }
+function fatShare(p, pct, min, cal, c) { return 1 - choShare(p, pct, min, cal, c); }
+/* Glicogeno muscolare ossidato in g/min; k = kcal/min totali, sh = quota dei carboidrati se già calcolata. */
+function glyMin(p, pct, min, k, cal, sh) {
+  const x0 = 100 * VO2_REST / vo2maxOf(p), s = p.choDuring > 0 || sh === undefined ? choShare(p, pct, min, cal, 0) : sh;
+  return k * (1 - PROT_SHARE) * s * GLY.share * Math.min(1, Math.max(0, (pct - x0) / (GLY.from - x0))) / KCAL_G.cho;
+}
+/* FATmax (FC, % VO2max, g/min; lo–hi = zona entro il 10% dal massimo) e crossover point (ultima FC a cui i grassi danno almeno metà
+   dell'energia; null se i carboidrati prevalgono già a riposo), cercati battito per battito alla durata data. null senza peso o età. */
+function fuelPoints(p, min) {
+  if (p.weight == null || p.age == null) return null;
+  const cal = fuelCal(p), a = [];
+  let top = -1, fat = p.hrRest, cross = null;
+  for (let hr = p.hrRest; hr <= p.hrMax; hr++) {
+    const f = fatShare(p, pctVo2max(p, hr), min, cal), v = kcalMin(p, hr) * (1 - PROT_SHARE) * f;
+    a.push(v);
+    if (v > top) { top = v; fat = hr; }
+    if (f >= 0.5) cross = hr;
+  }
+  if (!(top > 0)) return null;
+  const ok = a.map(v => v >= 0.9 * top), lo = p.hrRest + ok.indexOf(true), hi = p.hrRest + ok.lastIndexOf(true);
+  if (min <= FUEL_T0 && !p.choDuring) { if (p.fatHr != null) fat = p.fatHr; if (p.crossHr != null) cross = p.crossHr; }
+  return {fat, lo, hi, cross, kcal: top, mfo: top / KCAL_G.fat, pct: pctVo2max(p, fat), pctCross: cross == null ? null : pctVo2max(p, cross)};
 }
 /* Totali (g, kcal) e velocità per campione (kcal/min per substrato; NaN = dato assente). null senza peso o età. */
 function substrates(s, ch, p) {
   if (p.weight == null || p.age == null) return null;
-  const arr = s.hr[ch], n = arr.length;
-  const o = {kcal: 0, choKcal: 0, fatKcal: 0, protKcal: 0, cho: 0, fat: 0, prot: 0, rer: -1, pct: -1, vo2max: vo2maxOf(p), est: p.vo2max == null,
+  const arr = s.hr[ch], n = arr.length, cal = fuelCal(p);
+  const o = {kcal: 0, choKcal: 0, fatKcal: 0, protKcal: 0, cho: 0, fat: 0, prot: 0, gly: 0, rer: -1, pct: -1, vo2max: vo2maxOf(p), est: p.vo2max == null,
     kc: new Float64Array(n), kf: new Float64Array(n), kp: new Float64Array(n), pv: new Float64Array(n)};
   let t = 0, wPct = 0, wMin = 0;
   for (let i = 0; i < n; i++) {
     t += s.dt[i];
     const v = arr[i];
     if (!validBpm(v)) { o.kc[i] = o.kf[i] = o.kp[i] = o.pv[i] = NaN; continue; }
-    const k = kcalMin(p, v), pct = pctVo2max(p, v), sh = choShare(p, pct, t / 60000), min = s.dt[i] / 60000;
+    const k = kcalMin(p, v), pct = pctVo2max(p, v), sh = choShare(p, pct, t / 60000, cal), min = s.dt[i] / 60000;
     const kp = k * PROT_SHARE, kc = (k - kp) * sh, kf = k - kp - kc;
     o.kc[i] = kc; o.kf[i] = kf; o.kp[i] = kp; o.pv[i] = pct;
     o.kcal += k * min; o.choKcal += kc * min; o.fatKcal += kf * min; o.protKcal += kp * min;
+    o.gly += glyMin(p, pct, t / 60000, k, cal, sh) * min;
     wPct += pct * min; wMin += min;
   }
   o.cho = o.choKcal / KCAL_G.cho; o.fat = o.fatKcal / KCAL_G.fat; o.prot = o.protKcal / KCAL_G.prot;
@@ -1315,6 +1407,50 @@ function substrates(s, ch, p) {
   if (np > 0) o.rer = rerFromCho(o.choKcal / np);
   if (wMin > 0) o.pct = wPct / wMin;
   return o;
+}
+/* ===== Temperatura del muscolo: quadricipite, a 3–4 cm di profondità, stimata dalla FC =====
+   Due compartimenti, muscolo che lavora e nucleo del corpo. Il calore nasce dal metabolismo: all'inizio, quando l'energia viene da fosfocreatina e
+   glicolisi, a pari lavoro se ne produce meno della metà (González-Alonso et al., 2000); cresce mentre si attiva il metabolismo aerobico,
+   completo dopo 4 minuti (tau 52 s: 99% a 240 s). Il sangue porta via il calore verso il nucleo, la pelle il resto. Costanti calibrate su temperature
+   misurate con ago in riscaldamento, partita e intervallo (Saltin et al., 1968; Mohr et al., 2004 e 2012; Marshall et al., 2015): scarto medio
+   0,2 °C, massimo 0,4. Non conosce clima e abbigliamento. Dopo uno sforzo la FC resta alta anche da fermi: z alza la soglia oltre la quale
+   la FC vale come lavoro muscolare. */
+const WARM = {tau: 52, off: 60, core: 36.6, coreK: 0.0244, heat: 16.4, ana: 0.45, ext: 0.165, flow: 0.061, blood: 2.574, skin: 33, out: 0.046, cap: 3.6, q0: 0.0018, act: 0.00352, full: 0.99};
+function warmNew(p, v) {
+  if (Array.isArray(v)) return {tm: v[0], tc: v[1], a: v[2], w: v[3], z: v[4], ex: 0, hr: 0, gap: 0};
+  const tc = WARM.core + WARM.coreK * 100 * VO2_REST / vo2maxOf(p), b = WARM.flow * WARM.blood;
+  return {tm: (b * tc + WARM.q0 * WARM.heat + WARM.out * WARM.skin) / (b + WARM.out), tc, a: 0, w: WARM.flow, z: 0, ex: 0, hr: 0, gap: 0};
+}
+const warmPack = s => [s.tm, s.tc, s.a, s.w, s.z].map(v => Math.round(v * 1e4) / 1e4);
+/* Avanza di un secondo. Senza dato (hr = 0) vale l'ultimo battito per un minuto; poi la stima resta ferma, oppure con rest = true si considera riposo. */
+function warmStep(s, p, hr, rest) {
+  if (validBpm(hr)) { s.hr = hr; s.gap = 0; }
+  else { s.gap++; if (s.gap <= 60 && s.hr) hr = s.hr; else if (rest) hr = p.hrRest; else return s; }
+  const vm = vo2maxOf(p), x0 = 100 * VO2_REST / vm, x = pctVo2max(p, hr), c01 = v => Math.min(1, Math.max(0, v)), zt = c01((x - 45) / 25);
+  s.z += (zt - s.z) / (zt > s.z ? 180 : 1200);
+  s.ex = c01((x - 25 - 15 * s.z) / 15);
+  const at = c01(2 * s.ex);
+  s.a += (at - s.a) / (at > s.a ? WARM.tau : WARM.off);
+  const load = Math.max(0, (x - x0) / (100 - x0)) * s.ex, q = load * vm * WARM.act, heat = (WARM.q0 + q) * WARM.heat * (s.a + (1 - s.a) * WARM.ana);
+  const w = WARM.flow + q / WARM.ext * s.a, te = WARM.core + WARM.coreK * (x0 + (100 - x0) * load);
+  s.w += (w - s.w) / (w > s.w ? 20 : 60);
+  s.tm += (heat - s.w * WARM.blood * (s.tm - s.tc) - WARM.out * (s.tm - WARM.skin)) / WARM.cap / 60;
+  s.tc += (te - s.tc) / (te > s.tc ? 300 : 360);
+  return s;
+}
+/* Attivazione del metabolismo aerobico in %, 100 dopo 4 minuti di esercizio. */
+const warmAer = s => Math.min(100, Math.floor(100 * s.a / WARM.full + 1e-6));
+/* Stato del muscolo della fascia ch fino all'ultimo campione: r = {n, st}, aggiornato solo con i secondi nuovi. Le pause contano come riposo. */
+function warmRun(r, s, ch, p) {
+  const arr = s.hr[ch];
+  if (!r.st || r.n > arr.length) { r.n = 0; r.max = 0; r.st = warmNew(p, s.th0 && s.th0[ch]); }
+  for (; r.n < arr.length; r.n++) {
+    const k = r.n, pause = k ? Math.round((s.wall[k] - s.wall[k - 1] - s.dt[k]) / 1000) : 0;
+    if (pause > 7200) r.st = warmNew(p); else if (pause > 2) for (let j = 0; j < pause; j++) warmStep(r.st, p, p.hrRest);
+    warmStep(r.st, p, arr[k]);
+    if (r.st.tm > r.max) r.max = r.st.tm;
+  }
+  return r;
 }
 /* HRV nel dominio del tempo: RMSSD con filtro artefatti (RR 300–2000 ms, variazione tra battiti ≤ 20%). */
 function hrvStats(rr) {
@@ -1472,7 +1608,7 @@ function summaryText(s, profs, same) {
     if (rc.length) lines.push('Recuperi dopo i picchi: ' + rc.length + ' · HRR30 medio ' + Math.round(rc.reduce((t, r) => t + r.hrr30, 0) / rc.length) + ' bpm'
       + (r60.length ? ' · HRR60 medio ' + Math.round(r60.reduce((t, r) => t + r.hrr60, 0) / r60.length) + ' bpm' : ''));
     const sb = substrates(s, c, z);
-    if (sb && sb.kcal > 0) lines.push('Substrati (stima): carboidrati ' + Math.round(sb.cho) + ' g · grassi ' + Math.round(sb.fat) + ' g · proteine ' + Math.round(sb.prot) + ' g · RER medio ' + dec(sb.rer, 2));
+    if (sb && sb.kcal > 0) lines.push('Substrati (stima): carboidrati ' + Math.round(sb.cho) + ' g · grassi ' + Math.round(sb.fat) + ' g · proteine ' + Math.round(sb.prot) + ' g · RER medio ' + dec(sb.rer, 2) + ' · glicogeno muscolare ' + Math.round(sb.gly) + ' g');
     const h = hrvStats(s.rr[c]);
     if (h.rmssd >= 0) lines.push('RMSSD sessione ' + Math.round(h.rmssd) + ' ms · RR medio ' + Math.round(h.meanRR) + ' ms');
     if (s.rr[c].length >= 100) {
@@ -2155,6 +2291,7 @@ function sesRestore(o) {
   s.type = typeof o.type === 'string' ? o.type.slice(0, 40) : '';
   s.prof = Array.isArray(o.prof) && o.prof.length >= 1 && o.prof.length <= CH && o.prof.some(z => z) && o.prof.every(z => z == null || (typeof z === 'object' && !validateProfile(z)))
     ? per(o.prof, z => z ? Object.assign({}, z) : null) : null;
+  s.th0 = Array.isArray(o.th0) ? per(o.th0, v => Array.isArray(v) && v.length === 5 && v.every(x => typeof x === 'number' && isFinite(x)) && v[0] > 25 && v[0] < 43 && v[1] > 33 && v[1] < 42 ? v : null) : null;
   s.has = CHS.map(c => s.hr[c].some(validBpm));
   if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; s.wasState = o.state; }
   s.state = 'stop';
@@ -2463,6 +2600,7 @@ function cleanProfile(saved, name) {
   p.hrSrc = p.hrSrc === 'est' && ageOk(p.age) ? 'est' : 'mis';
   if (p.hrSrc === 'est') p.hrMax = hrMaxEst(p.age, p.hrForm);
   p.vo2max = typeof p.vo2max === 'number' && isFinite(p.vo2max) ? p.vo2max : null;
+  for (const k of ['fatHr', 'crossHr']) if (!Number.isInteger(p[k]) || p[k] < p.hrRest + 5 || p[k] > p.hrMax - 5) p[k] = null;
   p.choDay = fin(p.choDay, def.choDay); p.fatDay = fin(p.fatDay, def.fatDay); p.choPre = fin(p.choPre, def.choPre); p.choDuring = fin(p.choDuring, def.choDuring);
   const out = validateProfile(p) ? Object.assign(def, {athlete: p.athlete}) : p;
   out.id = typeof saved?.id === 'string' && saved.id ? saved.id.slice(0, 24) : '';
@@ -2589,7 +2727,7 @@ function renderLayout() {
   $('sensors').classList.toggle('tach', tachOn());
   $('disp').classList.toggle('tach', tachOn());
   $('lmini').hidden = solo < 0 || !tachOn();
-  if (solo >= 0) { $('tc' + solo).parentNode.after($('lmini')); const mt = voMissText(zones(solo)); $('lvAdd').hidden = !mt; $('lvAdd').textContent = mt; }
+  if (solo >= 0) { $('tc' + solo).parentNode.after($('lmini')); const mt = sideMissText(zones(solo)); $('lvAdd').hidden = !mt; $('lvAdd').textContent = mt; }
   const on = CHS.filter(i => sensors[i].state === 'streaming').length;
   $('vN').textContent = !act.length ? 'Nessuna fascia collegata' : on + (on === 1 ? ' fascia attiva' : ' fasce attive') + (on < act.length ? ' su ' + act.length : '');
   renderLiveKey(shown, many);
@@ -3507,6 +3645,7 @@ function tick() {
   for (const c of CHS) live.hr[c].push(current(c, now));
   if (live.hr[0].length > 1800) for (const c of CHS) live.hr[c].shift();
   flush();
+  warmTick();
   for (const s of sensors) {                            // batteria: rilettura ogni 5 minuti
     if (s.batCh && s.state === 'streaming' && now - s.batAt > 300000) {
       s.batAt = now;
@@ -3532,6 +3671,7 @@ function startIfReady(force) {
   sensors.forEach((s, i) => { if (s.wanted) ses.names[i] = s.name; });
   ses.ath = cfg.sel.slice(); ses.same = cfg.same; ses.type = cfg.type;
   ses.prof = CHS.map(i => clone(zones(i)));
+  ses.th0 = warm.map(w => w.st && w.st.ex + w.st.a + w.st.z > 0.01 ? warmPack(w.st) : null);   // se l'atleta si è già scaldato, la stima riparte da lì
   ses.athName = ses.prof.map(z => z.athlete);
   hAth = 'id:' + athIdOf(activeChs()[0] ?? 0); hTypeF = '*'; histAll = false;
   clk.next = nextSecond();
@@ -4591,14 +4731,19 @@ let subMode = 'kcal';
 function renderSubInfo(sb) {
   const bar = $('sub-bar'), lg = $('sub-lg'), sum = $('sum-sub'), ok = !!sb && sb.kcal > 0;
   bar.hidden = !ok; lg.hidden = !ok;
-  if (!ok) { sum.textContent = sb ? '' : 'Inserisci peso ed età in Impostazioni per stimare glicogeno, grassi e proteine.'; return; }
+  if (!ok) { sum.textContent = sb ? '' : 'Inserisci peso ed età in Impostazioni per stimare carboidrati, glicogeno, grassi e proteine.'; return; }
   const kcal = [sb.choKcal, sb.fatKcal, sb.protKcal], p = percents(kcal), grams = [sb.cho, sb.fat, sb.prot], w = bar.clientWidth || 300;
   bar.innerHTML = kcal.map((v, j) => v > 0 ? `<i style="flex:${v.toFixed(3)} 1 0;background:${SUB[j]}">${p[j] / 100 * w >= 46 ? p[j] + '%' : ''}</i>` : '').join('');
   bar.setAttribute('aria-label', 'Energia: carboidrati ' + p[0] + '%, grassi ' + p[1] + '%, proteine ' + p[2] + '%');
-  lg.innerHTML = ['Carboidrati (glicogeno)', 'Grassi', 'Proteine'].map((nm, j) =>
+  lg.innerHTML = ['Carboidrati', 'Grassi', 'Proteine'].map((nm, j) =>
     `<div class="li"><i style="background:${SUB[j]}"></i><span>${nm}</span><b>${Math.round(grams[j])} g</b><small>${Math.round(kcal[j])} kcal</small></div>`).join('');
   sum.textContent = 'Totale ' + Math.round(sb.kcal) + ' kcal · RER medio stimato ' + dec(sb.rer, 2) + ' · intensità media ' + Math.round(sb.pct) + '% del VO2max ('
-    + dec(sb.vo2max, 1) + ' ml/kg/min' + (sb.est ? ', stimato' : '') + ')';
+    + dec(sb.vo2max, 1) + ' ml/kg/min' + (sb.est ? ', stimato' : '') + '). Glicogeno muscolare: circa ' + Math.round(sb.gly) + ' g. ' + fuelText(zones(gCh), ses.activeMs / 60000);
+}
+/* FATmax e crossover in una riga, alla durata data. */
+function fuelText(z, min) {
+  const q = fuelPoints(z, min);
+  return !q ? '' : 'FATmax ' + q.fat + ' bpm (' + dec(q.mfo, 2) + ' g/min, ' + Math.round(q.pct) + '% del VO2max), crossover ' + (q.cross == null ? 'già superato a riposo' : q.cross + ' bpm') + '.';
 }
 function drawSub(cv) {
   const c = setup(cv);
@@ -5963,6 +6108,10 @@ const Dial = (() => {
   const METAL = [[0, '#FAFAF8'], [.05, '#D3D4D4'], [.12, '#77797C'], [.2, '#2F3033'], [.29, '#4C4E51'], [.38, '#A3A5A7'], [.46, '#DADBDB'], [.5, '#EDEDEC'], [.56, '#9C9EA0'], [.64, '#3A3B3E'], [.75, '#1D1E20'], [.86, '#55575A'], [.94, '#C4C5C6'], [1, '#FAFAF8']];
   const HEART = 'M0 38C-14 26-46 4-46-20-46-36-34-46-21-46-12-46-4-41 0-33 4-41 12-46 21-46 34-46 46-36 46-20 46 4 14 26 0 38Z';
   const CELL = 'M-44-24H38V-10H46V10H38V24H-44ZM-36-16V16H30V-16ZM-30-10H-14V10H-30Z';
+  const TURBO = 'M0-36H40V-46H54V0H40V-9H34.9A36 36 0 1 1 0-36ZM0-14A14 14 0 1 0 0 14 14 14 0 1 0 0-14Z';
+  const RED = {n: 'r', b: '#FF3A1C', g: 'rgba(255,58,30,.85)', lit: 'rgba(255,170,140,.5)', sh: 'rgba(120,0,0,.42)', c: '255,226,212'};
+  const AMBER = {n: 'a', b: '#F5A81C', g: 'rgba(255,170,30,.8)', lit: 'rgba(255,236,180,.5)', sh: 'rgba(110,60,0,.42)', c: '255,246,220'};
+  const BLUE = {n: 'b', b: '#3D9BFA', g: 'rgba(60,150,255,.85)', lit: 'rgba(196,228,255,.5)', sh: 'rgba(0,30,110,.45)', c: '226,242,255'};
   const disc = (g, r) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); };
   const ring = (g, r0, r1) => { g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.moveTo(r0, 0); g.arc(0, 0, r0, 0, TAU, true); g.closePath(); };
   const arc = (g, r, a0, a1, w, c) => { g.beginPath(); g.arc(0, 0, r, a0, a1); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
@@ -6022,8 +6171,8 @@ const Dial = (() => {
     p(0); g.fillStyle = grad(g.createLinearGradient(0, y, 0, y + h), [[0, '#020303'], [1, '#0C0E10']]); g.fill();
   }
   /* Spia: quasi invisibile da spenta, come sui quadranti veri. */
-  function lamp(g, px, x, y, path, c, on) {
-    g.save(); g.translate(x, y); if (on) glow(g, px, 44, c);
+  function lamp(g, px, x, y, path, c, on, k = 1) {
+    g.save(); g.translate(x, y); g.scale(k, k); if (on) glow(g, px, 44, c);
     g.fillStyle = on ? c : 'rgba(255,255,255,.055)'; g.fill(new Path2D(path), 'evenodd'); g.restore();
   }
   const gap = z => [tachAng(z) + (z ? .009 : 0), tachAng(z + 1) - (z < 5 ? .009 : 0)];
@@ -6086,26 +6235,26 @@ const Dial = (() => {
     }
   }
   const spr = {};                                             // ombra e alone della lancetta: sfumature già pronte, solo da ruotare
-  function blur(px, L, q, kind) {
-    const key = [Math.round(px * 1e4), L, q, kind].join('|');
+  function blur(px, L, q, pal) {                              // pal = null: ombra
+    const key = [Math.round(px * 1e4), L, q, pal ? pal.n : ''].join('|');
     if (spr[key]) return spr[key];
-    const ks = Object.keys(spr); if (ks.length > 15) for (const k of ks) delete spr[k];
+    const ks = Object.keys(spr); if (ks.length > 40) for (const k of ks) delete spr[k];
     const pad = 90, w = L + 2 * pad, h = 60 * q + 2 * pad, c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = Math.max(1, Math.ceil(w * px)); c.height = Math.max(1, Math.ceil(h * px));
     g.scale(px, px); g.translate(pad, h / 2);
-    glow(g, px, kind ? 44 : 26, kind ? 'rgba(255,58,30,.85)' : 'rgba(0,0,0,.95)'); g.fillStyle = kind ? '#FF3A1C' : 'rgba(0,0,0,.6)'; blade(g, L, q); g.fill();
+    glow(g, px, pal ? 44 : 26, pal ? pal.g : 'rgba(0,0,0,.95)'); g.fillStyle = pal ? pal.b : 'rgba(0,0,0,.6)'; blade(g, L, q); g.fill();
     return spr[key] = {c, x: -pad, y: -h / 2, w: c.width / px, h: c.height / px};
   }
   const blade = (g, L, q) => { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 46, -7 * q); g.lineTo(60, -27 * q); g.lineTo(60, 27 * q); g.lineTo(L - 46, 7 * q); g.closePath(); };
   /* Lancetta: ombra in basso a destra, alone, corpo a due spioventi e filo di luce al centro. */
-  function needle(g, px, a, L, q) {
-    const s = blur(px, L, q, 0), h = blur(px, L, q, 1), up = Math.cos(a) > Math.sin(a), lit = 'rgba(255,170,140,.5)', shade = 'rgba(120,0,0,.42)';
+  function needle(g, px, a, L, q, pal = RED) {
+    const s = blur(px, L, q, null), h = blur(px, L, q, pal), up = Math.cos(a) > Math.sin(a), lit = pal.lit, shade = pal.sh;
     g.save(); g.translate(16, 26); g.rotate(a); g.drawImage(s.c, s.x, s.y, s.w, s.h); g.restore();
     g.save(); g.rotate(a); g.drawImage(h.c, h.x, h.y, h.w, h.h);
-    blade(g, L, q); g.fillStyle = '#FF3A1C'; g.fill();
+    blade(g, L, q); g.fillStyle = pal.b; g.fill();
     for (const m of [-1, 1]) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 46, 7 * q * m); g.lineTo(60, 27 * q * m); g.lineTo(60, 0); g.closePath(); g.fillStyle = (m < 0) === up ? lit : shade; g.fill(); }
     g.beginPath(); g.moveTo(L - 8, 0); g.lineTo(80, -3.4 * q); g.lineTo(80, 3.4 * q); g.closePath();
-    g.fillStyle = grad(g.createLinearGradient(100, 0, L, 0), [[0, 'rgba(255,226,212,.15)'], [.5, 'rgba(255,226,212,.85)'], [1, 'rgba(255,240,232,1)']]); g.fill();
+    g.fillStyle = grad(g.createLinearGradient(100, 0, L, 0), [[0, 'rgba(' + pal.c + ',.15)'], [.5, 'rgba(' + pal.c + ',.85)'], [1, 'rgba(' + pal.c + ',1)']]); g.fill();
     g.restore();
   }
   /* Mozzo lucido e vetro; con più fasce porta la lettera e il colore della sua. */
@@ -6122,33 +6271,101 @@ const Dial = (() => {
     g.beginPath(); g.moveTo(-1000, -1000); g.lineTo(560, -1000); g.quadraticCurveTo(60, -160, -1000, 330); g.closePath();
     g.fillStyle = grad(g.createLinearGradient(-520, -900, 200, 240), [[0, 'rgba(255,255,255,.14)'], [.45, 'rgba(255,255,255,.03)'], [.72, 'rgba(255,255,255,0)']]); g.fill(); g.restore();
   }
-  /* Strumento piccolo a mezzaluna, come livello carburante e temperatura. m = {lab: numeri a intervalli uguali, red: [da, a] o null} */
+  /* Strumento piccolo a mezzaluna, come livello carburante e temperatura. m = {lab: numeri a intervalli uguali, red e cold: [da, a] o null,
+     sym: simbolo sul quadrante, duo: true per la doppia lancetta, peak: posizione del triangolo} */
   const half = t => Math.PI * (1 + t);
+  const GREY = '#8D8A81';
+  function sym(g, kind, x, y, k, c) {
+    g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = g.strokeStyle = c; g.lineCap = 'round';
+    if (kind === 'heart') g.fill(new Path2D(HEART));
+    else if (kind === 'temp') {                               // termometro nel liquido, come la spia dell'acqua
+      const line = (...q) => { g.beginPath(); for (let j = 0; j < q.length; j += 4) { g.moveTo(q[j], q[j + 1]); g.lineTo(q[j + 2], q[j + 3]); } g.stroke(); };
+      g.lineWidth = 12; line(0, -46, 0, 14); g.beginPath(); g.arc(0, 18, 14, 0, TAU); g.fill();
+      g.lineWidth = 7; line(10, -42, 24, -42, 10, -25, 24, -25, 10, -8, 24, -8);
+      for (const [x0, y0, n] of [[-46, 22, 1], [22, 22, 1], [-46, 46, 4]]) { g.beginPath(); g.moveTo(x0, y0); for (let j = 0; j < n; j++) g.quadraticCurveTo(x0 + 23 * j + 11.5, y0 + (j % 2 ? 13 : -13), x0 + 23 * (j + 1), y0); g.stroke(); }
+    }
+    g.restore();
+  }
   function mini(g, px, m) {
+    const n = m.lab.length - 1, sub = m.duo ? 5 : 4, N = n * sub;
     body(g, px, false, 0); rim(g);
     if (m.red) arc(g, 838, half(m.red[0]), half(m.red[1]), 44, R);
-    for (let k = 0; k <= 12; k++) {
-      const t = k / 12, big = k % (12 / (m.lab.length - 1)) === 0, red = m.red && t >= m.red[0] && t <= m.red[1];
-      glow(g, px, 26, red ? 'rgba(255,50,25,.7)' : 'rgba(255,250,235,.4)');
-      tick(g, half(t), big ? 680 : k % 2 ? 784 : 744, 858, big ? 42 : 20, red ? R : big ? W : '#C6C3B8');
+    if (m.cold) arc(g, 838, half(m.cold[0]), half(m.cold[1]), 44, BLUE.b);
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, big = k % sub === 0, red = m.red && t >= m.red[0] && t <= m.red[1], cold = m.cold && t <= m.cold[1];
+      glow(g, px, 26, red ? 'rgba(255,50,25,.7)' : cold ? 'rgba(60,150,255,.6)' : 'rgba(255,250,235,.4)');
+      tick(g, half(t), big ? 680 : !m.duo && k % 2 === 0 ? 744 : 784, 858, big ? 42 : m.duo ? 17 : 20, red ? R : cold && !big ? '#8FC3FF' : big ? W : '#C6C3B8');
     }
     glow(g, px, 34, 'rgba(255,250,235,.4)'); g.fillStyle = W;
-    m.lab.forEach((s, k) => { const a = half(k / (m.lab.length - 1)); text(g, s, Math.cos(a) * 500, Math.sin(a) * 500 + (Math.abs(Math.sin(a)) < .1 ? 24 : 0), s.length > 2 ? 212 : 240); });
+    m.lab.forEach((s, k) => { const a = half(k / n), r = m.duo ? 520 : 500; text(g, s, Math.cos(a) * r, Math.sin(a) * r + (Math.abs(Math.sin(a)) < .1 ? 24 : 0), m.duo ? 200 : s.length > 2 ? 212 : 240); });
     dark(g);
-    lcd(g, -430, 268, 860, 470, 44);
-  }
-  function miniInfo(g, px, num, cap, unit) {
-    let x = 0;
-    if (unit) {                                               // unità accanto al numero, sulla stessa riga
-      g.font = cf(290, 700); const w = g.measureText(num).width; g.font = cf(118, 500); const u = g.measureText(unit).width;
-      x = -(u + 26) / 2; g.fillStyle = '#A9A69B'; text(g, unit, x + w / 2 + 26, 469, 118, {b: 500, al: 'left'});
+    if (m.sym) sym(g, m.sym, 0, -416, m.sym === 'temp' ? 1.75 : 1.5, GREY);
+    if (!m.duo) { lcd(g, -400, 292, 800, 404, 44); return; }
+    if (m.peak !== null) {                                    // FATmax: triangolo sul bordo, all'altezza della massima ossidazione di grassi
+      g.save(); g.rotate(half(m.peak)); glow(g, px, 26, AMBER.g); g.fillStyle = AMBER.b;
+      g.beginPath(); g.moveTo(846, 0); g.lineTo(906, -40); g.lineTo(906, 40); g.closePath(); g.fill(); g.restore(); dark(g);
     }
-    g.fillStyle = num === '—' ? '#5C5A54' : W; if (num !== '—') glow(g, px, 34, 'rgba(255,250,235,.38)');
-    text(g, num, x, 410, 290); dark(g);
-    g.fillStyle = '#B7B4AA'; text(g, cap, 0, 632, cap.length > 8 ? 142 : 168, {b: 500});
+    g.fillStyle = AMBER.b; text(g, 'grassi', -500, 172, 140); g.fillStyle = BLUE.b; text(g, 'carbo', 500, 172, 140);
+    lcd(g, -430, 256, 860, 470, 44);
+    g.fillStyle = '#A9A69B'; text(g, 'kcal/min', 0, 804, 108, {b: 500});
+  }
+  function miniInfo(g, px, num) {
+    const on = num !== '—';
+    g.fillStyle = on ? W : '#5C5A54'; if (on) glow(g, px, 34, 'rgba(255,250,235,.38)');
+    text(g, num, 0, 494, 350); dark(g);
+  }
+  /* Display della doppia lancetta: due righe, accese quando si è in quella condizione. rows = [{l, v, on, c}] */
+  function duoInfo(g, px, rows) {
+    rows.forEach((q, k) => {
+      const y = k ? 604 : 376, c = q.c ? BLUE.b : AMBER.b;
+      g.fillStyle = q.on ? c : '#A9A69B'; if (q.on) glow(g, px, 30, q.c ? BLUE.g : AMBER.g);
+      text(g, q.l, -390, y + 14, 132, {b: 500, al: 'left'});
+      g.fillStyle = q.v === '—' ? '#5C5A54' : q.on ? c : W; text(g, q.v, 392, y, 212, {al: 'right'}); dark(g);
+    });
+  }
+  /* Manometro del turbo: scala di 270 gradi, zona rossa in fondo, lancetta gialla sul massimo. m = {full: fondo scala intero, red: inizio della zona rossa 0–1} */
+  const sweep = t => Math.PI * (.75 + 1.5 * t);
+  function boost(g, px, m) {
+    const sub = 4, N = m.full * sub;
+    body(g, px, true, 430);
+    ring(g, 858, 898); g.fillStyle = '#050506'; g.fill();
+    arc(g, 878, sweep(0), sweep(m.red) - .012, 24, rgba(BLUE.b, .42)); arc(g, 878, sweep(m.red) + .012, sweep(1), 24, rgba(R, .7));
+    rim(g);
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, big = k % sub === 0, mid = k % sub === 2, red = t >= m.red - 1e-9;
+      glow(g, px, big ? 26 : 12, red ? 'rgba(255,50,25,.75)' : 'rgba(255,250,235,.45)');
+      tick(g, sweep(t), big ? 690 : mid ? 752 : 784, 842, big ? 36 : mid ? 22 : 14, red ? R : big ? W : '#C6C3B8');
+    }
+    glow(g, px, 34, 'rgba(255,250,235,.42)');
+    for (let k = 0; k <= m.full; k++) { const a = sweep(k / m.full), end = k === 0 || k === m.full, r = end ? 604 : 552; g.fillStyle = k / m.full >= m.red - 1e-9 ? R : W; text(g, String(k), Math.cos(a) * r, Math.sin(a) * r, end ? 190 : 236, {w: 1.1, k: .1}); }
+    dark(g);
+    lcd(g, -322, 256, 644, 484, 40);
+    g.fillStyle = '#A9A69B'; text(g, 'g/min', 0, 804, 104, {b: 500});
+  }
+  /* s = {num, peak, on: spia del turbo accesa} */
+  function boostInfo(g, px, s) {
+    if (s.peak !== null) {
+      g.save(); g.rotate(sweep(s.peak)); glow(g, px, 12, 'rgba(0,0,0,.95)'); g.fillStyle = '#FFD23E';
+      g.beginPath(); g.moveTo(860, 0); g.lineTo(792, -25); g.lineTo(690, -6); g.lineTo(690, 6); g.lineTo(792, 25); g.closePath(); g.fill(); g.restore(); dark(g);
+    }
+    // display: spia del turbo, grammi usati nella sessione, didascalia
+    const on = s.num !== '—', y = 396; let x = 0, w = 0;
+    g.font = cf(262, 700); w = g.measureText(s.num).width; g.font = cf(136, 500);
+    const u = on ? g.measureText('g').width + 20 : 0, l = on ? 146 : 0; x = (l - u) / 2;
+    if (on) lamp(g, px, x - w / 2 - 88, y + 8, TURBO, BLUE.b, s.on, 1.08);
+    g.fillStyle = on ? W : '#5C5A54'; if (on) glow(g, px, 34, 'rgba(255,250,235,.38)'); text(g, s.num, x, y, 262); dark(g);
+    if (on) { g.fillStyle = '#A9A69B'; text(g, 'g', x + w / 2 + 20, y + 48, 136, {b: 500, al: 'left'}); }
+    g.fillStyle = '#B7B4AA'; text(g, 'glicogeno', 0, 626, 146, {b: 500});
+  }
+  function boostTrack(g, t, red) {
+    for (const [a, b, c] of [[0, Math.min(t, red), BLUE.b], [red, t, R]]) {
+      if (b <= a) continue;
+      const a0 = sweep(a), a1 = sweep(b);
+      arc(g, 878, a0, a1, 60, rgba(c, .1)); arc(g, 878, a0, a1, 44, rgba(c, .22)); arc(g, 878, a0, a1, 26, c); arc(g, 878, a0, a1, 8, 'rgba(255,255,255,.38)');
+    }
   }
   const reset = () => { tile = null; for (const k of Object.keys(spr)) delete spr[k]; };
-  return {base, info, track, needle, top, mini, miniInfo, half, reset};
+  return {base, info, track, needle, top, mini, miniInfo, duoInfo, half, boost, boostInfo, boostTrack, sweep, reset, AMBER, BLUE};
 })();
 /* ---------- contagiri ----------
    La FC letta come il contagiri di un'auto. I numeri da 1 a 5 non sono migliaia di giri ma le zone: ogni numero sta all'inizio della sua
@@ -6159,9 +6376,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TACH_PEG = -.07;
 const tach = CHS.map(() => ({x: TACH_PEG, v: 0, to: TACH_PEG, val: 0, zone: -1, peak: 0, t0: 0, s: null}));
 const tachPk = CHS.map(() => ({id: 0, n: 0, m: 0}));
-const side = [0, 1].map(() => ({x: 0, v: 0, to: 0, t0: 0}));  // strumenti piccoli: % FCmax e VO2max
+/* Strumenti piccoli: 0 % FCmax, 1 VO2max, 2 temperatura muscolare, 3 glicogeno (manometro del turbo), 4 grassi e carboidrati (due lancette). */
+const SIDE = [0, 1, 2, 3, 4];
+const side = Array.from({length: 6}, () => ({x: 0, v: 0, to: 0, t0: 0}));   // una lancetta per strumento; la 5 è quella dei carboidrati
 let sideS = null, dispSolo = -1;
-let tachRaf = 0, tachPrev = 0, tachFont = 0, tachWait = false;
+let tachRaf = 0, tachPrev = 0, tachFont = 0, tachWait = false, tachGen = 0;
 /* Limiti in bpm delle tacche 0–6: riposo, inizio di Z1…Z5, FCmax. */
 function tachScale(i) {
   const z = zones(i), lb = lowerBounds(z), e = [Math.min(z.hrRest, lb[0] - 10), ...lb, Math.max(z.hrMax, lb[4] + 5)];
@@ -6231,11 +6450,11 @@ function tachStep(now) {
     if (tachMove(tach[i], now, dt, 6)) moving = true;
     paint(tachCv(i), cv => drawTach(cv, i));
   }
-  if (sideS) side.forEach((q, k) => {
-    q.to = sideS[k].pos;
-    if (tachMove(q, now, dt, 1)) moving = true;
-    paint(dispOn() ? $('dg' + k) : tachCv(0) ? $('lg' + k) : null, cv => drawSide(cv, k));
-  });
+  if (sideS) {
+    side.forEach((q, k) => { q.to = sideS.pos[k]; if (tachMove(q, now, dt, 1)) moving = true; });
+    const live = !dispOn() && !!tachCv(0);
+    for (const k of SIDE) paint(live ? $('lvg' + k) : dispOn() ? $('fsg' + k) : null, cv => drawSide(cv, k));
+  }
   if (moving || tachWait) tachRaf = requestAnimationFrame(tachStep);
 }
 /* Superficie di disegno grande quanto i pixel veri dello schermo, senza ingrandimenti: è ciò che tiene nitidi i bordi. */
@@ -6266,16 +6485,20 @@ function tachLayer(f, name, key, paint) {
   return q[name].c;
 }
 /* Gli strati del display a schermo intero pesano: si liberano alla chiusura. */
-function tachFree() { for (const id of Object.keys(tachLay)) if (!/^(tc|lg)/.test(id)) delete tachLay[id]; }
+function tachFree() { for (const id of Object.keys(tachLay)) if (!/^(tc|lvg)/.test(id)) delete tachLay[id]; }
 /* In secondo piano Android può svuotare la memoria grafica: al rientro si ridisegna tutto da capo. */
-function tachRenew() { for (const id of Object.keys(tachLay)) delete tachLay[id]; Dial.reset(); tachTick(); }
+function tachRenew() { tachGen++; for (const id of Object.keys(tachLay)) delete tachLay[id]; Dial.reset(); tachTick(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tachRenew(); });
 function drawTach(cv, i) {
-  const f = tachFit(cv);
-  if (!f) return;
-  const t = tach[i], st = sensors[i], fine = f.S >= 250, zz = t.zone, many = activeChs().length > 1, hub = fine ? 148 : 176;
+  const t = tach[i], st = sensors[i], zz = t.zone, many = activeChs().length > 1;
   const txt = zz >= 0 ? zoneName(zz) + '  ' + intensity(zones(i), t.val) + '%' : !st.wanted ? 'Non connessa' : st.state !== 'streaming' || stale(i) ? 'In attesa' : 'Senza contatto';
   const peak = t.peak > 0 ? Math.max(0, Math.min(6, tachPos(t.s.e, t.peak))) : null, low = st.wanted && st.battery >= 0 && st.battery <= 15;
+  const sig = [cv.clientWidth, cv.clientHeight, cv.dp, devicePixelRatio, tachFont, tachGen, t.x.toFixed(4), t.s.k, t.val, txt, peak, low, many].join('|');
+  if (cv.sig === sig) return;                                 // niente di nuovo: non si ridisegna
+  const f = tachFit(cv);
+  if (!f) return;
+  cv.sig = sig;
+  const fine = f.S >= 250, hub = fine ? 148 : 176;
   f.put(tachLayer(f, 'b', [fine, t.s.k].join(), g => Dial.base(g, f.px, fine, t.s.e)));
   f.put(tachLayer(f, 'i', [fine, t.val, zz, txt, peak, low].join(), g => Dial.info(g, f.px, fine, {val: t.val, zone: zz, txt, peak, low})));
   f.at();
@@ -6283,19 +6506,94 @@ function drawTach(cv, i) {
   Dial.needle(f.g, f.px, tachAng(t.x), 838, fine ? 1 : 1.35);
   f.put(tachLayer(f, 't', many ? i : '-', g => Dial.top(g, f.px, hub, many ? SC[i] : '', many ? L(i) : '')));
 }
-/* I due strumenti piccoli accanto al contagiri, con una fascia sola: % della FCmax e VO2max dell'atleta. */
-function sideSet(i) {
-  const z = zones(i), v = current(i), pc = v > 0 ? 100 * v / z.hrMax : 0, q = vo2Info(z), vo = q.miss ? 0 : q.v, at = (x, a, b) => Math.max(0, Math.min(1.03, (x - a) / (b - a)));
-  sideS = [{lab: ['40', '60', '80', '100'], red: [at(100 * lowerBounds(z)[4] / z.hrMax, 40, 100), 1], unit: '', pos: at(pc, 40, 100), num: v > 0 ? Math.round(pc) + '%' : '—', cap: z.hrSrc === 'est' ? 'FCmax stimata' : 'FCmax'},
-    {lab: ['20', '40', '60', '80'], red: null, unit: vo ? 'ml/kg/min' : '', pos: vo ? at(vo, 20, 80) : 0, num: vo ? String(Math.round(vo)) : '—', cap: vo && q.src !== 'mis' ? 'VO2max stimato' : 'VO2max'}];
+const warm = CHS.map(() => ({who: '', ses: 0, sig: '', run: null, st: null, at: 0}));
+/* Temperatura muscolare, una volta al secondo: in registrazione segue i campioni della sessione, anche quelli recuperati a schermo spento;
+   prima, in pausa e a sessione finita prosegue con la FC del momento, così si vede il muscolo che si scalda o si raffredda. */
+function warmTick() {
+  const now = Date.now();
+  for (const i of CHS) {
+    const w = warm[i], z = zones(i), who = z.id || z.athlete, sig = [z.hrMax, z.hrRest, vo2maxOf(z)].join();
+    if (w.who !== who) Object.assign(w, {who, ses: 0, run: null, st: null, at: 0});
+    if (ses.state !== 'idle' && ses.has[i]) {
+      const fresh = w.ses !== ses.startWall || w.sig !== sig || !w.run;
+      if (fresh) Object.assign(w, {ses: ses.startWall, sig, run: {st: null}});
+      if (fresh || ses.state === 'rec') { warmRun(w.run, ses, i, z); w.st = Object.assign({}, w.run.st); w.at = ses.wall[ses.wall.length - 1]; }
+      if (ses.state === 'rec') continue;
+    }
+    if (!w.st && !sensors[i].wanted) continue;
+    const dt = Math.floor((now - w.at) / 1000);
+    if (!w.st || dt > 7200) { w.st = warmNew(z); w.at = now; continue; }
+    for (let k = 0, hr = current(i); k < dt; k++) warmStep(w.st, z, hr, true);
+    if (dt > 0) w.at += dt * 1000;
+  }
 }
+/* Grassi, carboidrati (kcal/min) e glicogeno (g/min) della fascia i: valori del momento, totale e massimo della sessione calcolati solo sui secondi
+   nuovi, FATmax e crossover ricalcolati ogni minuto. null senza peso o età. */
+const fuelRun = CHS.map(() => ({k: ''}));
+function fuelNow(i, z, v) {
+  if (z.weight == null || z.age == null) return null;
+  const r = fuelRun[i], arr = ses.hr[i], key = ses.startWall + JSON.stringify(z), rate = (hr, min) => {
+    const k = kcalMin(z, hr), pct = pctVo2max(z, hr), sh = choShare(z, pct, min, r.cal);
+    return {fat: k * (1 - PROT_SHARE) * (1 - sh), cho: k * (1 - PROT_SHARE) * sh, gly: glyMin(z, pct, min, k, r.cal, sh)};
+  };
+  if (r.k !== key || r.n > arr.length) {
+    Object.assign(r, {k: key, n: 0, t: 0, gly: 0, peak: 0, m: -1, cal: fuelCal(z)});
+    const top = rate(z.hrMax, 0), z5 = rate(lowerBounds(z)[4], 0);
+    r.step = Math.max(2, Math.ceil(top.cho / 4)); r.full = Math.max(2, Math.ceil(top.gly)); r.red = Math.min(.97, z5.gly / r.full);
+  }
+  for (; r.n < arr.length; r.n++) {
+    r.t += ses.dt[r.n];
+    if (!validBpm(arr[r.n])) continue;
+    const g = rate(arr[r.n], r.t / 60000).gly;
+    r.gly += g * ses.dt[r.n] / 60000; if (g > r.peak) r.peak = g;
+  }
+  const min = r.t / 60000;
+  if (r.m !== Math.floor(min)) { r.m = Math.floor(min); r.p = fuelPoints(z, min); }
+  return Object.assign({p: r.p, tot: r.gly, peak: r.peak, step: r.step, full: r.full, red: r.red}, v > 0 ? rate(v, min) : {fat: 0, cho: 0, gly: 0});
+}
+/* Valori, scale e didascalie degli strumenti piccoli, con una fascia sola. */
+function sideSet(i) {
+  const z = zones(i), v = current(i), on = v > 0, q = vo2Info(z), vo = q.miss ? 0 : q.v, at = (x, a, b) => Math.max(0, Math.min(1.03, (x - a) / (b - a)));
+  const pc = on ? 100 * v / z.hrMax : 0, w = warm[i].st, tm = w && (on || ses.has[i]) ? w.tm : 0, aer = tm && w.ex >= .5 ? warmAer(w) : 100;
+  const f = fuelNow(i, z, v), p = f && f.p, s = f ? f.step : 5, more = on && f && f.cho > f.fat, zone = on && p && f.fat >= .9 * p.kcal, est = z.hrSrc === 'est' ? ' stimata' : '';
+  sideS = {
+    pos: [at(pc, 40, 100), vo ? at(vo, 20, 80) : 0, tm ? at(tm, 35, 41) : 0, f ? at(f.gly, 0, f.full) : 0, f ? at(f.fat, 0, 4 * s) : 0, f ? at(f.cho, 0, 4 * s) : 0],
+    m: [
+      {lab: ['40', '60', '80', '100'], red: [at(100 * lowerBounds(z)[4] / z.hrMax, 40, 100), 1], sym: 'heart', num: on ? Math.round(pc) + '%' : '—', cap: '% FCmax' + est, say: on ? Math.round(pc) + '% della FCmax' + est : '% FCmax'},
+      {lab: ['20', '40', '60', '80'], red: null, num: vo ? String(Math.round(vo)) : '—', cap: 'VO2max' + (vo && q.src !== 'mis' ? ' stimato' : ''), say: vo ? 'VO2max ' + Math.round(vo) + ' ml/kg/min' : 'VO2max: mancano dati'},
+      {lab: ['35', '37', '39', '41'], red: [5 / 6, 1], cold: [0, 2.5 / 6], sym: 'temp', num: tm ? dec(tm, 1) + '°' : '—', cap: aer < 100 ? 'Aerobico ' + aer + '%' : 'Temp. muscolo', warn: aer < 100,
+        say: tm ? 'Temperatura muscolare stimata ' + dec(tm, 1) + ' gradi' + (aer < 100 ? ', metabolismo aerobico attivo al ' + aer + '%' : '') : 'Temperatura muscolare'},
+      {full: f ? f.full : 4, red: f ? f.red : .8, num: f ? String(Math.round(f.tot)) : '—', peak: f && f.peak > 0 ? Math.min(1, f.peak / f.full) : null, on: !!more,
+        say: f ? 'Glicogeno muscolare: ' + dec(f.gly, 1) + ' grammi al minuto, ' + Math.round(f.tot) + ' grammi in totale' : 'Glicogeno muscolare: servono peso ed età'},
+      {lab: [0, 1, 2, 3, 4].map(k => String(k * s)), red: null, duo: true, peak: p ? at(p.kcal, 0, 4 * s) : null,
+        rows: [{l: 'FATmax', v: p ? String(p.fat) : '—', on: !!zone, c: 0}, {l: 'crossover', v: p && p.cross !== null ? String(p.cross) : '—', on: !!more, c: 1}],
+        say: f ? 'Grassi ' + dec(f.fat / KCAL_G.fat, 2) + ', carboidrati ' + dec(f.cho / KCAL_G.cho, 2) + ' grammi al minuto. ' + fuelText(z, ses.activeMs / 60000) : 'Grassi e carboidrati: servono peso ed età'}]
+  };
+  for (const k of SIDE) for (const pre of ['lv', 'fs']) {
+    const m = sideS.m[k], c = $(pre + 'c' + k), e = $(pre + 'f' + k);
+    if (e.getAttribute('aria-label') !== m.say) e.setAttribute('aria-label', m.say);
+    if (c) { if (c.textContent !== m.cap) c.textContent = m.cap; c.classList.toggle('w', !!m.warn); }
+  }
+}
+/* Ridisegna uno strumento piccolo solo se è cambiato qualcosa: così le lancette ferme non consumano. */
 function drawSide(cv, k) {
-  const f = tachFit(cv), m = sideS[k];
+  const m = sideS.m[k], sig = [cv.clientWidth, cv.dp, devicePixelRatio, tachFont, tachGen, side[k].x.toFixed(4), k === 4 ? side[5].x.toFixed(4) : '', JSON.stringify(m)].join('|');
+  if (cv.sig === sig) return;
+  const f = tachFit(cv), g = f && f.g;
   if (!f) return;
-  f.put(tachLayer(f, 'b', [m.lab, m.red].join(), g => Dial.mini(g, f.px, m)));
-  f.put(tachLayer(f, 'i', [m.num, m.cap].join(), g => Dial.miniInfo(g, f.px, m.num, m.cap, m.unit)));
-  f.at(); Dial.needle(f.g, f.px, Dial.half(side[k].x), 800, 1.9);
-  f.put(tachLayer(f, 't', '', g => Dial.top(g, f.px, 190, '', '')));
+  cv.sig = sig;
+  if (k === 3) {
+    f.put(tachLayer(f, 'b', [m.full, m.red].join(), c => Dial.boost(c, f.px, m)));
+    f.put(tachLayer(f, 'i', [m.num, m.peak, m.on].join(), c => Dial.boostInfo(c, f.px, m)));
+    f.at(); Dial.boostTrack(g, side[3].x, m.red); Dial.needle(g, f.px, Dial.sweep(side[3].x), 806, 1.7);
+  } else {
+    f.put(tachLayer(f, 'b', [m.lab, m.red, m.peak].join(), c => Dial.mini(c, f.px, m)));
+    f.put(tachLayer(f, 'i', k === 4 ? JSON.stringify(m.rows) : m.num, c => k === 4 ? Dial.duoInfo(c, f.px, m.rows) : Dial.miniInfo(c, f.px, m.num)));
+    f.at();
+    if (k === 4) { Dial.needle(g, f.px, Dial.half(side[5].x), 800, 2.1, Dial.BLUE); Dial.needle(g, f.px, Dial.half(side[4].x), 800, 1.5, Dial.AMBER); }
+    else Dial.needle(g, f.px, Dial.half(side[k].x), 800, 1.9);
+  }
+  f.put(tachLayer(f, 't', '', c => Dial.top(c, f.px, k === 3 ? 168 : 190, '', '')));
 }
 /* Fascia a cui si riferiscono gli strumenti piccoli: quella mostrata da sola, a schermo intero o in Live; -1 con più fasce in vista. */
 let dispOne = -1;
@@ -6322,8 +6620,9 @@ async function dispRotate() {
   if (NAT) { NAT.full(true, !land); return; }
   try { await screen.orientation.lock(land ? 'portrait' : 'landscape'); } catch (e) { toast('Qui la rotazione non si può forzare: gira il telefono con la rotazione automatica attiva'); }
 }
-/* Grandezza degli strumenti: quello principale riempie il lato corto, i due piccoli prendono lo spazio che resta. Da 3 fasce in su la griglia
-   che dà i quadranti più grandi. */
+/* Grandezza degli strumenti. Con una fascia: il principale, due medi (glicogeno, grassi e carboidrati) e tre piccoli; in verticale su tre file, in
+   orizzontale ai due lati. Se lo spazio manca spariscono prima i riquadri dei dati, poi si riducono i piccoli. Da 3 fasce in su la griglia che dà
+   i quadranti più grandi. */
 function dispFit(n) {
   const d = $('disp'), q = getComputedStyle(d), h = s => { const e = d.querySelector(s); return e ? e.offsetHeight : 0; }, land = innerWidth > innerHeight, r = window.devicePixelRatio || 1;
   const W = d.clientWidth - parseFloat(q.paddingLeft) - parseFloat(q.paddingRight), H = d.clientHeight - parseFloat(q.paddingTop) - parseFloat(q.paddingBottom), top = h('.dtop'), fit = v => Math.floor(Math.max(0, v) * r) / r + 'px';
@@ -6334,19 +6633,28 @@ function dispFit(n) {
     return;
   }
   if (n === 2) return;
-  const data = () => Math.max(h('.dsn'), 20) + h('.trip') + 32, set = (k, v) => d.style.setProperty(k, fit(v));
-  let dial = land ? Math.min(H - 10, W * .52) : Math.min(W + 18, (H - top) * .66), mini = 0;
-  const free = () => land ? H - top - 16 - data() : H - top - dial - 12 - data();
-  set('--mini', Math.min((W - 12) / 2, dial * .47));
-  for (let k = 0; k < 3; k++) {                               // i riquadri dei dati crescono con lo strumento: si misura e si corregge
-    mini = Math.min(land ? (W - dial) / 2 - 12 : (W - 12) / 2, dial * (land ? .5 : .47), free());
-    set('--mini', Math.max(mini, 60));
+  const set = (k, v) => d.style.setProperty(k, fit(v)), CAP = Math.min(W, H) > 600 ? 27 : 20;
+  let D, B, S, who, data = true;
+  if (land) {
+    const tall = H - 66;
+    D = Math.min(H - 4, W * .46);
+    const w = (W - D) / 2 - 12;
+    S = Math.min((w - 6) / 2, tall * .36);
+    B = Math.min(w, tall - Math.max(S + CAP + 10, 134));      // 134: altezza minima dei riquadri dei dati
+    who = W / 2 - D * .28 - 170;
+  } else {
+    const b = Math.min((W - 8) / 2, 420), s = (b * 2 + 8 - 12) / 3, tall = H - top, bar = 54;
+    const plan = (strip, f0, dMin) => { const free = tall - (strip ? bar : 0) - CAP - 20, f = Math.max(f0, Math.min(1, (free - W * (W > 600 ? .76 : .9)) / (b + s))); D = Math.min(W + 14, free - f * (b + s)); B = b * f; S = s * f; data = strip; return D >= W * dMin; };
+    const least = Math.max(.55, Math.min(1, 148 / b));
+    const ok = W > 600 ? .74 : .78;
+    if (!plan(true, least, ok) && !plan(false, least, ok)) plan(false, least * .8, 0);
+    who = W - 210;
   }
-  if (!land && mini < 100) { dial = Math.max(W * .62, dial - (100 - mini)); mini = Math.min(100, free()); set('--mini', mini); }   // schermi corti: il principale cede un po' di posto
-  set('--dial', dial);
-  d.classList.toggle('nomini', mini < 84);
+  set('--who', who < 96 ? 0 : who);
+  set('--dial', D); set('--big', B); set('--small', S); set('--cap', CAP);
+  d.classList.toggle('nodata', !data);
+  d.classList.toggle('nomini', D < 130 || S < 48);
 }
-
 /* ---------- schermo intero ---------- */
 function setFsIcon(card, on) {
   const b = card.querySelector('.fsb');
@@ -6442,10 +6750,10 @@ function renderDisplay() {
     if (n > 1) continue;
     const kc = has ? kcalKeytel(ses, i, z) : null;
     $('dsA').textContent = z.athlete || 'Atleta';
-    $('dsB').innerHTML = $('xs' + i).innerHTML + '<span></span>'; $('dsB').lastChild.textContent = dispName(i);
+    $('dsB').innerHTML = $('xs' + i).innerHTML;
     $('tpA').textContent = has ? cs.avg : '—'; $('tpM').textContent = has ? cs.max : '—'; $('tpZ').textContent = has ? fmtDur(cs.zoneMs[4] + cs.zoneMs[5]) : '—';
     $('tpT').textContent = has ? Math.round(trimpEdwards(cs.zoneMs)) : '—'; $('tpB').textContent = s.wanted && s.battery >= 0 ? s.battery + '%' : '—';
-    const mt = voMissText(z); $('voAdd').hidden = !mt; $('dsB').hidden = !!mt; $('voAdd').textContent = mt;
+    const mt = sideMissText(z); $('voAdd').hidden = !mt; $('dTrip').hidden = !!mt; $('voAdd').textContent = mt;
     $('tpKt').textContent = kc !== null || hv < 0 ? 'kcal' : 'RMSSD'; $('tpK').textContent = kc !== null ? Math.round(kc) : hv >= 0 ? hv : '—';
   }
   const vv = shown.map(i => vals[i]).filter(v => v > 0);
@@ -6515,11 +6823,15 @@ function renderChannel(i) {
   const rcText = !rc.length ? '—' : (r60.length ? 'HRR60 ' + Math.round(r60.reduce((t, r) => t + r.hrr60, 0) / r60.length) : 'HRR30 ' + Math.round(rc.reduce((t, r) => t + r.hrr30, 0) / rc.length))
     + ' bpm · ' + rc.length + (rc.length === 1 ? ' recupero' : ' recuperi');
   const sb = has ? substrates(ses, i, z) : null, sk = sb && sb.kcal > 0 ? percents([sb.choKcal, sb.fatKcal, sb.protKcal]) : null;
-  const subRows = !has ? [] : !sk ? [['Glicogeno, grassi e proteine', 'inserisci peso ed età']] : [
-    ['Carboidrati (glicogeno)', Math.round(sb.cho) + ' g · ' + sk[0] + '%', SUB[0]],
+  const fp = has ? fuelPoints(z, ses.activeMs / 60000) : null, wr = has ? warmRun({st: null}, ses, i, z) : null;
+  const subRows = !has ? [] : !sk ? [['Carboidrati, grassi e proteine', 'inserisci peso ed età']] : [
+    ['Carboidrati', Math.round(sb.cho) + ' g · ' + sk[0] + '%', SUB[0]],
+    ['di cui glicogeno muscolare', Math.round(sb.gly) + ' g', SUB[0]],
     ['Grassi', Math.round(sb.fat) + ' g · ' + sk[1] + '%', SUB[1]],
     ['Proteine', Math.round(sb.prot) + ' g · ' + sk[2] + '%', SUB[2]],
-    ['RER medio stimato', dec(sb.rer, 2)]];
+    ['RER medio stimato', dec(sb.rer, 2)],
+    ['FATmax / crossover', fp ? fp.fat + ' / ' + (fp.cross ?? '—') + ' bpm' : '—']];
+  subRows.push(['Temperatura muscolare stimata', wr ? 'fine ' + dec(wr.st.tm, 1) + ' · max ' + dec(wr.max, 1) + ' °C' : '—']);
   const adv = [
     ['Intensità media', has ? intensity(z, st.avg) + '% ' + intensityLabel(z) : '—'],
     ['Picco media 1′ / 5′', (p1 > 0 ? p1 : '—') + ' / ' + (p5 > 0 ? p5 : '—') + ' bpm'],
@@ -6583,16 +6895,22 @@ function buildProfile(i) {
       <input type="number" id="t${i}_${k}" inputmode="numeric" aria-label="Limite inferiore Z${k + 1}"><span class="u" id="u${i}_${k}">%</span><span class="res" id="r${i}_${k}"></span></div>`).join('')}
     <div class="pv" id="pv${i}"></div>
     <details class="more">
+      <summary>FATmax e crossover point da test</summary>
+      <div class="f"><label for="fx${i}">FC a FATmax</label><input type="number" id="fx${i}" inputmode="numeric" placeholder="—"><span>bpm</span></div>
+      <div class="f"><label for="cx${i}">FC al crossover</label><input type="number" id="cx${i}" inputmode="numeric" placeholder="—"><span>bpm</span></div>
+      <div class="help" id="fh${i}"></div>
+    </details>
+    <details class="more">
       <summary>Alimentazione (per la stima dei substrati)</summary>
       <div class="f"><label for="cd${i}">Carboidrati al giorno</label><input type="text" class="num" id="cd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
       <div class="f"><label for="fd${i}">Grassi al giorno</label><input type="text" class="num" id="fd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
       <div class="f"><label for="cp${i}">Carboidrati nelle 4 h prima</label><input type="text" class="num" id="cp${i}" inputmode="decimal" autocomplete="off"><span>g</span></div>
       <div class="f"><label for="cr${i}">Carboidrati durante</label><input type="text" class="num" id="cr${i}" inputmode="decimal" autocomplete="off"><span>g/h</span></div>
-      <div class="help">Spostano il rapporto tra carboidrati e grassi (modello di Rothschild et al., 2022). Puoi cambiarli anche dopo la sessione: la stima si aggiorna.</div>
+      <div class="help">Spostano il rapporto tra carboidrati e grassi, e con lui FATmax e crossover (Rothschild et al., 2022). Puoi cambiarli anche dopo la sessione: la stima si aggiorna.</div>
     </details>
     <button class="link" id="rst${i}" type="button">Ripristina valori predefiniti</button>`;
   for (let k = 0; k < 3; k++) $('m' + i + '_' + k).addEventListener('change', () => switchModel(i, k));
-  ['mx', 'rs', 'n', 'wt', 'ht', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
+  ['mx', 'rs', 'n', 'wt', 'ht', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr', 'fx', 'cx'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
   ['M', 'F'].forEach(x => $('sx' + i + '_' + x).addEventListener('change', () => preview(i)));
   $('hs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHrSrc(i, b.dataset.v); });
   $('hf' + i).addEventListener('change', () => preview(i));
@@ -6636,15 +6954,18 @@ function deleteAthlete(i) {
   });
 }
 const VO_FIELD = {weight: ['wt', 'peso'], height: ['ht', 'altezza'], age: ['ag', 'età']};
-function voMissText(z) {
-  const m = vo2Miss(z).map(k => VO_FIELD[k][1]);
+/* Dati del profilo che mancano: al VO2max stimato e, con all = true, anche a calorie, grassi, carboidrati e glicogeno. */
+const profMiss = (z, all) => ['weight', 'height', 'age'].filter(k => z[k] == null && (vo2Miss(z).includes(k) || (all && k !== 'height')));
+function voMissText(z, all) {
+  const m = profMiss(z, all).map(k => VO_FIELD[k][1]);
   if (!m.length) return z.vo2max == null && z.voForm !== 'uth' && z.age < 12 ? 'VO2max: sotto i 12 anni solo misurato' : '';
   const last = m.pop();
   return 'Aggiungi ' + (m.length ? m.join(', ') + (/^e/.test(last) ? ' ed ' : ' e ') : '') + last;
 }
-/* Apre il profilo dell'atleta sul primo dato che manca al VO2max. */
+const sideMissText = z => voMissText(z, true);
+/* Apre il profilo dell'atleta sul primo dato che manca. */
 function addVoData(i) {
-  const z = zones(Math.max(0, i)), k = VO_FIELD[vo2Miss(z)[0]] || ['vo'];
+  const z = zones(Math.max(0, i)), k = VO_FIELD[profMiss(z, true)[0]] || ['vo'];
   if (dispOn()) exitFs($('disp'));
   if (z.id) editAth = z.id;
   go('set');
@@ -6712,6 +7033,7 @@ function fillProfile(i, z) {
   $('ag' + i).value = z.age == null ? '' : z.age;
   $('vo' + i).value = z.vo2max == null ? '' : it(z.vo2max);
   $('cd' + i).value = it(z.choDay); $('fd' + i).value = it(z.fatDay); $('cp' + i).value = it(z.choPre); $('cr' + i).value = it(z.choDuring);
+  $('fx' + i).value = z.fatHr ?? ''; $('cx' + i).value = z.crossHr ?? '';
   $('sx' + i + '_' + (z.sex === 'F' ? 'F' : 'M')).checked = true;
   Object.assign(form[i], {model: z.model, pct: z.pct.slice(), bpm: z.bpm.slice()});
   $('m' + i + '_' + z.model).checked = true;
@@ -6744,6 +7066,7 @@ function readProfile(i) {
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
   z.choDay = orDef(readDec('cd' + i), 'choDay'); z.fatDay = orDef(readDec('fd' + i), 'fatDay');
   z.choPre = orDef(readDec('cp' + i), 'choPre'); z.choDuring = orDef(readDec('cr' + i), 'choDuring');
+  z.fatHr = readOpt('fx' + i); z.crossHr = readOpt('cx' + i);
   z.id = form[i].id;
   return z;
 }
@@ -6763,6 +7086,9 @@ function preview(i) {
   const pv = $('pv' + i);
   pv.classList.toggle('bad', !!err);
   if (err) { pv.textContent = err; for (let k = 0; k < 5; k++) $('r' + i + '_' + k).textContent = ''; return; }
+  const e = fuelPoints(Object.assign({}, z, {fatHr: null, crossHr: null}), 0);
+  $('fh' + i).textContent = 'Da un test incrementale con analisi dei gas: la curva di grassi e carboidrati passa da questi punti. Vuoti: stimati da VO2max, sesso, età e alimentazione'
+    + (e ? ', ora ' + e.fat + ' bpm per FATmax e ' + (e.cross == null ? 'nessun crossover' : e.cross + ' bpm per il crossover') : '') + '. La stima è una media di gruppo: sul singolo può sbagliare di 10–20 bpm.';
   const lb = lowerBounds(z);
   for (let k = 0; k < 5; k++) $('r' + i + '_' + k).textContent = z.model === 2 ? rangeLabel(lb, k + 1) : '→ ' + rangeLabel(lb, k + 1);
   pv.textContent = 'Sotto ' + lb[0] + ' bpm il tempo è conteggiato come “sotto Z1”.';
@@ -6958,7 +7284,7 @@ $('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]
 $('dView').addEventListener('click', () => setView(tachOn() ? 'num' : 'tach'));
 $('dRot').addEventListener('click', dispRotate);
 for (const id of ['voAdd', 'lvAdd']) $(id).addEventListener('click', () => addVoData(sideCh()));
-for (const id of ['lg0', 'lg1']) $(id).addEventListener('click', () => openTach(soloCh()));
+for (const id of SIDE.map(k => 'lvg' + k)) $(id).addEventListener('click', () => openTach(soloCh()));
 $('dgrid').addEventListener('click', e => {                   // con più fasce un tocco ingrandisce un quadrante, il successivo le rimostra tutte
   const c = e.target.closest('.dp'), act = activeChs();
   if (!c || act.length < 2) return;
@@ -7043,7 +7369,7 @@ $('hList').addEventListener('click', e => {
 const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.target.id); });
 /* I quadranti chiedono la grandezza esatta in pixel dello schermo, così il disegno non viene mai ricampionato. */
 const tro = new ResizeObserver(entries => { for (const en of entries) { const b = en.devicePixelContentBoxSize; en.target.dp = b && b[0] ? [b[0].inlineSize, b[0].blockSize] : null; } tachTick(); });
-for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), 'dg0', 'dg1', 'lg0', 'lg1']) {
+for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), ...SIDE.flatMap(k => ['fsg' + k, 'lvg' + k])]) {
   $(id).addEventListener('contextrestored', tachRenew);
   try { tro.observe($(id), {box: 'device-pixel-content-box'}); } catch (e) { tro.observe($(id)); } }
 addEventListener('resize', () => { if (dispOn()) renderDisplay(); });

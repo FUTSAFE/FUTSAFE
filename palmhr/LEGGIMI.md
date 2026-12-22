@@ -1,6 +1,6 @@
-# PalmHR 1.9 – web app installabile
+# PalmHR 1.10 – web app installabile
 
-Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
+Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmhr/
 
@@ -28,12 +28,17 @@ In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri most
 - Nel display ci sono i bpm, la zona e la percentuale della FCmax (o della FC di riserva, se le zone usano Karvonen).
 - La lancetta gialla sul bordo segna la FC massima della sessione. Il cuore rosso si accende in Z5, la batteria gialla quando la fascia è al 15% o meno.
 
-Con una fascia sola, sotto o accanto al contagiri ci sono due strumenti piccoli, in Live e a tutto schermo:
+Con una fascia sola, sotto o accanto al contagiri ci sono cinque strumenti piccoli, in Live e a tutto schermo:
 
+- **Turbo del glicogeno**: la lancetta segna quanto glicogeno muscolare stai usando, in g/min; il display il totale della sessione in grammi; la tacca gialla il massimo raggiunto. La spia del turbo si accende quando i carboidrati superano i grassi (oltre il crossover). Il rosso comincia dall'uso che corrisponde all'inizio di Z5.
+- **Grassi e carboidrati**: due lancette, gialla per i grassi e blu per i carboidrati, sulla stessa scala di kcal/min. Quando si sovrappongono sei al **crossover point**; il triangolo giallo sul bordo è la massima ossidazione di grassi. Nel display la FC a **FATmax** e quella al crossover: la riga FATmax si illumina quando sei entro il 10% dal massimo, la riga crossover quando l'hai superato.
+- **Temperatura muscolare**: quadricipite a 3–4 cm di profondità, da 35 a 41 °C. Nei primi 4 minuti di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico (*Aerobico 62%*), poi torna *Temp. muscolo*. Arco blu sotto 37,5 °C (muscolo ancora freddo), rosso da 40 °C. Continua a muoversi in pausa e a sessione finita, così vedi il muscolo che si raffredda, e se ti sei scaldato con la fascia collegata prima di avviare la sessione parte già da lì.
 - **% FCmax**: la FC in percentuale della FCmax dell'atleta, con la fascia rossa dall'inizio di Z5. La scritta dice se la FCmax è stimata.
-- **VO2max**: il valore dell'atleta in ml/kg/min, misurato oppure stimato da peso, altezza, età e sesso (vedi *VO2max misurato o stimato*). È una caratteristica dell'atleta, quindi la lancetta resta ferma durante la sessione. Se manca un dato, un pulsante porta al campo da compilare.
+- **VO2max**: il valore dell'atleta in ml/kg/min, misurato oppure stimato da peso, altezza, età e sesso (vedi *VO2max misurato o stimato*). È una caratteristica dell'atleta, quindi la lancetta resta ferma durante la sessione.
 
-A tutto schermo, sotto gli strumenti: FC media e massima, TRIMP di Edwards, tempo in Z4–Z5, kcal (RMSSD se nel profilo mancano peso o età) e batteria della fascia. Con due o più fasce si apre il quadrante toccato: un altro tocco le mostra tutte.
+Glicogeno, grassi e carboidrati richiedono peso ed età: se manca un dato, un pulsante porta al campo da compilare. Come sono calcolati è spiegato in *Substrati energetici* e *Temperatura muscolare*.
+
+A tutto schermo, se c'è spazio, i riquadri con FC media e massima, TRIMP di Edwards, tempo in Z4–Z5, kcal (RMSSD se nel profilo mancano peso o età) e batteria della fascia. Con due o più fasce si apre il quadrante toccato: un altro tocco le mostra tutte.
 
 ## Polar Lab: ECG e altri sensori
 
@@ -121,19 +126,58 @@ Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR
 - **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Esporta CSV** (con il giro di ogni secondo), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
 - **Storico**: per ogni atleta, sessioni archiviate (si salvano da sole con Stop) da riaprire, modificare o eliminare, filtro per tipo di allenamento, carico nel tempo e per tipo; esportazione e importazione dell'archivio in un file .json.
 - **HRV**: test HRV in stile Kubios con parametri, risultati, valutazione e storico (vedi *Test HRV in stile Kubios*).
-- **Impostazioni** (icona ⚙ in alto a destra): FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, età, peso, altezza e VO2max (per le stime, le calorie, i substrati e il TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
+- **Impostazioni** (icona ⚙ in alto a destra): FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, età, peso, altezza e VO2max (per le stime, le calorie, i substrati e il TRIMP di Banister), FATmax e crossover point da test (facoltativi), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
 
 ## Substrati energetici (stima)
 
-La scheda **Grafici › Substrati energetici** stima quanti grammi di carboidrati (soprattutto glicogeno), grassi e proteine sono stati ossidati, con l'andamento nel tempo (kcal/min, g/min o totale). Servono peso ed età; un VO2max misurato e l'alimentazione sono facoltativi ma rendono la stima più aderente.
+La scheda **Grafici › Energia** stima quanti grammi di carboidrati, glicogeno muscolare, grassi e proteine sono stati ossidati, con l'andamento nel tempo (kcal/min, g/min o totale), FATmax e crossover point. Servono peso ed età; un VO2max misurato e l'alimentazione sono facoltativi ma rendono la stima più aderente.
 
 1. Energia dalla FC: equazioni di Keytel et al. (2005), con il VO2max se misurato.
 2. Intensità: %FCR = %VO2R (Swain e Leutholtz, 1997); VO2max del profilo, misurato o stimato.
-3. RER dal modello II di Rothschild et al. (2022, *Sports Medicine*): intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max; oltre, la quota di carboidrati sale fino al 100% al VO2max.
-4. RER convertito in quote di energia di carboidrati e grassi secondo Gan et al. (2025), coerente con la tabella di Péronnet e Massicotte.
-5. Proteine: 5% dell'energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.
+3. Quota dei grassi in base all'intensità: 0,674 · [1 − (x / 85,3)^2,5], con x = % VO2max, per un uomo di 26,5 anni con VO2max 53,6. La curva ha un massimo (FATmax) ed è calibrata sui valori normativi di FATmax e della massima ossidazione di grassi (Maunder et al., 2018, *Front Physiol*) e sull'intensità a cui i grassi si azzerano, 86% del VO2max (Achten e Jeukendrup, 2003, *Int J Sports Med*).
+4. Durata, sesso, età, VO2max e alimentazione spostano il RER con i coefficienti del modello II di Rothschild et al. (2022, *Sports Medicine*). La parte sull'intensità di quel modello non è usata, perché è una retta e non può avere un FATmax.
+5. RER convertito in quote di energia di carboidrati e grassi secondo Gan et al. (2025), coerente con la tabella di Péronnet e Massicotte.
+6. Proteine: 5% dell'energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.
+7. Glicogeno muscolare: 76% dei carboidrati dal 44% del VO2max in su, in proporzione tra riposo e 44%. In van Loon et al. (2001, *J Physiol*) la quota era 75–77% tra 44 e 72% del VO2max; il resto è glucosio del sangue. I carboidrati presi durante l'esercizio non lo cambiano (Areta e Hopkins, 2018, *Sports Med*).
 
-È una stima, non una misura: il modello spiega circa il 39% della variabilità del RER ed è stato sviluppato su ciclismo a intensità costante.
+**FATmax** è la FC a cui l'ossidazione di grassi in g/min è massima; il **crossover point** (Brooks e Mercier, 1994, *J Appl Physiol*) è la FC oltre la quale i carboidrati danno più energia dei grassi. Restano fermi nei primi 10 minuti, poi salgono piano con la durata, perché a pari intensità si bruciano via via più grassi. Pasti e carboidrati li abbassano.
+
+**Valori misurati.** In Impostazioni › *FATmax e crossover point da test* puoi inserire le due FC di un test incrementale con analisi dei gas (anche una sola): la curva passa da quei punti. Coppie impossibili, con un crossover così alto che lì si brucerebbero più grassi che a FATmax, vengono rifiutate.
+
+Confronto con gli studi (stima dell'app → valore pubblicato):
+
+| Gruppo | FATmax, % VO2max | Grassi al massimo, g/min |
+|---|---|---|
+| Uomini allenati (Maunder 2018) | 52 → 56 ± 8 | 0,56 → 0,53 ± 0,16 |
+| Uomini attivi (Maunder 2018) | 51 → 51 ± 8 | 0,42 → 0,46 ± 0,14 |
+| Donne attive (Maunder 2018) | 53 → 50 ± 10 | 0,35 → 0,35 ± 0,12 |
+| Atleti, uomini (Randell 2017) | 51 → 49 ± 15 (uomini e donne) | 0,52 → 0,61 |
+| Atlete (Randell 2017) | 54 → 49 ± 15 (uomini e donne) | 0,44 → 0,50 |
+
+Le prime tre righe sono quelle usate per la calibrazione; peso e VO2max dei gruppi, dove l'articolo non li riporta, sono ipotesi. Rispetto alle misure con traccianti e biopsie di van Loon et al. (2001) su ciclisti ben allenati, il glicogeno stimato è più basso del 14–30%.
+
+È una stima, non una misura. FATmax varia molto tra atleti simili (deviazione standard 8–15% del VO2max, cioè circa 10–20 bpm) e i fattori considerati spiegano circa il 39% della variabilità del RER. I dati vengono soprattutto dal ciclismo a intensità costante: nei primi minuti, negli sprint e nei cambi di ritmo la stima vale meno, e il glicogeno trasformato in lattato non è contato.
+
+## Temperatura muscolare (stima)
+
+Un modello a due compartimenti, muscolo che lavora e nucleo del corpo, aggiornato ogni secondo dalla FC.
+
+- **Primi 4 minuti.** Il metabolismo aerobico si attiva con una costante di tempo di 52 s, cioè è al 99% dopo 4 minuti. Finché non è completo l'energia viene in parte da fosfocreatina e glicolisi, che a pari lavoro producono meno calore: il calore prodotto parte da meno della metà e cresce con l'attivazione. Così il modello dà un aumento di 2,07 volte tra i primi 5 e i 180 secondi e metà dell'aumento in 37 s; González-Alonso et al. (2000, *J Physiol*) hanno misurato 2,07 volte e 38 s.
+- **Equilibrio.** Il sangue porta il calore dal muscolo al nucleo, la pelle ne disperde il resto. A regime il muscolo resta circa 0,8 °C sopra il nucleo, come in Saltin et al. (1968, *J Appl Physiol*): 0,65–0,95 °C, senza differenze tra intensità.
+- **Recupero.** Da fermi la FC resta alta per un po' senza che il muscolo lavori: dopo uno sforzo la soglia oltre la quale la FC vale come lavoro muscolare si alza e torna giù in circa 20 minuti. Le pause della sessione contano come riposo.
+- **Segnale perso.** Per un minuto vale l'ultimo battito, poi la stima resta ferma finché il segnale non torna.
+
+| Situazione | Stima | Misurata |
+|---|---|---|
+| Riposo | 36,0 °C | 36,0 °C (Mohr 2004) |
+| Dopo 17,6′ di riscaldamento a 157 bpm | 39,3 °C | 39,7 °C (Marshall 2015) |
+| Poi 12,5′ seduti | −1,5 °C | −1,4 °C (Marshall 2015) |
+| Prima della partita | 39,1 °C | 39,4 °C (Mohr 2004) |
+| Fine primo tempo | 39,5 °C | 39,4 e 39,7 °C (Mohr 2004 e 2012) |
+| Dopo l'intervallo passivo | 37,7 °C | 37,4 °C (Mohr 2004) |
+| Fine partita | 39,4 °C | 39,2 °C (Mohr 2004 e 2012) |
+
+Su 11 confronti lo scarto medio è 0,2 °C, il massimo 0,4. Sono gli stessi dati usati per la calibrazione, con profili di FC in parte ipotizzati dove l'articolo non li riporta, quindi non è una validazione indipendente. In uno studio non usato (Raccuglia et al., 2016), con il muscolo freddo in partenza (34,7 °C) e una FC ipotizzata, la stima dopo 15 minuti di riscaldamento è troppo alta di circa 1,5 °C. L'app non conosce temperatura dell'aria, umidità e abbigliamento: con 43 °C Mohr et al. (2012) hanno misurato circa 1 °C in più nel muscolo.
 
 ## Analisi da sport scientist
 
