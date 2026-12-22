@@ -167,7 +167,8 @@ export function setElevation(r, raw, sigma, maxGrade = 0.19) {
   s = gaussian(s, 12 / r.ds, r.closed);
   if (r.closed) { const e = s[n - 1] - s[0]; for (let i = 0; i < n; i++) s[i] -= e * i / (n - 1); }
   for (const o of r.zone) { // campo piatto, con un raccordo dolce fuori dai varchi
-    let y = 0; for (let i = o.a; i <= o.b; i++) y += h[i]; o.y = y /= o.b - o.a + 1; const k = Math.round(90 / r.ds), da = y - s[o.a], db = y - s[o.b];
+    const k = Math.round(90 / r.ds), via = [o.a - k, o.b + k].filter(i => i >= 0 && i < n && !(r.F[i] & F_STADIO)); // il modello del terreno vede anche le tribune: se si entra dalla strada, vale la quota della strada
+    let y = 0; if (via.length) for (const i of via) y += s[i] / via.length; else for (let i = o.a; i <= o.b; i++) y += h[i] / (o.b - o.a + 1); o.y = y; const da = y - s[o.a], db = y - s[o.b];
     for (let i = 1; i <= k; i++) { const f = (1 - i / k) ** 2 * (1 + 2 * i / k); if (o.a - i >= 0) s[o.a - i] += da * f; if (o.b + i < n) s[o.b + i] += db * f; } for (let i = o.a; i <= o.b; i++) s[i] = y;
   }
   r.H = s;
