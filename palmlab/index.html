@@ -109,6 +109,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
 .blk{padding:16px 0 14px;border-bottom:1px solid var(--line)}
 .blk-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
 .blk-h p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.cap{font:500 17px/1.2 var(--disp);color:var(--ink2);margin:0 0 2px}
 .chart{width:100%;position:relative}
 .chart svg{display:block;overflow:visible}
 svg text{font-family:var(--disp);font-weight:500}
@@ -211,6 +212,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   U.dur = s => { if (!U.isNum(s)) return '–'; s = Math.round(s); const m = Math.floor(s / 60); return m + ':' + two(s % 60); };
   U.debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
   U.hex = (u8, max = 64) => Array.from(u8.slice(0, max), b => b.toString(16).padStart(2, '0')).join(' ') + (u8.length > max ? ' …' : '');
+  /* UUID breve: 4 cifre se è un servizio Bluetooth standard a 16 bit, altrimenti le prime 8 */
+  U.shortUuid = u => /^0000[0-9a-f]{4}-0000-1000-8000-00805f9b34fb$/i.test(u) ? u.slice(4, 8) : String(u).slice(0, 8);
   U.hexToU8 = h => { const s = h.replace(/[^0-9a-f]/gi, ''); const o = new Uint8Array(s.length >> 1); for (let i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16); return o; };
 
   /* ---------- statistica ---------- */
@@ -613,7 +616,24 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   for (let k = 0xfff0; k <= 0xfff8; k++) h16.push(k);
   for (let k = 0xfee0; k <= 0xfee9; k++) h16.push(k);
   h16.push(0xffa0, 0xffb0, 0xffc0, 0xffd0, 0xae00, 0xae30, 0x1910, 0x181c);
-  const EXTRA = [NUS, 'battery_service', 'device_information', '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000fef5-0000-1000-8000-00805f9b34fb'].concat(h16.map(k => s16(k.toString(16))));
+  /* moduli seriali BLE diffusi: Microchip/ISSC, Dialog, Nordic LBS, u-blox, Telink, Dialog SPS */
+  const VENDOR = ['49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000fef5-0000-1000-8000-00805f9b34fb', '00001523-1212-efde-1523-785feabcd123', '2456e1b9-26e2-8f83-e744-f34f01e9d701', '00010203-0405-0607-0809-0a0b0c0d1910', '0783b03e-8535-b5a0-7140-a304d2495cb7'];
+  const EXTRA = [NUS, 'battery_service', 'device_information'].concat(VENDOR, h16.map(k => s16(k.toString(16))));
+  PL.EXTRA_SERVICES = EXTRA;
+  /* servizi aggiunti dall'utente (Altro › Bluetooth); quelli bloccati da Chrome si scartano */
+  const BLOCKED = /^(00001812|0000fffd|0000fff9|0000fde2|00060000)-0000-1000-8000-00805f9b34fb$|^00001530-1212-efde-1523-785feabcd123$|^f000ffc0-0451-4000-b000-000000000000$/;
+  PL.parseUuids = txt => {
+    const ok = [], bad = [];
+    for (const w of String(txt || '').toLowerCase().split(/[\s,;]+/).filter(Boolean)) {
+      const x = w.replace(/^0x/, ''), u = /^[0-9a-f]{4}$/.test(x) ? s16(x) : /^[0-9a-f]{8}$/.test(x) ? x + '-0000-1000-8000-00805f9b34fb' : /^[0-9a-f]{32}$/.test(x) ? [x.slice(0, 8), x.slice(8, 12), x.slice(12, 16), x.slice(16, 20), x.slice(20)].join('-') : x;
+      if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(u) && !BLOCKED.test(u)) ok.push(u); else bad.push(w);
+    }
+    return { ok, bad };
+  };
+  PL.extraServices = [];
+  const optSvcs = () => EXTRA.concat(PL.extraServices || []);
+  /* servizi standard che non portano misure: Generic Access, Generic Attribute, informazioni, batteria */
+  const STD = /^0000(1800|1801|180a|180f)-0000-1000-8000-00805f9b34fb$/i;
 
   PL.parseEncoder = (u8) => {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -637,15 +657,15 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   class QDevice extends EventTarget {
     constructor(role) {
       super(); this.role = role; this.state = 'off'; this.name = ''; this.volts = null;
-      this.dev = null; this.rx = null; this.tx = null; this.want = false; this.lastRx = 0; this.chars = []; this.gen = 0;
+      this.dev = null; this.rx = null; this.tx = null; this.want = false; this.lastRx = 0; this.lastNotify = 0; this.chars = []; this.readables = []; this.gen = 0;
     }
     static ok() { return typeof navigator !== 'undefined' && !!navigator.bluetooth; }
     emit(type, detail) { if (type === 'state') this.state = detail; this.dispatchEvent(new CustomEvent(type, { detail })); }
     async connect(all) {
       let opts;
-      if (all) opts = { acceptAllDevices: true, optionalServices: EXTRA };
-      else if (this.role === 'encoder') opts = { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: EXTRA };
-      else opts = { filters: [{ namePrefix: '$' }, { services: [NUS] }], optionalServices: EXTRA };
+      if (all) opts = { acceptAllDevices: true, optionalServices: optSvcs() };
+      else if (this.role === 'encoder') opts = { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: optSvcs() };
+      else opts = { filters: [{ namePrefix: '$' }, { services: [NUS] }], optionalServices: optSvcs() };
       const dev = await navigator.bluetooth.requestDevice(opts);
       if (this.dev && this.dev !== dev) await this.disconnect();
       this.dev = dev; this.name = dev.name || 'Senza nome';
@@ -657,7 +677,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       const gen = ++this.gen;
       const server = await this.dev.gatt.connect();
       if (gen !== this.gen) return;
-      this.rx = null; this.tx = null; this.chars = [];
+      this.rx = null; this.tx = null; this.alt = null; this.chars = []; this.readables = [];
       let svc = null;
       try { svc = await server.getPrimaryService(NUS); } catch (e) { svc = null; }
       if (svc) {
@@ -668,14 +688,22 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       }
       if (!svc || this.role === 'mat') {
         /* dispositivo senza NUS: ascolta tutte le caratteristiche con notifiche (modalità esplorazione) */
-        const svcs = await server.getPrimaryServices();
+        let svcs = [];
+        try { svcs = await server.getPrimaryServices(); } catch (e) { if (!svc) throw e; /* con il canale UART si continua comunque */ }
+        if (svc && !svcs.length) this.chars.push({ svc: NUS, uuid: TX, props: ['notify', 'UART'] });
         for (const s of svcs) {
-          const cs = await s.getCharacteristics().catch(() => []);
+          const cs = await s.getCharacteristics().catch(() => []), std = STD.test(s.uuid);
           for (const ch of cs) {
-            if (this.tx && ch.uuid === this.tx.uuid) { this.chars.push({ svc: s.uuid, uuid: ch.uuid, props: ['notify', 'nus-tx'] }); continue; }
-            if (!this.rx && (ch.properties.write || ch.properties.writeWithoutResponse) && /^0000ff|^0000fff|^0000ffe/.test(ch.uuid)) this.alt = this.alt || ch;
-            this.chars.push({ svc: s.uuid, uuid: ch.uuid, props: ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => ch.properties[k]) });
-            if (ch.properties.notify || ch.properties.indicate) { this._listen(ch, ch.uuid.slice(4, 8)); await ch.startNotifications().catch(() => {}); }
+            const rec = { svc: s.uuid, uuid: ch.uuid, props: ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => ch.properties[k]) };
+            this.chars.push(rec);
+            if (this.tx && ch.uuid === this.tx.uuid) { rec.props.push('UART'); continue; }
+            if (std) continue;
+            if (!this.rx && !this.alt && (ch.properties.write || ch.properties.writeWithoutResponse)) this.alt = ch;
+            if (ch.properties.notify || ch.properties.indicate) {
+              this._listen(ch, U.shortUuid(ch.uuid));
+              await ch.startNotifications().catch(() => { rec.props.push('notifica rifiutata'); });
+            }
+            if (ch.properties.read && !ch.properties.notify && !ch.properties.indicate) this.readables.push(ch);
           }
         }
         if (!svc && !this.chars.length) throw new Error('Nessuna caratteristica leggibile: usa «Mostra tutti i dispositivi» solo per i sensori Queling.');
@@ -685,11 +713,31 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       this.lastRx = Date.now();
       if (this.rx) { await this.send(CMD.STATUS); await U.sleep(120); await this.send(CMD.START); }
       this._watch();
+      this._poll();
+    }
+    /* alcuni sensori aggiornano un valore leggibile invece di inviarlo: se non arrivano notifiche lo si rilegge e si segnalano le variazioni */
+    _poll() {
+      clearInterval(this._pt);
+      if (this.role !== 'mat' || !this.readables.length) return;
+      const last = new Map(), chs = this.readables.filter(c => typeof c.readValue === 'function').slice(0, 5); let busy = false;
+      if (!chs.length) return;
+      this._pt = setInterval(async () => {
+        if (busy || this.state !== 'on' || Date.now() - this.lastNotify < 2500) return;
+        busy = true;
+        for (const ch of chs) {
+          try {
+            const dv = await ch.readValue(), u8 = new Uint8Array(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength)), h = U.hex(u8, 999), was = last.get(ch);
+            last.set(ch, h);
+            if (was !== undefined && was !== h && u8.length) this.emit('packet', { t: Date.now(), u8, ch: U.shortUuid(ch.uuid) + ' letto' });
+          } catch (e) { /* non leggibile ora */ }
+        }
+        busy = false;
+      }, 700);
     }
     _listen(ch, tag) {
       ch.addEventListener('characteristicvaluechanged', e => {
         const dv = e.target.value, u8 = new Uint8Array(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength));
-        this.lastRx = Date.now();
+        this.lastRx = this.lastNotify = Date.now();
         this.emit('packet', { t: this.lastRx, u8, ch: tag });
         if (this.role === 'encoder' || u8[0] === 0x33 || u8[0] === 0x21) {
           const p = PL.parseEncoder(u8);
@@ -698,23 +746,20 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         }
       });
     }
-    async send(b) {
-      if (!this.rx) return false;
-      const data = Uint8Array.of(b);
+    /* scrive su RX del Nordic UART o, se manca, sulla prima caratteristica scrivibile del produttore */
+    canWrite() { return !!(this.rx || this.alt); }
+    async write(data) {
+      const w = this.rx || this.alt; if (!w) return false;
       this.emit('sent', { t: Date.now(), u8: data });
       try {
-        if (this.rx.properties.writeWithoutResponse && this.rx.writeValueWithoutResponse) await this.rx.writeValueWithoutResponse(data);
-        else if (this.rx.writeValueWithResponse) await this.rx.writeValueWithResponse(data);
-        else await this.rx.writeValue(data);
+        if (w.properties.writeWithoutResponse && w.writeValueWithoutResponse) await w.writeValueWithoutResponse(data);
+        else if (w.writeValueWithResponse) await w.writeValueWithResponse(data);
+        else await w.writeValue(data);
         return true;
       } catch (e) { return false; }
     }
-    async sendHex(hex) {
-      if (!this.rx) return false;
-      const data = U.hexToU8(hex);
-      this.emit('sent', { t: Date.now(), u8: data });
-      try { if (this.rx.writeValueWithResponse && this.rx.properties.write) await this.rx.writeValueWithResponse(data); else await this.rx.writeValueWithoutResponse(data); return true; } catch (e) { return false; }
-    }
+    send(b) { return this.write(Uint8Array.of(b)); }
+    sendHex(hex) { return this.write(U.hexToU8(hex)); }
     /* se il flusso dell'encoder si ferma senza motivo, lo riavvia */
     _watch() {
       clearInterval(this._wt);
@@ -725,7 +770,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     }
     async battery() { if (!this.rx) return; await this.send(CMD.STATUS); if (this.role === 'encoder') { await U.sleep(150); await this.send(CMD.START); } }
     async _lost() {
-      clearInterval(this._wt);
+      clearInterval(this._wt); clearInterval(this._pt);
       if (!this.want) { this.emit('state', 'off'); return; }
       this.emit('state', 'retry');
       const waits = [500, 1000, 2000, 4000, 8000];
@@ -736,7 +781,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       }
     }
     async disconnect() {
-      this.want = false; clearInterval(this._wt); this.gen++;
+      this.want = false; clearInterval(this._wt); clearInterval(this._pt); this.gen++;
       try { if (this.dev && this.dev.gatt.connected) { await this.send(CMD.STOP); this.dev.gatt.disconnect(); } } catch (e) { }
       this.emit('state', 'off');
     }
@@ -904,12 +949,26 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     u32le: (u, o) => (u[o] | (u[o + 1] << 8) | (u[o + 2] << 16)) + u[o + 3] * 16777216,
     u32be: (u, o) => u[o] * 16777216 + ((u[o + 1] << 16) | (u[o + 2] << 8) | u[o + 3])
   };
-  const SIZE = { u8: 1, u16le: 2, u16be: 2, u24le: 3, u32le: 4, u32be: 4 };
-  const PREF = { u16le: 0, u16be: 1, u32le: 2, u24le: 3, u32be: 4, u8: 5 };
+  const SIZE = { u8: 1, u16le: 2, u16be: 2, u24le: 3, u32le: 4, u32be: 4, asc: 9 };
+  const PREF = { u16le: 0, u16be: 1, u32le: 2, u24le: 3, u32be: 4, u8: 5, asc: 0 };
   J.DEC = DEC;
   const NICE = [0.001, 0.01, 0.1, 1, 10, 100, 1000];
+  /* pacchetti di testo: si usano i numeri scritti in chiaro, nell'ordine in cui compaiono */
+  const isText = u8 => {
+    if (u8.length < 3) return false;
+    let p = 0, dig = 0; for (const b of u8) { if ((b >= 32 && b < 127) || b === 9 || b === 10 || b === 13 || b === 0) p++; if (b >= 48 && b < 58) dig++; }
+    return dig > 0 && p === u8.length;
+  };
+  const textNums = u8 => (String.fromCharCode(...u8).match(/\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.')));
+  J.isText = isText;
+  /* [posizione, formato, valore, tipo, lunghezza]; tipo −1 = testo, −2 = pacchetto senza byte di tipo fisso */
   function* fields(u8) {
-    for (const d in DEC) for (let o = 1; o + SIZE[d] <= u8.length; o++) yield [o, d, DEC[d](u8, o)];
+    if (isText(u8)) { const n = textNums(u8); for (let i = 0; i < n.length; i++) yield [i, 'asc', n[i], -1, 0]; return; }
+    for (const d in DEC) for (let o = 0; o + SIZE[d] <= u8.length; o++) {
+      const v = DEC[d](u8, o);
+      if (o >= 1) yield [o, d, v, u8[0], u8.length];
+      yield [o, d, v, -2, u8.length];
+    }
   }
   /* windows: [{ ref: {tf?: ms, h?: cm, tc?: ms}, pkts: [Uint8Array] }] */
   J.learn = (windows) => {
@@ -925,32 +984,37 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     for (const kind of ['tf', 'h', 'tc']) {
       const tg = W.map(w => target(w, kind));
       if (tg.some(x => !U.isNum(x) || x <= 0)) continue;
-      const vals = W.map(w => { const m = new Map(); for (const u of w.pkts) for (const [o, d, v] of fields(u)) { const key = u[0] + '|' + u.length + '|' + o + '|' + d; if (!m.has(key)) m.set(key, []); m.get(key).push(v); } return m; });
+      const vals = W.map(w => { const m = new Map(); for (const u of w.pkts) for (const [o, d, v, ty, ln] of fields(u)) { const key = ty + '|' + ln + '|' + o + '|' + d; if (!m.has(key)) m.set(key, []); m.get(key).push(v); } return m; });
       const cands = [];
       for (const [key, v1] of vals[0]) {
+        const asc = key.endsWith('|asc');
         for (const v of new Set(v1)) {
-          if (!(v > 0)) continue;
+          if (!(v >= (asc ? 0.05 : 10))) continue; /* sotto 10 unità la risoluzione è peggiore del 5% */
           const s = v / tg[0];
-          let err = 0, ok = true;
+          let err = 0, ok = true; const got = [v];
           for (let k = 1; k < W.length; k++) {
             const vk = vals[k].get(key); if (!vk) { ok = false; break; }
-            let bestE = Infinity; for (const x of vk) bestE = Math.min(bestE, Math.abs(x / s - tg[k]) / tg[k]);
-            const tol = 0.03 + 1 / (s * tg[k]);
+            let bestE = Infinity, bx = NaN; for (const x of vk) { const e = Math.abs(x / s - tg[k]) / tg[k]; if (e < bestE) { bestE = e; bx = x; } }
+            const tol = asc ? 0.04 : 0.03 + 0.5 / Math.max(bx, 15); /* arrotondamento del sensore */
             if (bestE > tol) { ok = false; break; }
-            err += bestE;
+            err += bestE; got.push(bx);
           }
           if (!ok) continue;
+          /* il campo deve variare quanto i salti: un byte costante non è una misura */
+          const spread = s * (Math.max(...tg) - Math.min(...tg)), rng = Math.max(...got) - Math.min(...got);
+          if (rng < 0.4 * spread) continue;
           const niceS = NICE.reduce((b, x) => Math.abs(Math.log(s / x)) < Math.abs(Math.log(s / b)) ? x : b, 1);
           const off = Math.abs(Math.log(s / niceS));
           const [type, len, o, d] = key.split('|');
           cands.push({ kind, type: +type, len: +len, o: +o, d, scale: off < 0.05 ? niceS : s, err: err / (W.length - 1), nice: off < 0.05 });
         }
       }
-      cands.sort((a, b) => (b.nice - a.nice) || (a.err - b.err > 0.004 ? 1 : b.err - a.err > 0.004 ? -1 : 0) || PREF[a.d] - PREF[b.d] || a.o - b.o);
+      cands.sort((a, b) => (b.nice - a.nice) || (a.err - b.err > 0.004 ? 1 : b.err - a.err > 0.004 ? -1 : 0) || (a.type === -2) - (b.type === -2) || PREF[a.d] - PREF[b.d] || a.o - b.o);
       const seen = new Set();
       res[kind] = cands.filter(c => { const k = c.type + '|' + c.o + '|' + c.d; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
     }
-    const main = (res.tf && res.tf[0]) || (res.h && res.h[0]);
+    const T0 = res.tf && res.tf[0], H0 = res.h && res.h[0];
+    const main = T0 && T0.nice ? T0 : H0 && H0.nice ? H0 : T0 || H0;
     if (!main) return { ok: false, why: 'nessun campo dei pacchetti riproduce i valori inseriti', res };
     const map = { type: main.type, len: main.len, main: { o: main.o, d: main.d, scale: main.scale, kind: main.kind } };
     const tc = res.tc && res.tc.find(c => c.type === main.type && c.o !== main.o);
@@ -961,7 +1025,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   J.autoCandidates = (events) => {
     if (events.length < 3) return [];
     const byKey = new Map();
-    events.forEach((ev, ei) => { for (const u of ev) for (const [o, d, v] of fields(u)) { const key = u[0] + '|' + u.length + '|' + o + '|' + d; if (!byKey.has(key)) byKey.set(key, events.map(() => [])); byKey.get(key)[ei].push(v); } });
+    events.forEach((ev, ei) => { for (const u of ev) for (const [o, d, v, ty, ln] of fields(u)) { const key = ty + '|' + ln + '|' + o + '|' + d; if (!byKey.has(key)) byKey.set(key, events.map(() => [])); byKey.get(key)[ei].push(v); } });
     const out = [];
     for (const [key, per] of byKey) {
       if (per.some(a => !a.length)) continue;
@@ -978,8 +1042,15 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   };
   /* decodifica un pacchetto con il formato appreso */
   J.decodeMat = (u8, map) => {
-    if (!map || u8[0] !== map.type || (map.len && u8.length !== map.len)) return null;
-    const rd = f => { if (!f || f.o + SIZE[f.d] > u8.length) return NaN; return DEC[f.d](u8, f.o) / f.scale; };
+    if (!map) return null;
+    let rd;
+    if (map.type === -1) {
+      if (!isText(u8)) return null;
+      const n = textNums(u8); rd = f => f && f.o < n.length ? n[f.o] / f.scale : NaN;
+    } else {
+      if ((map.type >= 0 && u8[0] !== map.type) || (map.len && u8.length !== map.len)) return null;
+      rd = f => { if (!f || f.o + SIZE[f.d] > u8.length) return NaN; return DEC[f.d](u8, f.o) / f.scale; };
+    }
     const m = rd(map.main);
     if (!U.isNum(m) || m <= 0) return null;
     const out = {};
@@ -1191,8 +1262,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     if (yd.min != null) Y.lo = yd.min; if (yd.max != null) Y.hi = yd.max;
     const fx = xd.fmt || (v => U.n(v, dec(X.step))), fy = yd.fmt || (v => U.n(v, dec(Y.step)));
     const FS = 14;
-    const ml = Math.ceil(Math.max(...Y.t.map(v => tw(fy(v), FS)))) + 10;
-    const refLab = (sp.refs || []).filter(r => r.y != null && r.label).map(r => tw(r.label, FS - 1));
+    const ml = Math.max(sp.ml || 0, Math.ceil(Math.max(...Y.t.map(v => tw(fy(v), FS)))) + 10);
+    const refLab = (sp.refs || []).filter(r => r.y != null && r.label && !r.inside).map(r => tw(r.label, FS - 1));
     const mr = 10 + (refLab.length ? Math.min(150, Math.max(...refLab)) + 6 : 0) + (sp.mr || 0);
     const mt = 14, mb = xd.label ? 44 : 28;
     const pw = W - ml - mr, ph = H - mt - mb;
@@ -1212,7 +1283,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     }
     for (const r of sp.zones || []) { const y1 = sy(Math.min(r.hi, Y.hi)), y0 = sy(Math.max(r.lo, Y.lo)); o += `<rect x="${ml}" y="${y1}" width="${pw}" height="${Math.max(0, y0 - y1)}" fill="${r.color}" fill-opacity="${r.op || 0.1}"/>`; }
     for (const r of sp.refs || []) {
-      if (r.y != null && r.y >= Y.lo && r.y <= Y.hi) { const y = sy(r.y); o += `<line class="ref" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/>`; if (r.label) o += `<text class="rlab" x="${W - mr + 6}" y="${y + 5}">${esc(r.label)}</text>`; }
+      if (r.y != null && r.y >= Y.lo && r.y <= Y.hi) { const y = sy(r.y); o += `<line class="ref" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/>`; if (r.label) o += r.inside ? `<text class="rlab" x="${W - mr}" y="${y - 6}" text-anchor="end">${esc(r.label)}</text>` : `<text class="rlab" x="${W - mr + 6}" y="${y + 5}">${esc(r.label)}</text>`; }
       if (r.x != null && r.x >= X.lo && r.x <= X.hi) { const x = sx(r.x); o += `<line class="ref" x1="${x}" x2="${x}" y1="${mt}" y2="${mt + ph}"/>`; if (r.label) o += `<text class="rlab" x="${x + 6}" y="${mt + 12}">${esc(r.label)}</text>`; }
     }
     for (const s of sp.series) {
@@ -1563,7 +1634,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.0.4' };
+  const A = PL.App = { VERSION: '1.2' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -1588,10 +1659,11 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, period: '90', hType: 'vbt', pPeriod: 'last'
+    matMap: null, matStart: null, btExtra: '', period: '90', hType: 'vbt', pPeriod: 'last'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
+  PL.extraServices = PL.parseUuids(A.set.btExtra).ok;
   A.ath = LS.get('athletes', []);
   A.ex = LS.get('exercises', A.DEF_EX);
   A.save = () => { LS.set('settings', A.set); LS.set('athletes', A.ath); LS.set('exercises', A.ex); };
@@ -1686,15 +1758,41 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   A.enc.addEventListener('battery', () => A.updDev());
   A.enc.addEventListener('samples', e => A.feed(e.detail));
   A.enc.addEventListener('packet', e => A.logPkt('enc', e.detail));
-  A.mat.addEventListener('state', e => { A.updDev(); if (e.detail === 'on') { A.wake(true); A.toast('Tappeto collegato: ' + A.mat.name); } A.views.jump.refresh(); });
-  A.mat.addEventListener('battery', () => A.updDev());
-  A.mat.addEventListener('sent', e => { A.matLog.push({ who: 'out', t: e.detail.t, u8: e.detail.u8, ch: 'rx' }); A.views.more.onPacket && A.views.more.onPacket(); });
-  A.mat.addEventListener('packet', e => { A.logPkt('mat', e.detail); A.onMatPacket(e.detail.u8, e.detail.t); });
+  /* tappeto: dati = pacchetti spontanei; quelli entro 400 ms da un comando sono risposte */
+  const newStats = () => ({ n: 0, ack: 0, bat: 0, t0: Date.now(), tw: 0, last: null, lastAck: null });
+  A.matStats = newStats();
+  A.probe = { on: false, acks: [] };
+  A.mat.addEventListener('sent', e => { A.matStats.tw = e.detail.t; A.logPkt('out', { t: e.detail.t, u8: e.detail.u8, ch: 'inviato' }); });
+  A.mat.addEventListener('state', async e => {
+    A.updDev();
+    clearInterval(A.matTick);
+    if (e.detail === 'on') {
+      A.wake(true); A.toast('Tappeto collegato: ' + A.mat.name);
+      A.matStats = newStats();
+      A.matTick = setInterval(() => A.views.jump.diag(), 1000);
+      if (!A.set.matMap && !A.learn.on) A.learn.start();
+      /* comando di avvio trovato in precedenza */
+      if (!A.probe.on && Array.isArray(A.set.matStart) && A.set.matStart.length && A.mat.canWrite()) { await U.sleep(400); for (const c of A.set.matStart) { await A.mat.send(c); await U.sleep(150); } }
+    } else if (e.detail === 'off') A.probe.on = false;
+    A.views.jump.refresh();
+  });
+  A.mat.addEventListener('packet', e => {
+    const p = e.detail, st = A.matStats;
+    if (p.u8[0] === 0x21 && p.u8.length === 4) st.bat++;
+    else if (p.t - st.tw < 400) { st.ack++; st.lastAck = p; }
+    else { st.n++; st.last = p; }
+    A.logPkt('mat', p); A.onMatPacket(p.u8, p.t); A.views.jump.diag();
+  });
   A.logPkt = (who, p) => {
     if (who === 'enc' && p.u8[0] === 0x33 && A.matLog.length && A.matLog[A.matLog.length - 1].who === 'enc' && A.matLog[A.matLog.length - 1].u8[0] === 0x33) return;
     A.matLog.push({ who, t: p.t, u8: p.u8, ch: p.ch }); if (A.matLog.length > 3000) A.matLog.splice(0, 1000);
     A.views.more.onPacket && A.views.more.onPacket();
     A.learn.onPacket(who, p);
+  };
+  A.mapDesc = m => {
+    const q = m.main.kind === 'tf' ? 'tempo di volo' : 'altezza';
+    if (m.type === -1) return `testo, ${q} nel ${m.main.o + 1}° numero` + (m.tc ? `, contatto nel ${m.tc.o + 1}°` : '');
+    return (m.type === -2 ? `pacchetti da ${m.len} byte` : 'pacchetti di tipo 0x' + m.type.toString(16).toUpperCase().padStart(2, '0')) + `, ${q} dal byte ${m.main.o} (${m.main.d})` + (m.tc ? `, contatto dal byte ${m.tc.o}` : '');
   };
   A.connect = async (role, all) => {
     if (!PL.QDevice.ok()) { A.sheet(noBtHtml()); return; }
@@ -1892,7 +1990,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       <div id="lHero"></div>
       <div class="two">
         <div><div id="lStats"></div><div class="blk" id="lSetB"></div></div>
-        <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>Velocità in blu, posizione del cavo in nero; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk" id="lCurB"></div></div>
+        <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>Velocità in blu, posizione del cavo in nero; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk" id="lCurB"></div><div class="blk" id="lFP"></div><div class="blk" id="lNext"></div></div>
       </div>
       <div class="blk" id="lToday"></div>
       <div class="actions" id="lAct"></div>`;
@@ -1905,8 +2003,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   };
   L.syncCtx = () => { if (!L.el) return; const a = $('#lAth'), e = $('#lEx'), l = $('#lLoad'); if (a) a.value = A.set.athleteId || ''; if (e) e.value = A.set.exerciseId; if (l && document.activeElement !== l) l.value = A.fmt.kg(A.set.load); };
   L.show = () => { if (!L.el) L.render(); else { L.syncCtx(); L.refresh(); } };
-  L.refresh = () => { if (!L.el) return; $('#lTraceB').classList.toggle('hide', !A.encLive() && !A.live); L.mode(); L.hero(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); L.trace(true); };
-  L.onRep = () => { if (!L.el) return; L.hero(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); };
+  L.refresh = () => { if (!L.el) return; $('#lTraceB').classList.toggle('hide', !A.encLive() && !A.live); L.mode(); L.hero(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); L.trace(true); A.extra.live(); };
+  L.onRep = () => { if (!L.el) return; L.hero(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); A.extra.live(); };
   L.trace = (force) => {
     if (!A.trace || A.route !== 'live' || A.encMode !== 'vbt') { if (force && A.trace) A.trace.set(null); return; }
     const t = A.engine.tail(A.trace.win);
@@ -1934,6 +2032,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       <div class="side">
         ${vl == null ? `<span class="tag warn"><i></i>${rep.partial ? 'Parziale' : 'Esclusa'}</span>` : `<span class="tag ${st}"><i></i>VL ${Math.round(vl * 100)}%</span>`}
         ${tgt ? `<span class="lab">${tgt}</span>` : ''}
+        ${A.readyLab(set)}
         <span class="lab">${z ? esc(z.name) : ''}</span>
         ${U.isNum(pct) ? `<span class="lab">≈ ${Math.round(pct)}% 1RM</span>` : ''}
       </div></div>`;
@@ -2052,22 +2151,47 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       el.innerHTML = `<div class="empty"><p class="t">Collega il tappeto</p><p>Accendi il GT01 e chiudi FightTech. Il protocollo del tappeto non è pubblico: la prima volta PalmLab lo impara da tre salti, confrontando i dati ricevuti con i valori che leggi sul tappeto.</p><div class="row"><button class="b pri" data-act="connect" data-role="mat">Collega tappeto</button><button class="b" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button><button class="b" data-act="demo" data-kind="mat">Tappeto simulato</button></div></div>`;
       return;
     }
+    const diag = demoOn ? '' : '<div class="blk" id="jDiag"></div>';
     if (map && !A.learn.on) {
-      el.innerHTML = `<div class="note-line"><span class="tag ok"><i></i>Tappeto pronto</span><span class="small">${demoOn ? 'formato simulato della demo' : 'formato appreso: pacchetto 0x' + map.type.toString(16).toUpperCase() + ', ' + (map.main.kind === 'tf' ? 'tempo di volo' : 'altezza') + ' ai byte ' + map.main.o + (map.tc ? ', contatto ai byte ' + map.tc.o : '')}</span>${demoOn ? '<button class="lnk" data-act="stopdemo-mat">Ferma la demo</button>' : '<button class="lnk" data-act="learn-start">Impara di nuovo</button>'}</div>`;
+      el.innerHTML = diag + `<div class="note-line"><span class="tag ok"><i></i>Tappeto pronto</span><span class="small">${demoOn ? 'formato simulato della demo' : 'formato appreso: ' + A.mapDesc(map)}</span>${demoOn ? '<button class="lnk" data-act="stopdemo-mat">Ferma la demo</button>' : '<button class="lnk" data-act="learn-start">Impara di nuovo</button>'}</div>`;
+      JV.diag();
       return;
     }
     const L2 = A.learn;
-    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Impara il formato del tappeto</h3><p>1. Premi Inizia. 2. Fai un salto. 3. Scrivi il valore mostrato dal tappeto e premi Registra. Ripeti per almeno tre salti con altezze diverse.</p></div></div>
+    el.innerHTML = diag + `<div class="blk"><div class="blk-h"><div><h3>Impara il formato del tappeto</h3><p>Serve una volta sola. Fai un salto, scrivi il valore che leggi sul display e premi Registra. Al terzo salto, con altezze diverse, PalmLab trova il formato.</p></div></div>
       ${!L2.on ? `<button class="b pri" data-act="learn-start">Inizia</button>` : `
       <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end">
         <label class="fld"><span>Valore letto</span><input id="lrnV" inputmode="decimal"></label>
         <div class="fld"><span>Unità</span><div class="seg" id="lrnU"><button data-u="cm" aria-pressed="true">cm</button><button data-u="ms" aria-pressed="false">ms</button></div></div>
         <label class="fld"><span>Contatto ms (se c’è)</span><input id="lrnTc" inputmode="decimal"></label>
         <button class="b pri" data-act="learn-mark">Registra salto</button></div>
-      <p class="small">Salti registrati: ${L2.wins.length}. Pacchetti ricevuti dall’ultimo: ${L2.cur.length}.</p>
+      <p class="small">Salti registrati: ${L2.wins.length}. Pacchetti ricevuti dall’ultimo: <span id="lrnN">${L2.cur.length}</span>.</p>
       <div class="row">${L2.wins.length >= 2 ? `<button class="b" data-act="learn-run">Analizza</button>` : ''}<button class="lnk" data-act="learn-stop">Annulla</button><button class="lnk" data-act="log-export">Esporta il registro Bluetooth</button></div>
       <div id="lrnOut"></div>`}</div>`;
+    JV.diag();
     const u = $('#lrnU'); if (u) u.onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#lrnU button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  };
+  let diagT = 0;
+  JV.diag = () => {
+    const el = $('#jDiag'); if (!el || A.route !== 'jump') return;
+    if (Date.now() - diagT < 350) { clearTimeout(JV._dt); JV._dt = setTimeout(JV.diag, 380); return; }
+    diagT = Date.now();
+    const d = A.mat, st = A.matStats, pr = A.probe, sec = Math.round((Date.now() - st.t0) / 1000), hx = c => '0x' + c.toString(16).toUpperCase().padStart(2, '0');
+    const ago = st.last ? Math.round((Date.now() - st.last.t) / 1000) : null;
+    const chans = d.chars.length ? d.chars.filter(c => !/^0000(1800|1801)/.test(c.svc)).map(c => U.shortUuid(c.svc) + '/' + U.shortUuid(c.uuid) + ' ' + c.props.map(p => ({ read: 'R', write: 'W', writeWithoutResponse: 'Wn', notify: 'N', indicate: 'I' }[p] || p)).join('+')).join(', ') : (d.tx ? 'Nordic UART' : 'nessuno');
+    const n = $('#lrnN'); if (n) n.textContent = A.learn.cur.length;
+    const start = A.set.matStart ? 'comando di avvio salvato ' + A.set.matStart.map(hx).join(' ') : '';
+    let state;
+    if (d.state !== 'on') state = `<span class="tag warn"><i></i>Tappeto scollegato</span><p class="hint">PalmLab prova a ricollegarlo${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
+    else if (pr.on) state = `<span class="tag info"><i></i>Ricerca del comando: ${hx(pr.cmd)}, ${pr.i} di ${pr.n}</span><p class="hint">Continua a fare piccoli saltelli, uno ogni 2 secondi. Mi fermo appena il tappeto manda un dato.</p><button class="lnk" data-act="mat-probe-stop">Ferma la ricerca</button>`;
+    else if (st.n > 0) state = `<span class="tag ok"><i></i>Arrivano dati dal tappeto</span>${A.set.matMap ? '' : '<p class="hint">Manca solo il formato: segui i tre salti qui sotto.</p>'}`;
+    else if (sec < 5) state = `<span class="tag info"><i></i>In ascolto</span>`;
+    else state = `<span class="tag warn"><i></i>Il tappeto non manda dati</span><p class="hint">${pr.end ? pr.end + ' ' : ''}${d.canWrite() ? 'Fai un salto: se il contatore resta a 0, il tappeto aspetta un comando di avvio. Premi il pulsante e fai piccoli saltelli: PalmLab prova i comandi uno alla volta e tiene quello giusto. Se il tappeto si spegne o si blocca, riaccendilo.' : 'Chrome non vede nessun canale su cui scrivere.'}</p>${d.canWrite() ? `<button class="b ${pr.end ? '' : 'pri'}" data-act="mat-probe">${pr.end ? 'Riprova la ricerca' : 'Cerca il comando di avvio'}</button>` : ''}`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Collegamento del tappeto</h3><p>${esc(d.name)}</p></div></div>
+      <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${st.n}</b><span>pacchetti di dati</span></div><div><b>${st.ack + st.bat}</b><span>risposte ai comandi</span></div><div><b>${ago == null ? '–' : ago}${ago == null ? '' : '<small>s</small>'}</b><span>dall’ultimo dato</span></div></div>
+      <div style="margin:10px 0">${state}</div>
+      <p class="small">Canali: ${esc(chans)}.${start ? ' ' + start.replace(/^./, c => c.toUpperCase()) + '.' : ''}${st.last ? ' Ultimo dato: ' + esc(st.last.ch + ' ' + U.hex(st.last.u8, 20)) + '.' : ''}${st.lastAck ? ' Ultima risposta: ' + esc(st.lastAck.ch + ' ' + U.hex(st.lastAck.u8, 20)) + '.' : ''}${pr.acks && pr.acks.length ? ' Risposte: ' + esc(pr.acks.map(a => hx(a[0]) + '→' + a[1]).join('; ')) + '.' : ''}${pr.bad && pr.bad.length ? ' Scollegato dopo: ' + pr.bad.map(hx).join(' ') + '.' : ''}</p>
+      ${st.n > 0 && A.set.matMap ? '' : '<p class="small">Se resta bloccato, fai uno screenshot di questo riquadro: contiene quello che serve per aggiungere il protocollo esatto.</p>'}`;
   };
   JV.hero = () => {
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1];
@@ -2134,12 +2258,39 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     jx: b => { const j = A.js.jumps[+b.dataset.i]; j.excl = !j.excl; JV.onJump(); A.saveDraft(); },
     jundo: () => { if (A.js && A.js.jumps.length) { A.js.jumps.pop(); JV.onJump(); A.saveDraft(); } },
     jfinish: () => A.finishJump(),
+    /* ricerca del comando di avvio: un comando alla volta, dal più al meno plausibile (0x31 escluso: per l'encoder è l'arresto).
+       Quello che arriva entro 400 ms è una risposta al comando; un dato successivo significa che la misura è partita. */
     'mat-probe': async () => {
-      if (A.mat.state !== 'on' || !A.mat.rx) { A.toast('Collega prima il tappeto'); return; }
-      A.toast('Provo i comandi di avvio: resta fermo sul tappeto, poi fai un salto', 4000);
-      for (const c of [0x20, 0x30, 0x32, 0x34, 0x36, 0x38, 0x40, 0x41, 0x50, 0x51, 0x60, 0x70, 0x80, 0x01, 0x02, 0x10, 0x11]) { await A.mat.send(c); await U.sleep(600); }
-      A.toast('Fatto: ora fai 3 salti ed esporta il registro', 4000);
+      const d = A.mat;
+      if (A.probe.on) return;
+      if (d.state !== 'on' || !d.canWrite()) { A.toast('Collega prima il tappeto'); return; }
+      const seq = [0x30, 0x20];
+      for (let c = 0x32; c <= 0x4f; c++) seq.push(c);
+      seq.push(0x50, 0x51, 0x60, 0x70, 0x80, 0x90, 0xa0, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12);
+      const pr = A.probe = { on: true, i: 0, n: seq.length, cmd: seq[0], found: null, acks: [], bad: [], end: '' };
+      if (A.set.jump.src !== 'mat') { A.set.jump.src = 'mat'; A.save(); if (JV.el) $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === 'mat')); JV.refresh(); }
+      if (A.route !== 'jump') A.go('jump'); else JV.diag();
+      for (let i = 0; i < seq.length && pr.on; i++) {
+        pr.i = i + 1; pr.cmd = seq[i]; JV.diag();
+        const a0 = A.matStats.ack; await d.send(seq[i]);
+        const t0 = Date.now(), n0 = A.matStats.n;
+        while (Date.now() - t0 < 1900 && A.matStats.n === n0 && pr.on && d.state === 'on') await U.sleep(80);
+        if (A.matStats.ack > a0 && A.matStats.lastAck && pr.acks.length < 12) pr.acks.push([seq[i], U.hex(A.matStats.lastAck.u8, 8)]);
+        if (A.matStats.n > n0) { pr.found = seq[i]; A.set.matStart = seq.slice(Math.max(0, i - 2), i + 1); A.save(); break; }
+        if (d.state !== 'on' && pr.on) {
+          /* il comando ha scollegato il tappeto: si annota, si aspetta il ricollegamento e si va avanti */
+          pr.bad.push(seq[i]);
+          const t1 = Date.now(); while (d.state !== 'on' && Date.now() - t1 < 15000 && pr.on) await U.sleep(200);
+          if (d.state !== 'on') { pr.end = 'Il tappeto si è scollegato dopo il comando 0x' + seq[i].toString(16).toUpperCase() + ' e non risponde più: riaccendilo e ricollegalo.'; break; }
+          await U.sleep(600);
+        }
+      }
+      const stopped = !pr.on; pr.on = false;
+      if (pr.found != null) { A.toast('Il tappeto manda dati dopo il comando 0x' + pr.found.toString(16).toUpperCase() + ': salvato per i prossimi collegamenti', 5000); if (!A.set.matMap && !A.learn.on) A.learn.start(); }
+      else if (!stopped && !pr.end) pr.end = 'Nessuno dei ' + pr.n + ' comandi ha avviato la misura.';
+      JV.panel();
     },
+    'mat-probe-stop': () => { A.probe.on = false; A.probe.end = 'Ricerca fermata.'; JV.diag(); },
     'learn-start': () => { A.learn.start(); JV.panel(); },
     'learn-stop': () => { A.learn.stop(); JV.panel(); },
     'learn-mark': () => {
@@ -2148,12 +2299,13 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       if (!A.learn.cur.length) { A.toast('Nessun pacchetto ricevuto dal tappeto dopo l’ultimo salto: controlla il collegamento'); return; }
       const ref = unit === 'ms' ? { tf: v } : { h: v }; if (tc > 0) ref.tc = tc;
       A.learn.mark(ref); JV.panel();
+      if (A.learn.wins.length >= 3) A.act['learn-run']();
     },
     'learn-run': () => {
       const r = A.learn.run(), out = $('#lrnOut');
-      if (!r.ok) { out.innerHTML = `<p class="tag crit" style="font-size:20px"><i></i>Formato non trovato</p><p class="hint">${esc(r.why)}. Esporta il registro Bluetooth e mandamelo: con quei dati aggiungo il formato esatto.</p>`; return; }
+      if (!r.ok) { out.innerHTML = `<p class="tag crit" style="font-size:20px"><i></i>Formato non trovato</p><p class="hint">${esc(r.why)}. Controlla unità e valori scritti e riprova; se non basta, esporta il registro Bluetooth: contiene quello che serve per aggiungere il formato esatto.</p>`; return; }
       const m = r.map;
-      out.innerHTML = `<p class="tag ok" style="font-size:20px"><i></i>Formato trovato</p><p class="hint">Pacchetti di tipo 0x${m.type.toString(16).toUpperCase()}: ${m.main.kind === 'tf' ? 'tempo di volo' : 'altezza'} ai byte ${m.main.o}–${m.main.o + (m.main.d.includes('16') ? 1 : m.main.d.includes('24') ? 2 : m.main.d.includes('32') ? 3 : 0)} (${m.main.d}, scala ${m.main.scale})${m.tc ? `, contatto ai byte ${m.tc.o}` : ''}.</p><button class="b pri" data-act="learn-use">Usa questo formato</button>`;
+      out.innerHTML = `<p class="tag ok" style="font-size:20px"><i></i>Formato trovato</p><p class="hint">${esc(A.mapDesc(m).replace(/^./, c => c.toUpperCase()))}. Con questo formato i tuoi salti risultano ${A.learn.wins.map(w => { const d = w.pkts.map(u => J.decodeMat(u, m)).filter(Boolean).pop(); return d ? U.n(J.hFromTf(d.tf) * 100, 1) + ' cm' : '–'; }).join(', ')}: se coincidono con il display, usalo.</p><button class="b pri" data-act="learn-use">Usa questo formato</button>`;
       A.learn.last = m;
     },
     'learn-use': () => { A.set.matMap = A.learn.last; A.save(); A.learn.stop(); A.toast('Formato del tappeto salvato'); JV.refresh(); },
@@ -2247,6 +2399,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       </div>
       <div class="blk"><div class="blk-h"><div><h3>Carico e velocità</h3><p>Per ogni carico la ripetizione più veloce; retta dei minimi quadrati con banda di previsione al 95%. ${U.isNum(ex.mvt) ? '' : 'Imposta la MVT dell’esercizio in Altro per stimare l’1RM.'}</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="chart" id="pLV"></div><div class="tbl" id="pPts"></div></div>
       <div id="pStats"></div>
+      <div class="blk" id="pPow"></div>
       <div class="two"><div class="blk" id="pTargets"></div><div class="blk" id="pHist"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Aggiungi un punto</h3><p>Per esempio da un test fatto con un altro strumento</p></div></div>
         <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end"><label class="fld"><span>Carico (kg)</span><input id="pAddL" inputmode="decimal"></label><label class="fld"><span>Velocità (m/s)</span><input id="pAddV" inputmode="decimal"></label><button class="b" id="pAdd">Aggiungi</button></div></div>`;
@@ -2294,6 +2447,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       $('#pHist').innerHTML = `<div class="blk-h"><div><h3>1RM stimato nel tempo</h3><p>Una stima per ogni sessione con almeno due carichi</p></div></div><div class="chart" id="pHC"></div>`;
       C.xy($('#pHC'), { h: 220, series: [{ type: 'line', marks: true, name: '1RM stimato', color: 'var(--ink)', pts: hist }], x: Object.assign({ fmt: v => U.dateShort(v), unit: '' }, tdom(hist)), y: { fmt: v => U.int(v) }, tipX: x => { const p = hist.find(h => h[0] === x); return [{ v: A.fmt.kg(Math.round(p[1] * 2) / 2) + ' kg', l: '1RM stimato' }]; }, aria: '1RM stimato per sessione' });
     } else $('#pHist').innerHTML = `<div class="blk-h"><div><h3>1RM stimato nel tempo</h3><p>Compare quando ci sono almeno due sessioni con più carichi.</p></div></div>`;
+    A.extra.profile(lv, pts, ex, at);
   };
 
   /* ===================================================================== STORICO */
@@ -2344,13 +2498,17 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     const fmtD = v => U.dateShort(v);
     const ts = vAt.length >= 3 ? S.theilSen(vAt.map(p => [p[0] / DAY, p[1]])) : null;
     const change = ts ? (ts.at(vAt[vAt.length - 1][0] / DAY) - ts.at(vAt[0][0] / DAY)) / ts.at(vAt[0][0] / DAY) : NaN;
-    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>Il carico più usato nel periodo: solo a parità di carico la velocità è confrontabile${U.isNum(change) ? `. Tendenza robusta (Theil-Sen): ${change >= 0 ? '+' : ''}${U.n(change * 100, 1)}%` : ''}</p></div></div><div class="chart" id="hT1"></div></div>
+    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>Il carico più usato nel periodo: solo a parità di carico la velocità è confrontabile. Fascia azzurra: prontezza abituale (media delle 6 sedute precedenti ± CV)${U.isNum(change) ? `. Tendenza robusta (Theil-Sen): ${change >= 0 ? '+' : ''}${U.n(change * 100, 1)}%` : ''}</p></div></div><div class="chart" id="hT1"></div></div>
       <div class="two"><div class="blk"><div class="blk-h"><div><h3>ROM mediana per seduta</h3><p>Profondità del movimento misurata dall’encoder, in mm</p></div></div><div class="chart" id="hT2"></div></div>
-      <div class="blk"><div class="blk-h"><div><h3>Volume e perdita di velocità</h3><p>Barre: kg × ripetizioni per seduta. Nel riquadro anche la VL media delle serie</p></div></div><div class="chart" id="hT3"></div></div></div>`;
-    const s1 = [{ type: 'line', marks: true, name: (met === 'mpv' ? 'MPV' : 'MV') + ' migliore', color: 'var(--ink)', pts: vAt }];
+      <div class="blk"><div class="blk-h"><div><h3>Volume e perdita di velocità</h3><p>Barre: kg × ripetizioni per seduta. Nel riquadro anche la VL media delle serie</p></div></div><div class="chart" id="hT3"></div></div></div>
+      <div class="two"><div class="blk" id="hZones"></div><div class="blk" id="hBoard"></div></div>`;
+    const rb = A.extra.readyBand(vAt);
+    const s1 = rb.length ? [{ band: rb, color: 'var(--acc)', op: 0.12 }] : [];
+    s1.push({ type: 'line', marks: true, name: (met === 'mpv' ? 'MPV' : 'MV') + ' migliore', color: 'var(--ink)', pts: vAt });
     if (ts) s1.push({ type: 'line', name: 'Tendenza', color: 'var(--acc)', dash: '6 4', pts: [[vAt[0][0], ts.at(vAt[0][0] / DAY)], [vAt[vAt.length - 1][0], ts.at(vAt[vAt.length - 1][0] / DAY)]] });
     if (vAt.length) C.xy($('#hT1'), { h: 230, series: s1, legend: ts ? [{ name: 'Migliore della seduta', color: 'var(--ink)', type: 'line' }, { name: 'Tendenza', color: 'var(--acc)', type: 'line' }] : null, x: Object.assign({ fmt: fmtD }, tdom(vAt)), y: {}, aria: 'Velocità migliore al carico principale' });
     else $('#hT1').innerHTML = '<p class="small">Nessuna seduta a questo carico.</p>';
+    A.extra.zones(rows); A.extra.board();
     C.xy($('#hT2'), { h: 200, series: [{ type: 'line', marks: true, name: 'ROM mediana', color: 'var(--ink)', pts: rom }], x: Object.assign({ fmt: fmtD }, tdom(rom)), y: { fmt: v => U.int(v) }, aria: 'ROM mediana per seduta' });
     C.bars($('#hT3'), { h: 200, groups: [{ label: '', bars: vol.map((p, i) => ({ v: p[1], x: fmtD(p[0]), fill: 'var(--ink)', tip: [{ v: U.int(p[1]) + ' kg', l: 'volume ' + U.date(p[0]) }, { v: U.isNum(vlm[i][1]) ? U.n(vlm[i][1], 0) + '%' : '–', l: 'VL media delle serie' }] })) }], y: { fmt: v => v >= 10000 ? U.n(v / 1000, 0) + 'k' : U.int(v) }, xlab: vol.length <= 12, aria: 'Volume per seduta' });
   };
@@ -2384,7 +2542,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     const sel = sets[Math.min(H.selSet, sets.length - 1)];
     const sum = sets.map(x => PL.setSummary(x, { metric: met, exclPartial: A.set.exclPartial, vFail: A.exercise(x.exerciseId).mvt }));
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc([...new Set(sets.map(x => A.names.ath(x.athleteId)))].join(', '))}${s.source === 'fighttech' ? ', importata da FightTech (senza curve)' : s.source === 'demo' ? ', dati simulati' : ''}</p>
-      <div class="blk"><div class="blk-h"><div><h3>Velocità di ogni ripetizione</h3><p>Una striscia per ripetizione, raggruppate per serie; colore secondo la perdita di velocità</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="chart" id="dB"></div>
+      <div class="blk"><div class="blk-h"><div><h3>Ogni ripetizione, serie per serie</h3><p>Una striscia per ripetizione; colore secondo la perdita di velocità</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="seg" id="dMet" style="margin-bottom:10px">${A.extra.METRICS.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === (H.met || 'mv')}">${n}</button>`).join('')}</div><div class="chart" id="dB"></div>
         <div class="tbl open">${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }, { h: 'Migliore', num: 1 }, { h: 'Media', num: 1 }, { h: 'VL', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }, { h: '%1RM eq.', num: 1 }], sets.map((x, i) => { const sm = sum[i], fr = PL.validReps(x, A.set.exclPartial)[0], pct = A.pct(x.exerciseId, fr); return [x.n, A.names.ex(x.exerciseId), A.fmt.kg(x.load), sm.nv + '/' + sm.n, U.n(sm.best, 2), U.n(sm.mean, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', U.int(sm.romMed), sm.mp > 0 ? U.int(sm.mp) : '–', U.isNum(pct) ? Math.round(pct) + '%' : '–']; }))}</div></div>
       <div class="blk"><div class="blk-h"><div><h3>Serie ${sel.n} nel dettaglio</h3><p>${esc(A.names.ex(sel.exerciseId))}, ${A.fmt.kg(sel.load)} kg</p></div><button class="lnk" data-editset="1">Modifica serie</button></div>
         <div class="seg" id="dSets" style="margin-bottom:12px">${sets.map((x, i) => `<button data-i="${i}" aria-pressed="${x === sel}">${x.n}</button>`).join('')}</div>
@@ -2392,8 +2550,10 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         <div class="scroll" style="margin-top:12px"><table class="dt"><thead><tr><th>Rip</th><th class="n">MV</th><th class="n">MPV</th><th class="n">PV</th><th class="n">TTPV s</th><th class="n">ROM mm</th><th class="n">Ecc. s</th><th class="n">Pausa s</th><th class="n">Pot. W</th><th></th></tr></thead><tbody>${sel.reps.map(r => { const p = PL.repPower(r, sel); return `<tr class="${r.excl ? 'off' : ''}"><td>${r.i}${r.partial ? ' parz.' : ''}</td><td class="n">${U.n(r.mv, 2)}</td><td class="n">${U.n(r.mpv, 2)}</td><td class="n">${U.n(r.pv, 2)}</td><td class="n">${U.n(r.ttpv, 2)}</td><td class="n">${U.int(r.rom)}</td><td class="n">${U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–'}</td><td class="n">${U.isNum(r.pause) ? U.n(r.pause, 2) : '–'}</td><td class="n">${p.mp > 0 ? U.int(p.mp) : '–'}</td><td><button class="x" data-rx="${r.i}">${r.excl ? 'includi' : 'escludi'}</button></td></tr>`; }).join('')}</tbody></table></div>
       </div>
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
-    const groups = sets.map(x => { const vl = PL.liveVL(x, { metric: met, exclPartial: A.set.exclPartial }); return { label: 'S' + x.n + ' ' + A.fmt.kg(x.load) + ' kg', bars: x.reps.map(r => { const st = A.statusOf(vl[r.i]); return { v: r[met], x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, tip: [{ v: U.n(r[met], 2) + ' m/s', l: 'serie ' + x.n + ', rip. ' + r.i }, { v: vl[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vl[r.i] * 100) + '%' }, { v: U.int(r.rom) + ' mm', l: 'ROM' }] }; }) }; });
-    C.bars($('#dB'), { h: 240, groups, y: { fmt: v => U.n(v, 1) }, xlab: false, aria: 'Velocità per ripetizione in tutte le serie' });
+    const mk = H.met || 'mv', md = A.extra.METRICS.find(q => q[0] === mk);
+    const groups = sets.map(x => { const vl = PL.liveVL(x, { metric: met, exclPartial: A.set.exclPartial }); return { label: 'S' + x.n + ' ' + A.fmt.kg(x.load) + ' kg' + (x.rpe ? ' RPE ' + x.rpe : ''), bars: x.reps.map(r => { const st = A.statusOf(vl[r.i]), val = A.extra.repVal(r, x, mk); return { v: val, x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, tip: [{ v: U.n(val, md[3]) + ' ' + md[2], l: md[1] + ', serie ' + x.n + ', rip. ' + r.i }, { v: vl[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vl[r.i] * 100) + '%' }, { v: U.n(r[met], 2) + ' m/s', l: met === 'mpv' ? 'MPV' : 'MV' }] }; }) }; });
+    C.bars($('#dB'), { h: 240, groups, y: { fmt: v => U.n(v, md[3] ? 1 : 0) }, xlab: false, aria: md[1] + ' per ripetizione in tutte le serie' });
+    bindSeg('dMet', k => { H.met = k; H.detail(); });
     bindSeg('dSets', k => { H.selSet = +k; H.detail(); });
     const cr = sel.reps.filter(r => r.curve && !r.excl);
     if (cr.length) C.xy($('#dCur'), { h: 210, series: cr.map((r, i) => ({ type: 'line', name: 'Rip. ' + r.i, color: A.ordinal(i, cr.length), w: 1.8, pts: A.curvePts(r) })), x: { min: 0, max: 100, fmt: v => v + '%', unit: 'della concentrica' }, y: { min: 0 }, aria: 'Curve di velocità' });
@@ -2472,8 +2632,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       <div class="sect"><h3>Bluetooth</h3>
         <p class="d" style="font-size:20px;margin:0">Encoder: ${A.enc.state === 'on' ? esc(A.enc.name) : 'non collegato'}. Tappeto: ${A.mat.state === 'on' ? esc(A.mat.name) + (A.mat.tx ? ' (UART)' : ' (servizi: ' + A.mat.chars.length + ')') : 'non collegato'}${s.matMap ? ', formato appreso' : ''}.</p>${A.mat.state === 'on' && A.mat.chars.length ? `<p class="small">${A.mat.chars.map(c => esc(c.uuid.slice(4, 8) + ' ' + c.props.join('/'))).join(', ')}</p>` : ''}
         <p class="hint">Encoder VBT01: servizio Nordic UART, comandi 0x20 (batteria), 0x30 (avvio), 0x31 (arresto); pacchetti 0x33 con 20 coppie posizione/velocità a 100 Hz. Il protocollo è stato ricavato da un registro Bluetooth dell’app FightTech dalla comunità (progetto open source danho96/vbt) e verificato su un sensore $ENCODE.</p>
-        <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Prova comandi del tappeto</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}</div><div class="log" id="mLog"></div>
-          <div class="form" style="align-items:end"><label class="fld"><span>Invia al tappeto (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
+        <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio del tappeto</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}${s.matStart ? '<button class="b sm" id="mStX">Dimentica il comando di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
+          <div class="form" style="align-items:end"><label class="fld"><span>Servizio Bluetooth aggiuntivo (UUID)</span><input id="mUuid" value="${esc(s.btExtra || '')}" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></label><button class="b sm" id="mUuidGo">Salva</button></div>
+          <div class="form" style="align-items:end;margin-top:10px"><label class="fld"><span>Invia al tappeto (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
       <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. Formule: %1RM squat completo (Sánchez-Medina et al., 2017), panca (González-Badillo e Sánchez-Medina, 2010); zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
     bindSeg('mMet', k => { s.metric = k; A.save(); });
@@ -2489,6 +2650,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     $('#mWipe').onclick = async () => { if (await A.ask('Eliminare tutti i dati?', 'Sessioni, atleti, esercizi e impostazioni verranno cancellati da questo dispositivo. Fai prima un backup se ti servono.', 'Elimina tutto', true)) { await DB.clear('sessions'); await DB.clear('kv'); try { Object.keys(localStorage).filter(k => k.startsWith('palmlab.')).forEach(k => localStorage.removeItem(k)); } catch (er) { } location.reload(); } };
     $('#mLogX').onclick = () => A.act['log-export']();
     if ($('#mMapX')) $('#mMapX').onclick = () => { s.matMap = null; A.save(); M.render(); A.toast('Formato del tappeto dimenticato'); };
+    if ($('#mStX')) $('#mStX').onclick = () => { s.matStart = null; A.save(); M.render(); A.toast('Comando di avvio dimenticato'); };
+    $('#mUuidGo').onclick = () => { const r = PL.parseUuids($('#mUuid').value); if (r.bad.length) { A.toast('UUID non valido o non ammesso da Chrome: ' + r.bad.join(', ')); return; } s.btExtra = r.ok.join(', '); PL.extraServices = r.ok; A.save(); A.toast(r.ok.length ? 'Salvato: ricollega il tappeto' : 'Nessun servizio aggiuntivo'); };
     $('#mHexGo').onclick = async () => { const v = $('#mHex').value.trim(); if (!/^[0-9a-f\s]+$/i.test(v)) { A.toast('Solo cifre esadecimali, per esempio 20 oppure 30'); return; } const ok = await A.mat.sendHex(v); A.toast(ok ? 'Inviato' : 'Tappeto non collegato o comando rifiutato'); };
     M.onPacket();
     if (M.localJF === undefined && document.fonts) document.fonts.load('20px "Juventus Fans"').then(fs => { M.localJF = fs.some(f => f.family.replace(/"/g, '') === 'Juventus Fans'); if (M.localJF && A.route === 'more') M.render(); }).catch(() => { M.localJF = false; });
@@ -2615,6 +2778,142 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     }
     return added;
   };
+})();
+
+/* PalmLab · funzioni aggiuntive: curve di forza e potenza, prontezza, carico consigliato, RPE,
+   profilo di potenza, distribuzione per zone, classifica. */
+(function () {
+  'use strict';
+  const PL = window.PL, A = PL.App, U = PL.U, S = PL.S, C = PL.C, F = PL.F, J = PL.J, DB = PL.DB;
+  const $ = (s, r = document) => r.querySelector(s), esc = U.esc, DAY = 86400000;
+  const X = A.extra = {};
+  const isVbt = s => (s.type || 'vbt') === 'vbt';
+
+  /* forza, potenza e velocità istante per istante di una ripetizione (dalla curva salvata) */
+  A.repFP = (r, set) => {
+    if (!r || !r.curve) return null;
+    const c = r.curve, m = PL.massOf(set); if (!(m > 0)) return null;
+    const v = Float64Array.from(c.v, x => x / 1000), a = F.filtfilt(F.diff(v), A.set.fc || 10);
+    const n = Math.round(r.dur / PL.DT), pts = [];
+    for (let k = 0; k <= n && c.o + k < v.length; k++) { const i = c.o + k, f = m * (PL.g + a[i]); pts.push([k * PL.DT, f, f * v[i], v[i]]); }
+    return { pts, m };
+  };
+
+  /* prontezza: migliore velocità della serie rispetto alle sedute precedenti allo stesso carico */
+  A.readiness = (set, curId) => {
+    const met = A.set.metric, cur = PL.setSummary(set, { metric: met }).best;
+    if (!U.isNum(cur)) return null;
+    const prev = [];
+    for (const s of A.sessions) {
+      if (!isVbt(s) || s.id === curId) continue;
+      const ss = (s.sets || []).filter(x => x.athleteId === set.athleteId && x.exerciseId === set.exerciseId && x.load === set.load && x.reps.length);
+      if (!ss.length) continue;
+      const b = Math.max(...ss.map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum));
+      if (U.isNum(b)) prev.push([s.startedAt, b]);
+    }
+    prev.sort((p, q) => q[0] - p[0]);
+    const base = prev.slice(0, 6).map(p => p[1]);
+    if (base.length < 2) return null;
+    const mean = S.mean(base), cv = S.cv(base);
+    return { d: (cur - mean) / mean, n: base.length, mean, cv, cur };
+  };
+  A.readyLab = (set) => {
+    const r = A.readiness(set, A.live && A.live.id);
+    if (!r) return '';
+    const band = Math.max(0.02, U.isNum(r.cv) ? r.cv : 0.03);
+    const st = r.d < -band ? 'warn' : r.d > band ? 'ok' : 'info';
+    return `<span class="tag ${st}" style="font-size:19px" title="Migliore della serie contro la media delle ultime ${r.n} sedute a ${A.fmt.kg(set.load)} kg"><i></i>Prontezza ${r.d >= 0 ? '+' : ''}${U.n(r.d * 100, 1)}%</span>`;
+  };
+
+  /* profilo carico-velocità recente (90 giorni + sessione in corso) */
+  X.recentProfile = (exId, athId) => {
+    const t0 = Date.now() - 90 * DAY, ex = A.exercise(exId);
+    let src = A.sessions.filter(s => isVbt(s) && s.startedAt >= t0);
+    if (A.live) src = src.concat([Object.assign(A.live.toJSON(), { id: 'live' })]);
+    const pts = PL.lvPoints(src, { exerciseId: exId, athleteId: athId, metric: A.set.metric });
+    return { lv: PL.lvProfile(pts, ex.mvt), pts };
+  };
+  const roundLoad = l => Math.round(l / (A.set.step || 2.5)) * (A.set.step || 2.5);
+
+  /* ---------- Live: forza/potenza dell'ultima ripetizione, prossimo carico, RPE ---------- */
+  X.live = () => {
+    const fp = $('#lFP'), nx = $('#lNext'); if (!fp || !nx) return;
+    const s = A.live && A.live.sets[A.live.sets.length - 1], r = s && s.reps[s.reps.length - 1];
+    const d = r && A.repFP(r, s);
+    if (!d || d.pts.length < 5) { fp.innerHTML = ''; fp.classList.add('hide'); }
+    else {
+      fp.classList.remove('hide');
+      const pk = d.pts.reduce((b, p) => p[2] > b[2] ? p : b, d.pts[0]), fk = d.pts.reduce((b, p) => p[1] > b[1] ? p : b, d.pts[0]);
+      fp.innerHTML = `<div class="blk-h"><div><h3>Forza e potenza della ripetizione ${r.i}</h3><p>Massa del sistema ${U.n(d.m, 1)} kg. Potenza di picco ${U.int(pk[2])} W a ${U.n(pk[0], 2)} s; forza di picco ${U.int(fk[1])} N (stima da doppia derivata)</p></div></div><p class="cap">Potenza (W)</p><div class="chart" id="lPow"></div><p class="cap" style="margin-top:10px">Forza (N)</p><div class="chart" id="lFor"></div>`;
+      const wN = d.m * PL.g, Fs = d.pts.map(p => p[1]).concat(wN), fLo = Math.max(0, Math.floor((Math.min(...Fs) - 60) / 100) * 100), fHi = Math.ceil((Math.max(...Fs) + 60) / 100) * 100;
+      const fx = v => U.n(v, 1) + ' s';
+      C.xy($('#lPow'), { h: 150, ml: 48, series: [{ type: 'line', name: 'Potenza (W)', color: 'var(--acc)', pts: d.pts.map(p => [p[0], p[2]]) }], notes: [{ x: pk[0], y: pk[2], text: U.int(pk[2]) + ' W', color: 'var(--acc)', below: false }], x: { min: 0, fmt: fx, unit: 'dall’inizio della concentrica' }, y: { min: 0, fmt: v => U.int(v) }, aria: 'Potenza istantanea' });
+      C.xy($('#lFor'), { h: 150, ml: 48, series: [{ type: 'line', name: 'Forza (N)', color: 'var(--ink)', pts: d.pts.map(p => [p[0], p[1]]) }], refs: [{ y: wN, inside: true, label: 'peso ' + U.int(wN) + ' N' }], x: { min: 0, fmt: fx, unit: 'dall’inizio della concentrica' }, y: { min: fLo, max: fHi, n: 3, fmt: v => U.int(v) }, aria: 'Forza istantanea' });
+    }
+    if (!s) { nx.innerHTML = ''; nx.classList.add('hide'); return; }
+    nx.classList.remove('hide');
+    const { lv } = X.recentProfile(s.exerciseId, s.athleteId);
+    const tg = A.set.target.on ? (A.set.target.lo + A.set.target.hi) / 2 : null;
+    let sug = '';
+    if (lv.ok) {
+      const rows = (tg ? [tg] : []).concat([1.0, 0.75, 0.5]).filter((v, i, a) => a.indexOf(v) === i).map(v => { const l = roundLoad(lv.fit.inv(v)); return l > 0 ? `<div><b>${A.fmt.kg(l)}<small>kg</small></b><span>per ${U.n(v, 2)} m/s${v === tg ? ' (bersaglio)' : ''}</span></div>` : ''; }).join('');
+      sug = `<div class="stats">${rows}${U.isNum(lv.e1rm) && lv.e1rm > 0 ? `<div><b>${U.int(lv.e1rm)}<small>kg</small></b><span>1RM stimato</span></div>` : ''}</div>`;
+    } else sug = '<p class="small">Il carico consigliato compare quando ci sono almeno due carichi diversi negli ultimi 90 giorni.</p>';
+    const sm = PL.setSummary(s, { metric: A.set.metric });
+    let adv = '';
+    if (U.isNum(sm.vl)) adv = sm.vl * 100 >= A.set.vlStop ? 'Perdita oltre la soglia di stop: per la prossima serie riduci le ripetizioni o il carico.' : sm.vl * 100 >= A.set.vlWarn ? 'Perdita oltre la soglia di attenzione: tieni il carico e chiudi prima la prossima serie.' : sm.nv >= 3 ? 'Perdita contenuta: puoi mantenere o aumentare il carico.' : '';
+    nx.innerHTML = `<div class="blk-h"><div><h3>Prossima serie</h3><p>Dal tuo profilo carico-velocità degli ultimi 90 giorni${adv ? '. ' + adv : ''}</p></div></div>${sug}
+      <div class="fld" style="margin-top:12px"><span>RPE della serie ${s.n} (sforzo percepito)</span><div class="seg" id="lRpe">${[6, 7, 8, 9, 10].map(v => `<button data-v="${v}" aria-pressed="${s.rpe === v}">${v}</button>`).join('')}</div></div>`;
+    $('#lRpe').onclick = e => { const b = e.target.closest('button'); if (!b) return; s.rpe = +b.dataset.v; A.saveDraft(); X.live(); };
+  };
+
+  /* ---------- Profilo: potenza in funzione del carico, carico ottimale ---------- */
+  X.profile = (lv, pts, ex, at) => {
+    const el = $('#pPow'); if (!el) return;
+    if (!lv.ok) { el.innerHTML = ''; el.classList.add('hide'); return; }
+    el.classList.remove('hide');
+    const bwm = (ex.bw || 0) / 100 * (at.mass || 0), a = lv.fit.a, b = lv.fit.b;
+    const P = L => (L + bwm) * PL.g * (a + b * L);
+    let Lopt = -(a + b * bwm) / (2 * b); if (!(Lopt > 0)) Lopt = NaN;
+    const x1 = Math.max(...pts.map(p => p.load), U.isNum(lv.e1rm) ? lv.e1rm : 0) * 1.05, curve = [];
+    for (let k = 0; k <= 50; k++) { const L = x1 * k / 50, p = P(L); if (p >= 0) curve.push([L, p]); }
+    const dots = pts.filter(p => !p.off).map(p => [p.load, (p.load + bwm) * PL.g * p.v]);
+    el.innerHTML = `<div class="blk-h"><div><h3>Potenza e carico</h3><p>Potenza media stimata (massa × g × velocità)${U.isNum(Lopt) ? `: massima a circa ${A.fmt.kg(roundLoad(Lopt))} kg${U.isNum(lv.e1rm) && lv.e1rm > 0 ? ' (' + Math.round(Lopt / lv.e1rm * 100) + '% dell’1RM)' : ''}` : ''}. Massa del sistema: carico + ${ex.bw || 0}% del peso corporeo</p></div></div><div class="chart" id="pPC"></div>`;
+    C.xy($('#pPC'), { h: 230, series: [{ type: 'line', name: 'Dal profilo', color: 'var(--acc)', pts: curve }, { type: 'dots', name: 'Misurata', color: 'var(--ink)', pts: dots }], notes: U.isNum(Lopt) ? [{ x: Lopt, y: P(Lopt), text: 'ottimale ' + A.fmt.kg(roundLoad(Lopt)) + ' kg', color: 'var(--acc)', below: false }] : [], legend: [{ name: 'Dal profilo', color: 'var(--acc)', type: 'line' }, { name: 'Misurata', color: 'var(--ink)' }], x: { min: 0, label: 'Carico (kg)', fmt: v => U.int(v) }, y: { min: 0, fmt: v => U.int(v) }, hover: 'pt', tip: (p, s) => [{ v: U.int(p[1]) + ' W', l: s.name + ' a ' + A.fmt.kg(Math.round(p[0])) + ' kg' }], aria: 'Potenza in funzione del carico' });
+  };
+
+  /* ---------- Storico: zone di velocità, prontezza con fascia, classifica ---------- */
+  X.zones = (rows) => {
+    const el = $('#hZones'); if (!el) return;
+    const reps = rows.flatMap(r => r.sets.flatMap(x => PL.validReps(x, true)));
+    if (!reps.length) { el.innerHTML = ''; return; }
+    const cnt = A.ZONES.map(z => reps.filter(r => r.mv >= z.lo && r.mv < z.hi).length);
+    el.innerHTML = `<div class="blk-h"><div><h3>Ripetizioni per zona di velocità</h3><p>${reps.length} ripetizioni valide nel periodo, per velocità media (zone di Mann)</p></div></div><div class="chart" id="hZC"></div>`;
+    C.bars($('#hZC'), { h: 200, groups: [{ label: '', bars: A.ZONES.map((z, i) => ({ v: cnt[i], x: ['F. max', 'F. acc.', 'F-V', 'V-F', 'Vel.'][i], fill: `var(--o${i + 1})`, label: cnt[i] ? Math.round(cnt[i] / reps.length * 100) + '%' : '', tip: [{ v: cnt[i] + ' rip.', l: z.name }, { v: U.n(z.lo, 2) + '–' + (z.hi > 9 ? '…' : U.n(z.hi, 2)) + ' m/s' }] })) }], y: { fmt: v => U.int(v) }, aria: 'Ripetizioni per zona di velocità' });
+  };
+  X.readyBand = (vAt) => {
+    const band = [];
+    vAt.forEach((p, i) => { const prev = vAt.slice(Math.max(0, i - 6), i).map(q => q[1]); if (prev.length >= 3) { const m = S.mean(prev), d = m * Math.max(0.02, S.cv(prev)); band.push([p[0], m - d, m + d]); } });
+    return band;
+  };
+  X.board = () => {
+    const el = $('#hBoard'); if (!el) return;
+    if (A.ath.length < 2) { el.innerHTML = ''; el.classList.add('hide'); return; }
+    el.classList.remove('hide');
+    const ex = A.exercise(), rows = A.ath.map(at => {
+      const { lv } = X.recentProfile(ex.id, at.id);
+      const vb = A.sessions.filter(isVbt).flatMap(s => s.sets.filter(x => x.athleteId === at.id && x.exerciseId === ex.id));
+      const bestV = vb.length ? Math.max(...vb.map(x => PL.setSummary(x, {}).best).filter(U.isNum)) : NaN;
+      const js = A.sessions.filter(s => s.type === 'jump' && s.athleteId === at.id).flatMap(s => s.jumps.filter(j => j.test === 'CMJ' && !j.excl));
+      const cmj = js.length ? Math.max(...js.map(j => j.h)) : NaN;
+      const rel = lv.ok && U.isNum(lv.e1rm) && at.mass ? lv.e1rm / at.mass : NaN;
+      return [at.name, lv.ok && U.isNum(lv.e1rm) ? U.int(lv.e1rm) : '–', U.isNum(rel) ? U.n(rel, 2) : '–', U.isNum(bestV) ? U.n(bestV, 2) : '–', U.isNum(cmj) ? U.n(cmj * 100, 1) : '–', rel];
+    }).sort((p, q) => (U.isNum(q[5]) ? q[5] : -1) - (U.isNum(p[5]) ? p[5] : -1)).map(r => r.slice(0, 5));
+    el.innerHTML = `<div class="blk-h"><div><h3>Classifica atleti</h3><p>${esc(ex.name)}: 1RM stimato dagli ultimi 90 giorni, relativo al peso corporeo; miglior CMJ di sempre</p></div></div>${C.table([{ h: 'Atleta' }, { h: '1RM kg', num: 1 }, { h: '1RM / peso', num: 1 }, { h: 'Vel. migliore', num: 1 }, { h: 'CMJ cm', num: 1 }], rows)}`;
+  };
+  /* dettaglio: grandezza mostrata dalle strisce */
+  X.METRICS = [['mv', 'MV', 'm/s', 2], ['mpv', 'MPV', 'm/s', 2], ['pv', 'PV', 'm/s', 2], ['mp', 'Potenza', 'W', 0], ['rom', 'ROM', 'mm', 0], ['ttpv', 'Tempo al picco', 's', 2]];
+  X.repVal = (r, set, k) => k === 'mp' ? PL.repPower(r, set).mp : r[k];
 })();
 
 /* PalmLab · avvio */

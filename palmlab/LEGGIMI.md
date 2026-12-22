@@ -37,14 +37,18 @@ Il canale di velocità del sensore è lisciato e in ritardo di circa 50 ms, e so
 
 ## Tappeto GT01
 
-Il protocollo del tappeto non è pubblico. La prima volta, in **Salti › Tappeto GT01 › Impara il formato**:
+Il protocollo del tappeto non è pubblico, quindi PalmLab lo impara. In **Salti › Tappeto GT01**, dopo il collegamento:
 
-1. premi **Inizia**;
-2. fai un salto e scrivi il valore mostrato dal tappeto (altezza in cm o tempo di volo in ms);
-3. premi **Registra salto** e ripeti per almeno tre salti con altezze diverse;
-4. **Analizza** e poi **Usa questo formato**.
+1. fai un salto e scrivi il valore che leggi sul display (altezza in cm o tempo di volo in ms);
+2. premi **Registra salto** e ripeti con altezze diverse: al terzo salto PalmLab cerca il formato;
+3. controlla che i salti ricalcolati coincidano con il display e premi **Usa questo formato**. Serve una volta sola.
 
-Se il formato non viene trovato, **Esporta il registro Bluetooth** e mandalo: con quel file si aggiunge il formato esatto.
+Il riquadro **Collegamento del tappeto** dice cosa succede:
+
+- **Il tappeto non manda dati**: è collegato ma aspetta un comando di avvio. Premi **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova i comandi uno alla volta (circa un minuto e mezzo in tutto), si ferma su quello giusto e lo reinvia a ogni collegamento.
+- **Arrivano dati dal tappeto**: manca solo il formato, vedi sopra.
+
+Se resta bloccato, lo screenshot di quel riquadro (o **Altro › Bluetooth › Esporta registro**) contiene quello che serve per aggiungere il protocollo esatto. Se il tappeto usa un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
 
 Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
 
