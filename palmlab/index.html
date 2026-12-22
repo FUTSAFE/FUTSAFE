@@ -80,10 +80,12 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
 .step input{text-align:center}
 .b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid var(--ink);background:none;font:600 20px/1 var(--disp);cursor:pointer;text-decoration:none;white-space:nowrap;touch-action:manipulation}
 .b.pri{background:var(--ink);color:var(--bg)}
-.b:hover{background:var(--ink);color:var(--bg)}.b.pri:hover{background:var(--bg);color:var(--ink)}
+@media (hover:hover){.b:hover{background:var(--ink);color:var(--bg)}.b.pri:hover{background:var(--bg);color:var(--ink)}.b.warnb:hover{background:var(--crit);color:#fff}}
 .b:disabled{opacity:.35;pointer-events:none}
 .b.sm{min-height:36px;padding:0 12px;font-size:17px}
-.b.warnb{border-color:var(--crit);color:var(--crit)}.b.warnb:hover{background:var(--crit);color:#fff}
+.b.warnb{border-color:var(--crit);color:var(--crit)}
+.hint+.row{margin-top:12px}
+.steps{margin:10px 0 14px;padding-left:20px}.steps li{margin:0 0 7px}.mono{font-variant-numeric:tabular-nums}
 .lnk{background:none;border:0;padding:4px 0;font:500 17px var(--disp);text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;border:2px solid var(--ink);scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
@@ -753,14 +755,18 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       super(); this.role = role; this.state = 'off'; this.name = ''; this.volts = null;
       this.dev = null; this.rx = null; this.tx = null; this.want = false; this.lastRx = 0; this.lastNotify = 0; this.chars = []; this.readables = []; this.gen = 0;
     }
+    /* identificativo del dispositivo: Chrome ne assegna uno per sito, può cambiare dopo un riavvio */
+    get key() { return this.dev && this.dev.id || this.name; }
     static ok() { return typeof navigator !== 'undefined' && !!navigator.bluetooth; }
     emit(type, detail) { if (type === 'state') this.state = detail; this.dispatchEvent(new CustomEvent(type, { detail })); }
-    async connect(all) {
-      let opts;
-      if (all) opts = { acceptAllDevices: true, optionalServices: optSvcs() };
-      else if (this.role === 'encoder') opts = { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: optSvcs() };
-      else opts = { filters: [{ namePrefix: '$' }, { services: [NUS] }], optionalServices: optSvcs() };
-      const dev = await navigator.bluetooth.requestDevice(opts);
+    /* cosa mostrare nel selettore di Chrome; per il tappeto si toglie l'encoder, che ha lo stesso prefisso */
+    static opts(role, all) {
+      if (all) return { acceptAllDevices: true, optionalServices: optSvcs() };
+      if (role === 'encoder') return { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: optSvcs() };
+      return { filters: [{ namePrefix: '$' }, { services: [NUS] }], exclusionFilters: [{ namePrefix: '$ENC' }], optionalServices: optSvcs() };
+    }
+    async connect(all) { await this.use(await navigator.bluetooth.requestDevice(QDevice.opts(this.role, all))); }
+    async use(dev) {
       if (this.dev && this.dev !== dev) await this.disconnect();
       this.dev = dev; this.name = dev.name || 'Senza nome';
       if (!dev._plBound) { dev.addEventListener('gattserverdisconnected', () => this._lost()); dev._plBound = true; }
@@ -771,7 +777,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       const gen = ++this.gen;
       const server = await this.dev.gatt.connect();
       if (gen !== this.gen) return;
-      this.rx = null; this.tx = null; this.alt = null; this.chars = []; this.readables = [];
+      this.rx = null; this.tx = null; this.alt = null; this.cmd = null; this.chars = []; this.readables = [];
       let svc = null;
       try { svc = await server.getPrimaryService(NUS); } catch (e) { svc = null; }
       if (svc) {
@@ -790,6 +796,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
           for (const ch of cs) {
             const rec = { svc: s.uuid, uuid: ch.uuid, props: ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => ch.properties[k]) };
             this.chars.push(rec);
+            if (PL.matTx && ch.uuid === PL.matTx) this.cmd = ch;
             if (this.tx && ch.uuid === this.tx.uuid) { rec.props.push('UART'); continue; }
             if (std) continue;
             if (!this.rx && !this.alt && (ch.properties.write || ch.properties.writeWithoutResponse)) this.alt = ch;
@@ -805,7 +812,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       if (gen !== this.gen) return;
       this.emit('state', 'on');
       this.lastRx = Date.now();
-      if (this.rx) { await this.send(CMD.STATUS); await U.sleep(120); await this.send(CMD.START); }
+      /* con i comandi letti da una registrazione di FightTech si mandano solo quelli (li manda l'app) */
+      if (this.rx && !(this.role === 'mat' && PL.matOwn)) { await this.send(CMD.STATUS); await U.sleep(120); await this.send(CMD.START); }
       this._watch();
       this._poll();
     }
@@ -840,10 +848,10 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         }
       });
     }
-    /* scrive su RX del Nordic UART o, se manca, sulla prima caratteristica scrivibile del produttore */
-    canWrite() { return !!(this.rx || this.alt); }
+    /* scrive sul canale letto dalla registrazione, su RX del Nordic UART o, se manca, sulla prima caratteristica scrivibile del produttore */
+    canWrite() { return !!(this.cmd || this.rx || this.alt); }
     async write(data) {
-      const w = this.rx || this.alt; if (!w) return false;
+      const w = this.cmd || this.rx || this.alt; if (!w) return false;
       this.emit('sent', { t: Date.now(), u8: data });
       try {
         if (w.properties.writeWithoutResponse && w.writeValueWithoutResponse) await w.writeValueWithoutResponse(data);
@@ -876,11 +884,160 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     }
     async disconnect() {
       this.want = false; clearInterval(this._wt); clearInterval(this._pt); this.gen++;
-      try { if (this.dev && this.dev.gatt.connected) { await this.send(CMD.STOP); this.dev.gatt.disconnect(); } } catch (e) { }
+      try { if (this.dev && this.dev.gatt.connected) { if (!(this.role === 'mat' && PL.matOwn)) await this.send(CMD.STOP); this.dev.gatt.disconnect(); } } catch (e) { }
       this.emit('state', 'off');
     }
   }
   PL.QDevice = QDevice;
+
+  /* Il tappeto GT01 è fatto di un trasmettitore, un ricevitore principale e uno o più secondari (scheda del produttore). Ipotesi da
+     verificare sul sensore: un secondario si fa vedere in Bluetooth per conto suo e, collegandosi a quello, il display funziona ma
+     all'app non arriva niente. MatSet tiene collegati più ricevitori e per il resto dell'app si comporta come un tappeto solo; ogni pacchetto dice da chi arriva. */
+  class MatSet extends EventTarget {
+    constructor() { super(); this.units = []; this.state = 'off'; }
+    get on() { return this.units.filter(u => u.state === 'on'); }
+    get live() { return this.units.filter(u => u.state !== 'off'); }
+    get volts() { const v = this.on.map(u => u.volts).filter(U.isNum); return v.length ? Math.min(...v) : null; }
+    get tx() { return this.on.some(u => u.tx); }
+    get chars() { return this.on.flatMap(u => u.chars); }
+    get name() { return this.live.map(u => this.label(u)).join(' e '); }
+    /* nome mostrato; se due ricevitori si chiamano allo stesso modo si numerano */
+    label(u) { const same = this.units.filter(x => x.name === u.name); return same.length > 1 ? u.name + ' (' + (same.indexOf(u) + 1) + ')' : u.name; }
+    fire(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+    sync() {
+      const s = this.units.map(u => u.state), st = ['on', 'connecting', 'retry'].find(k => s.includes(k)) || 'off';
+      if (st !== this.state) { this.state = st; this.fire('state', st); } else this.fire('units');
+    }
+    _unit(dev) {
+      let u = this.units.find(x => x.dev === dev || (x.dev && x.dev.id && x.dev.id === dev.id));
+      if (u) return u;
+      u = new QDevice('mat'); this.units.push(u);
+      u.addEventListener('state', e => { this.sync(); if (e.detail === 'on') this.fire('unit-on', u); });
+      for (const t of ['packet', 'sent']) u.addEventListener(t, e => this.fire(t, Object.assign({ dev: u.key, unit: this.units.indexOf(u) + 1 }, e.detail)));
+      u.addEventListener('battery', () => this.fire('battery'));
+      return u;
+    }
+    /* nome con cui riconoscerlo la prossima volta: vuoto se i ricevitori si chiamano allo stesso modo */
+    own(u) { return this.units.filter(x => x.name === u.name).length > 1 ? '' : u.name; }
+    /* apre il selettore di Chrome; torna false se il ricevitore scelto è già collegato */
+    async connect(all) {
+      const dev = await navigator.bluetooth.requestDevice(QDevice.opts('mat', all)), u = this._unit(dev);
+      if (u.state === 'on') return false;
+      try { await u.use(dev); } catch (e) { u.want = false; u.emit('state', 'off'); throw e; }
+      return true;
+    }
+    canWrite() { return this.on.some(u => u.canWrite()); }
+    async send(b) { return (await Promise.all(this.on.map(u => u.send(b)))).some(Boolean); }
+    async sendHex(h) { return (await Promise.all(this.on.map(u => u.sendHex(h)))).some(Boolean); }
+    async disconnect(u) { for (const x of u ? [u] : this.live) await x.disconnect(); }
+  }
+  PL.MatSet = MatSet;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* PalmLab · registrazione Bluetooth di Android (btsnoop, anche dentro lo .zip della segnalazione di bug).
+   Serve quando il tappeto si collega ma non manda dati: dal traffico di FightTech si ricavano il ricevitore a cui si collega,
+   il canale e i comandi che gli manda. È lo stesso metodo con cui è stato ricavato il protocollo dell'encoder. Tutto in locale. */
+(function (G) {
+  'use strict';
+  const PL = G.PL, U = PL.U, N = PL.Snoop = {};
+  const u16 = (b, o) => b[o] | b[o + 1] << 8, u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+  const rev = b => Array.from(b).reverse().map(x => x.toString(16).padStart(2, '0')).join('');
+  const uuid = b => { const h = rev(b); return b.length === 2 ? '0000' + h + '-0000-1000-8000-00805f9b34fb' : [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
+  const isLog = b => b.length > 16 && String.fromCharCode(...b.subarray(0, 7)) === 'btsnoop';
+
+  /* ---------- file: registro semplice oppure .zip, anche annidato ---------- */
+  const bytes = async blob => new Uint8Array(await blob.arrayBuffer());
+  async function unzip(blob, depth, out) {
+    const tail = await bytes(blob.slice(Math.max(0, blob.size - 65557)));
+    let e = tail.length - 22; while (e >= 0 && u32(tail, e) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('il file .zip è incompleto');
+    const size = u32(tail, e + 12), off = u32(tail, e + 16), cd = await bytes(blob.slice(off, off + size));
+    for (let o = 0; o + 46 <= cd.length && u32(cd, o) === 0x02014b50;) {
+      const n = u16(cd, o + 28), name = new TextDecoder().decode(cd.subarray(o + 46, o + 46 + n)), method = u16(cd, o + 10), cs = u32(cd, o + 20), lo = u32(cd, o + 42);
+      o += 46 + n + u16(cd, o + 30) + u16(cd, o + 32);
+      const zip = /\.zip$/i.test(name);
+      if (!cs || !(zip ? depth < 2 : /snoop|\.cfa(\.|$)|(^|[/_])hci[^/]*\.(log|bin)/i.test(name)) || (method && method !== 8)) continue;
+      const lh = await bytes(blob.slice(lo, lo + 30)), a = lo + 30 + u16(lh, 26) + u16(lh, 28);
+      let part = blob.slice(a, a + cs);
+      if (method === 8) part = await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      if (zip) await unzip(part, depth + 1, out).catch(() => { }); else { const b = await bytes(part); if (isLog(b)) out.push(b); }
+    }
+    return out;
+  }
+  N.open = async blob => {
+    const h = await bytes(blob.slice(0, 20));
+    if (isLog(h)) return [await bytes(blob)];
+    if (h[0] === 0x50 && h[1] === 0x4b) return unzip(blob, 0, []);
+    return [];
+  };
+
+  /* ---------- da HCI a scritture e notifiche ATT, una voce per ogni collegamento ---------- */
+  N.parse = b => {
+    const be = o => (b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]) >>> 0, h4 = be(12) !== 1001;
+    const open = new Map(), all = [], names = new Map(), frag = new Map(); let cut = 0;
+    const conn = (h, addr) => { const c = { addr: addr || '', name: '', svcs: [], ch: {}, tx: [], rx: [], t0: 0 }; open.set(h, c); all.push(c); return c; };
+    const adv = (addr, d) => { for (let i = 0; i + 1 < d.length && d[i];) { const n = d[i], t = d[i + 1]; if (t === 8 || t === 9) names.set(addr, new TextDecoder().decode(d.subarray(i + 2, i + 1 + n)).replace(/\0+$/, '')); i += n + 1; } };
+    const att = (c, a, t) => {
+      const op = a[0], h = u16(a, 1), v = a.slice(3);
+      if (op === 0x12 || op === 0x52) c.tx.push({ t, h, u8: v, req: op === 0x12 });
+      else if (op === 0x1b || op === 0x1d) c.rx.push({ t, h, u8: v });
+      else if (op === 0x08) c.want = uuid(a.subarray(5));
+      else if (op === 0x0a) c.rd = h;
+      else if (op === 0x06) c.find = uuid(a.subarray(7));
+      else if (op === 0x07) { if (c.find && !c.svcs.includes(c.find)) c.svcs.push(c.find); }
+      else if (op === 0x0b) { if (c.ch[c.rd] && /^00002a00/.test(c.ch[c.rd].uuid)) c.name = new TextDecoder().decode(a.subarray(1)); }
+      else if (op === 0x11) for (let o = 2; o + a[1] <= a.length && a[1] > 4; o += a[1]) { const u = uuid(a.subarray(o + 4, o + a[1])); if (!c.svcs.includes(u)) c.svcs.push(u); }
+      else if (op === 0x09 && /^00002803/.test(c.want || '')) for (let o = 2; o + a[1] <= a.length && a[1] > 5; o += a[1]) c.ch[u16(a, o + 3)] = { uuid: uuid(a.subarray(o + 5, o + a[1])), props: a[o + 2] };
+      else if (op === 0x09 && /^00002a00/.test(c.want || '')) c.name = new TextDecoder().decode(a.subarray(4));
+    };
+    for (let o = 16; o + 24 <= b.length;) {
+      const len = be(o), inc = be(o + 4), fl = be(o + 8), t = Math.round((be(o + 16) * 4294967296 + be(o + 20)) / 1000 - 62168256000000);
+      let d = b.subarray(o + 24, o + 24 + inc); o += 24 + inc;
+      const type = h4 ? d[0] : fl & 2 ? 4 : 2; if (h4) d = d.subarray(1);
+      if (type === 4 && d[0] === 0x05) open.delete(u16(d, 3));
+      else if (type === 4 && d[0] === 0x3e) {
+        const s = d[2], p = d.subarray(3);
+        if ((s === 0x01 || s === 0x0a || s === 0x29) && p[0] === 0) conn(u16(p, 1), rev(p.subarray(5, 11)));
+        else if (s === 0x02) for (let k = 0, i = 1; k < p[0] && i + 9 <= p.length; k++) { adv(rev(p.subarray(i + 2, i + 8)), p.subarray(i + 9, i + 9 + p[i + 8])); i += 10 + p[i + 8]; }
+        else if (s === 0x0d) for (let k = 0, i = 1; k < p[0] && i + 24 <= p.length; k++) { adv(rev(p.subarray(i + 3, i + 9)), p.subarray(i + 24, i + 24 + p[i + 23])); i += 24 + p[i + 23]; }
+      } else if (type === 2 && d.length >= 4) {
+        const w = u16(d, 0), h = w & 0xfff, key = h * 2 + (fl & 1), pl = d.subarray(4);
+        let f;
+        if ((w >> 12 & 3) !== 1) f = { need: u16(pl, 0) + 4, b: Array.from(pl) }; else { f = frag.get(key); if (!f) continue; for (const x of pl) f.b.push(x); }
+        if (f.b.length < f.need) { if (inc < len) { frag.delete(key); if (u16(f.b, 2) === 4) cut++; } else frag.set(key, f); continue; }
+        frag.delete(key);
+        if (u16(f.b, 2) !== 4 || f.need < 5) continue;
+        const c = open.get(h) || conn(h); c.t0 = c.t0 || t; att(c, Uint8Array.from(f.b.slice(4, f.need)), t);
+      }
+    }
+    for (const c of all) c.name = names.get(c.addr) || c.name.replace(/\0+$/, '');
+    return { conns: all.filter(c => c.tx.length || c.rx.length), cut };
+  };
+
+  /* ---------- lettura ---------- */
+  const std = /^0000(1800|1801|180a|180f)-0000-1000-8000-00805f9b34fb$/;
+  /* scritture vere e proprie, senza quelle che accendono le notifiche (01 00 su un descrittore) */
+  const cmds = c => c.tx.filter(p => !(p.req && p.u8.length === 2 && p.u8[1] === 0 && p.u8[0] < 3 && !c.ch[p.h]));
+  /* come PalmLab: entro 400 ms da un comando è una risposta, dopo è un dato; 21 xx xx xx è la batteria */
+  const data = c => { const w = cmds(c); return c.rx.filter(r => !(r.u8[0] === 0x21 && r.u8.length === 4) && !w.some(p => r.t >= p.t && r.t - p.t < 400)); };
+  N.sum = c => {
+    const w = cmds(c), dt = data(c), pre = dt.length ? w.filter(p => p.t < dt[0].t) : w, seq = [];
+    for (const p of pre) if (!seq.length || U.hex(seq[seq.length - 1].u8, 99) !== U.hex(p.u8, 99)) seq.push(p);
+    const last = seq[seq.length - 1], tx = last && c.ch[last.h] ? c.ch[last.h].uuid : null;
+    return { name: c.name || 'Senza nome', enc: /^\$ENC/i.test(c.name) || c.rx.some(r => r.u8[0] === 0x33 && r.u8.length === 82), cmds: seq.slice(-8).map(p => Array.from(p.u8)), tx, svcs: c.svcs.filter(u => !std.test(u)), nTx: w.length, data: dt, conn: c };
+  };
+  /* un elemento per dispositivo: fra più collegamenti vale quello con più dati; prima i più probabili */
+  N.read = async file => {
+    const logs = await N.open(file), by = new Map(); let cut = 0;
+    for (const l of logs) { const r = N.parse(l); cut += r.cut; r.conns.forEach((c, i) => { const s = N.sum(c), k = c.addr || c.name || l.length + '/' + i, was = by.get(k); if (!was || s.data.length > was.data.length || (s.data.length === was.data.length && s.nTx > was.nTx)) by.set(k, s); }); }
+    const rank = s => (s.enc ? -100 : 0) + (/gt01|jump|^\$/i.test(s.name) ? 20 : 0) + (s.svcs.includes(PL.NUS) ? 10 : 0) + (s.data.length ? 5 : 0) + (s.nTx ? 2 : 0);
+    return { logs: logs.length, cut, devs: [...by.values()].sort((a, b) => rank(b) - rank(a)) };
+  };
+  N.text = s => {
+    const c = s.conn, ev = c.tx.map(p => Object.assign({ d: 'app >' }, p)).concat(c.rx.map(p => Object.assign({ d: '    <' }, p))).sort((a, b) => a.t - b.t), t0 = ev.length ? ev[0].t : 0;
+    return ['PalmLab, traffico Bluetooth di FightTech con ' + s.name, 'Servizi: ' + (c.svcs.join(', ') || 'non letti'), 'Caratteristiche: ' + (Object.entries(c.ch).map(([h, x]) => h + '=' + x.uuid + ' (' + x.props + ')').join(', ') || 'non lette'), 'Comandi prima dei dati: ' + (s.cmds.map(x => U.hex(Uint8Array.from(x), 99)).join(' | ') || 'nessuno'), '']
+      .concat(ev.map(p => ((p.t - t0) / 1000).toFixed(3).padStart(9) + ' ' + p.d + ' ' + String(p.h).padStart(3) + '  ' + U.hex(p.u8, 999))).join('\n');
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* PalmLab · salti: calcoli dal tempo di volo, rilevamento con l'encoder alla cintura, apprendimento del formato del tappeto GT01. */
@@ -1752,7 +1909,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.4' };
+  const A = PL.App = { VERSION: '1.5' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -1778,11 +1935,14 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, matStart: null, btExtra: '', period: '90', hType: 'vbt', pPeriod: 'last'
+    matMap: null, matStart: null, matRec: null, btExtra: '', period: '90', hType: 'vbt', pPeriod: 'last'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
-  PL.extraServices = PL.parseUuids(A.set.btExtra).ok;
+  /* tappeto: servizi in più, canale e comandi ricavati da una registrazione di FightTech */
+  A.applyMat = () => { const r = A.set.matRec; PL.extraServices = PL.parseUuids(A.set.btExtra).ok; PL.matTx = r && r.tx || null; PL.matOwn = !!r; };
+  A.applyMat();
+  A.matCmds = () => A.set.matRec ? A.set.matRec.cmds : A.set.matStart || [];
   A.ath = LS.get('athletes', []);
   A.ex = LS.get('exercises', A.DEF_EX);
   /* Novità dell'elenco esercizi per chi lo aveva già salvato: si applicano una volta sola, senza toccare i valori cambiati a mano.
@@ -1866,7 +2026,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 
   /* ---------- dispositivi ---------- */
   A.enc = new PL.QDevice('encoder');
-  A.mat = new PL.QDevice('mat');
+  A.mat = new PL.MatSet();
   A.demo = { vbt: null, mat: null, stream: null }; A.demoSpeed = 1;
   A.encMode = 'vbt';
   A.matLog = [];
@@ -1874,7 +2034,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     const put = (el, dev, demoOn, b) => {
       el.className = 'dv ' + (demoOn ? 'demo' : dev.state === 'on' ? 'on' : dev.state);
       const t = el.querySelector('small');
-      t.textContent = demoOn ? ' demo' : dev.state === 'on' ? (U.isNum(dev.volts) ? ' ' + Math.round(PL.battPct(dev.volts)) + '%' : '') : dev.state === 'retry' ? ' …' : '';
+      t.textContent = demoOn ? ' demo' : dev.on && dev.on.length > 1 ? ' ×' + dev.on.length : dev.state === 'on' ? (U.isNum(dev.volts) ? ' ' + Math.round(PL.battPct(dev.volts)) + '%' : '') : dev.state === 'retry' ? ' …' : '';
       el.title = demoOn ? 'Dati simulati' : dev.state === 'on' ? dev.name + (U.isNum(dev.volts) ? ', batteria ' + U.n(dev.volts, 2) + ' V' : '') : dev.state === 'retry' ? 'Riconnessione in corso' : 'Non collegato';
     };
     put($('#dvEnc'), A.enc, !!A.demo.vbt, $('#dvEncB'));
@@ -1891,34 +2051,42 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   A.enc.addEventListener('battery', () => A.updDev());
   A.enc.addEventListener('samples', e => A.feed(e.detail));
   A.enc.addEventListener('packet', e => A.logPkt('enc', e.detail));
-  /* tappeto: dati = pacchetti spontanei; quelli entro 400 ms da un comando sono risposte */
-  const newStats = () => ({ n: 0, ack: 0, bat: 0, t0: Date.now(), tw: 0, last: null, lastAck: null });
+  /* tappeto: dati = pacchetti spontanei; quelli entro 400 ms da un comando sono risposte. I conti si tengono per ricevitore */
+  const newStats = () => ({ n: 0, ack: 0, bat: 0, t0: Date.now(), tw: 0, last: null, lastAck: null, by: {} });
   A.matStats = newStats();
+  A.matBy = u => { const k = u.key; return A.matStats.by[k] || (A.matStats.by[k] = { n: 0, ack: 0, last: null }); };
   A.probe = { on: false, acks: [] };
-  A.mat.addEventListener('sent', e => { A.matStats.tw = e.detail.t; A.logPkt('out', { t: e.detail.t, u8: e.detail.u8, ch: 'inviato' }); });
-  A.mat.addEventListener('state', async e => {
+  A.mat.addEventListener('sent', e => { A.matStats.tw = e.detail.t; A.logPkt('out', { t: e.detail.t, u8: e.detail.u8, ch: 'inviato', unit: e.detail.unit }); });
+  A.mat.addEventListener('state', e => {
     A.updDev();
     clearInterval(A.matTick);
     if (e.detail === 'on') {
-      A.wake(true); A.toast('Tappeto collegato: ' + A.mat.name);
+      A.wake(true);
       A.matStats = newStats();
       A.matTick = setInterval(() => A.views.jump.diag(), 1000);
       if (!A.set.matMap && !A.learn.on) A.learn.start();
-      /* comando di avvio trovato in precedenza */
-      if (!A.probe.on && Array.isArray(A.set.matStart) && A.set.matStart.length && A.mat.canWrite()) { await U.sleep(400); for (const c of A.set.matStart) { await A.mat.send(c); await U.sleep(150); } }
     } else if (e.detail === 'off') A.probe.on = false;
     A.views.jump.refresh();
   });
+  A.mat.addEventListener('units', () => { A.updDev(); A.views.jump.refresh(); });
+  A.mat.addEventListener('unit-on', async e => {
+    const u = e.detail;
+    A.toast('Ricevitore collegato: ' + A.mat.label(u));
+    A.matStats.t0 = Date.now(); A.matStats.by[u.key] = { n: 0, ack: 0, last: null };
+    /* comandi di avvio trovati in precedenza o letti da una registrazione */
+    const seq = A.matCmds();
+    if (!A.probe.on && seq.length && u.canWrite()) { await U.sleep(400); for (const c of seq) { await u.write(Uint8Array.from([].concat(c))); await U.sleep(150); } }
+  });
   A.mat.addEventListener('packet', e => {
-    const p = e.detail, st = A.matStats;
-    if (p.u8[0] === 0x21 && p.u8.length === 4) st.bat++;
-    else if (p.t - st.tw < 400) { st.ack++; st.lastAck = p; }
-    else { st.n++; st.last = p; }
-    A.logPkt('mat', p); A.onMatPacket(p.u8, p.t); A.views.jump.diag();
+    const p = e.detail, st = A.matStats, by = st.by[p.dev] || (st.by[p.dev] = { n: 0, ack: 0, last: null });
+    if (p.u8[0] === 0x21 && p.u8.length === 4) { st.bat++; by.ack++; }
+    else if (p.t - st.tw < 400) { st.ack++; by.ack++; st.lastAck = p; }
+    else { st.n++; by.n++; st.last = by.last = p; }
+    A.logPkt('mat', p); A.onMatPacket(p.u8, p.t, p.dev); A.views.jump.diag();
   });
   A.logPkt = (who, p) => {
     if (who === 'enc' && p.u8[0] === 0x33 && A.matLog.length && A.matLog[A.matLog.length - 1].who === 'enc' && A.matLog[A.matLog.length - 1].u8[0] === 0x33) return;
-    A.matLog.push({ who, t: p.t, u8: p.u8, ch: p.ch }); if (A.matLog.length > 3000) A.matLog.splice(0, 1000);
+    A.matLog.push({ who, t: p.t, u8: p.u8, ch: p.ch, unit: p.unit }); if (A.matLog.length > 3000) A.matLog.splice(0, 1000);
     A.views.more.onPacket && A.views.more.onPacket();
     A.learn.onPacket(who, p);
   };
@@ -1931,11 +2099,11 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     if (!PL.QDevice.ok()) { A.sheet(noBtHtml()); return; }
     const dev = role === 'encoder' ? A.enc : A.mat;
     if (role === 'encoder') A.stopDemo('vbt'); else A.stopDemo('mat');
-    try { await dev.connect(all); }
+    try { if ((await dev.connect(all)) === false) A.toast('Questo ricevitore è già collegato: scegli l’altro nome', 4000); }
     catch (e) {
       if (e && e.name === 'NotFoundError') { A.toast(all ? 'Nessun dispositivo scelto' : 'Nessun sensore scelto. Se non compare, usa «Mostra tutti i dispositivi».', 4200); }
       else { A.toast('Collegamento non riuscito: ' + (e && e.message || e), 5000); }
-      dev.want = false; dev.emit('state', 'off');
+      if (role === 'encoder') { dev.want = false; dev.emit('state', 'off'); } else dev.sync();
     }
   };
   function noBtHtml() {
@@ -2004,14 +2172,16 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     A.views.jump.onJump(); A.saveDraft();
   };
   A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: r.tc, cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot });
-  let lastMat = { key: '', t: 0 };
-  A.onMatPacket = (u8, t) => {
+  let lastMat = { key: '', t: 0, dev: null };
+  A.onMatPacket = (u8, t, dev) => {
     const map = A.demo.mat ? PL.Demo.matMap : A.set.matMap;
+    /* con due ricevitori collegati conta solo quello del formato: per identificativo o, dopo un riavvio di Chrome, per nome */
+    if (map && dev && A.mat.on.length > 1) { const m = A.mat.on.find(u => u.key === map.dev) || (map.name && A.mat.on.find(u => u.name === map.name)); if (m && m.key !== dev) return; }
     const d = J.decodeMat(u8, map);
     if (!d) return;
     const key = Array.from(u8).join(',');
-    if (key === lastMat.key && t - lastMat.t < 600) return;
-    lastMat = { key, t };
+    if ((key === lastMat.key && t - lastMat.t < 600) || (dev !== lastMat.dev && t - lastMat.t < 350)) return;
+    lastMat = { key, t, dev };
     A.addJump({ src: A.demo.mat ? 'demo' : 'mat', tf: d.tf, tc: d.tc });
   };
   A.finishJump = async () => {
@@ -2028,9 +2198,14 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     on: false, wins: [], cur: [],
     start() { this.on = true; this.wins = []; this.cur = []; },
     stop() { this.on = false; },
-    onPacket(who, p) { if (!this.on || who !== 'mat') return; if (p.u8[0] === 0x21 && p.u8.length === 4) return; this.cur.push(p.u8); },
+    onPacket(who, p) { if (!this.on || who !== 'mat') return; if (p.u8[0] === 0x21 && p.u8.length === 4) return; this.cur.push({ u8: p.u8, dev: p.dev, unit: p.unit }); },
     mark(ref) { this.wins.push({ ref, pkts: this.cur }); this.cur = []; },
-    run() { return J.learn(this.wins); }
+    /* un ricevitore alla volta: vince quello che riproduce i valori del display con l'errore minore */
+    run() {
+      const devs = [...new Set(this.wins.flatMap(w => w.pkts.map(p => p.dev)))];
+      const rs = devs.map(dev => { const r = J.learn(this.wins.map(w => ({ ref: w.ref, pkts: w.pkts.filter(p => p.dev === dev).map(p => p.u8) }))); if (r.ok) { r.map.dev = dev; r.err = r.res[r.map.main.kind][0].err; } return r; });
+      return rs.filter(r => r.ok).sort((a, b) => a.err - b.err)[0] || rs[0] || { ok: false, why: 'nessun pacchetto ricevuto' };
+    }
   };
 
   /* ---------- demo ---------- */
@@ -2071,16 +2246,54 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   };
 
   /* ---------- foglio del dispositivo ---------- */
+  /* registrazione Bluetooth di Android fatta mentre si usa FightTech: dice a quale ricevitore collegarsi e con quali comandi */
+  A.recSheet = () => {
+    if (typeof DecompressionStream === 'undefined') { A.toast('Aggiorna Chrome: questa versione non sa aprire il file'); return; }
+    A.sheet(`<h3>Registrazione di FightTech</h3><p>Android sa registrare il traffico Bluetooth. Dal file PalmLab ricava a quale ricevitore si collega FightTech e quali comandi gli manda, e poi fa lo stesso.</p>
+      <ol class="steps"><li>Impostazioni › Informazioni sul telefono: tocca 7 volte <b>Numero build</b>.</li><li>In <b>Opzioni sviluppatore</b> attiva il log <b>HCI Bluetooth</b> (completo, non filtrato). Poi spegni e riaccendi il Bluetooth.</li><li>Apri FightTech, collega il tappeto, fai tre salti e chiudi FightTech.</li><li>Di nuovo in <b>Opzioni sviluppatore</b>, crea una <b>segnalazione di bug</b> e salva il file .zip sul telefono. Ci mette qualche minuto.</li><li>Scegli qui il file: PalmLab ne legge solo il traffico Bluetooth, sul telefono. Lo .zip contiene dati privati, non mandarlo a nessuno.</li></ol>
+      <div id="recOut"></div><div class="foot"><button class="b" data-x="0">Chiudi</button><label class="b pri" id="recL"><span>Scegli il file</span><input type="file" id="recF" hidden></label></div>`, el => {
+      el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
+      const out = el.querySelector('#recOut'), hx = c => c.map((b, i) => (i ? ' ' : '0x') + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+      const bad = t => { out.innerHTML = `<p class="tag crit" style="font-size:20px;margin-top:14px;white-space:normal"><i></i>Niente da usare</p><p class="hint">${t}</p>`; };
+      el.querySelector('#recF').onchange = async e => {
+        const f = e.target.files[0]; if (!f) return; e.target.value = '';
+        for (const x of el.querySelectorAll('h3 + p, .steps')) x.hidden = false;
+        out.innerHTML = '<p class="hint" style="margin-top:14px">Leggo il file…</p>';
+        let r; try { r = await PL.Snoop.read(f); } catch (err) { bad('Non riesco a leggere il file: ' + esc(err.message || err) + '.'); return; }
+        const devs = r.devs.filter(d => !d.enc);
+        if (!r.logs) { bad('Nel file non c’è la registrazione Bluetooth. Controlla che la voce HCI fosse attiva e di aver spento e riacceso il Bluetooth prima dei salti, poi rifai la segnalazione.'); return; }
+        if (!devs.length) { bad(r.cut ? 'La registrazione è filtrata: in Opzioni sviluppatore scegli quella completa e rifalla.' : 'Nella registrazione non c’è il tappeto: collega il tappeto a FightTech dopo aver riacceso il Bluetooth e rifalla.'); return; }
+        for (const x of el.querySelectorAll('h3 + p, .steps')) x.hidden = true;
+        const lab = el.querySelector('#recL'); lab.classList.remove('pri'); lab.firstElementChild.textContent = 'Altro file';
+        const show = i => {
+          const s = devs[i], d0 = s.data[0];
+          out.innerHTML = `${devs.length > 1 ? `<label class="fld" style="margin-top:14px"><span>Dispositivo nella registrazione</span><select id="recD">${devs.map((d, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>` : ''}
+            <p class="tag ${d0 ? 'ok' : 'warn'}" style="margin:4px 0 0;white-space:normal"><i></i>FightTech si collega a «${esc(s.name)}»</p>
+            <p style="margin-top:8px">Comandi: ${s.cmds.length ? s.cmds.map(hx).join(', ') : 'nessuno, il tappeto manda i dati da solo'}. ${d0 ? 'Dati ricevuti: ' + s.data.length + ' pacchetti, il primo è <span class="mono">' + U.hex(d0.u8, 14) + '</span>.' : 'Nessun dato dal tappeto: rifai la registrazione con almeno tre salti.'}</p>
+            <div class="row">${d0 ? '<button class="b pri" data-x="use">Fai come FightTech</button>' : ''}<button class="b" data-x="txt">Salva il traffico</button></div><p class="small" style="margin-top:10px">Alla fine disattiva il log HCI in Opzioni sviluppatore.</p>`;
+          const sel = out.querySelector('#recD'); if (sel) sel.onchange = () => show(+sel.value);
+          out.querySelector('[data-x=txt]').onclick = () => PL.download('palmlab-traffico-fighttech-' + U.dayKey(Date.now()) + '.txt', PL.Snoop.text(s), 'text/plain');
+          const use = out.querySelector('[data-x=use]'); if (use) use.onclick = async () => {
+            const known = PL.EXTRA_SERVICES, more = PL.parseUuids((A.set.btExtra || '') + ' ' + s.svcs.filter(u => !known.includes(u)).join(' ')).ok;
+            A.set.matRec = { name: s.name, cmds: s.cmds, tx: s.tx, at: Date.now() }; A.set.btExtra = [...new Set(more)].join(', '); A.set.jump.src = 'mat'; A.save(); A.applyMat();
+            A.closeSheet(); A.probe = { on: false, acks: [] };
+            await A.mat.disconnect(); A.go('jump'); A.toast('Salvato: ora collega «' + s.name + '»', 5000);
+          };
+        };
+        show(0);
+      };
+    });
+  };
   A.devSheet = (role) => {
     const enc = role === 'encoder', dev = enc ? A.enc : A.mat, demoOn = enc ? !!A.demo.vbt : !!A.demo.mat;
     const st = demoOn ? 'Dati simulati in corso' : dev.state === 'on' ? 'Collegato: ' + esc(dev.name) : dev.state === 'retry' ? 'Riconnessione a ' + esc(dev.name) + '…' : dev.state === 'connecting' ? 'Collegamento…' : 'Non collegato';
     const bat = dev.state === 'on' && U.isNum(dev.volts) ? `<p class="small">Batteria ${U.n(dev.volts, 2)} V, circa ${Math.round(PL.battPct(dev.volts))}% (stima dalla tensione)</p>` : '';
     const help = enc
       ? 'Accendi il VBT01 e tienilo fuori carica: in carica non si fa vedere. Nel selettore di Chrome compare come $ENCODE-xxxx. Un solo telefono alla volta: chiudi FightTech.'
-      : 'Il tappeto GT01 si collega come l’encoder. Se il nome non inizia con $, usa «Mostra tutti i dispositivi». La prima volta PalmLab impara il formato dei dati dai tuoi salti (Salti › Tappeto).';
+      : 'Il GT01 ha due ricevitori: collega quello con il display. Se nella lista compaiono due nomi e non sai qual è, collegali entrambi, uno alla volta. Se il nome non inizia con $, usa «Mostra tutti i dispositivi». La prima volta PalmLab impara il formato dei dati dai tuoi salti (Salti › Tappeto).';
     A.sheet(`<h3>${enc ? 'Encoder VBT01' : 'Tappeto GT01'}</h3><p class="d" style="font-size:22px;margin:0 0 4px">${st}</p>${bat}<p class="hint">${help}</p>
       <div class="foot" style="flex-wrap:wrap">
-      ${dev.state === 'on' || dev.state === 'retry' ? `${enc ? '<button class="b" data-x="bat">Leggi batteria</button>' : ''}<button class="b warnb" data-x="off">Scollega</button>` : demoOn ? `<button class="b" data-x="stopdemo">Ferma la demo</button>` : `<button class="b" data-x="all">Mostra tutti i dispositivi</button><button class="b pri" data-x="on">Collega</button>`}
+      ${dev.state === 'on' || dev.state === 'retry' ? `${enc ? '<button class="b" data-x="bat">Leggi batteria</button>' : dev.live.length < 2 ? '<button class="b" data-x="on">Collega l’altro ricevitore</button>' : ''}<button class="b warnb" data-x="off">Scollega</button>` : demoOn ? `<button class="b" data-x="stopdemo">Ferma la demo</button>` : `<button class="b" data-x="all">Mostra tutti i dispositivi</button><button class="b pri" data-x="on">Collega</button>`}
       </div>
       ${dev.state !== 'on' && !demoOn ? `<p class="small" style="margin-top:12px">Senza sensore: <button class="lnk" data-x="demo">usa i dati simulati</button></p>` : ''}`, el => {
       el.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
@@ -2281,7 +2494,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     }
     const demoOn = !!A.demo.mat, on = A.mat.state === 'on' || demoOn, map = demoOn ? PL.Demo.matMap : A.set.matMap;
     if (!on) {
-      el.innerHTML = `<div class="empty"><p class="t">Collega il tappeto</p><p>Accendi il GT01 e chiudi FightTech. Il protocollo del tappeto non è pubblico: la prima volta PalmLab lo impara da tre salti, confrontando i dati ricevuti con i valori che leggi sul tappeto.</p><div class="row"><button class="b pri" data-act="connect" data-role="mat">Collega tappeto</button><button class="b" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button><button class="b" data-act="demo" data-kind="mat">Tappeto simulato</button></div></div>`;
+const rec = A.set.matRec, was = map && map.name;
+      const who = rec ? `Nella lista di Chrome scegli <b>${esc(rec.name)}</b>: è il ricevitore a cui si collega FightTech.` : was ? `Nella lista di Chrome scegli <b>${esc(was)}</b>: l’ultima volta i risultati arrivavano da lì.` : 'Il tappeto ha due ricevitori: collega quello con il display. Se nella lista di Chrome compaiono due nomi e non sai qual è, collegali entrambi, uno alla volta: PalmLab riconosce quello che manda i risultati.';
+      el.innerHTML = `<div class="empty"><p class="t">Collega il tappeto</p><p>Accendi il GT01 e chiudi FightTech. ${who}</p>${map ? '' : '<p>Il protocollo del tappeto non è pubblico: la prima volta PalmLab lo impara da tre salti, confrontando i dati ricevuti con i valori del display.</p>'}<div class="row"><button class="b pri" data-act="connect" data-role="mat">Collega tappeto</button><button class="b" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button><button class="b" data-act="demo" data-kind="mat">Tappeto simulato</button></div></div>`;
       return;
     }
     const diag = demoOn ? '' : '<div class="blk" id="jDiag"></div>';
@@ -2309,22 +2524,29 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     const el = $('#jDiag'); if (!el || A.route !== 'jump') return;
     if (Date.now() - diagT < 350) { clearTimeout(JV._dt); JV._dt = setTimeout(JV.diag, 380); return; }
     diagT = Date.now();
-    const d = A.mat, st = A.matStats, pr = A.probe, sec = Math.round((Date.now() - st.t0) / 1000), hx = c => '0x' + c.toString(16).toUpperCase().padStart(2, '0');
-    const ago = st.last ? Math.round((Date.now() - st.last.t) / 1000) : null;
-    const chans = d.chars.length ? d.chars.filter(c => !/^0000(1800|1801)/.test(c.svc)).map(c => U.shortUuid(c.svc) + '/' + U.shortUuid(c.uuid) + ' ' + c.props.map(p => ({ read: 'R', write: 'W', writeWithoutResponse: 'Wn', notify: 'N', indicate: 'I' }[p] || p)).join('+')).join(', ') : (d.tx ? 'Nordic UART' : 'nessuno');
+    const d = A.mat, st = A.matStats, pr = A.probe, us = d.live, on = d.on, sec = Math.round((Date.now() - st.t0) / 1000), hx = c => [].concat(c).map((b, i) => (i ? ' ' : '0x') + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+    const pr2 = p => ({ read: 'R', write: 'W', writeWithoutResponse: 'Wn', notify: 'N', indicate: 'I' }[p] || p);
+    const chans = u => u.chars.length ? u.chars.filter(c => !/^0000(1800|1801)/.test(c.svc)).map(c => U.shortUuid(c.svc) + '/' + U.shortUuid(c.uuid) + ' ' + c.props.map(pr2).join('+')).join(', ') : (u.tx ? 'Nordic UART' : 'nessuno');
     const n = $('#lrnN'); if (n) n.textContent = A.learn.cur.length;
-    const start = A.set.matStart ? 'comando di avvio salvato ' + A.set.matStart.map(hx).join(' ') : '';
+    const good = on.filter(u => A.matBy(u).n > 0), mute = on.filter(u => !A.matBy(u).n), nm = u => '«' + esc(d.label(u)) + '»';
+    const other = cls => `<button class="b ${cls}" data-act="connect" data-role="mat">Collega l’altro ricevitore</button>`, search = cls => d.canWrite() ? `<button class="b ${cls}" data-act="mat-probe"${pr.end && !pr.ext ? ' data-ext="1"' : ''}>${pr.end ? (pr.ext ? 'Riprova la ricerca' : 'Ricerca estesa') : 'Cerca il comando di avvio'}</button>` : '';
     let state;
-    if (d.state !== 'on') state = `<span class="tag warn"><i></i>Tappeto scollegato</span><p class="hint">PalmLab prova a ricollegarlo${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
+    if (!on.length) state = `<span class="tag warn"><i></i>Tappeto scollegato</span><p class="hint">PalmLab prova a ricollegarlo${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
     else if (pr.on) state = `<span class="tag info"><i></i>Ricerca del comando: ${hx(pr.cmd)}, ${pr.i} di ${pr.n}</span><p class="hint">Continua a fare piccoli saltelli, uno ogni 2 secondi. Mi fermo appena il tappeto manda un dato.</p><button class="lnk" data-act="mat-probe-stop">Ferma la ricerca</button>`;
-    else if (st.n > 0) state = `<span class="tag ok"><i></i>Arrivano dati dal tappeto</span>${A.set.matMap ? '' : '<p class="hint">Manca solo il formato: segui i tre salti qui sotto.</p>'}`;
-    else if (sec < 5) state = `<span class="tag info"><i></i>In ascolto</span>`;
-    else state = `<span class="tag warn"><i></i>Il tappeto non manda dati</span><p class="hint">${pr.end ? pr.end + ' ' : ''}${d.canWrite() ? 'Fai un salto: se il contatore resta a 0, il tappeto aspetta un comando di avvio. Premi il pulsante e fai piccoli saltelli: PalmLab prova i comandi uno alla volta e tiene quello giusto. Se il tappeto si spegne o si blocca, riaccendilo.' : 'Chrome non vede nessun canale su cui scrivere.'}</p>${d.canWrite() ? `<button class="b ${pr.end ? '' : 'pri'}" data-act="mat-probe">${pr.end ? 'Riprova la ricerca' : 'Cerca il comando di avvio'}</button>` : ''}`;
-    el.innerHTML = `<div class="blk-h"><div><h3>Collegamento del tappeto</h3><p>${esc(d.name)}</p></div></div>
-      <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${st.n}</b><span>pacchetti di dati</span></div><div><b>${st.ack + st.bat}</b><span>risposte ai comandi</span></div><div><b>${ago == null ? '–' : ago}${ago == null ? '' : '<small>s</small>'}</b><span>dall’ultimo dato</span></div></div>
-      <div style="margin:10px 0">${state}</div>
-      <p class="small">Canali: ${esc(chans)}.${start ? ' ' + start.replace(/^./, c => c.toUpperCase()) + '.' : ''}${st.last ? ' Ultimo dato: ' + esc(st.last.ch + ' ' + U.hex(st.last.u8, 20)) + '.' : ''}${st.lastAck ? ' Ultima risposta: ' + esc(st.lastAck.ch + ' ' + U.hex(st.lastAck.u8, 20)) + '.' : ''}${pr.acks && pr.acks.length ? ' Risposte: ' + esc(pr.acks.map(a => hx(a[0]) + '→' + a[1]).join('; ')) + '.' : ''}${pr.bad && pr.bad.length ? ' Scollegato dopo: ' + pr.bad.map(hx).join(' ') + '.' : ''}</p>
-      ${st.n > 0 && A.set.matMap ? '' : '<p class="small">Se resta bloccato, fai uno screenshot di questo riquadro: contiene quello che serve per aggiungere il protocollo esatto.</p>'}`;
+    else if (good.length) state = `<span class="tag ok"><i></i>Arrivano dati da ${good.map(nm).join(' e ')}</span>${A.set.matMap ? '' : '<p class="hint">Manca solo il formato: segui i tre salti qui sotto.</p>'}${mute.length && st.n >= 3 ? `<p class="hint">${nm(mute[0])} non manda dati: puoi scollegarlo.</p>` : ''}`;
+    else if (sec < 5) state = `<span class="tag info"><i></i>In ascolto</span><p class="hint">Fai un salto.</p>`;
+    else if (us.length < 2 && !pr.end) state = `<span class="tag warn"><i></i>Nessun dato da ${nm(on[0])}</span><p class="hint">Se hai già saltato, forse questo non è il ricevitore che manda i risultati. Collega anche l’altro, quello con il display, e salta di nuovo. Se nella lista di Chrome non c’è un secondo nome, cerca il comando di avvio.</p><div class="row">${other('pri')}${search('')}<button class="lnk" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button></div>`;
+    else {
+      const done = (pr.end && pr.ext) || !d.canWrite(), rec = cls => `<button class="${cls}" data-act="mat-rec">Leggi una registrazione di FightTech</button>`;
+      const txt = !d.canWrite() ? 'Chrome non vede nessun canale su cui scrivere al tappeto.' : pr.end ? esc(pr.end) + (pr.ext ? '' : ' La ricerca estesa prova gli stessi comandi con un parametro, un altro minuto e mezzo di saltelli.') : 'Se hai già saltato, forse il tappeto aspetta un comando di avvio: premi il pulsante e fai piccoli saltelli, uno ogni 2 secondi. PalmLab prova i comandi uno alla volta e tiene quello giusto. Se il tappeto si spegne o si blocca, riaccendilo.';
+      state = `<span class="tag warn"><i></i>${on.length > 1 ? 'Nessun dato dai due ricevitori' : 'Nessun dato dal tappeto'}</span><p class="hint">${txt}${done ? ' Resta la strada sicura: registrare il Bluetooth mentre usi FightTech. Dal file PalmLab legge il comando esatto.' : ''}</p><div class="row">${done ? rec('b pri') : search('pri')}${us.length < 2 ? other('') : ''}${done ? search('') : rec('lnk')}</div>`;
+    }
+    const ago = q => q ? Math.round((Date.now() - q.t) / 1000) + ' s fa' : '–';
+    el.innerHTML = `<div class="blk-h"><div><h3>Collegamento del tappeto</h3><p>${us.length > 1 ? 'Due ricevitori collegati' : 'Un ricevitore collegato'}</p></div>${us.length < 2 && good.length ? '<button class="lnk" data-act="connect" data-role="mat">Collega l’altro ricevitore</button>' : ''}</div>
+      <div class="scroll"><table class="dt"><thead><tr><th>Ricevitore</th><th class="n">Dati</th><th class="n">Risposte</th><th class="n">Ultimo dato</th><th></th></tr></thead><tbody>${us.map(u => { const b = A.matBy(u); return `<tr><td>${esc(d.label(u))}${u.state === 'on' ? '' : ' (si ricollega)'}</td><td class="n">${b.n}</td><td class="n">${b.ack}</td><td class="n">${ago(b.last)}</td><td><button class="x" data-act="mat-off" data-i="${d.units.indexOf(u)}">scollega</button></td></tr>`; }).join('')}</tbody></table></div>
+      <div style="margin:12px 0 10px">${state}</div>
+      <p class="small">${us.map(u => (us.length > 1 ? esc(d.label(u)) + ': ' : 'Canali: ') + esc(chans(u)) + '.').join(' ')}${A.set.matRec ? ' Comandi come FightTech: ' + (A.matCmds().map(hx).join(', ') || 'nessuno') + '.' : A.matCmds().length ? ' Comando di avvio salvato: ' + A.matCmds().map(hx).join(', ') + '.' : ''}${st.last ? ' Ultimo dato: ' + esc(st.last.ch + ' ' + U.hex(st.last.u8, 20)) + '.' : ''}${st.lastAck ? ' Ultima risposta: ' + esc(st.lastAck.ch + ' ' + U.hex(st.lastAck.u8, 20)) + '.' : ''}${pr.acks && pr.acks.length ? ' Risposte: ' + esc(pr.acks.map(a => hx(a[0]) + '→' + a[1]).join('; ')) + '.' : ''}${pr.bad && pr.bad.length ? ' Scollegato dopo: ' + pr.bad.map(hx).join(', ') + '.' : ''}</p>
+      ${good.length && A.set.matMap ? '' : '<p class="small">Se resta bloccato, fai uno screenshot di questo riquadro: contiene quello che serve per aggiungere il protocollo esatto.</p>'}`;
   };
   JV.hero = () => {
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1];
@@ -2391,38 +2613,43 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     jx: b => { const j = A.js.jumps[+b.dataset.i]; j.excl = !j.excl; JV.onJump(); A.saveDraft(); },
     jundo: () => { if (A.js && A.js.jumps.length) { A.js.jumps.pop(); JV.onJump(); A.saveDraft(); } },
     jfinish: () => A.finishJump(),
-    /* ricerca del comando di avvio: un comando alla volta, dal più al meno plausibile (0x31 escluso: per l'encoder è l'arresto).
-       Quello che arriva entro 400 ms è una risposta al comando; un dato successivo significa che la misura è partita. */
-    'mat-probe': async () => {
-      const d = A.mat;
+    'mat-off': b => { const u = A.mat.units[+b.dataset.i]; if (u) A.mat.disconnect(u); },
+    /* ricerca del comando di avvio: un comando alla volta, dal più al meno plausibile, a tutti i ricevitori collegati.
+       Quello che arriva entro 400 ms è una risposta al comando; un dato successivo significa che la misura è partita.
+       0x31 è escluso perché per l'encoder è l'arresto. Ricerca estesa: gli stessi comandi con un parametro (0, 1, 2),
+       perché il GT01 ha due modalità, salto singolo e salti continui, che potrebbero volere un argomento. */
+    'mat-probe': async btn => {
+      const d = A.mat, ext = !!(btn && btn.dataset && btn.dataset.ext);
       if (A.probe.on) return;
       if (d.state !== 'on' || !d.canWrite()) { A.toast('Collega prima il tappeto'); return; }
-      const seq = [0x30, 0x20];
-      for (let c = 0x32; c <= 0x4f; c++) seq.push(c);
-      seq.push(0x50, 0x51, 0x60, 0x70, 0x80, 0x90, 0xa0, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12);
-      const pr = A.probe = { on: true, i: 0, n: seq.length, cmd: seq[0], found: null, acks: [], bad: [], end: '' };
+      const seq = [];
+      if (ext) for (const c of [0x30, 0x40, 0x32, 0x33, 0x34, 0x35, 0x36, 0x38, 0x41, 0x42, 0x50, 0x60, 0x20, 0x22, 0x10, 0x01]) for (const a of [1, 0, 2]) seq.push([c, a]);
+      else { seq.push([0x30], [0x20]); for (let c = 0x32; c <= 0x4f; c++) seq.push([c]); for (const c of [0x50, 0x51, 0x60, 0x70, 0x80, 0x90, 0xa0, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12]) seq.push([c]); }
+      const pr = A.probe = { on: true, ext, i: 0, n: seq.length, cmd: seq[0], found: null, acks: [], bad: [], end: '' };
       if (A.set.jump.src !== 'mat') { A.set.jump.src = 'mat'; A.save(); if (JV.el) $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === 'mat')); JV.refresh(); }
       if (A.route !== 'jump') A.go('jump'); else JV.diag();
+      const nm = c => c.map(b => '0x' + b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
       for (let i = 0; i < seq.length && pr.on; i++) {
         pr.i = i + 1; pr.cmd = seq[i]; JV.diag();
-        const a0 = A.matStats.ack; await d.send(seq[i]);
+        const a0 = A.matStats.ack, k = d.on.length; await Promise.all(d.on.map(u => u.write(Uint8Array.from(seq[i]))));
         const t0 = Date.now(), n0 = A.matStats.n;
-        while (Date.now() - t0 < 1900 && A.matStats.n === n0 && pr.on && d.state === 'on') await U.sleep(80);
+        while (Date.now() - t0 < 1900 && A.matStats.n === n0 && pr.on && d.on.length >= k) await U.sleep(80);
         if (A.matStats.ack > a0 && A.matStats.lastAck && pr.acks.length < 12) pr.acks.push([seq[i], U.hex(A.matStats.lastAck.u8, 8)]);
-        if (A.matStats.n > n0) { pr.found = seq[i]; A.set.matStart = seq.slice(Math.max(0, i - 2), i + 1); A.save(); break; }
-        if (d.state !== 'on' && pr.on) {
-          /* il comando ha scollegato il tappeto: si annota, si aspetta il ricollegamento e si va avanti */
+        if (A.matStats.n > n0) { pr.found = seq[i]; const f = seq.slice(Math.max(0, i - 2), i + 1), r = A.set.matRec; if (r) r.cmds = r.cmds.concat(f).slice(-10); else A.set.matStart = f; A.save(); break; }
+        if (d.on.length < k && pr.on) {
+          /* il comando ha scollegato un ricevitore: si annota, si aspetta il ricollegamento e si va avanti */
           pr.bad.push(seq[i]);
-          const t1 = Date.now(); while (d.state !== 'on' && Date.now() - t1 < 15000 && pr.on) await U.sleep(200);
-          if (d.state !== 'on') { pr.end = 'Il tappeto si è scollegato dopo il comando 0x' + seq[i].toString(16).toUpperCase() + ' e non risponde più: riaccendilo e ricollegalo.'; break; }
+          const t1 = Date.now(); while (d.on.length < k && Date.now() - t1 < 15000 && pr.on) await U.sleep(200);
+          if (!d.on.length) { pr.end = 'Il tappeto si è scollegato dopo il comando ' + nm(seq[i]) + ' e non risponde più: riaccendilo e ricollegalo.'; break; }
           await U.sleep(600);
         }
       }
       const stopped = !pr.on; pr.on = false;
-      if (pr.found != null) { A.toast('Il tappeto manda dati dopo il comando 0x' + pr.found.toString(16).toUpperCase() + ': salvato per i prossimi collegamenti', 5000); if (!A.set.matMap && !A.learn.on) A.learn.start(); }
+      if (pr.found != null) { A.toast('Il tappeto manda dati dopo il comando ' + nm(pr.found) + ': salvato per i prossimi collegamenti', 5000); if (!A.set.matMap && !A.learn.on) A.learn.start(); }
       else if (!stopped && !pr.end) pr.end = 'Nessuno dei ' + pr.n + ' comandi ha avviato la misura.';
       JV.panel();
     },
+    'mat-rec': () => A.recSheet(),
     'mat-probe-stop': () => { A.probe.on = false; A.probe.end = 'Ricerca fermata.'; JV.diag(); },
     'learn-start': () => { A.learn.start(); JV.panel(); },
     'learn-stop': () => { A.learn.stop(); JV.panel(); },
@@ -2438,13 +2665,13 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       const r = A.learn.run(), out = $('#lrnOut');
       if (!r.ok) { out.innerHTML = `<p class="tag crit" style="font-size:20px"><i></i>Formato non trovato</p><p class="hint">${esc(r.why)}. Controlla unità e valori scritti e riprova; se non basta, esporta il registro Bluetooth: contiene quello che serve per aggiungere il formato esatto.</p>`; return; }
       const m = r.map;
-      out.innerHTML = `<p class="tag ok" style="font-size:20px"><i></i>Formato trovato</p><p class="hint">${esc(A.mapDesc(m).replace(/^./, c => c.toUpperCase()))}. Con questo formato i tuoi salti risultano ${A.learn.wins.map(w => { const d = w.pkts.map(u => J.decodeMat(u, m)).filter(Boolean).pop(); return d ? U.n(J.hFromTf(d.tf) * 100, 1) + ' cm' : '–'; }).join(', ')}: se coincidono con il display, usalo.</p><button class="b pri" data-act="learn-use">Usa questo formato</button>`;
+      out.innerHTML = `<p class="tag ok" style="font-size:20px"><i></i>Formato trovato</p><p class="hint">${esc(A.mapDesc(m).replace(/^./, c => c.toUpperCase()))}. Con questo formato i tuoi salti risultano ${A.learn.wins.map(w => { const d = w.pkts.filter(p => p.dev === m.dev).map(p => J.decodeMat(p.u8, m)).filter(Boolean).pop(); return d ? U.n(J.hFromTf(d.tf) * 100, 1) + ' cm' : '–'; }).join(', ')}: se coincidono con il display, usalo.</p><button class="b pri" data-act="learn-use">Usa questo formato</button>`;
       A.learn.last = m;
     },
-    'learn-use': () => { A.set.matMap = A.learn.last; A.save(); A.learn.stop(); A.toast('Formato del tappeto salvato'); JV.refresh(); },
+    'learn-use': () => { const u = A.mat.units.find(x => x.key === A.learn.last.dev); A.set.matMap = Object.assign({}, A.learn.last, { name: u ? A.mat.own(u) : '' }); A.save(); A.learn.stop(); A.toast('Formato del tappeto salvato'); JV.refresh(); },
     'log-export': () => {
-      const rows = A.matLog.map(p => ({ who: p.who, t: p.t, ch: p.ch, hex: U.hex(p.u8, 999) }));
-      PL.download('palmlab-registro-bluetooth-' + U.dayKey(Date.now()) + '.json', JSON.stringify({ app: 'PalmLab', v: A.VERSION, mat: A.mat.name, matState: A.mat.state, matNus: !!A.mat.tx, matChars: A.mat.chars, enc: A.enc.name, learn: A.learn.wins.map(w => ({ ref: w.ref, pkts: w.pkts.map(u => U.hex(u, 999)) })), packets: rows }, null, 1), 'application/json');
+      const rows = A.matLog.map(p => ({ who: p.who, unit: p.unit, t: p.t, ch: p.ch, hex: U.hex(p.u8, 999) }));
+      PL.download('palmlab-registro-bluetooth-' + U.dayKey(Date.now()) + '.json', JSON.stringify({ app: 'PalmLab', v: A.VERSION, mat: A.mat.units.map((u, i) => ({ unit: i + 1, name: u.name, state: u.state, nus: !!u.tx, chars: u.chars })), matStart: A.set.matStart, matRec: A.set.matRec, probe: A.probe, enc: A.enc.name, learn: A.learn.wins.map(w => ({ ref: w.ref, pkts: w.pkts.map(p => p.unit + ' ' + U.hex(p.u8, 999)) })), packets: rows }, null, 1), 'application/json');
     }
   };
   document.addEventListener('click', e => {
@@ -2784,7 +3011,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       <div class="sect"><h3>Bluetooth</h3>
         <p class="d" style="font-size:20px;margin:0">Encoder: ${A.enc.state === 'on' ? esc(A.enc.name) : 'non collegato'}. Tappeto: ${A.mat.state === 'on' ? esc(A.mat.name) + (A.mat.tx ? ' (UART)' : ' (servizi: ' + A.mat.chars.length + ')') : 'non collegato'}${s.matMap ? ', formato appreso' : ''}.</p>${A.mat.state === 'on' && A.mat.chars.length ? `<p class="small">${A.mat.chars.map(c => esc(c.uuid.slice(4, 8) + ' ' + c.props.join('/'))).join(', ')}</p>` : ''}
         <p class="hint">Encoder VBT01: servizio Nordic UART, comandi 0x20 (batteria), 0x30 (avvio), 0x31 (arresto); pacchetti 0x33 con 20 coppie posizione/velocità a 100 Hz. Il protocollo è stato ricavato da un registro Bluetooth dell’app FightTech dalla comunità (progetto open source danho96/vbt) e verificato su un sensore $ENCODE.</p>
-        <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio del tappeto</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}${s.matStart ? '<button class="b sm" id="mStX">Dimentica il comando di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
+        <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio del tappeto</button><button class="b sm" data-act="mat-rec">Leggi una registrazione di FightTech</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}${s.matStart || s.matRec ? '<button class="b sm" id="mStX">Dimentica i comandi di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
           <div class="form" style="align-items:end"><label class="fld"><span>Servizio Bluetooth aggiuntivo (UUID)</span><input id="mUuid" value="${esc(s.btExtra || '')}" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></label><button class="b sm" id="mUuidGo">Salva</button></div>
           <div class="form" style="align-items:end;margin-top:10px"><label class="fld"><span>Invia al tappeto (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
       <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva. Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
@@ -2802,8 +3029,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     $('#mWipe').onclick = async () => { if (await A.ask('Eliminare tutti i dati?', 'Sessioni, atleti, esercizi e impostazioni verranno cancellati da questo dispositivo. Fai prima un backup se ti servono.', 'Elimina tutto', true)) { await DB.clear('sessions'); await DB.clear('kv'); try { Object.keys(localStorage).filter(k => k.startsWith('palmlab.')).forEach(k => localStorage.removeItem(k)); } catch (er) { } location.reload(); } };
     $('#mLogX').onclick = () => A.act['log-export']();
     if ($('#mMapX')) $('#mMapX').onclick = () => { s.matMap = null; A.save(); M.render(); A.toast('Formato del tappeto dimenticato'); };
-    if ($('#mStX')) $('#mStX').onclick = () => { s.matStart = null; A.save(); M.render(); A.toast('Comando di avvio dimenticato'); };
-    $('#mUuidGo').onclick = () => { const r = PL.parseUuids($('#mUuid').value); if (r.bad.length) { A.toast('UUID non valido o non ammesso da Chrome: ' + r.bad.join(', ')); return; } s.btExtra = r.ok.join(', '); PL.extraServices = r.ok; A.save(); A.toast(r.ok.length ? 'Salvato: ricollega il tappeto' : 'Nessun servizio aggiuntivo'); };
+    if ($('#mStX')) $('#mStX').onclick = () => { s.matStart = null; s.matRec = null; A.save(); A.applyMat(); M.render(); A.toast('Comandi di avvio dimenticati: ricollega il tappeto'); };
+    $('#mUuidGo').onclick = () => { const r = PL.parseUuids($('#mUuid').value); if (r.bad.length) { A.toast('UUID non valido o non ammesso da Chrome: ' + r.bad.join(', ')); return; } s.btExtra = r.ok.join(', '); A.save(); A.applyMat(); A.toast(r.ok.length ? 'Salvato: ricollega il tappeto' : 'Nessun servizio aggiuntivo'); };
     $('#mHexGo').onclick = async () => { const v = $('#mHex').value.trim(); if (!/^[0-9a-f\s]+$/i.test(v)) { A.toast('Solo cifre esadecimali, per esempio 20 oppure 30'); return; } const ok = await A.mat.sendHex(v); A.toast(ok ? 'Inviato' : 'Tappeto non collegato o comando rifiutato'); };
     M.onPacket();
     if (M.localJF === undefined && document.fonts) document.fonts.load('20px "Juventus Fans"').then(fs => { M.localJF = fs.some(f => f.family.replace(/"/g, '') === 'Juventus Fans'); if (M.localJF && A.route === 'more') M.render(); }).catch(() => { M.localJF = false; });
@@ -2813,7 +3040,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     if (A.route !== 'more' || !M.el) return;
     const el = $('#mLog'); if (!el || !el.closest('details').open && el.textContent) return;
     if (Date.now() - logT < 300) return; logT = Date.now();
-    el.textContent = A.matLog.slice(-60).map(p => U.time(p.t) + ':' + U.two(new Date(p.t).getSeconds()) + '.' + String(p.t % 1000).padStart(3, '0') + '  ' + (p.who === 'enc' ? 'ENC ' : p.who === 'out' ? 'INVIO ' : 'TAP ') + U.hex(p.u8, 28)).join('\n') || 'Nessun pacchetto ricevuto.';
+    el.textContent = A.matLog.slice(-60).map(p => U.time(p.t) + ':' + U.two(new Date(p.t).getSeconds()) + '.' + String(p.t % 1000).padStart(3, '0') + '  ' + (p.who === 'enc' ? 'ENC ' : (p.who === 'out' ? 'INVIO' : 'TAP') + (p.unit || '') + ' ') + U.hex(p.u8, 28)).join('\n') || 'Nessun pacchetto ricevuto.';
   };
   M.setVal = (inp) => {
     const path = inp.dataset.s.split('.'), s = A.set;
@@ -2875,7 +3102,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       if (!(await A.ask('Ripristinare il backup?', `Del ${U.date(d.at)}: ${d.sessions.length} sessioni, ${(d.athletes || []).length} atleti. Vengono aggiunti ai dati attuali (le sessioni con lo stesso identificativo vengono sostituite).`, 'Ripristina'))) return;
       for (const s of d.sessions) await DB.put('sessions', s);
       const byId = (cur, add) => { const m = new Map(cur.map(x => [x.id, x])); for (const x of add || []) m.set(x.id, x); return [...m.values()]; };
-      A.ath = byId(A.ath, d.athletes); A.ex = byId(A.ex, d.exercises); if ((d.exSeed || 0) < 2) { PL.LS.set('exSeed', 0); A.migrateEx(); } if (d.settings && d.settings.matMap && !A.set.matMap) A.set.matMap = d.settings.matMap;
+      A.ath = byId(A.ath, d.athletes); A.ex = byId(A.ex, d.exercises); if ((d.exSeed || 0) < 2) { PL.LS.set('exSeed', 0); A.migrateEx(); } if (d.settings) { for (const k of ['matMap', 'matStart', 'matRec', 'btExtra']) if (d.settings[k] && !A.set[k]) A.set[k] = d.settings[k]; A.applyMat(); }
       A.save(); A.sessions = await DB.all('sessions'); P.dirty = H.dirty = true; A.toast('Backup ripristinato'); M.render();
     } catch (e) { A.toast('Ripristino non riuscito: ' + e.message, 4500); }
   };

@@ -74,18 +74,34 @@ Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al
 
 ## Tappeto GT01
 
-Il protocollo del tappeto non è pubblico, quindi PalmLab lo impara. In **Salti › Tappeto GT01**, dopo il collegamento:
+Il tappeto ha due ricevitori e il telefono può vederli come due dispositivi diversi. In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli quello con il display. Se nella lista di Chrome compaiono due nomi e non sai qual è, collegali entrambi, uno alla volta, con **Collega l'altro ricevitore**: PalmLab riconosce quello che manda i risultati e conta ogni salto una volta sola. Chiudi FightTech prima di iniziare: ogni ricevitore accetta un solo collegamento.
+
+### La prima volta: imparare il formato
+
+Il protocollo del tappeto non è pubblico, quindi PalmLab lo impara:
 
 1. fai un salto e scrivi il valore che leggi sul display (altezza in cm o tempo di volo in ms);
 2. premi **Registra salto** e ripeti con altezze diverse: al terzo salto PalmLab cerca il formato;
 3. controlla che i salti ricalcolati coincidano con il display e premi **Usa questo formato**. Serve una volta sola.
 
-Il riquadro **Collegamento del tappeto** dice cosa succede:
+### Se è collegato ma non arriva niente
 
-- **Il tappeto non manda dati**: è collegato ma aspetta un comando di avvio. Premi **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova i comandi uno alla volta (circa un minuto e mezzo in tutto), si ferma su quello giusto e lo reinvia a ogni collegamento.
-- **Arrivano dati dal tappeto**: manca solo il formato, vedi sopra.
+Il riquadro **Collegamento del tappeto** ha una riga per ricevitore, con i dati ricevuti da ciascuno. Procedi in quest'ordine:
 
-Se resta bloccato, lo screenshot di quel riquadro (o **Altro › Bluetooth › Esporta registro**) contiene quello che serve per aggiungere il protocollo esatto. Se il tappeto usa un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
+1. **Collega l'altro ricevitore** e fai un salto.
+2. **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova 45 comandi uno alla volta (circa un minuto e mezzo), si ferma su quello giusto e lo reinvia a ogni collegamento. Se non basta, **Ricerca estesa** ne prova altri 48 con un parametro.
+3. **Leggi una registrazione di FightTech**. È la strada sicura: Android registra il traffico Bluetooth mentre usi FightTech e dal file PalmLab ricava il ricevitore, il canale e i comandi esatti.
+   - Impostazioni › Informazioni sul telefono: tocca 7 volte **Numero build**.
+   - In **Opzioni sviluppatore** attiva il log **HCI Bluetooth** (completo, non filtrato), poi spegni e riaccendi il Bluetooth.
+   - Apri FightTech, collega il tappeto, fai tre salti e chiudi FightTech.
+   - In **Opzioni sviluppatore** crea una **segnalazione di bug** e salva lo `.zip` sul telefono.
+   - In PalmLab scegli il file e premi **Fai come FightTech**, poi ricollega il tappeto.
+
+Il file si legge solo sul telefono. Lo `.zip` contiene dati privati, non mandarlo a nessuno: se serve aiuto, **Salva il traffico** crea un testo con i soli messaggi del tappeto. Alla fine disattiva il log HCI.
+
+Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**, contiene quello che serve per aggiungere il protocollo esatto. Se il tappeto usa un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
+
+### Senza tappeto
 
 Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
 
