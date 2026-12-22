@@ -69,13 +69,14 @@ nav.tabs button{text-align:left;padding:16px 20px;font-size:24px}main{padding:10
 <style>
 .ctx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px 16px;padding:8px 0 12px;border-bottom:1px solid var(--line)}
 .ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr)}.pair{display:contents}
-@media (max-width:560px){.ctx,.ctx.lv{grid-template-columns:1fr 1fr}.pair{grid-column:1/-1;order:3;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}.ctx .fx{grid-column:1/-1;order:3}.ctx .wide{grid-column:1/-1}}
+@media (max-width:760px){.ctx.lv{grid-template-columns:1fr 1fr}.pair{grid-column:1/-1;order:3;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}}
+@media (max-width:560px){.ctx{grid-template-columns:1fr 1fr}.ctx .fx{grid-column:1/-1;order:3}.ctx .wide{grid-column:1/-1}}
 .fld{display:flex;flex-direction:column;gap:2px}
 .fld>span{font-size:13px;color:var(--ink2)}
 select,input[type=text],input[type=number],input:not([type]),input[inputmode]{font:600 23px/1.15 var(--disp);background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:6px 0 4px;min-height:44px;width:100%}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 12px) 55%,calc(100% - 6px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:24px;cursor:pointer}
 select option{font:16px var(--txt);color:#000}
-.selb{font:600 23px/1.15 var(--disp);background:linear-gradient(45deg,transparent 50%,var(--ink) 50%) calc(100% - 12px) 55%/6px 6px no-repeat,linear-gradient(135deg,var(--ink) 50%,transparent 50%) calc(100% - 6px) 55%/6px 6px no-repeat;border:0;border-bottom:2px solid var(--ink);padding:6px 20px 4px 0;min-height:44px;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.selb.lg2{font-size:19px}
+.selb{font:600 23px/1.15 var(--disp);background:linear-gradient(45deg,transparent 50%,var(--ink) 50%) calc(100% - 12px) 55%/6px 6px no-repeat,linear-gradient(135deg,var(--ink) 50%,transparent 50%) calc(100% - 6px) 55%/6px 6px no-repeat;border:0;border-bottom:2px solid var(--ink);padding:6px 20px 4px 0;min-height:44px;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.selb.lg2{font-size:19px}@media (max-width:390px){.selb.lg2{font-size:17px}}@media (max-width:340px){.selb{font-size:20px}.selb.lg2{font-size:15px}}
 input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:end}
 .step button{height:44px;border:2px solid var(--ink);background:none;font:600 26px/1 var(--disp);cursor:pointer;touch-action:manipulation}
