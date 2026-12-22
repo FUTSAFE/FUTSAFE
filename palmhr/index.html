@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.7">
+<meta name="application-name" content="PalmHR 1.8">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -223,12 +223,17 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sig svg{display:block}
 /* contagiri */
 .sensors.tach .val,.sensors.tach .zn,.sensors.tach .zs{display:none}
-.sensors.tach .tc{display:block}
+.tw{display:none;position:relative}
+.sensors.tach .tw,.sensors.tach .tc{display:block}
+.tw .fsb{position:absolute;right:0;top:0;margin:0;opacity:.75}
+.sc:not(.big) .tw .fsb{width:38px;height:38px;place-items:start end}
+.sc:not(.big) .tw .fsb svg{width:17px;height:17px}
+.tc{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sensors.tach .sc{gap:6px;padding:12px 10px 10px}
 .sensors.tach .st{min-height:0}
 .sensors:not(.solo) .sig b{display:none}
 .sensors.tach .sc.big{padding:14px 16px 12px}
-.sensors.tach .sc.big .tc{max-width:min(420px,58vh);margin:0 auto}
+.sensors.tach .sc.big .tw{width:100%;max-width:min(440px,60vh);margin:0 auto}
 .tnote{display:none;margin:0;padding:9px 16px 10px;font-size:15px;color:var(--ink3);border-bottom:1px solid var(--line)}
 .sensors.tach~.tnote{display:block}
 /* da 3 a 7 fasce: tabellone a righe */
@@ -283,7 +288,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 
 <div class="vbar"><span class="n" id="vN"></span><span class="seg" id="viewSeg" role="group" aria-label="Vista della frequenza cardiaca"><button type="button" data-v="num" aria-pressed="true">Cifre</button><button type="button" data-v="tach" aria-pressed="false">Contagiri</button></span></div>
 <div class="sensors" id="sensors"></div>
-<p class="tnote">I numeri sono le zone: superato il 5 sei in Z5. Fondo scala: FCmax. Tacca chiara: massima della sessione. Spia accesa: Z5.</p>
+<p class="tnote">Tocca il contagiri per vederlo a tutto schermo. I numeri sono le zone, il fondo scala è la FCmax. Lancetta gialla: massima della sessione. Cuore acceso: Z5.</p>
 <button class="btn soft addsens" id="addSens" type="button" hidden>+ Collega la seconda fascia</button>
 
 <div class="card ses">
@@ -885,7 +890,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
-<p class="about">PalmHR 1.7 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.8 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -920,29 +925,92 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .dp .dzs .zsb{top:8px;height:12px}
 .dp .dzs .zsm{width:6px;height:28px;margin-left:-3px}
 .dp .xt{display:none;flex:1 1 auto;min-height:0;width:100%;contain:size}
-.disp.tach .db,.disp.tach .dz,.disp.tach .dzs{display:none}
-.disp.tach .xt{display:block}
-.disp.tach .dp{gap:.8vmin}
-@media (orientation:portrait){.disp.tach .dgrid.one .xt{flex:0 0 auto;aspect-ratio:1;contain:none}.disp.tach .dgrid.one .dm{font-size:clamp(20px,6vmin,34px)}}
-@media (orientation:landscape){
-  .disp.tach .dgrid.one .dp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);gap:1.6vmin 3vmin;justify-items:start;text-align:left;padding-bottom:4px}
-  .disp.tach .dgrid.one .xt{grid-area:1/1/6/2;height:100%!important;min-height:0}
-  .disp.tach .dgrid.one .dh{grid-area:1/2;align-self:end}
-  .disp.tach .dgrid.one .db{display:block;grid-area:2/2;font-size:min(46vh,30vw)}
-  .disp.tach .dgrid.one .dz{display:block;grid-area:3/2}
-  .disp.tach .dgrid.one .dm{grid-area:4/2}
+/* contagiri a tutto schermo: il quadro strumenti */
+.dbtn{display:flex;gap:12px}
+.disp.tach .db,.disp.tach .dz,.disp.tach .dzs,.disp.tach .dzb,.disp.tach .dm{display:none}
+.disp.tach .dgrid .xt{display:block;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.disp.tach .dp{border:0!important}
+.dq,.dside{display:none}
+.dq{position:absolute;bottom:2px;flex-direction:column;font-size:26px;font-weight:700;line-height:1;color:var(--ink)}
+.dq small{font-size:15px;font-weight:500;color:var(--ink2);margin-bottom:3px}
+.dq.l{left:14px;text-align:left}
+.dq.r{right:14px;text-align:right}
+.dside{flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}
+.disp.tach .dside .dmini{width:var(--mini);height:var(--mini)!important;min-height:0;flex:none}
+.dsn{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;font-weight:700;font-size:clamp(17px,calc(var(--mini) * .1),28px);line-height:1.2;color:var(--ink2);white-space:nowrap;overflow:hidden}
+.trip{display:grid;grid-template-columns:1fr 1fr;width:min(100%,max(190px,calc(var(--mini) * 1.2)));margin:0;border-radius:7px;background:linear-gradient(#020303,#0C0E10);border:1px solid #000;border-bottom-color:#5A5C5F;box-shadow:0 0 0 1px #1A1B1D,0 1px 0 1px #54565A}
+.trip div{padding:6px 4px 7px;text-align:center;min-width:0}
+.trip div+div{border-left:1px solid #1E1F21}
+.trip dt{font-size:clamp(14px,calc(var(--mini) * .08),23px);line-height:1.1;color:var(--ink2)}
+.trip dd{margin:1px 0 0;font-size:clamp(25px,calc(var(--mini) * .15),44px);line-height:1;font-weight:700;color:#FBF9F2;text-shadow:0 0 9px rgba(255,250,235,.35)}
+.disp.tach.one .dside{display:flex}
+.disp.tach.one.nomini .dside .dmini{display:none}
+.disp.tach.one{display:grid;overflow:hidden}
+.disp.tach.one .dgrid{display:block;margin:0;width:var(--dial);height:var(--dial);justify-self:center}
+.disp.tach.one .dp{padding:0;height:100%}
+.disp.tach.one .dp .xt{width:var(--dial);height:var(--dial)!important;min-height:0;flex:none;contain:none}
+.disp.tach.one .dh,.disp.tach.one .dq,.disp.tach.one .dfoot{display:none}
+@media (orientation:portrait){
+  .disp.tach.one{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:12px;align-items:center;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .disp.tach.one .dtop,.disp.tach.one .dgrid{grid-column:1/-1}
+  .disp.tach.one .dgrid{margin:4px calc(50% - var(--dial) / 2)}
+  .disp.tach .dbtn{position:absolute;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));justify-content:center}
+  .disp.tach .dbtn .btn{flex:0 1 128px}
+  .disp.tach.two{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .disp.tach.many{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 }
+@media (orientation:landscape){
+  .disp.tach.one,.disp.tach.two{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .disp.tach.one{grid-template-columns:minmax(0,1fr) var(--dial) minmax(0,1fr);grid-template-rows:minmax(0,1fr);column-gap:12px;align-items:center}
+  .disp.tach.one .dtop,.disp.tach.two .dtop{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));pointer-events:none}
+  .disp.tach.one .dtop>*,.disp.tach.two .dtop>*{pointer-events:auto}
+  .disp.tach.one .dgrid{grid-column:2;grid-row:1}
+  .disp.tach.one .dside{grid-row:1;padding-top:62px}
+  #dsL{grid-column:1} #dsR{grid-column:3}
+}
+/* due quadranti affiancati o impilati, con i dati negli angoli liberi */
+.disp.tach.two .dgrid{margin:0 -10px}
+.disp.tach.two .dp{padding:0}
+.disp.tach.two .dh{position:absolute;left:14px;top:2px;width:112px;font-size:16px;gap:5px 7px;flex-wrap:wrap}
+.disp.tach.two .dh>span:not(.dsig){flex:1 1 60px;text-align:left}
+.disp.tach.two .dh .dsig{flex:0 0 100%;margin:0}
+.disp.tach.two .dq{display:flex}
+.disp.tach.two .dfoot{margin:0;min-height:0;font-size:17px}
+@media (orientation:landscape){
+  .disp.tach.two .dtop{justify-content:center}
+  .disp.tach.two .dtime{flex:none;font-size:34px}
+  .disp.tach.two .dbtn{display:contents}
+  .disp.tach.two #dView{display:none}
+  .disp.tach.two #dLap{position:absolute;left:0;top:0;width:44px;padding:0}
+  .disp.tach.two #dLap span{display:none}
+  .disp.tach.two .dtop .fsb{position:absolute;right:-8px;top:0}
+  .disp.tach.two #dRot{position:absolute;left:0;top:0}
+  .disp.tach.two #dLap:not([hidden])~#dRot{display:none}
+  .disp.tach.two .dh{top:auto;bottom:6px;flex-wrap:wrap-reverse}
+  .disp.tach.two .dp:not(.first) .dh{left:auto;right:14px;flex-direction:row-reverse}
+  .disp.tach.two .dp:not(.first) .dh>span:not(.dsig){text-align:right}
+  .disp.tach.two .dp:not(.first) .dh .dsig{justify-content:flex-end}
+  .disp.tach.two .dq{display:none}
+  .disp.tach.two .dfoot{position:absolute;left:35%;right:35%;bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:no-preference){.disp.tach .xt,.disp.tach .dmini{animation:ign .6s ease-out}}
+@keyframes ign{0%{opacity:0}30%{opacity:.25}100%{opacity:1}}
+@media (orientation:landscape) and (max-width:780px){.disp.tach.one #dView{display:none}.disp.tach.one .dtime{font-size:34px}}
+.disp.tach .dgrid.many .xt{width:var(--ds);height:var(--ds)!important;flex:none;contain:none}
 .disp .dfoot{flex:none;font-size:clamp(16px,4vmin,30px);color:var(--ink2);text-align:center;margin-top:8px;min-height:1.3em}
 </style>
 <div class="chartcard disp" id="disp" role="dialog" aria-label="Display a schermo intero" hidden>
   <div class="dtop">
     <span class="pill" id="dChip">Pronta</span>
     <span class="dtime" id="dTime">00:00</span>
-    <button class="btn soft" id="dLap" type="button" hidden>⚑ Giro</button>
+    <span class="dbtn"><button class="btn soft" id="dLap" type="button" aria-label="Nuovo giro" hidden>⚑<span> Giro</span></button>
     <button class="btn soft" id="dView" type="button">Contagiri</button>
+    <button class="btn soft" id="dRot" type="button">Ruota</button></span>
     <button class="fsb" type="button" aria-label="Esci dallo schermo intero"></button>
   </div>
   <div class="dgrid" id="dgrid"></div>
+  <div class="dside" id="dsL"><div class="dsn" id="dsA"></div><canvas class="dmini" id="dg0" aria-hidden="true"></canvas><dl class="trip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div></dl></div>
+  <div class="dside" id="dsR"><div class="dsn" id="dsB"></div><canvas class="dmini" id="dg1" aria-hidden="true"></canvas><dl class="trip"><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div></dl></div>
   <div class="dfoot" id="dFoot"></div>
 </div>
 
@@ -3193,7 +3261,7 @@ function drawEcg(cv) {
     if (v && x1 < x && x - x1 > 28 * k) { g.fillStyle = C.ink2; g.fillText(String(Math.round(v)), (x + x1) / 2, 2); }
   });
   const lv = src[Math.max(0, Math.min(st.n - 1, to)) % st.N];
-  if (isFinite(lv)) { g.save(); g.shadowColor = 'rgba(255,75,46,.8)'; g.shadowBlur = 10 * k; g.fillStyle = TACH_ND; g.beginPath(); g.arc(X(to), Y(lv), 3.4 * k, 0, 7); g.fill(); g.restore(); }
+  if (isFinite(lv)) { g.save(); g.shadowColor = 'rgba(255,75,46,.8)'; g.shadowBlur = 10 * k; g.fillStyle = '#FF4B2E'; g.beginPath(); g.arc(X(to), Y(lv), 3.4 * k, 0, 7); g.fill(); g.restore(); }
   g.textAlign = 'left'; g.textBaseline = 'bottom'; g.font = cf(13 * k); g.fillStyle = C.ink2;
   const cap = 'Quadrato: 0,2 s, ' + dec(.5 / G, 4).replace(/0+$/, '').replace(/,$/, '') + ' mV', cw = g.measureText(cap).width;
   g.save(); g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(0, H - 19 * k, cw + 10 * k, 19 * k); g.restore();
@@ -3642,7 +3710,7 @@ function buildSensors() {
   <div class="sc" id="sc${i}"${i > 1 ? ' hidden' : ''}>
     <div class="hd"><b class="lk" style="background:${SC[i]}">${L(i)}</b><span class="ttl" id="hd${i}"></span><span class="sig" id="sig${i}"></span></div>
     <div class="nm" id="nm${i}"></div>
-    <canvas class="tc" id="tc${i}" aria-hidden="true"></canvas>
+    <div class="tw"><canvas class="tc" id="tc${i}" aria-hidden="true"></canvas><button class="fsb" id="tf${i}" type="button" aria-label="Contagiri a schermo intero">${ICON_FS}</button></div>
     <div class="val"><span class="bpm" id="bpm${i}">--</span><span class="unit">bpm</span></div>
     <span class="pill zn" id="zn${i}">Zona —</span>
     <div class="hrv" id="hrv${i}"></div>
@@ -3650,12 +3718,12 @@ function buildSensors() {
     <div class="foot"><div class="st"><i class="dot" id="sd${i}"></i><span id="st${i}">Non connesso</span></div>
     <div class="acts"><button class="lnk" id="ecg${i}" type="button" hidden>ECG</button><button class="btn" id="act${i}" type="button">Connetti</button></div></div>
   </div>`).join('');
-  for (const i of CHS) { $('act' + i).addEventListener('click', () => onSensorButton(i)); $('ecg' + i).addEventListener('click', () => openLab(i)); }
+  for (const i of CHS) { for (const id of ['tc', 'tf']) $(id + i).addEventListener('click', () => openTach(i)); $('act' + i).addEventListener('click', () => onSensorButton(i)); $('ecg' + i).addEventListener('click', () => openLab(i)); }
   // righe per fascia: riepilogo rapido, tempo in zona, legenda del grafico, atleti della sessione
   $('qsBody').innerHTML = CHS.map(i => `<tr id="qr${i}"${i > 1 ? ' hidden' : ''}><td><i class="dot" style="background:${SC[i]};width:8px;height:8px"></i> <span id="ql${i}">${L(i)}</span></td><td id="qm${i}">—</td><td id="qx${i}">—</td><td id="qt${i}">—</td><td id="qh${i}">—</td></tr>`).join('');
   $('distRows').innerHTML = CHS.map(i => `<div class="r" id="dr${i}"${i > 1 ? ' hidden' : ''}><i class="dot" style="background:${SC[i]};width:8px;height:8px"></i><span id="dl${i}">${L(i)}</span><div class="stack" id="ds${i}"></div><b id="dm${i}">—</b></div>`).join('');
   $('lgs').innerHTML = CHS.map(i => `<span class="lg" id="lgw${i}"${i > 1 ? ' hidden' : ''}><i class="dot" style="background:${SC[i]};width:8px;height:8px"></i><span id="lg${i}">${L(i)}</span></span>`).join('');
-  $('dgrid').innerHTML = CHS.map(i => `<div class="dp" id="xp${i}"${i > 1 ? ' hidden' : ''}><i class="dzb" id="xzb${i}"></i><div class="dh"><b class="lk" style="background:${SC[i]}">${L(i)}</b><span id="xn${i}"></span><span class="dsig" id="xs${i}"></span></div><canvas class="xt" id="xt${i}" aria-hidden="true"></canvas><div class="db" id="xb${i}">--</div><div class="dz" id="xz${i}">Zona —</div><div class="zs dzs" aria-hidden="true"><div class="zsb" id="zsbx${i}"></div><i class="zsm" id="zsmx${i}" hidden></i></div><div class="dm" id="xm${i}"></div></div>`).join('');
+  $('dgrid').innerHTML = CHS.map(i => `<div class="dp" id="xp${i}"${i > 1 ? ' hidden' : ''}><i class="dzb" id="xzb${i}"></i><div class="dh"><b class="lk" style="background:${SC[i]}">${L(i)}</b><span id="xn${i}"></span><span class="dsig" id="xs${i}"></span></div><canvas class="xt" id="xt${i}" aria-hidden="true"></canvas><div class="db" id="xb${i}">--</div><div class="dz" id="xz${i}">Zona —</div><div class="zs dzs" aria-hidden="true"><div class="zsb" id="zsbx${i}"></div><i class="zsm" id="zsmx${i}" hidden></i></div><div class="dm" id="xm${i}"></div><span class="dq l" id="xq${i}l"></span><span class="dq r" id="xq${i}r"></span></div>`).join('');
   $('zChs').innerHTML = CHS.map(i => `<div class="card ch" id="ch${i}" hidden></div>`).join('');
   $('aRows').innerHTML = CHS.map(k => `<div class="af" id="aRow${k}"${k ? ' hidden' : ''}><label for="aSel${k}" id="aLbl${k}">Atleta</label><select id="aSel${k}"></select></div>`).join('');
   for (const k of CHS) $('aSel' + k).addEventListener('change', () => pickAthlete(k));
@@ -5847,16 +5915,207 @@ function sched(...ids) {
 }
 const redrawAll = () => sched('chart', ...CHART_IDS);
 
+/* ---------- quadranti da auto ----------
+   Strumenti disegnati in vettoriale, in millesimi di raggio: restano nitidi a ogni grandezza e alla densità piena dello schermo. La luce arriva
+   da in alto a sinistra. Quadrante, cifre e vetro sono strati fissi in memoria; a ogni fotogramma si ridisegnano solo binario acceso e lancetta. */
+const Dial = (() => {
+  const TAU = Math.PI * 2, LIGHT = -Math.PI * .75, W = '#FBF9F2', R = '#FF3A22';        // bianco e rosso retroilluminati
+  const METAL = [[0, '#FAFAF8'], [.05, '#D3D4D4'], [.12, '#77797C'], [.2, '#2F3033'], [.29, '#4C4E51'], [.38, '#A3A5A7'], [.46, '#DADBDB'], [.5, '#EDEDEC'], [.56, '#9C9EA0'], [.64, '#3A3B3E'], [.75, '#1D1E20'], [.86, '#55575A'], [.94, '#C4C5C6'], [1, '#FAFAF8']];
+  const HEART = 'M0 38C-14 26-46 4-46-20-46-36-34-46-21-46-12-46-4-41 0-33 4-41 12-46 21-46 34-46 46-36 46-20 46 4 14 26 0 38Z';
+  const CELL = 'M-44-24H38V-10H46V10H38V24H-44ZM-36-16V16H30V-16ZM-30-10H-14V10H-30Z';
+  const disc = (g, r) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); };
+  const ring = (g, r0, r1) => { g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.moveTo(r0, 0); g.arc(0, 0, r0, 0, TAU, true); g.closePath(); };
+  const arc = (g, r, a0, a1, w, c) => { g.beginPath(); g.arc(0, 0, r, a0, a1); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  const glow = (g, px, blur, c) => { g.shadowColor = c; g.shadowBlur = blur * px; };
+  const dark = g => { g.shadowColor = 'transparent'; g.shadowBlur = 0; };
+  const grad = (f, stops) => { for (const [t, c] of stops) f.addColorStop(t, c); return f; };
+  function tick(g, a, r0, r1, w, c) { g.save(); g.rotate(a); g.fillStyle = c; g.fillRect(r0, -w / 2, r1 - r0, w); g.restore(); }
+  function text(g, s, x, y, size, o = {}) {                   // o.w larghezza, o.k inclinazione, o.b peso, o.al allineamento
+    g.save(); g.translate(x, y); g.transform(o.w || 1, 0, -(o.k || 0), 1, 0, 0);
+    g.font = cf(size, o.b || 700); g.textAlign = o.al || 'center'; g.textBaseline = 'alphabetic';
+    g.fillText(s, 0, size * .345); g.restore();
+  }
+  function metal(g, r) {
+    if (g.createConicGradient) return grad(g.createConicGradient(LIGHT, 0, 0), METAL);
+    return grad(g.createLinearGradient(-r * .72, -r * .72, r * .72, r * .72), METAL.filter(s => s[0] <= .5).map(s => [s[0] * 2, s[1]]));
+  }
+  let tile = null;
+  function grain() {                                          // grana della vernice opaca: un puntino per pixel dello schermo
+    if (tile) return tile;
+    const c = document.createElement('canvas'), n = 160; c.width = c.height = n;
+    const g = c.getContext('2d'), im = g.createImageData(n, n); let s = 7;
+    for (let k = 0; k < n * n; k++) { s = (s * 16807) % 2147483647; const v = s & 255; im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = v > 127 ? 255 : 0; im.data[k * 4 + 3] = Math.abs(v - 128) >> 3; }
+    g.putImageData(im, 0, 0);
+    return tile = c;
+  }
+  /* Cassa: ghiera in metallo tornito, smusso interno, fondo nero opaco; sub = raggio del disco centrale ribassato a solchi concentrici. */
+  function body(g, px, fine, sub) {
+    const edge = grad(g.createLinearGradient(-700, -700, 700, 700), [[0, 'rgba(255,255,255,.95)'], [.45, 'rgba(255,255,255,.08)'], [1, 'rgba(255,255,255,.5)']]);
+    ring(g, 936, 998); g.fillStyle = metal(g, 998); g.fill();
+    if (fine) for (let k = 0, r = 940; r < 996; k++, r += 3.1) { ring(g, r, r + 1.5); g.fillStyle = k % 3 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.09)'; g.fill(); }
+    arc(g, 997, 0, TAU, 5, '#050505'); arc(g, 990, 0, TAU, 4, edge);
+    if (fine) { arc(g, 962, 0, TAU, 4, 'rgba(0,0,0,.6)'); arc(g, 958.5, 0, TAU, 2.4, edge); }
+    ring(g, 908, 937); g.fillStyle = grad(g.createLinearGradient(-660, -660, 660, 660), [[0, '#020202'], [.5, '#17181A'], [.8, '#5E6063'], [1, '#A7A9AB']]); g.fill();
+    arc(g, 909, 0, TAU, 3, 'rgba(0,0,0,.9)');
+    disc(g, 908); g.fillStyle = grad(g.createRadialGradient(-120, -330, 40, 0, 0, 930), [[0, '#26282B'], [.38, '#17181A'], [.75, '#0D0E0F'], [1, '#070708']]); g.fill();
+    if (sub) {
+      disc(g, sub); g.fillStyle = grad(g.createRadialGradient(-60, -200, 20, 0, 0, sub), [[0, '#1D1F21'], [1, '#0B0B0C']]); g.fill();
+      const step = Math.max(6, 2.6 / px);
+      for (let q = sub - 5, k = 0; q > 120; q -= step, k++) arc(g, q, 0, TAU, step * .42, k % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.42)');
+      if (g.createConicGradient) {                            // riflesso a ventaglio dei solchi
+        const c = g.createConicGradient(LIGHT, 0, 0);
+        for (const [t, a] of [[0, .15], [.07, .05], [.16, 0], [.38, 0], [.5, .085], [.6, 0], [.86, 0], [.94, .05], [1, .15]]) c.addColorStop(t, 'rgba(255,255,255,' + a + ')');
+        disc(g, sub - 4); g.fillStyle = c; g.fill();
+      }
+      arc(g, sub, 0, TAU, 7, 'rgba(0,0,0,.85)');
+      arc(g, sub + 4, 0, TAU, 3, grad(g.createLinearGradient(-sub * .7, -sub * .7, sub * .7, sub * .7), [[0, 'rgba(255,255,255,0)'], [.6, 'rgba(255,255,255,.05)'], [1, 'rgba(255,255,255,.34)']]));
+    }
+    g.save(); disc(g, 908); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .34; g.fillStyle = g.createPattern(grain(), 'repeat'); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
+  }
+  /* Ombra della ghiera sul fondo, più larga dal lato della luce. */
+  function rim(g) { disc(g, 908); g.fillStyle = grad(g.createRadialGradient(46, 62, 640, 46, 62, 985), [[0, 'rgba(0,0,0,0)'], [.55, 'rgba(0,0,0,.16)'], [1, 'rgba(0,0,0,.86)']]); g.fill(); }
+  /* Finestra del display: vetro nero incassato. */
+  function lcd(g, x, y, w, h, r) {
+    const p = q => { g.beginPath(); if (g.roundRect) g.roundRect(x - q, y - q, w + 2 * q, h + 2 * q, r + q); else g.rect(x - q, y - q, w + 2 * q, h + 2 * q); };
+    p(11); g.fillStyle = grad(g.createLinearGradient(0, y - 12, 0, y + h + 12), [[0, '#000'], [.5, '#1A1B1D'], [1, '#6A6C6F']]); g.fill();
+    p(5); g.fillStyle = '#000'; g.fill();
+    p(0); g.fillStyle = grad(g.createLinearGradient(0, y, 0, y + h), [[0, '#020303'], [1, '#0C0E10']]); g.fill();
+  }
+  /* Spia: quasi invisibile da spenta, come sui quadranti veri. */
+  function lamp(g, px, x, y, path, c, on) {
+    g.save(); g.translate(x, y); if (on) glow(g, px, 44, c);
+    g.fillStyle = on ? c : 'rgba(255,255,255,.055)'; g.fill(new Path2D(path), 'evenodd'); g.restore();
+  }
+  const gap = z => [tachAng(z) + (z ? .009 : 0), tachAng(z + 1) - (z < 5 ? .009 : 0)];
+
+  /* Quadrante del contagiri. e = bpm delle tacche 0–6. */
+  function base(g, px, fine, e) {
+    body(g, px, fine, fine ? 478 : 0);
+    ring(g, 862, 896); g.fillStyle = '#050506'; g.fill();     // binario delle zone, spento
+    for (let z = 0; z <= 5; z++) arc(g, 879, ...gap(z), 20, rgba(ZC[z], z === 5 ? .62 : z ? .34 : .5));
+    rim(g);
+    for (let k = 0; k <= 60; k++) {                           // tacche: una a ogni zona, una a metà, le fini a ogni decimo
+      const big = k % 10 === 0, mid = k % 10 === 5, red = k >= 50;
+      if (!big && !mid && !fine && k % 2) continue;
+      glow(g, px, big ? 26 : 12, red ? 'rgba(255,50,25,.75)' : 'rgba(255,250,235,.45)');
+      tick(g, tachAng(k / 10), big ? 728 : mid ? 776 : 800, 846, big ? 23 : mid ? 12 : fine ? 6.5 : 9, red ? R : big ? W : mid ? '#E8E5DC' : '#C6C3B8');
+    }
+    for (let z = 1; z <= 5; z++) {
+      const a = tachAng(z), r = z % 2 ? 604 : 598;
+      glow(g, px, 34, z === 5 ? 'rgba(255,50,25,.7)' : 'rgba(255,250,235,.42)');
+      g.fillStyle = z === 5 ? R : W;
+      text(g, String(z), Math.cos(a) * r, Math.sin(a) * r, fine ? 250 : 290, {w: 1.16, k: .1});
+    }
+    dark(g);
+    if (!fine) { lcd(g, -330, 250, 660, 560, 40); return; }
+    for (let k = 0; k <= 6; k++) {                            // seconda scala, come le miglia accanto ai km/h: bpm di inizio zona; ai due estremi riposo e massima
+      const a = tachAng(k), end = k === 0 || k === 6, r = end ? 640 : 392;
+      g.fillStyle = k >= 5 ? R : '#CFCCC1';
+      text(g, String(e[k]), Math.cos(a) * r, Math.sin(a) * r, end ? 84 : 70);
+      if (!end) tick(g, a, 446, 468, 8, k >= 5 ? R : '#8F8C83');
+    }
+    g.fillStyle = '#9A978D';
+    text(g, 'zona FC', 0, -268, 60, {b: 500});
+    text(g, 'PalmHR', 0, 826, 66);
+    lcd(g, -304, 262, 608, 490, 34);
+  }
+  /* Strato delle cifre: cambia al più una volta al secondo. s = {val, zone, txt, peak, low} */
+  function info(g, px, fine, s) {
+    const z = s.zone, on = s.val > 0, num = on ? String(s.val) : '--', c = z > 0 ? ZC[z] : z === 0 ? '#C9C6BB' : '#8D8A81';
+    if (s.peak !== null) {                                    // massima della sessione: lancetta di memoria
+      g.save(); g.rotate(tachAng(s.peak)); glow(g, px, 12, 'rgba(0,0,0,.95)'); g.fillStyle = '#FFD23E';
+      g.beginPath(); g.moveTo(860, 0); g.lineTo(804, -16); g.lineTo(724, -3.5); g.lineTo(724, 3.5); g.lineTo(804, 16); g.closePath(); g.fill(); g.restore(); dark(g);
+    }
+    const size = fine ? 372 : 430; let x = 0;
+    if (fine) {
+      g.font = cf(size, 700); const w = g.measureText('188').width; g.font = cf(66, 500); const u = g.measureText('bpm').width, t = w + 14 + u;
+      x = (w - t) / 2; g.fillStyle = '#A9A69B'; text(g, 'bpm', x + w / 2 + 14, 522, 66, {b: 500, al: 'left'});
+    }
+    g.fillStyle = on ? W : '#5C5A54'; if (on) glow(g, px, 36, 'rgba(255,250,235,.38)');
+    text(g, num, x, fine ? 422 : 432, size); dark(g);
+    g.fillStyle = c; if (z >= 0) glow(g, px, 30, rgba(z > 0 ? ZC[z] : '#C9C6BB', .7));
+    text(g, s.txt, 0, fine ? 652 : 694, s.txt.length > 9 ? (fine ? 108 : 122) : fine ? 132 : 150); dark(g);
+    if (fine) { lamp(g, px, -512, 262, HEART, R, z === 5); lamp(g, px, 512, 262, CELL, '#FFB000', s.low); }
+  }
+  /* Binario acceso fino alla lancetta, ogni tratto con il colore della sua zona. */
+  function track(g, p) {
+    for (let k = 0; k <= 5 && k < p; k++) {
+      const [a0, z1] = gap(k), a1 = Math.min(z1, tachAng(p)), c = k ? ZC[k] : '#8B887F';
+      if (a1 <= a0) continue;
+      arc(g, 879, a0, a1, 54, rgba(c, .1)); arc(g, 879, a0, a1, 38, rgba(c, .22)); arc(g, 879, a0, a1, 22, c); arc(g, 879, a0, a1, 7, 'rgba(255,255,255,.38)');
+    }
+  }
+  const spr = {};                                             // ombra e alone della lancetta: sfumature già pronte, solo da ruotare
+  function blur(px, L, q, kind) {
+    const key = [Math.round(px * 1e4), L, q, kind].join('|');
+    if (spr[key]) return spr[key];
+    const ks = Object.keys(spr); if (ks.length > 15) for (const k of ks) delete spr[k];
+    const pad = 90, w = L + 2 * pad, h = 60 * q + 2 * pad, c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = Math.max(1, Math.ceil(w * px)); c.height = Math.max(1, Math.ceil(h * px));
+    g.scale(px, px); g.translate(pad, h / 2);
+    glow(g, px, kind ? 44 : 26, kind ? 'rgba(255,58,30,.85)' : 'rgba(0,0,0,.95)'); g.fillStyle = kind ? '#FF3A1C' : 'rgba(0,0,0,.6)'; blade(g, L, q); g.fill();
+    return spr[key] = {c, x: -pad, y: -h / 2, w: c.width / px, h: c.height / px};
+  }
+  const blade = (g, L, q) => { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 46, -7 * q); g.lineTo(60, -27 * q); g.lineTo(60, 27 * q); g.lineTo(L - 46, 7 * q); g.closePath(); };
+  /* Lancetta: ombra in basso a destra, alone, corpo a due spioventi e filo di luce al centro. */
+  function needle(g, px, a, L, q) {
+    const s = blur(px, L, q, 0), h = blur(px, L, q, 1), up = Math.cos(a) > Math.sin(a), lit = 'rgba(255,170,140,.5)', shade = 'rgba(120,0,0,.42)';
+    g.save(); g.translate(16, 26); g.rotate(a); g.drawImage(s.c, s.x, s.y, s.w, s.h); g.restore();
+    g.save(); g.rotate(a); g.drawImage(h.c, h.x, h.y, h.w, h.h);
+    blade(g, L, q); g.fillStyle = '#FF3A1C'; g.fill();
+    for (const m of [-1, 1]) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 46, 7 * q * m); g.lineTo(60, 27 * q * m); g.lineTo(60, 0); g.closePath(); g.fillStyle = (m < 0) === up ? lit : shade; g.fill(); }
+    g.beginPath(); g.moveTo(L - 8, 0); g.lineTo(80, -3.4 * q); g.lineTo(80, 3.4 * q); g.closePath();
+    g.fillStyle = grad(g.createLinearGradient(100, 0, L, 0), [[0, 'rgba(255,226,212,.15)'], [.5, 'rgba(255,226,212,.85)'], [1, 'rgba(255,240,232,1)']]); g.fill();
+    g.restore();
+  }
+  /* Mozzo lucido e vetro; con più fasce porta la lettera e il colore della sua. */
+  function top(g, px, r, col, let_) {
+    glow(g, px, 60, 'rgba(0,0,0,.95)'); g.shadowOffsetX = 16 * px; g.shadowOffsetY = 26 * px; disc(g, r); g.fillStyle = '#0B0B0C'; g.fill(); dark(g); g.shadowOffsetX = g.shadowOffsetY = 0;
+    ring(g, r * .9, r); g.fillStyle = metal(g, r); g.fill();
+    if (col) { ring(g, r * .75, r * .87); g.fillStyle = col; g.fill(); }
+    const q = r * (col ? .74 : .885);
+    disc(g, q); g.fillStyle = grad(g.createRadialGradient(-q * .4, -q * .5, 4, 0, 0, q), [[0, '#5A5C60'], [.35, '#26272A'], [.8, '#0C0C0D'], [1, '#000']]); g.fill();
+    g.save(); disc(g, q - 4); g.clip(); g.beginPath(); g.ellipse(0, -q * .52, q * .78, q * .46, 0, 0, TAU);
+    g.fillStyle = grad(g.createLinearGradient(0, -q, 0, q * .15), [[0, 'rgba(255,255,255,.42)'], [1, 'rgba(255,255,255,0)']]); g.fill(); g.restore();
+    if (let_) { g.fillStyle = W; text(g, let_, 0, 0, r * 1.02); }
+    g.save(); disc(g, 908); g.clip();                         // riflesso del vetro
+    g.beginPath(); g.moveTo(-1000, -1000); g.lineTo(560, -1000); g.quadraticCurveTo(60, -160, -1000, 330); g.closePath();
+    g.fillStyle = grad(g.createLinearGradient(-520, -900, 200, 240), [[0, 'rgba(255,255,255,.14)'], [.45, 'rgba(255,255,255,.03)'], [.72, 'rgba(255,255,255,0)']]); g.fill(); g.restore();
+  }
+  /* Strumento piccolo a mezzaluna, come livello carburante e temperatura. m = {lab: [inizio, metà, fondo scala], red: [da, a] o null} */
+  const half = t => Math.PI * (1 + t);
+  function mini(g, px, m) {
+    body(g, px, false, 0); rim(g);
+    if (m.red) arc(g, 838, half(m.red[0]), half(m.red[1]), 44, R);
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12, big = k % 6 === 0, red = m.red && t >= m.red[0] && t <= m.red[1];
+      glow(g, px, 26, red ? 'rgba(255,50,25,.7)' : 'rgba(255,250,235,.4)');
+      tick(g, half(t), big ? 680 : k % 3 ? 772 : 736, 858, big ? 42 : 20, red ? R : big ? W : '#C6C3B8');
+    }
+    glow(g, px, 34, 'rgba(255,250,235,.4)'); g.fillStyle = W;
+    text(g, m.lab[0], -498, 24, 246); text(g, m.lab[1], 0, -500, 246); text(g, m.lab[2], 498, 24, m.lab[2].length > 2 ? 212 : 246); dark(g);
+    lcd(g, -430, 268, 860, 470, 44);
+  }
+  function miniInfo(g, px, num, cap, warn) {
+    g.fillStyle = num === '—' ? '#5C5A54' : warn ? '#FFB000' : W; if (num !== '—') glow(g, px, 34, warn ? 'rgba(255,176,0,.6)' : 'rgba(255,250,235,.38)');
+    text(g, num, 0, 410, 290); dark(g);
+    g.fillStyle = '#B7B4AA'; text(g, cap, 0, 632, 168, {b: 500});
+  }
+  const reset = () => { tile = null; for (const k of Object.keys(spr)) delete spr[k]; };
+  return {base, info, track, needle, top, mini, miniInfo, half, reset};
+})();
 /* ---------- contagiri ----------
    La FC letta come il contagiri di un'auto. I numeri da 1 a 5 non sono migliaia di giri ma le zone: ogni numero sta all'inizio della sua
    zona, così oltre il 5 si è in Z5 (linea rossa). Le zone occupano archi uguali, il minimo è la FC a riposo, il fondo scala la FCmax.
-   Cifre dei bpm al centro, tacca chiara sulla massima della sessione, spia accesa in Z5. Il quadrante fisso si disegna una volta sola. */
+   Nel display i bpm con zona e intensità, lancetta gialla sulla massima della sessione, spia a cuore accesa in Z5. */
 const tachOn = () => cfg.view === 'tach';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const TACH_RED = '#FF6A55', TACH_ND = '#FF4B2E', TACH_PEG = -.07;
+const TACH_PEG = -.07;
 const tach = CHS.map(() => ({x: TACH_PEG, v: 0, to: TACH_PEG, val: 0, zone: -1, peak: 0, t0: 0, s: null}));
-const tachFaces = {}, tachPk = CHS.map(() => ({id: 0, n: 0, m: 0}));
-let tachRaf = 0, tachPrev = 0, tachFont = 0;
+const tachPk = CHS.map(() => ({id: 0, n: 0, m: 0}));
+const side = [0, 1].map(() => ({x: 0, v: 0, to: 0, t0: 0}));  // strumenti piccoli del display: TRIMP e batteria della fascia
+let sideS = null, dispSolo = -1;
+let tachRaf = 0, tachPrev = 0, tachFont = 0, tachWait = false;
 /* Limiti in bpm delle tacche 0–6: riposo, inizio di Z1…Z5, FCmax. */
 function tachScale(i) {
   const z = zones(i), lb = lowerBounds(z), e = [Math.min(z.hrRest, lb[0] - 10), ...lb, Math.max(z.hrMax, lb[4] + 5)];
@@ -5883,16 +6142,33 @@ function tachSet(i) {
   t.to = tachPos(s.e, v);
   t.peak = ses.state !== 'idle' && ses.has[i] ? sesMax(i) : 0;
 }
-/* Aggiorna i valori e, se serve, fa muovere le lancette. Con sweep = true corsa completa della lancetta, come all'accensione del quadro. */
+/* Aggiorna i valori e, se serve, fa muovere le lancette. Con sweep = true corsa completa, come all'accensione del quadro. */
 function tachTick(sweep) {
   if (!tachOn() || document.visibilityState !== 'visible') return;
-  const now = performance.now();
-  for (const i of shownChs()) { tachSet(i); if (sweep && !calm.matches) tach[i].t0 = now; }
+  for (const i of shownChs()) { tachSet(i); if (sweep && !calm.matches) tach[i].t0 = -2; }
+  if (sweep && !calm.matches) for (const q of side) q.t0 = -2;
   if (!tachRaf) { tachPrev = 0; tachRaf = requestAnimationFrame(tachStep); }
 }
 function tachCv(i) {
   if (dispOn()) return $('xt' + i);
   return tab === 'live' && !document.fullscreenElement && !document.querySelector('.chartcard.max') ? $('tc' + i) : null;
+}
+/* Un passo della lancetta: corsa di accensione oppure molla smorzata, che arriva in circa mezzo secondo. true se si muove ancora. */
+function tachMove(t, now, dt, full) {
+  if (t.t0 < 0) {                                             // il primo fotogramma prepara gli strati: la corsa parte da quello dopo
+    t.t0 = t.t0 < -1 ? -1 : now; t.x = 0; t.v = 0;
+    return true;
+  }
+  if (t.t0) {
+    const p = Math.max(0, now - t.t0) / 1500, e = q => q < .5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q);
+    if (p >= 1) { t.t0 = 0; t.x = t.to; t.v = 0; return false; }
+    t.x = p < .5 ? full * e(p * 2) : full + (t.to - full) * e(p * 2 - 1);
+    return true;
+  }
+  if (calm.matches) { t.x = t.to; t.v = 0; return false; }
+  t.v += (90 * (t.to - t.x) - 14.5 * t.v) * dt; t.x += t.v * dt;
+  if (Math.abs(t.to - t.x) < full * 4e-4 && Math.abs(t.v) < full * .002) { t.x = t.to; t.v = 0; return false; }
+  return true;
 }
 function tachStep(now) {
   tachRaf = 0;
@@ -5900,124 +6176,78 @@ function tachStep(now) {
   const dt = tachPrev ? Math.min(.05, (now - tachPrev) / 1000) : .016;
   tachPrev = now;
   let moving = false;
+  tachWait = false;
+  const paint = (cv, f) => { if (cv) try { f(cv); } catch (e) { console.error(e); } };
   for (const i of shownChs()) {
-    const t = tach[i];
-    if (!t.s) tachSet(i);
-    if (t.t0) {
-      const p = Math.max(0, now - t.t0) / 1500, e = q => q < .5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q);
-      if (p >= 1) { t.t0 = 0; t.x = t.to; t.v = 0; }
-      else { t.x = p < .5 ? 6 * e(p * 2) : 6 + (t.to - 6) * e(p * 2 - 1); moving = true; }
-    } else if (calm.matches) { t.x = t.to; t.v = 0; }
-    else {                                                  // molla smorzata: la lancetta arriva in circa mezzo secondo
-      t.v += (90 * (t.to - t.x) - 14.5 * t.v) * dt; t.x += t.v * dt;
-      if (Math.abs(t.to - t.x) < .002 && Math.abs(t.v) < .012) { t.x = t.to; t.v = 0; } else moving = true;
-    }
-    const cv = tachCv(i);
-    if (cv) { try { drawTach(cv, i); } catch (e) { console.error(e); } }
+    if (!tach[i].s) tachSet(i);
+    if (tachMove(tach[i], now, dt, 6)) moving = true;
+    paint(tachCv(i), cv => drawTach(cv, i));
   }
-  if (moving) tachRaf = requestAnimationFrame(tachStep);
+  if (dispOn() && sideS) side.forEach((q, k) => {
+    q.to = sideS[k].pos;
+    if (tachMove(q, now, dt, 1)) moving = true;
+    paint($('dg' + k), cv => drawSide(cv, k));
+  });
+  if (moving || tachWait) tachRaf = requestAnimationFrame(tachStep);
 }
-function tachFace(cv, i, S, d) {
-  const e = tach[i].s.e, key = [S, d, tach[i].s.k, FONT, tachFont].join('|');
-  let f = tachFaces[cv.id];
-  if (f && f.key === key) return f.c;
-  const c = document.createElement('canvas'), g = c.getContext('2d'), m = S / 2, R = m - 1.5, big = R >= 115;
-  c.width = c.height = Math.max(1, Math.round(S * d));
-  g.scale(d, d);
-  const disc = g.createRadialGradient(m, m - R * .35, R * .1, m, m, R);
-  disc.addColorStop(0, '#1D1D1A'); disc.addColorStop(1, '#0A0A09');
-  g.beginPath(); g.arc(m, m, R * .985, 0, 7); g.fillStyle = disc; g.fill();
-  const bz = g.createLinearGradient(0, 0, 0, S);
-  bz.addColorStop(0, '#85827A'); bz.addColorStop(.5, '#3A3A36'); bz.addColorStop(1, '#5A5952');
-  g.lineWidth = Math.max(1.5, R * .02); g.strokeStyle = bz; g.stroke();
-  // zone sul bordo
-  g.lineWidth = R * .055;
-  for (let z = 0; z <= 5; z++) {
-    g.strokeStyle = z === 5 ? ZC[5] : rgba(ZC[z], .5);
-    g.beginPath(); g.arc(m, m, R * .922, tachAng(z) + (z ? .012 : 0), tachAng(z + 1) - (z < 5 ? .012 : 0)); g.stroke();
+/* Superficie di disegno grande quanto i pixel veri dello schermo, senza ingrandimenti: è ciò che tiene nitidi i bordi. */
+function tachFit(cv) {
+  const W = cv.clientWidth, H = cv.clientHeight, r = window.devicePixelRatio || 1, d = Math.min(4, r);
+  if (!W || !H) return null;
+  const [bw, bh] = cv.dp && d === r && Math.abs(cv.dp[0] - W * d) < 2 && Math.abs(cv.dp[1] - H * d) < 2 ? cv.dp : [Math.round(W * d), Math.round(H * d)], n = Math.min(bw, bh);
+  if (cv.width !== bw || cv.height !== bh) {                  // rotazione o barre che spariscono: si ridisegna quando la misura è ferma
+    const now = performance.now(), k = bw + 'x' + bh;
+    if (cv.want !== k) { cv.want = k; cv.since = now; }
+    if (now - cv.since < 70) { tachWait = true; return null; }
+    cv.width = bw; cv.height = bh;
   }
-  // tacche: una lunga a ogni numero, media a metà zona, fini a ogni decimo (ogni quinto sui quadranti piccoli)
-  for (let k = 0; k <= 60; k++) {
-    const lng = k % 10 === 0, mid = k % 10 === 5;
-    if (!lng && !(big ? true : k % 2 === 0)) continue;
-    const a = tachAng(k / 10), red = k >= 50, r1 = R * .88, r0 = r1 - R * (lng ? .115 : mid && big ? .07 : .045);
-    g.strokeStyle = red ? TACH_RED : lng ? C.ink : mid ? C.ink2 : '#77746B';
-    g.lineWidth = lng ? Math.max(2, R * .024) : mid ? Math.max(1.2, R * .012) : Math.max(1, R * .008);
-    g.beginPath(); g.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0); g.lineTo(m + Math.cos(a) * r1, m + Math.sin(a) * r1); g.stroke();
-  }
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = cf(R * (big ? .27 : .29), 700);
-  for (let z = 1; z <= 5; z++) {
-    const a = tachAng(z), r = R * (!big ? .6 : z % 2 ? .545 : .505);
-    g.fillStyle = z === 5 ? TACH_RED : C.ink;
-    g.fillText(String(z), m + Math.cos(a) * r, m + Math.sin(a) * r + R * .012);
-  }
-  if (big) {                                                // bpm a cui inizia ogni zona, riposo e massima ai due estremi
-    g.font = cf(Math.max(12, R * .088), 700);
-    for (let k = 0; k <= 6; k++) {
-      const a = tachAng(k), side = k === 0 || k === 6, r = R * (side ? .68 : .702);
-      g.fillStyle = k >= 5 ? TACH_RED : C.ink2;
-      g.fillText(String(e[k]), m + Math.cos(a) * r, m + Math.sin(a) * r + 1);
-    }
-  }
-  g.fillStyle = C.ink2; g.font = cf(Math.max(11, R * .088));
-  g.fillText('zona', m, m - R * (big ? .33 : .32));
-  tachFaces[cv.id] = {key, c};
-  return c;
-}
-function drawTach(cv, i) {
-  const W = cv.clientWidth, H = cv.clientHeight, t = tach[i], e = t.s.e, zz = t.zone;
-  if (!W || !H) return;
-  const d = Math.min(3, window.devicePixelRatio || 1), bw = Math.round(W * d), bh = Math.round(H * d), S = Math.min(W, H);
-  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-  const g = cv.getContext('2d'), ox = Math.round((W - S) / 2 * d), oy = Math.round((H - S) / 2 * d), m = S / 2, R = m - 1.5;
+  const g = cv.getContext('2d'), ox = (bw - n) >> 1, oy = (bh - n) >> 1, px = (n / 2 - 1) / 1000;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, bw, bh);
-  g.drawImage(tachFace(cv, i, S, d), ox, oy);
-  g.setTransform(d, 0, 0, d, ox, oy);
-  g.lineCap = 'butt'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (zz >= 0) {                                            // zona attuale accesa
-    g.strokeStyle = zz ? ZC[zz] : '#85827A'; g.lineWidth = R * .082;
-    g.beginPath(); g.arc(m, m, R * .922, tachAng(zz) + (zz ? .012 : 0), tachAng(zz + 1) - (zz < 5 ? .012 : 0)); g.stroke();
+  return {g, n, px, S: n / d, id: cv.id, at: () => g.setTransform(px, 0, 0, px, ox + n / 2, oy + n / 2), put: c => { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, ox, oy); }};
+}
+const tachLay = {};
+/* Strato già disegnato, rifatto solo quando cambia ciò che mostra. */
+function tachLayer(f, name, key, paint) {
+  const q = tachLay[f.id] || (tachLay[f.id] = {}), k = [f.n, FONT, tachFont, key].join('|');
+  if (!q[name] || q[name].k !== k) {
+    const c = q[name] ? q[name].c : document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = f.n; g.setTransform(f.px, 0, 0, f.px, f.n / 2, f.n / 2);
+    paint(g); q[name] = {k, c};
   }
-  if (t.peak > 0) {                                         // massima della sessione
-    const a = tachAng(Math.max(0, Math.min(6, tachPos(e, t.peak)))), c = Math.cos(a), n = Math.sin(a), w = Math.max(3, R * .034);
-    g.fillStyle = C.ink;
-    g.beginPath(); g.moveTo(m + c * R * .872, m + n * R * .872); g.lineTo(m + c * R * .755 - n * w, m + n * R * .755 + c * w); g.lineTo(m + c * R * .755 + n * w, m + n * R * .755 - c * w); g.closePath(); g.fill();
-  }
-  const z5 = zz === 5, lr = Math.max(3.5, R * .05), lx = m + R * .84, ly = m - R * .84;           // spia di Z5
-  g.save();
-  if (z5) { g.shadowColor = '#FF2A1A'; g.shadowBlur = R * .16 * d; }
-  g.fillStyle = z5 ? '#FF3B28' : '#2B0E0A';
-  g.beginPath(); g.arc(lx, ly, lr, 0, 7); g.fill();
-  g.restore();
-  g.strokeStyle = z5 ? '#FFB3A6' : C.axis; g.lineWidth = 1; g.beginPath(); g.arc(lx, ly, lr + 1.5, 0, 7); g.stroke();
-  // bpm e zona, nello spazio che la lancetta non raggiunge
-  const num = t.val > 0 ? String(t.val) : '--', st = sensors[i];
-  g.fillStyle = t.val > 0 ? C.ink : C.ink3;
-  g.font = cf(R * .43, 700);
-  const nw = g.measureText('188').width;
-  g.fillText(num, m, m + R * .46);
-  g.fillStyle = C.ink2; g.font = cf(Math.max(11, R * .088)); g.textAlign = 'left';
-  if (R >= 95) g.fillText('bpm', m + nw / 2 + R * .035, m + R * .585);
-  g.textAlign = 'center';
-  const txt = zz >= 0 ? zoneName(zz) + ' · ' + intensity(zones(i), t.val) + '%' : !st.wanted ? 'Non connessa' : st.state !== 'streaming' || stale(i) ? 'In attesa' : 'Senza contatto';
-  g.font = cf(Math.max(12, R * .115), 700);
-  const tw = g.measureText(txt).width + Math.max(10, R * .09), th = Math.max(16, R * .15), ty = m + R * .775;
-  if (zz >= 0) { g.fillStyle = ZC[zz]; g.fillRect(m - tw / 2, ty - th / 2, tw, th); }
-  g.fillStyle = zz > 0 ? '#000' : zz === 0 ? C.ink : C.ink3;
-  g.fillText(txt, m, ty + th * .04);
-  // lancetta e perno con la lettera della fascia
-  g.save();
-  g.translate(m, m); g.rotate(tachAng(t.x));
-  g.shadowColor = 'rgba(255,75,46,.55)'; g.shadowBlur = R * .05 * d;
-  g.fillStyle = TACH_ND;
-  g.beginPath(); g.moveTo(R * .86, -R * .007); g.lineTo(R * .86, R * .007); g.lineTo(0, R * .034); g.lineTo(-R * .22, R * .042); g.lineTo(-R * .22, -R * .042); g.lineTo(0, -R * .034); g.closePath(); g.fill();
-  g.restore();
-  const hr = Math.max(10, R * .125);
-  g.beginPath(); g.arc(m, m, hr + R * .022, 0, 7); g.fillStyle = '#0A0A09'; g.fill(); g.strokeStyle = C.axis; g.lineWidth = Math.max(1, R * .01); g.stroke();
-  g.beginPath(); g.arc(m, m, hr, 0, 7); g.fillStyle = SC[i]; g.fill();
-  g.fillStyle = '#000'; g.font = cf(hr * 1.35, 700); g.fillText(L(i), m, m + hr * .08);
+  return q[name].c;
+}
+/* Gli strati del display a schermo intero pesano: si liberano alla chiusura. */
+function tachFree() { for (const id of Object.keys(tachLay)) if (!/^tc/.test(id)) delete tachLay[id]; }
+/* In secondo piano Android può svuotare la memoria grafica: al rientro si ridisegna tutto da capo. */
+function tachRenew() { for (const id of Object.keys(tachLay)) delete tachLay[id]; Dial.reset(); tachTick(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tachRenew(); });
+function drawTach(cv, i) {
+  const f = tachFit(cv);
+  if (!f) return;
+  const t = tach[i], st = sensors[i], fine = f.S >= 250, zz = t.zone, many = activeChs().length > 1, hub = fine ? 148 : 176;
+  const txt = zz >= 0 ? zoneName(zz) + '  ' + intensity(zones(i), t.val) + '%' : !st.wanted ? 'Non connessa' : st.state !== 'streaming' || stale(i) ? 'In attesa' : 'Senza contatto';
+  const peak = t.peak > 0 ? Math.max(0, Math.min(6, tachPos(t.s.e, t.peak))) : null, low = st.wanted && st.battery >= 0 && st.battery <= 15;
+  f.put(tachLayer(f, 'b', [fine, t.s.k].join(), g => Dial.base(g, f.px, fine, t.s.e)));
+  f.put(tachLayer(f, 'i', [fine, t.val, zz, txt, peak, low].join(), g => Dial.info(g, f.px, fine, {val: t.val, zone: zz, txt, peak, low})));
+  f.at();
+  Dial.track(f.g, t.x);
+  Dial.needle(f.g, f.px, tachAng(t.x), 838, fine ? 1 : 1.35);
+  f.put(tachLayer(f, 't', many ? i : '-', g => Dial.top(g, f.px, hub, many ? SC[i] : '', many ? L(i) : '')));
+}
+/* Dati dei due strumenti piccoli: carico accumulato (fondo scala che cresce) e batteria della fascia. */
+function sideSet(i, st) {
+  const v = st ? trimpEdwards(st.zoneMs) : 0, M = [50, 100, 150, 200, 300, 400, 600, 800].find(m => v < m * .97) || 1200, b = sensors[i].wanted ? sensors[i].battery : -1;
+  sideS = [{lab: ['0', String(M / 2), String(M)], red: null, pos: Math.min(1.03, v / M), num: String(Math.round(v)), cap: 'TRIMP', low: false},
+    {lab: ['0', '½', '1'], red: [0, .15], pos: b >= 0 ? b / 100 : 0, num: b >= 0 ? b + '%' : '—', cap: 'batteria', low: b >= 0 && b <= 15}];
+}
+function drawSide(cv, k) {
+  const f = tachFit(cv), m = sideS[k];
+  if (!f) return;
+  f.put(tachLayer(f, 'b', m.lab.join(), g => Dial.mini(g, f.px, m)));
+  f.put(tachLayer(f, 'i', [m.num, m.low].join(), g => Dial.miniInfo(g, f.px, m.num, m.cap, m.low)));
+  f.at(); Dial.needle(f.g, f.px, Dial.half(side[k].x), 800, 1.9);
+  f.put(tachLayer(f, 't', '', g => Dial.top(g, f.px, 190, '', '')));
 }
 function setView(v) {
   cfg.view = v === 'tach' ? 'tach' : 'num';
@@ -6027,6 +6257,42 @@ function setView(v) {
 function renderView() {
   $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === cfg.view)));
   $('dView').textContent = tachOn() ? 'Cifre' : 'Contagiri';
+}
+/* Nome breve della fascia, senza il codice seriale finale. */
+const dispName = i => (sensors[i].wanted ? sensors[i].name : ses.names[i] || 'Fascia ' + L(i)).replace(/^Demo · /, '').replace(/\s+[0-9A-F]{4,}$/i, '');
+/* Dal contagiri della scheda Live allo schermo intero: con più fasce si apre quella toccata, un altro tocco le mostra tutte. */
+function openTach(i) {
+  dispSolo = activeChs().length > 1 ? i : -1;
+  if (!dispOn()) toggleFs($('disp'), false);
+}
+/* Gira lo schermo anche con la rotazione automatica del telefono disattivata. */
+async function dispRotate() {
+  const land = innerWidth > innerHeight;
+  if (NAT) { NAT.full(true, !land); return; }
+  try { await screen.orientation.lock(land ? 'portrait' : 'landscape'); } catch (e) { toast('Qui la rotazione non si può forzare: gira il telefono con la rotazione automatica attiva'); }
+}
+/* Grandezza degli strumenti: quello principale riempie il lato corto, i due piccoli prendono lo spazio che resta. Da 3 fasce in su la griglia
+   che dà i quadranti più grandi. */
+function dispFit(n) {
+  const d = $('disp'), q = getComputedStyle(d), h = s => { const e = d.querySelector(s); return e ? e.offsetHeight : 0; }, land = innerWidth > innerHeight, r = window.devicePixelRatio || 1;
+  const W = d.clientWidth - parseFloat(q.paddingLeft) - parseFloat(q.paddingRight), H = d.clientHeight - parseFloat(q.paddingTop) - parseFloat(q.paddingBottom), top = h('.dtop'), fit = v => Math.floor(Math.max(0, v) * r) / r + 'px';
+  if (n > 2) {
+    const G = H - top - h('.dfoot') - 20; let best = [0, 1];
+    for (let c = 1; c <= n; c++) { const s = Math.min((W + 20) / c, G / Math.ceil(n / c) - 44); if (s > best[0]) best = [s, c]; }
+    const g = document.querySelector('.dgrid').style; g.setProperty('--dc', best[1]); g.setProperty('--dr', Math.ceil(n / best[1])); g.setProperty('--ds', fit(best[0]));
+    return;
+  }
+  if (n === 2) return;
+  const dial = land ? Math.min(H - 10, W * .52) : Math.min(W + 18, (H - top) * .66), free = land ? H - top - 16 : H - top - dial - 12;
+  let mini = Math.min(land ? (W - dial) / 2 - 12 : (W - 12) / 2, dial * (land ? .5 : .47));
+  d.style.setProperty('--dial', fit(dial));
+  for (let k = 0; k < 3; k++) {                               // i riquadri dei dati crescono con lo strumento: si prova e si corregge
+    d.style.setProperty('--mini', fit(mini));
+    const over = mini + h('.dsn') + h('.trip') + 20 - free;
+    if (over <= 0) break;
+    mini -= over;
+  }
+  d.classList.toggle('nomini', mini < 84);
 }
 
 /* ---------- schermo intero ---------- */
@@ -6065,7 +6331,7 @@ function afterFs() {
   document.querySelectorAll('.chartcard').forEach(card => {
     const on = fsOn(card);
     setFsIcon(card, on);
-    if (card.id === 'disp') card.hidden = !on;
+    if (card.id === 'disp') { card.hidden = !on; if (!on) { dispSolo = -1; tachFree(); } }
   });
   if (!document.fullscreenElement) { try { screen.orientation.unlock(); } catch (e) { /* niente */ } }
   renderDisplay();
@@ -6081,7 +6347,11 @@ function renderDisplay() {
   const chip = $('dChip'), st = {rec: ['● REC', C.rec, C.on], pause: ['Pausa', C.warn, C.on], stop: ['Terminata', C.s2, C.ink2]}[ses.state] || ['Anteprima', C.s2, C.ink2];
   chip.textContent = st[0]; chip.style.background = st[1]; chip.style.color = st[2];
   const vals = CHS.map(i => current(i));
-  const act = activeChs(), shown = act.length ? act : [0, 1], n = shown.length, many = n > 2, land = innerWidth > innerHeight;
+  const act = activeChs(), solo = act.length > 1 && act.includes(dispSolo), shown = solo ? [dispSolo] : act.length ? act : [0, 1], n = shown.length, many = n > 2, land = innerWidth > innerHeight, gauge = tachOn();
+  const box = $('disp').classList;
+  box.toggle('one', n === 1); box.toggle('two', n === 2); box.toggle('many', many);
+  $('dRot').hidden = !gauge || !(NAT || (screen.orientation && screen.orientation.lock));
+  sideS = null;
   const cols = !many ? 1 : land ? Math.ceil(n / 2) : 2, rows = !many ? n : Math.ceil(n / cols), grid = document.querySelector('.dgrid');
   grid.classList.toggle('many', many);
   if (many) { grid.style.setProperty('--dc', cols); grid.style.setProperty('--dr', rows); grid.style.setProperty('--dbf', 'min(' + Math.round(52 / rows) + 'vh,' + Math.round(30 / cols) + 'vw)'); }
@@ -6090,7 +6360,7 @@ function renderDisplay() {
     $('xp' + i).hidden = !shown.includes(i);
     if (!shown.includes(i)) continue;
     zoneScale(i, z, v, 'x');
-    $('xn' + i).textContent = cardTeam() ? (cardAth(i) || {}).athlete || 'Atleta' : s.wanted ? s.name.replace(/^Demo · /, '') : ses.names[i] || 'Fascia ' + L(i);
+    $('xn' + i).textContent = cardTeam() ? (cardAth(i) || {}).athlete || 'Atleta' : gauge ? dispName(i) : s.wanted ? s.name.replace(/^Demo · /, '') : ses.names[i] || 'Fascia ' + L(i);
     const qb = sigBars(sigNow(i));
     $('xs' + i).innerHTML = qb >= 0 ? sigSvg(qb, 1.3) : '';
     const b = $('xb' + i);
@@ -6113,10 +6383,22 @@ function renderDisplay() {
     const hv = liveRmssd(i);
     if (hv >= 0) m += (m ? ' · ' : '') + 'RMSSD ' + hv + ' ms';
     $('xm' + i).textContent = m;
+    $('xp' + i).setAttribute('role', 'group'); $('xp' + i).setAttribute('aria-label', $('xn' + i).textContent + ': ' + (v > 0 ? v + ' bpm, ' : '') + dz.textContent);
+    if (!gauge) continue;
+    const cs = ses.state === 'idle' ? null : chStats(ses, i, lowerBounds(z)), has = !!cs && cs.validMs > 0, duo = (a, b) => '<small>' + a + '</small>' + b;
+    $('xq' + i + 'l').innerHTML = has ? duo('Media', cs.avg) : ''; $('xq' + i + 'r').innerHTML = has ? duo('Max', cs.max) : '';
+    if (n > 1) continue;
+    const kc = has ? kcalKeytel(ses, i, z) : null;
+    sideSet(i, has ? cs : null);
+    $('dsA').textContent = z.athlete || 'Atleta';
+    $('dsB').innerHTML = $('xs' + i).innerHTML + '<span></span>'; $('dsB').lastChild.textContent = dispName(i);
+    $('tpA').textContent = has ? cs.avg : '—'; $('tpM').textContent = has ? cs.max : '—'; $('tpZ').textContent = has ? fmtDur(cs.zoneMs[4] + cs.zoneMs[5]) : '—';
+    $('tpKt').textContent = kc !== null || hv < 0 ? 'kcal' : 'RMSSD'; $('tpK').textContent = kc !== null ? Math.round(kc) : hv >= 0 ? hv : '—';
   }
   const vv = shown.map(i => vals[i]).filter(v => v > 0);
   $('dFoot').textContent = !sesSame() || vv.length < 2 ? '' : n === 2 ? 'Differenza ' + L(shown[0]) + ' − ' + L(shown[1]) + ': ' + sg(vals[shown[0]] - vals[shown[1]], 0) + ' bpm' : 'Scarto tra le fasce: ' + (Math.max(...vv) - Math.min(...vv)) + ' bpm';
-  document.querySelector('.dgrid').classList.toggle('one', act.length === 1);
+  document.querySelector('.dgrid').classList.toggle('one', n === 1);
+  if (gauge) dispFit(n);
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = document.querySelector('.chartcard.max'); if (m) exitFs(m); } });
 addEventListener('popstate', () => { const m = document.querySelector('.chartcard.max'); if (m) exitFs(m); });
@@ -6444,7 +6726,7 @@ async function onFontFile(e) {
 }
 
 /* ---------- app Android: testi, batteria, aggiornamenti ---------- */
-const APK_READY = false;
+const APK_READY = false;                                      // app Android in pausa
 function nativeUi() {
   let inf = {};
   try { inf = JSON.parse(NAT.info()); } catch (e) { /* versione sconosciuta */ }
@@ -6570,6 +6852,13 @@ $('labKeys').addEventListener('click', e => { const b = e.target.closest('button
 $('lrGo').addEventListener('click', () => { if (lab.rec) labRecStop(); else if (lab.done) ask('Nuova registrazione?', 'Quella in memoria viene sostituita: esportala prima, se ti serve.', 'Nuova', labRecStart); else labRecStart(); });
 $('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) labExport(+b.dataset.x); });
 $('dView').addEventListener('click', () => setView(tachOn() ? 'num' : 'tach'));
+$('dRot').addEventListener('click', dispRotate);
+$('dgrid').addEventListener('click', e => {                   // con più fasce un tocco ingrandisce un quadrante, il successivo le rimostra tutte
+  const c = e.target.closest('.dp'), act = activeChs();
+  if (!c || act.length < 2) return;
+  dispSolo = act.includes(dispSolo) ? -1 : +c.id.slice(2);
+  renderDisplay(); tachTick(true);
+});
 segBind('hrvSeg', v => { hrvMode = v; delete hov['cv-hrv']; sched('cv-hrv'); });
 segBind('subView', v => { subMode = v; sched('cv-sub'); });
 segBind('chSeg', v => { gCh = +v; for (const id in hov) delete hov[id]; renderChSeg(); sched(...CHART_IDS); });
@@ -6645,8 +6934,13 @@ $('hList').addEventListener('click', e => {
   else if (e.target.closest('#hMore')) { histAll = true; renderHist(); }
 });
 ['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(bindHover);
-const ro = new ResizeObserver(entries => { let tc = false; for (const en of entries) { if (/^[tx][ct]\d$/.test(en.target.id)) tc = true; else sched(en.target.id); } if (tc) tachTick(); });
-for (const i of CHS) { ro.observe($('tc' + i)); ro.observe($('xt' + i)); }
+const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.target.id); });
+/* I quadranti chiedono la grandezza esatta in pixel dello schermo, così il disegno non viene mai ricampionato. */
+const tro = new ResizeObserver(entries => { for (const en of entries) { const b = en.devicePixelContentBoxSize; en.target.dp = b && b[0] ? [b[0].inlineSize, b[0].blockSize] : null; } tachTick(); });
+for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), 'dg0', 'dg1']) {
+  $(id).addEventListener('contextrestored', tachRenew);
+  try { tro.observe($(id), {box: 'device-pixel-content-box'}); } catch (e) { tro.observe($(id)); } }
+addEventListener('resize', () => { if (dispOn()) renderDisplay(); });
 ['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(id => ro.observe($(id)));
 readFont();
 if (document.fonts) document.fonts.ready.then(() => { readFont(); tachFont++; tachTick(); redrawAll(); });

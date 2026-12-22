@@ -1,4 +1,4 @@
-# PalmHR 1.6 – web app installabile
+# PalmHR 1.8 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
 
@@ -20,14 +20,15 @@ Con la demo, **+ Aggiungi una fascia simulata** arriva fino a 7 fasce: A e B sim
 
 ## Contagiri
 
-In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri mostra la FC come il quadro di un'auto, uno per fascia (fino a 7):
+In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri mostra la FC come lo strumento di un'auto: ghiera in metallo, quadrante retroilluminato, lancetta con la sua ombra. **Tocca il quadrante per averlo a tutto schermo**, in verticale o in orizzontale; **Ruota** gira lo schermo anche con la rotazione automatica del telefono disattivata. Il disegno usa tutti i pixel dello schermo, quindi resta nitido a ogni grandezza.
 
-- i numeri da 1 a 5 sono le zone, non le migliaia di giri: ogni numero sta all'inizio della sua zona, quindi con la lancetta oltre il 5 sei in Z5, dove comincia la linea rossa;
-- accanto ai numeri, sui quadranti grandi, i bpm a cui inizia ogni zona, la FC a riposo (il minimo) e la FCmax (il fondo scala), presi dal profilo dell'atleta;
-- le zone occupano archi uguali, anche con soglie personalizzate di ampiezza diversa;
-- al centro i bpm e la percentuale; la tacca chiara segna la FC massima della sessione; la spia in alto a destra si accende in Z5.
+- I numeri da 1 a 5 sono le zone, non le migliaia di giri: ogni numero sta all'inizio della sua zona, quindi con la lancetta oltre il 5 sei in Z5, dove comincia la linea rossa.
+- La scala interna riporta i bpm a cui inizia ogni zona; ai due estremi ci sono la FC a riposo (il minimo) e la FCmax (il fondo scala), presi dal profilo dell'atleta.
+- Le zone occupano archi uguali, anche con soglie personalizzate di ampiezza diversa. Il bordo si accende fino alla lancetta, ogni tratto con il colore della sua zona.
+- Nel display ci sono i bpm, la zona e la percentuale della FCmax (o della FC di riserva, se le zone usano Karvonen).
+- La lancetta gialla sul bordo segna la FC massima della sessione. Il cuore rosso si accende in Z5, la batteria gialla quando la fascia è al 15% o meno.
 
-Lo trovi anche nel display a schermo intero, in verticale e in orizzontale: il pulsante in alto passa da un modo all'altro.
+A tutto schermo con una fascia compaiono anche due strumenti piccoli: il TRIMP di Edwards accumulato, con il fondo scala che cresce con il carico, e la batteria della fascia. Sotto, FC media e massima, tempo in Z4–Z5 e kcal (RMSSD se nel profilo mancano peso o età). Con due o più fasce si apre il quadrante toccato: un altro tocco le mostra tutte.
 
 ## Polar Lab: ECG e altri sensori
 
@@ -50,7 +51,21 @@ I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). 
 
 Nella scheda **Live**, sotto il timer, scegli l'**Atleta** e il tipo di **Allenamento**. Con **Impostazioni › Stesso atleta su tutte le fasce** disattivato compare un atleta per ogni fascia collegata (**Atleta A** … **Atleta G**), e il nome dell'atleta compare anche sulla scheda della fascia. Se all'avvio due fasce sono sullo stesso atleta, l'app lo segnala: va bene per confrontare due fasce sulla stessa persona. I tipi pronti sono Allenamento, Partita, Tecnico-tattico, Small-sided games, HIIT / intermittente, Ripetute, Corsa continua, Forza, Prevenzione, Riatletizzazione, Recupero, Test incrementale e Test submassimale; **＋ Nuovo tipo…** ne aggiunge altri.
 
-**＋ Nuovo atleta…** aggiunge una persona all'elenco. FCmax, FC a riposo, zone, peso ed età si impostano in **Impostazioni › Profilo dell’atleta**, dove scegli l'atleta da modificare, ne crei uno nuovo o lo elimini; cambiare il profilo non cambia gli atleti assegnati alle fasce. Ogni atleta ha il suo profilo, e zone e carico di una sessione usano quello dell'atleta associato. Due atleti non possono avere lo stesso nome.
+**＋ Nuovo atleta…** aggiunge una persona all'elenco. La finestra chiede nome ed età (facoltativa). FCmax, FC a riposo, zone, peso ed età si impostano in **Impostazioni › Profilo dell’atleta**, dove scegli l'atleta da modificare, ne crei uno nuovo o lo elimini; cambiare il profilo non cambia gli atleti assegnati alle fasce. Ogni atleta ha il suo profilo, e zone e carico di una sessione usano quello dell'atleta associato. Due atleti non possono avere lo stesso nome.
+
+### FCmax misurata o stimata dall'età
+
+Nel profilo, **FC massima** può essere **Misurata** (la inserisci tu) o **Stimata dall’età**: si calcola da sola e si aggiorna se cambi l'età. Un atleta creato con l'età parte già dalla stima. Formule disponibili:
+
+| Formula | FCmax | Note |
+|---|---|---|
+| Tanaka et al., 2001 (predefinita) | 208 − 0,7 × età | adulti sani, uomini e donne; la meno lontana dal vero anche sotto i 18 anni (Cicone et al., 2019) |
+| Nes et al., 2013 (HUNT) | 211 − 0,64 × età | 3320 adulti sani; errore standard 10,8 bpm |
+| Gellish et al., 2007 | 207 − 0,7 × età | dati longitudinali |
+| Gulati et al., 2010 | 206 − 0,88 × età | solo donne |
+| Classica | 220 − età | sotto i 18 anni sovrastima di circa 12 bpm |
+
+È una stima: sul singolo atleta l'errore è di circa 11 bpm, quindi appena hai una FCmax misurata usa quella. Nella scheda Zone la FCmax stimata è indicata come tale, e se durante la sessione la FC la supera (media su 5″) compare un avviso con il valore raggiunto.
 
 Durante la registrazione le due scelte valgono per la sessione in corso, quindi puoi correggerle senza fermarla. Prima dell'avvio e dopo **Stop** valgono per la prossima sessione: quella appena terminata compare sopra, con **Modifica** per cambiarne atleta o tipo.
 
@@ -146,7 +161,7 @@ Per una coppia di fasce sulla stessa persona (con «stesso atleta» tutte le cop
 
 ## Schermo intero
 
-Ogni grafico ha il pulsante **⤢**: si apre a schermo intero e ruota in orizzontale, con gli indicatori a sinistra e il grafico a destra. Il pulsante **⤢** nella scheda Sessione apre il **display**: un riquadro per fascia con FC a caratteri grandi, zona, segnale, media, massima e TRIMP, da leggere a distanza durante l'allenamento (con due fasce sulla stessa persona anche la differenza tra le due). Si esce con lo stesso pulsante o con il tasto Indietro.
+Ogni grafico ha il pulsante **⤢**: si apre a schermo intero e ruota in orizzontale, con gli indicatori a sinistra e il grafico a destra. Il pulsante **⤢** nella scheda Sessione apre il **display**: un riquadro per fascia con FC a caratteri grandi, zona, segnale, media, massima e TRIMP, da leggere a distanza durante l'allenamento (con due fasce sulla stessa persona anche la differenza tra le due). Con **Contagiri** mostra i quadranti (vedi *Contagiri*). Si esce con lo stesso pulsante o con il tasto Indietro.
 
 ## Carattere
 
@@ -170,9 +185,10 @@ La cartella funziona su qualsiasi hosting statico in https, per esempio GitHub P
 |---|---|
 | `index.html` | l'app completa, carattere incluso (funziona anche da sola) |
 | `manifest.webmanifest`, `sw.js` | installazione come app e uso offline |
+| `version.json` | versione pubblicata |
 | `icon-*.png` | icone |
 | `OFL-font.txt` | licenza del carattere incluso |
 
 CSV a 1 Hz: `tempo_s;data_ora;fc_A_bpm;fc_B_bpm;…;zona_A;zona_B;…;giro`, una colonna di FC e una di zona per fascia, dalla A fino all'ultima fascia con dati (almeno A e B; cella vuota = dato assente; zona 0 = sotto Z1). CSV RR: `sensore;data_ora;rr_ms`. TCX: FC al secondo, un giro per esercizio, un file per atleta.
 
-Riferimenti degli indicatori: TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000).
+Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000).
