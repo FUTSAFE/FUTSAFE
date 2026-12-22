@@ -1,4 +1,4 @@
-# PalmHR 1.8 – web app installabile
+# PalmHR 1.9 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
 
@@ -28,7 +28,12 @@ In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri most
 - Nel display ci sono i bpm, la zona e la percentuale della FCmax (o della FC di riserva, se le zone usano Karvonen).
 - La lancetta gialla sul bordo segna la FC massima della sessione. Il cuore rosso si accende in Z5, la batteria gialla quando la fascia è al 15% o meno.
 
-A tutto schermo con una fascia compaiono anche due strumenti piccoli: il TRIMP di Edwards accumulato, con il fondo scala che cresce con il carico, e la batteria della fascia. Sotto, FC media e massima, tempo in Z4–Z5 e kcal (RMSSD se nel profilo mancano peso o età). Con due o più fasce si apre il quadrante toccato: un altro tocco le mostra tutte.
+Con una fascia sola, sotto o accanto al contagiri ci sono due strumenti piccoli, in Live e a tutto schermo:
+
+- **% FCmax**: la FC in percentuale della FCmax dell'atleta, con la fascia rossa dall'inizio di Z5. La scritta dice se la FCmax è stimata.
+- **VO2max**: il valore dell'atleta in ml/kg/min, misurato oppure stimato da peso, altezza, età e sesso (vedi *VO2max misurato o stimato*). È una caratteristica dell'atleta, quindi la lancetta resta ferma durante la sessione. Se manca un dato, un pulsante porta al campo da compilare.
+
+A tutto schermo, sotto gli strumenti: FC media e massima, TRIMP di Edwards, tempo in Z4–Z5, kcal (RMSSD se nel profilo mancano peso o età) e batteria della fascia. Con due o più fasce si apre il quadrante toccato: un altro tocco le mostra tutte.
 
 ## Polar Lab: ECG e altri sensori
 
@@ -51,7 +56,7 @@ I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). 
 
 Nella scheda **Live**, sotto il timer, scegli l'**Atleta** e il tipo di **Allenamento**. Con **Impostazioni › Stesso atleta su tutte le fasce** disattivato compare un atleta per ogni fascia collegata (**Atleta A** … **Atleta G**), e il nome dell'atleta compare anche sulla scheda della fascia. Se all'avvio due fasce sono sullo stesso atleta, l'app lo segnala: va bene per confrontare due fasce sulla stessa persona. I tipi pronti sono Allenamento, Partita, Tecnico-tattico, Small-sided games, HIIT / intermittente, Ripetute, Corsa continua, Forza, Prevenzione, Riatletizzazione, Recupero, Test incrementale e Test submassimale; **＋ Nuovo tipo…** ne aggiunge altri.
 
-**＋ Nuovo atleta…** aggiunge una persona all'elenco. La finestra chiede nome ed età (facoltativa). FCmax, FC a riposo, zone, peso ed età si impostano in **Impostazioni › Profilo dell’atleta**, dove scegli l'atleta da modificare, ne crei uno nuovo o lo elimini; cambiare il profilo non cambia gli atleti assegnati alle fasce. Ogni atleta ha il suo profilo, e zone e carico di una sessione usano quello dell'atleta associato. Due atleti non possono avere lo stesso nome.
+**＋ Nuovo atleta…** aggiunge una persona all'elenco. La finestra chiede il nome e, se vuoi, età, peso, altezza e sesso, da cui stima FCmax e VO2max. FCmax, FC a riposo, zone e tutti gli altri dati si impostano in **Impostazioni › Profilo dell’atleta**, dove scegli l'atleta da modificare, ne crei uno nuovo o lo elimini; cambiare il profilo non cambia gli atleti assegnati alle fasce. Ogni atleta ha il suo profilo, e zone e carico di una sessione usano quello dell'atleta associato. Due atleti non possono avere lo stesso nome.
 
 ### FCmax misurata o stimata dall'età
 
@@ -66,6 +71,20 @@ Nel profilo, **FC massima** può essere **Misurata** (la inserisci tu) o **Stima
 | Classica | 220 − età | sotto i 18 anni sovrastima di circa 12 bpm |
 
 È una stima: sul singolo atleta l'errore è di circa 11 bpm, quindi appena hai una FCmax misurata usa quella. Nella scheda Zone la FCmax stimata è indicata come tale, e se durante la sessione la FC la supera (media su 5″) compare un avviso con il valore raggiunto.
+
+### VO2max misurato o stimato
+
+Nel profilo, **VO2max** può essere **Misurato** (da un test) o **Stimato**. La stima predefinita usa **peso, altezza, età e sesso**:
+
+| Età | Formula | Note |
+|---|---|---|
+| dai 18 anni | 45,2 − 0,35 × età − 10,9 × sesso (1 uomo, 2 donna) − 0,15 × peso in libbre + 0,68 × altezza in pollici − 0,46 | registro FRIEND, sul nastro (de Souza e Silva et al., 2018): 10.881 persone sane tra 20 e 85 anni, R² = 0,62, errore standard 6,6 ml/kg/min |
+| 12–17 anni, maschi | (−0,297 × altezza² + 105,9 × altezza + 36,6 × peso − 8660) ÷ peso | cm e kg; cicloergometro, ragazzi sani non agonisti (Blanchard et al., 2018) |
+| 12–17 anni, femmine | (−0,244 × altezza² + 86,8 × altezza + 14,7 × peso − 6424) ÷ peso | come sopra |
+
+Sotto i 12 anni non c'è una stima da questi dati. In alternativa puoi scegliere **FCmax e FC a riposo** (Uth et al., 2004: 15,3 × FCmax ÷ FC a riposo, 14,5 nelle donne), che ha senso solo con una FC a riposo misurata bene.
+
+Le formule da peso, altezza ed età danno il valore medio di persone sane non agoniste: chi si allena molto di solito sta più in alto, e sul singolo l'errore è di circa 7 ml/kg/min. Appena hai un VO2max misurato, usa quello. Il valore del profilo serve anche per i substrati energetici; se per la stima scelta manca un dato, lì si usa quella di Uth.
 
 Durante la registrazione le due scelte valgono per la sessione in corso, quindi puoi correggerle senza fermarla. Prima dell'avvio e dopo **Stop** valgono per la prossima sessione: quella appena terminata compare sopra, con **Modifica** per cambiarne atleta o tipo.
 
@@ -102,14 +121,14 @@ Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR
 - **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Esporta CSV** (con il giro di ogni secondo), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
 - **Storico**: per ogni atleta, sessioni archiviate (si salvano da sole con Stop) da riaprire, modificare o eliminare, filtro per tipo di allenamento, carico nel tempo e per tipo; esportazione e importazione dell'archivio in un file .json.
 - **HRV**: test HRV in stile Kubios con parametri, risultati, valutazione e storico (vedi *Test HRV in stile Kubios*).
-- **Impostazioni** (icona ⚙ in alto a destra): FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, peso, età e VO2max (per calorie, substrati e TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
+- **Impostazioni** (icona ⚙ in alto a destra): FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, età, peso, altezza e VO2max (per le stime, le calorie, i substrati e il TRIMP di Banister), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
 
 ## Substrati energetici (stima)
 
-La scheda **Grafici › Substrati energetici** stima quanti grammi di carboidrati (soprattutto glicogeno), grassi e proteine sono stati ossidati, con l'andamento nel tempo (kcal/min, g/min o totale). Servono peso ed età; VO2max e alimentazione sono facoltativi ma rendono la stima più aderente.
+La scheda **Grafici › Substrati energetici** stima quanti grammi di carboidrati (soprattutto glicogeno), grassi e proteine sono stati ossidati, con l'andamento nel tempo (kcal/min, g/min o totale). Servono peso ed età; un VO2max misurato e l'alimentazione sono facoltativi ma rendono la stima più aderente.
 
-1. Energia dalla FC: equazioni di Keytel et al. (2005), con il VO2max se inserito.
-2. Intensità: %FCR = %VO2R (Swain e Leutholtz, 1997); VO2max inserito o stimato da FCmax/FC a riposo (Uth et al., 2004).
+1. Energia dalla FC: equazioni di Keytel et al. (2005), con il VO2max se misurato.
+2. Intensità: %FCR = %VO2R (Swain e Leutholtz, 1997); VO2max del profilo, misurato o stimato.
 3. RER dal modello II di Rothschild et al. (2022, *Sports Medicine*): intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max; oltre, la quota di carboidrati sale fino al 100% al VO2max.
 4. RER convertito in quote di energia di carboidrati e grassi secondo Gan et al. (2025), coerente con la tabella di Péronnet e Massicotte.
 5. Proteine: 5% dell'energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.
@@ -191,4 +210,4 @@ La cartella funziona su qualsiasi hosting statico in https, per esempio GitHub P
 
 CSV a 1 Hz: `tempo_s;data_ora;fc_A_bpm;fc_B_bpm;…;zona_A;zona_B;…;giro`, una colonna di FC e una di zona per fascia, dalla A fino all'ultima fascia con dati (almeno A e B; cella vuota = dato assente; zona 0 = sotto Z1). CSV RR: `sensore;data_ora;rr_ms`. TCX: FC al secondo, un giro per esercizio, un file per atleta.
 
-Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000).
+Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); VO2max da peso, altezza ed età secondo de Souza e Silva et al. (2018) e, tra 12 e 17 anni, Blanchard et al. (2018, con la correzione del 2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000).

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.8">
+<meta name="application-name" content="PalmHR 1.9">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -131,6 +131,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .athrow .btn{min-height:42px;font-size:16px;padding:0 12px}
 .dlgf{display:grid;gap:6px;margin-top:12px;font-size:16px;color:var(--ink2);font-weight:700}
 .dlgf select{width:100%}
+.dlg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .htype{display:grid;gap:12px;margin-top:10px}
 .ht{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:16px}
 .ht b{color:var(--ink)}
@@ -288,6 +289,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 
 <div class="vbar"><span class="n" id="vN"></span><span class="seg" id="viewSeg" role="group" aria-label="Vista della frequenza cardiaca"><button type="button" data-v="num" aria-pressed="true">Cifre</button><button type="button" data-v="tach" aria-pressed="false">Contagiri</button></span></div>
 <div class="sensors" id="sensors"></div>
+<div class="lmini" id="lmini" hidden><canvas id="lg0" aria-hidden="true"></canvas><canvas id="lg1" aria-hidden="true"></canvas><button class="lnk" id="lvAdd" type="button" hidden></button></div>
 <p class="tnote">Tocca il contagiri per vederlo a tutto schermo. I numeri sono le zone, il fondo scala è la FCmax. Lancetta gialla: massima della sessione. Cuore acceso: Z5.</p>
 <button class="btn soft addsens" id="addSens" type="button" hidden>+ Collega la seconda fascia</button>
 
@@ -504,8 +506,8 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
   <details class="more method">
     <summary>Come viene stimato</summary>
     <ul>
-    <li>Energia dalla FC con le equazioni di Keytel et al. (2005); se inserisci il VO2max si usa la versione che lo comprende.</li>
-    <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza VO2max inserito, lo si stima dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
+    <li>Energia dalla FC con le equazioni di Keytel et al. (2005); con un VO2max misurato si usa la versione che lo comprende.</li>
+    <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza un VO2max misurato si usa quello stimato nel profilo: da peso, altezza, età e sesso (de Souza e Silva et al., 2018; tra 12 e 17 anni Blanchard et al., 2018) o dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
     <li>Rapporto carboidrati/grassi: RER dal modello II di Rothschild et al. (2022), che considera intensità, durata, sesso, età, VO2max e alimentazione. Il modello vale fino al 75% del VO2max: oltre, la quota di carboidrati sale fino al 100% al VO2max. RER convertito in quote di energia secondo Gan et al. (2025).</li>
     <li>Proteine: 5% dell’energia (in letteratura 1–6%). Grammi: 4,1 kcal/g per carboidrati e proteine, 9,4 kcal/g per i grassi.</li>
     <li>È una stima, non una misura: i fattori del modello spiegano circa il 39% della variabilità del RER, che è stato sviluppato su ciclismo a intensità costante.</li>
@@ -890,7 +892,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
   <input type="file" id="fontFile" hidden>
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
-<p class="about">PalmHR 1.8 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); substrati: Swain e Leutholtz (1997), Uth et al. (2004), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.9 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -926,6 +928,10 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .dp .dzs .zsm{width:6px;height:28px;margin-left:-3px}
 .dp .xt{display:none;flex:1 1 auto;min-height:0;width:100%;contain:size}
 /* contagiri a tutto schermo: il quadro strumenti */
+.lmini{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;width:100%;max-width:min(440px,60vh);margin:8px auto 0}
+.lmini[hidden]{display:none}
+.lmini canvas{width:100%;aspect-ratio:1;cursor:pointer}
+.lmini .lnk{grid-column:1/-1;justify-self:end}
 .dbtn{display:flex;gap:12px}
 .disp.tach .db,.disp.tach .dz,.disp.tach .dzs,.disp.tach .dzb,.disp.tach .dm{display:none}
 .disp.tach .dgrid .xt{display:block;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -938,11 +944,11 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .dside{flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}
 .disp.tach .dside .dmini{width:var(--mini);height:var(--mini)!important;min-height:0;flex:none}
 .dsn{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;font-weight:700;font-size:clamp(17px,calc(var(--mini) * .1),28px);line-height:1.2;color:var(--ink2);white-space:nowrap;overflow:hidden}
-.trip{display:grid;grid-template-columns:1fr 1fr;width:min(100%,max(190px,calc(var(--mini) * 1.2)));margin:0;border-radius:7px;background:linear-gradient(#020303,#0C0E10);border:1px solid #000;border-bottom-color:#5A5C5F;box-shadow:0 0 0 1px #1A1B1D,0 1px 0 1px #54565A}
-.trip div{padding:6px 4px 7px;text-align:center;min-width:0}
+.trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,max(200px,calc(var(--mini) * 1.25)));margin:0;border-radius:7px;background:linear-gradient(#020303,#0C0E10);border:1px solid #000;border-bottom-color:#5A5C5F;box-shadow:0 0 0 1px #1A1B1D,0 1px 0 1px #54565A}
+.trip div{padding:6px 1px 7px;text-align:center;min-width:0}
 .trip div+div{border-left:1px solid #1E1F21}
 .trip dt{font-size:clamp(14px,calc(var(--mini) * .08),23px);line-height:1.1;color:var(--ink2)}
-.trip dd{margin:1px 0 0;font-size:clamp(25px,calc(var(--mini) * .15),44px);line-height:1;font-weight:700;color:#FBF9F2;text-shadow:0 0 9px rgba(255,250,235,.35)}
+.trip dd{margin:1px 0 0;font-size:clamp(22px,calc(var(--mini) * .135),40px);line-height:1;font-weight:700;color:#FBF9F2;text-shadow:0 0 9px rgba(255,250,235,.35)}
 .disp.tach.one .dside{display:flex}
 .disp.tach.one.nomini .dside .dmini{display:none}
 .disp.tach.one{display:grid;overflow:hidden}
@@ -997,6 +1003,8 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 @keyframes ign{0%{opacity:0}30%{opacity:.25}100%{opacity:1}}
 @media (orientation:landscape) and (max-width:780px){.disp.tach.one #dView{display:none}.disp.tach.one .dtime{font-size:34px}}
 .disp.tach .dgrid.many .xt{width:var(--ds);height:var(--ds)!important;flex:none;contain:none}
+.dside .lnk.dsn{min-height:0;padding:0;text-underline-offset:3px;color:var(--ink)}
+.dside .dsn[hidden]{display:none}
 .disp .dfoot{flex:none;font-size:clamp(16px,4vmin,30px);color:var(--ink2);text-align:center;margin-top:8px;min-height:1.3em}
 </style>
 <div class="chartcard disp" id="disp" role="dialog" aria-label="Display a schermo intero" hidden>
@@ -1009,8 +1017,8 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
     <button class="fsb" type="button" aria-label="Esci dallo schermo intero"></button>
   </div>
   <div class="dgrid" id="dgrid"></div>
-  <div class="dside" id="dsL"><div class="dsn" id="dsA"></div><canvas class="dmini" id="dg0" aria-hidden="true"></canvas><dl class="trip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div></dl></div>
-  <div class="dside" id="dsR"><div class="dsn" id="dsB"></div><canvas class="dmini" id="dg1" aria-hidden="true"></canvas><dl class="trip"><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div></dl></div>
+  <div class="dside" id="dsL"><div class="dsn" id="dsA"></div><canvas class="dmini" id="dg0" aria-hidden="true"></canvas><dl class="trip"><div><dt>Media</dt><dd id="tpA">—</dd></div><div><dt>Max</dt><dd id="tpM">—</dd></div><div><dt>TRIMP</dt><dd id="tpT">—</dd></div></dl></div>
+  <div class="dside" id="dsR"><div class="dsn" id="dsB"></div><button class="lnk dsn" id="voAdd" type="button" hidden></button><canvas class="dmini" id="dg1" aria-hidden="true"></canvas><dl class="trip"><div><dt>Z4–Z5</dt><dd id="tpZ">—</dd></div><div><dt id="tpKt">kcal</dt><dd id="tpK">—</dd></div><div><dt>Batteria</dt><dd id="tpB">—</dd></div></dl></div>
   <div class="dfoot" id="dFoot"></div>
 </div>
 
@@ -1060,8 +1068,8 @@ const ageOk = v => Number.isInteger(v) && v >= 10 && v <= 100;
 function hrMaxEst(age, form) { const f = HRMAX_F[form] || HRMAX_F.tanaka; return ageOk(age) ? Math.round(f.a - f.b * age) : null; }
 
 function defaultProfile(name) {
-  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, age: null, hrSrc: 'mis', hrForm: 'tanaka',
-    vo2max: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
+  return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, height: null, age: null, hrSrc: 'mis', hrForm: 'tanaka',
+    vo2max: null, voForm: 'ant', choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
 }
 function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
 /* Limite inferiore (incluso) di Z1..Z5. Modelli: 0 = % FCmax, 1 = % FC di riserva (Karvonen), 2 = bpm. */
@@ -1107,8 +1115,9 @@ function validateProfile(z) {
   if (z.sex !== 'M' && z.sex !== 'F') return 'Indica il sesso: serve per il TRIMP di Banister e le calorie.';
   const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
   if (z.weight != null && !num(z.weight, 30, 250)) return 'Il peso deve essere compreso tra 30 e 250 kg (anche con i decimali, es. 72,5), oppure lascia il campo vuoto.';
+  if (z.height != null && !num(z.height, 100, 230)) return 'L’altezza deve essere compresa tra 100 e 230 cm, oppure lascia il campo vuoto.';
   if (z.age != null && (!Number.isInteger(z.age) || z.age < 10 || z.age > 100)) return 'L’età deve essere un numero intero tra 10 e 100 anni, oppure lascia il campo vuoto.';
-  if (z.vo2max != null && !num(z.vo2max, 20, 95)) return 'Il VO2max deve essere compreso tra 20 e 95 ml/kg/min, oppure lascia il campo vuoto.';
+  if (z.vo2max != null && !num(z.vo2max, 20, 95)) return 'Il VO2max misurato deve essere compreso tra 20 e 95 ml/kg/min. Se non ce l’hai scegli «Stimato».';
   if (!num(z.choDay, 0, 15)) return 'I carboidrati giornalieri devono essere compresi tra 0 e 15 g/kg.';
   if (!num(z.fatDay, 0, 5)) return 'I grassi giornalieri devono essere compresi tra 0 e 5 g/kg.';
   if (!num(z.choPre, 0, 400)) return 'I carboidrati nelle 4 ore prima devono essere compresi tra 0 e 400 g.';
@@ -1244,13 +1253,31 @@ function kcalMin(p, hr) {
 
 /* ===== Substrati energetici: stima di carboidrati (glicogeno), grassi e proteine ossidati =====
    1) energia: Keytel et al. (2005);  2) %VO2max dalla FC: %FCR = %VO2R (Swain e Leutholtz, 1997), VO2 a riposo 3,5 ml/kg/min,
-   VO2max inserito o stimato con il rapporto FCmax/FCriposo (Uth et al., 2004; 2005);  3) RER: modello II di Rothschild et al. (2022)
+   VO2max misurato o stimato (vo2Info);  3) RER: modello II di Rothschild et al. (2022)
    (intensità, durata, sesso, età, VO2max, alimentazione), valido fino al 75% VO2max: oltre, la quota di carboidrati sale
    linearmente fino al 100% al VO2max;  4) RER → quota energetica dei carboidrati: Gan et al. (2025), tabella di Péronnet e
    Massicotte;  5) proteine: 5% dell'energia (1–6% in letteratura);  6) grammi: 4,1 kcal/g carboidrati e proteine, 9,4 kcal/g grassi. */
 const VO2_REST = 3.5, PROT_SHARE = 0.05, KCAL_G = {cho: 4.1, fat: 9.4, prot: 4.1};
 function vo2maxEst(p) { return (p.sex === 'F' ? 14.5 : 15.3) * p.hrMax / p.hrRest; }
-function vo2maxOf(p) { return p.vo2max != null ? p.vo2max : vo2maxEst(p); }
+/* VO2max senza test, in ml/kg/min, da peso (kg), altezza (cm), età e sesso. Dai 18 anni l'equazione del registro FRIEND, sul nastro (de Souza e
+   Silva et al., 2018: 10.881 persone sane tra 20 e 85 anni, errore standard 6,6; in origine libbre e pollici). Da 12 a 17 anni il picco in ml/min di
+   Blanchard et al. (2018, 228 ragazzi sani non agonisti, cicloergometro) diviso per il peso. null se manca un dato o sotto i 12 anni. */
+function vo2maxAnt(p) {
+  const {age, weight: w, height: h} = p, f = p.sex === 'F';
+  if (!(w > 0) || !(h > 0) || !(age >= 12)) return null;
+  if (age >= 18) return 45.2 - 0.35 * age - 10.9 * (f ? 2 : 1) - 0.15 * w * 2.20462 + 0.68 * h / 2.54 - 0.46;
+  return (f ? -0.244 * h * h + 86.8 * h + 14.7 * w - 6424 : -0.297 * h * h + 105.9 * h + 36.6 * w - 8660) / w;
+}
+/* Dati che mancano per la stima da peso, altezza ed età (vuoto se non servono). */
+function vo2Miss(p) { return p.vo2max != null || p.voForm === 'uth' ? [] : ['weight', 'height', 'age'].filter(k => p[k] == null); }
+/* VO2max da usare: misurato, altrimenti stimato con la formula scelta; se per quella mancano dati, dal rapporto tra FCmax e FC a riposo.
+   miss = true: la stima chiesta non si può ancora fare. */
+function vo2Info(p) {
+  if (p.vo2max != null) return {v: p.vo2max, src: 'mis', miss: false};
+  const a = p.voForm === 'uth' ? null : vo2maxAnt(p);
+  return a !== null ? {v: a, src: p.age >= 18 ? 'friend' : 'blanchard', miss: false} : {v: vo2maxEst(p), src: 'uth', miss: p.voForm !== 'uth'};
+}
+function vo2maxOf(p) { return vo2Info(p).v; }
 function pctVo2max(p, hr) {
   const vm = vo2maxOf(p), r = Math.min(1, Math.max(0, (hr - p.hrRest) / (p.hrMax - p.hrRest)));
   return 100 * (VO2_REST + r * (vm - VO2_REST)) / vm;
@@ -2430,6 +2457,8 @@ function cleanProfile(saved, name) {
   if (p.sex !== 'F') p.sex = 'M';
   p.weight = typeof p.weight === 'number' && isFinite(p.weight) ? Math.round(p.weight * 10) / 10 : null;
   p.age = Number.isInteger(p.age) ? p.age : null;
+  p.height = typeof p.height === 'number' && p.height >= 100 && p.height <= 230 ? Math.round(p.height * 10) / 10 : null;
+  p.voForm = p.voForm === 'uth' ? 'uth' : 'ant';
   if (!(p.hrForm in HRMAX_F)) p.hrForm = 'tanaka';
   p.hrSrc = p.hrSrc === 'est' && ageOk(p.age) ? 'est' : 'mis';
   if (p.hrSrc === 'est') p.hrMax = hrMaxEst(p.age, p.hrForm);
@@ -2482,11 +2511,13 @@ const athByName = n => { const k = String(n || '').trim().toLowerCase(); return 
 const typeName = t => t || 'Non specificato';
 const clone = o => JSON.parse(JSON.stringify(o));
 /* Nuovo atleta nell'elenco; con un nome già presente si usa l'atleta esistente. Restituisce [profilo, creato]. */
-function createAthlete(name, age) {
+function createAthlete(name, d = {}) {
   const ex = athByName(name);
   if (ex) return [ex, false];
   const p = defaultProfile(name);
-  if (ageOk(age)) { p.age = age; p.hrSrc = 'est'; p.hrMax = hrMaxEst(age, p.hrForm); }   // finché non c'è un valore misurato
+  if (d.sex === 'F') p.sex = 'F';
+  p.weight = d.weight ?? null; p.height = d.height ?? null;
+  if (ageOk(d.age)) { p.age = d.age; p.hrSrc = 'est'; p.hrMax = hrMaxEst(d.age, p.hrForm); }   // finché non c'è un valore misurato
   p.id = newAthId();
   cfg.athletes.push(p); store.set(K.cfg, cfg);
   return [p, true];
@@ -2557,6 +2588,8 @@ function renderLayout() {
   $('sensors').classList.toggle('many', many);
   $('sensors').classList.toggle('tach', tachOn());
   $('disp').classList.toggle('tach', tachOn());
+  $('lmini').hidden = solo < 0 || !tachOn();
+  if (solo >= 0) { $('tc' + solo).parentNode.after($('lmini')); const mt = voMissText(zones(solo)); $('lvAdd').hidden = !mt; $('lvAdd').textContent = mt; }
   const on = CHS.filter(i => sensors[i].state === 'streaming').length;
   $('vN').textContent = !act.length ? 'Nessuna fascia collegata' : on + (on === 1 ? ' fascia attiva' : ' fasce attive') + (on < act.length ? ' su ' + act.length : '');
   renderLiveKey(shown, many);
@@ -3948,9 +3981,9 @@ function pickAthlete(k) {
   const el = $('aSel' + k), i = aMap[k] ?? k;
   if (el.value !== '__new') { assignAth(i, el.value); return; }
   renderAssign();
-  askAthlete((name, age) => {
+  askAthlete((name, d) => {
     if (!name) return;
-    const [p, fresh] = createAthlete(name, age);
+    const [p, fresh] = createAthlete(name, d);
     assignAth(i, p.id);
     toast(fresh ? newAthMsg(p) : p.athlete + ' era già nell’elenco degli atleti');
   });
@@ -4572,7 +4605,7 @@ function drawSub(cv) {
   if (!c) return;
   const z = zones(gCh), sb = substrates(ses, gCh, z);
   renderSubInfo(sb);
-  if (!sb) { emptyMsg(c, 'Servono peso ed età (Impostazioni › Dati per calorie e substrati).'); return; }
+  if (!sb) { emptyMsg(c, 'Servono peso ed età (Impostazioni › Profilo dell’atleta).'); return; }
   if (!(sb.kcal > 0)) { emptyMsg(c, 'Nessun dato della fascia ' + L(gCh) + ': avvia una sessione con la fascia collegata.'); return; }
   const n = ses.dt.length, span = Math.max(60, n - 1), k = c.k;
   const kc = movAvg(sb.kc, 30), kf = movAvg(sb.kf, 30), kp = movAvg(sb.kp, 30);
@@ -5204,16 +5237,23 @@ function askText(title, value, onOk, onCancel) {
 }
 /* Nuovo atleta: con l'età la FCmax è già stimata, poi si può sostituire con quella misurata. */
 function askAthlete(onOk, onCancel) {
-  const age = () => { const v = $('naA').value.trim(); return /^\d+$/.test(v) && ageOk(+v) ? +v : null; };
-  dialog('Nuovo atleta', '', [{t: 'Annulla', f: onCancel}, {t: 'Salva', main: true, f: () => onOk($('naN').value.trim().slice(0, 40), age())}]);
+  let sex = 'M';
+  const data = () => { const a = $('naA').value.trim(), w = readDec('naW'), h = readHt('naT'); return {sex, age: /^\d+$/.test(a) && ageOk(+a) ? +a : null, weight: w >= 30 && w <= 250 ? Math.round(w * 10) / 10 : null, height: h >= 100 && h <= 230 ? h : null}; };
+  dialog('Nuovo atleta', '', [{t: 'Annulla', f: onCancel}, {t: 'Salva', main: true, f: () => onOk($('naN').value.trim().slice(0, 40), data())}]);
   const box = document.createElement('div');
-  box.innerHTML = '<label class="dlgf"><span>Nome</span><input type="text" class="dlgin" id="naN" maxlength="40" autocomplete="off"></label><label class="dlgf"><span>Età (facoltativa)</span><input type="number" class="dlgin" id="naA" inputmode="numeric" min="10" max="100"></label><div class="note" id="naH"></div>';
+  box.innerHTML = '<label class="dlgf"><span>Nome</span><input type="text" class="dlgin" id="naN" maxlength="40" autocomplete="off"></label><div class="dlg3"><label class="dlgf"><span>Età</span><input type="number" class="dlgin" id="naA" inputmode="numeric" min="10" max="100"></label><label class="dlgf"><span>Peso, kg</span><input type="text" class="dlgin" id="naW" inputmode="decimal" autocomplete="off"></label><label class="dlgf"><span>Altezza, cm</span><input type="text" class="dlgin" id="naT" inputmode="decimal" autocomplete="off"></label></div><span class="seg" id="naS" role="group" aria-label="Sesso" style="margin-top:14px"><button type="button" data-v="M" aria-pressed="true">Uomo</button><button type="button" data-v="F" aria-pressed="false">Donna</button></span><div class="note" id="naH"></div>';
   $('dlgM').appendChild(box);
-  const hint = () => { const a = age(), v = $('naA').value.trim(); $('naH').textContent = a ? 'FCmax stimata: ' + hrMaxEst(a) + ' bpm (' + HRMAX_F.tanaka.t + '). Quella misurata si inserisce in Impostazioni.' : v ? 'Età tra 10 e 100 anni.' : 'Con l’età la FCmax viene stimata da sola.'; };
-  $('naA').addEventListener('input', hint); hint();
+  const hint = () => {
+    const d = data(), v = vo2maxAnt(d);
+    $('naH').textContent = $('naA').value.trim() && !d.age ? 'Età tra 10 e 100 anni.' : !d.age ? 'Basta il nome. Con l’età la FCmax viene stimata da sola, con peso e altezza anche il VO2max.'
+      : 'FCmax stimata: ' + hrMaxEst(d.age) + ' bpm' + (v ? ', VO2max stimato: ' + Math.round(v) + ' ml/kg/min' : '') + '. I valori misurati si inseriscono in Impostazioni.';
+  };
+  for (const id of ['naA', 'naW', 'naT']) $(id).addEventListener('input', hint);
+  $('naS').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sex = b.dataset.v; $('naS').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); hint(); });
+  hint();
   setTimeout(() => $('naN').focus(), 50);
 }
-const newAthMsg = p => p.hrSrc === 'est' ? 'Atleta creato: FCmax stimata ' + p.hrMax + ' bpm' : 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni';
+const newAthMsg = p => { const v = vo2Info(p); return p.hrSrc === 'est' ? 'Atleta creato: FCmax stimata ' + p.hrMax + ' bpm' + (v.miss ? '' : ', VO2max stimato ' + Math.round(v.v)) : 'Atleta creato: imposta FCmax, FC a riposo e zone in Impostazioni'; };
 function renameLap(k) {
   const ls = lapStats(ses, gCh, zones(gCh), trimpM), cur = ls[k] ? ls[k].name : 'Giro ' + (k + 1);
   askText('Nome del giro ' + (k + 1), cur, v => {
@@ -6082,24 +6122,30 @@ const Dial = (() => {
     g.beginPath(); g.moveTo(-1000, -1000); g.lineTo(560, -1000); g.quadraticCurveTo(60, -160, -1000, 330); g.closePath();
     g.fillStyle = grad(g.createLinearGradient(-520, -900, 200, 240), [[0, 'rgba(255,255,255,.14)'], [.45, 'rgba(255,255,255,.03)'], [.72, 'rgba(255,255,255,0)']]); g.fill(); g.restore();
   }
-  /* Strumento piccolo a mezzaluna, come livello carburante e temperatura. m = {lab: [inizio, metà, fondo scala], red: [da, a] o null} */
+  /* Strumento piccolo a mezzaluna, come livello carburante e temperatura. m = {lab: numeri a intervalli uguali, red: [da, a] o null} */
   const half = t => Math.PI * (1 + t);
   function mini(g, px, m) {
     body(g, px, false, 0); rim(g);
     if (m.red) arc(g, 838, half(m.red[0]), half(m.red[1]), 44, R);
     for (let k = 0; k <= 12; k++) {
-      const t = k / 12, big = k % 6 === 0, red = m.red && t >= m.red[0] && t <= m.red[1];
+      const t = k / 12, big = k % (12 / (m.lab.length - 1)) === 0, red = m.red && t >= m.red[0] && t <= m.red[1];
       glow(g, px, 26, red ? 'rgba(255,50,25,.7)' : 'rgba(255,250,235,.4)');
-      tick(g, half(t), big ? 680 : k % 3 ? 772 : 736, 858, big ? 42 : 20, red ? R : big ? W : '#C6C3B8');
+      tick(g, half(t), big ? 680 : k % 2 ? 784 : 744, 858, big ? 42 : 20, red ? R : big ? W : '#C6C3B8');
     }
     glow(g, px, 34, 'rgba(255,250,235,.4)'); g.fillStyle = W;
-    text(g, m.lab[0], -498, 24, 246); text(g, m.lab[1], 0, -500, 246); text(g, m.lab[2], 498, 24, m.lab[2].length > 2 ? 212 : 246); dark(g);
+    m.lab.forEach((s, k) => { const a = half(k / (m.lab.length - 1)); text(g, s, Math.cos(a) * 500, Math.sin(a) * 500 + (Math.abs(Math.sin(a)) < .1 ? 24 : 0), s.length > 2 ? 212 : 240); });
+    dark(g);
     lcd(g, -430, 268, 860, 470, 44);
   }
-  function miniInfo(g, px, num, cap, warn) {
-    g.fillStyle = num === '—' ? '#5C5A54' : warn ? '#FFB000' : W; if (num !== '—') glow(g, px, 34, warn ? 'rgba(255,176,0,.6)' : 'rgba(255,250,235,.38)');
-    text(g, num, 0, 410, 290); dark(g);
-    g.fillStyle = '#B7B4AA'; text(g, cap, 0, 632, 168, {b: 500});
+  function miniInfo(g, px, num, cap, unit) {
+    let x = 0;
+    if (unit) {                                               // unità accanto al numero, sulla stessa riga
+      g.font = cf(290, 700); const w = g.measureText(num).width; g.font = cf(118, 500); const u = g.measureText(unit).width;
+      x = -(u + 26) / 2; g.fillStyle = '#A9A69B'; text(g, unit, x + w / 2 + 26, 469, 118, {b: 500, al: 'left'});
+    }
+    g.fillStyle = num === '—' ? '#5C5A54' : W; if (num !== '—') glow(g, px, 34, 'rgba(255,250,235,.38)');
+    text(g, num, x, 410, 290); dark(g);
+    g.fillStyle = '#B7B4AA'; text(g, cap, 0, 632, cap.length > 8 ? 142 : 168, {b: 500});
   }
   const reset = () => { tile = null; for (const k of Object.keys(spr)) delete spr[k]; };
   return {base, info, track, needle, top, mini, miniInfo, half, reset};
@@ -6113,7 +6159,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TACH_PEG = -.07;
 const tach = CHS.map(() => ({x: TACH_PEG, v: 0, to: TACH_PEG, val: 0, zone: -1, peak: 0, t0: 0, s: null}));
 const tachPk = CHS.map(() => ({id: 0, n: 0, m: 0}));
-const side = [0, 1].map(() => ({x: 0, v: 0, to: 0, t0: 0}));  // strumenti piccoli del display: TRIMP e batteria della fascia
+const side = [0, 1].map(() => ({x: 0, v: 0, to: 0, t0: 0}));  // strumenti piccoli: % FCmax e VO2max
 let sideS = null, dispSolo = -1;
 let tachRaf = 0, tachPrev = 0, tachFont = 0, tachWait = false;
 /* Limiti in bpm delle tacche 0–6: riposo, inizio di Z1…Z5, FCmax. */
@@ -6146,6 +6192,8 @@ function tachSet(i) {
 function tachTick(sweep) {
   if (!tachOn() || document.visibilityState !== 'visible') return;
   for (const i of shownChs()) { tachSet(i); if (sweep && !calm.matches) tach[i].t0 = -2; }
+  const one = sideCh();
+  if (one >= 0) sideSet(one); else sideS = null;
   if (sweep && !calm.matches) for (const q of side) q.t0 = -2;
   if (!tachRaf) { tachPrev = 0; tachRaf = requestAnimationFrame(tachStep); }
 }
@@ -6183,10 +6231,10 @@ function tachStep(now) {
     if (tachMove(tach[i], now, dt, 6)) moving = true;
     paint(tachCv(i), cv => drawTach(cv, i));
   }
-  if (dispOn() && sideS) side.forEach((q, k) => {
+  if (sideS) side.forEach((q, k) => {
     q.to = sideS[k].pos;
     if (tachMove(q, now, dt, 1)) moving = true;
-    paint($('dg' + k), cv => drawSide(cv, k));
+    paint(dispOn() ? $('dg' + k) : tachCv(0) ? $('lg' + k) : null, cv => drawSide(cv, k));
   });
   if (moving || tachWait) tachRaf = requestAnimationFrame(tachStep);
 }
@@ -6218,7 +6266,7 @@ function tachLayer(f, name, key, paint) {
   return q[name].c;
 }
 /* Gli strati del display a schermo intero pesano: si liberano alla chiusura. */
-function tachFree() { for (const id of Object.keys(tachLay)) if (!/^tc/.test(id)) delete tachLay[id]; }
+function tachFree() { for (const id of Object.keys(tachLay)) if (!/^(tc|lg)/.test(id)) delete tachLay[id]; }
 /* In secondo piano Android può svuotare la memoria grafica: al rientro si ridisegna tutto da capo. */
 function tachRenew() { for (const id of Object.keys(tachLay)) delete tachLay[id]; Dial.reset(); tachTick(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tachRenew(); });
@@ -6235,20 +6283,23 @@ function drawTach(cv, i) {
   Dial.needle(f.g, f.px, tachAng(t.x), 838, fine ? 1 : 1.35);
   f.put(tachLayer(f, 't', many ? i : '-', g => Dial.top(g, f.px, hub, many ? SC[i] : '', many ? L(i) : '')));
 }
-/* Dati dei due strumenti piccoli: carico accumulato (fondo scala che cresce) e batteria della fascia. */
-function sideSet(i, st) {
-  const v = st ? trimpEdwards(st.zoneMs) : 0, M = [50, 100, 150, 200, 300, 400, 600, 800].find(m => v < m * .97) || 1200, b = sensors[i].wanted ? sensors[i].battery : -1;
-  sideS = [{lab: ['0', String(M / 2), String(M)], red: null, pos: Math.min(1.03, v / M), num: String(Math.round(v)), cap: 'TRIMP', low: false},
-    {lab: ['0', '½', '1'], red: [0, .15], pos: b >= 0 ? b / 100 : 0, num: b >= 0 ? b + '%' : '—', cap: 'batteria', low: b >= 0 && b <= 15}];
+/* I due strumenti piccoli accanto al contagiri, con una fascia sola: % della FCmax e VO2max dell'atleta. */
+function sideSet(i) {
+  const z = zones(i), v = current(i), pc = v > 0 ? 100 * v / z.hrMax : 0, q = vo2Info(z), vo = q.miss ? 0 : q.v, at = (x, a, b) => Math.max(0, Math.min(1.03, (x - a) / (b - a)));
+  sideS = [{lab: ['40', '60', '80', '100'], red: [at(100 * lowerBounds(z)[4] / z.hrMax, 40, 100), 1], unit: '', pos: at(pc, 40, 100), num: v > 0 ? Math.round(pc) + '%' : '—', cap: z.hrSrc === 'est' ? 'FCmax stimata' : 'FCmax'},
+    {lab: ['20', '40', '60', '80'], red: null, unit: vo ? 'ml/kg/min' : '', pos: vo ? at(vo, 20, 80) : 0, num: vo ? String(Math.round(vo)) : '—', cap: vo && q.src !== 'mis' ? 'VO2max stimato' : 'VO2max'}];
 }
 function drawSide(cv, k) {
   const f = tachFit(cv), m = sideS[k];
   if (!f) return;
-  f.put(tachLayer(f, 'b', m.lab.join(), g => Dial.mini(g, f.px, m)));
-  f.put(tachLayer(f, 'i', [m.num, m.low].join(), g => Dial.miniInfo(g, f.px, m.num, m.cap, m.low)));
+  f.put(tachLayer(f, 'b', [m.lab, m.red].join(), g => Dial.mini(g, f.px, m)));
+  f.put(tachLayer(f, 'i', [m.num, m.cap].join(), g => Dial.miniInfo(g, f.px, m.num, m.cap, m.unit)));
   f.at(); Dial.needle(f.g, f.px, Dial.half(side[k].x), 800, 1.9);
   f.put(tachLayer(f, 't', '', g => Dial.top(g, f.px, 190, '', '')));
 }
+/* Fascia a cui si riferiscono gli strumenti piccoli: quella mostrata da sola, a schermo intero o in Live; -1 con più fasce in vista. */
+let dispOne = -1;
+const sideCh = () => dispOn() ? dispOne : soloCh();
 function setView(v) {
   cfg.view = v === 'tach' ? 'tach' : 'num';
   store.set(K.cfg, cfg);
@@ -6283,15 +6334,16 @@ function dispFit(n) {
     return;
   }
   if (n === 2) return;
-  const dial = land ? Math.min(H - 10, W * .52) : Math.min(W + 18, (H - top) * .66), free = land ? H - top - 16 : H - top - dial - 12;
-  let mini = Math.min(land ? (W - dial) / 2 - 12 : (W - 12) / 2, dial * (land ? .5 : .47));
-  d.style.setProperty('--dial', fit(dial));
-  for (let k = 0; k < 3; k++) {                               // i riquadri dei dati crescono con lo strumento: si prova e si corregge
-    d.style.setProperty('--mini', fit(mini));
-    const over = mini + h('.dsn') + h('.trip') + 20 - free;
-    if (over <= 0) break;
-    mini -= over;
+  const data = () => Math.max(h('.dsn'), 20) + h('.trip') + 32, set = (k, v) => d.style.setProperty(k, fit(v));
+  let dial = land ? Math.min(H - 10, W * .52) : Math.min(W + 18, (H - top) * .66), mini = 0;
+  const free = () => land ? H - top - 16 - data() : H - top - dial - 12 - data();
+  set('--mini', Math.min((W - 12) / 2, dial * .47));
+  for (let k = 0; k < 3; k++) {                               // i riquadri dei dati crescono con lo strumento: si misura e si corregge
+    mini = Math.min(land ? (W - dial) / 2 - 12 : (W - 12) / 2, dial * (land ? .5 : .47), free());
+    set('--mini', Math.max(mini, 60));
   }
+  if (!land && mini < 100) { dial = Math.max(W * .62, dial - (100 - mini)); mini = Math.min(100, free()); set('--mini', mini); }   // schermi corti: il principale cede un po' di posto
+  set('--dial', dial);
   d.classList.toggle('nomini', mini < 84);
 }
 
@@ -6351,7 +6403,7 @@ function renderDisplay() {
   const box = $('disp').classList;
   box.toggle('one', n === 1); box.toggle('two', n === 2); box.toggle('many', many);
   $('dRot').hidden = !gauge || !(NAT || (screen.orientation && screen.orientation.lock));
-  sideS = null;
+  dispOne = n === 1 ? shown[0] : -1;
   const cols = !many ? 1 : land ? Math.ceil(n / 2) : 2, rows = !many ? n : Math.ceil(n / cols), grid = document.querySelector('.dgrid');
   grid.classList.toggle('many', many);
   if (many) { grid.style.setProperty('--dc', cols); grid.style.setProperty('--dr', rows); grid.style.setProperty('--dbf', 'min(' + Math.round(52 / rows) + 'vh,' + Math.round(30 / cols) + 'vw)'); }
@@ -6389,10 +6441,11 @@ function renderDisplay() {
     $('xq' + i + 'l').innerHTML = has ? duo('Media', cs.avg) : ''; $('xq' + i + 'r').innerHTML = has ? duo('Max', cs.max) : '';
     if (n > 1) continue;
     const kc = has ? kcalKeytel(ses, i, z) : null;
-    sideSet(i, has ? cs : null);
     $('dsA').textContent = z.athlete || 'Atleta';
     $('dsB').innerHTML = $('xs' + i).innerHTML + '<span></span>'; $('dsB').lastChild.textContent = dispName(i);
     $('tpA').textContent = has ? cs.avg : '—'; $('tpM').textContent = has ? cs.max : '—'; $('tpZ').textContent = has ? fmtDur(cs.zoneMs[4] + cs.zoneMs[5]) : '—';
+    $('tpT').textContent = has ? Math.round(trimpEdwards(cs.zoneMs)) : '—'; $('tpB').textContent = s.wanted && s.battery >= 0 ? s.battery + '%' : '—';
+    const mt = voMissText(z); $('voAdd').hidden = !mt; $('dsB').hidden = !!mt; $('voAdd').textContent = mt;
     $('tpKt').textContent = kc !== null || hv < 0 ? 'kcal' : 'RMSSD'; $('tpK').textContent = kc !== null ? Math.round(kc) : hv >= 0 ? hv : '—';
   }
   const vv = shown.map(i => vals[i]).filter(v => v > 0);
@@ -6506,7 +6559,11 @@ function buildProfile(i) {
     <div class="lbl" id="pt${i}"></div>
     <div class="athrow"><select id="as${i}" aria-label="Atleta da modificare"></select><button class="btn soft" id="an${i}" type="button">＋ Nuovo</button><button class="btn" id="ad${i}" type="button">Elimina</button></div>
     <div class="f"><label for="n${i}">Nome</label><input type="text" id="n${i}" autocomplete="off" maxlength="40"></div>
+    <div class="radrow"><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_M" value="M">Uomo</label><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_F" value="F">Donna</label></div>
     <div class="f"><label for="ag${i}">Età</label><input type="number" id="ag${i}" inputmode="numeric" min="10" max="100" placeholder="—"><span>anni</span></div>
+    <div class="f"><label for="wt${i}">Peso</label><input type="text" class="num" id="wt${i}" inputmode="decimal" autocomplete="off" placeholder="—"><span>kg</span></div>
+    <div class="f"><label for="ht${i}">Altezza</label><input type="text" class="num" id="ht${i}" inputmode="decimal" autocomplete="off" placeholder="—"><span>cm</span></div>
+    <div class="help">Servono per stimare FCmax e VO2max e per calorie e substrati.</div>
     <div class="sub2" id="hl${i}">FC massima</div>
     <span class="seg" id="hs${i}" role="group" aria-labelledby="hl${i}" style="margin-top:8px"><button type="button" data-v="mis" aria-pressed="true">Misurata</button><button type="button" data-v="est" aria-pressed="false">Stimata dall’età</button></span>
     <div class="f" id="hw${i}" hidden><label for="hf${i}">Formula</label><select id="hf${i}" class="gsel">${Object.keys(HRMAX_F).map(k => `<option value="${k}">${HRMAX_F[k].n}: ${HRMAX_F[k].t}</option>`).join('')}</select></div>
@@ -6514,17 +6571,17 @@ function buildProfile(i) {
     <div class="help" id="hh${i}"></div>
     <div class="f"><label for="rs${i}">FC a riposo</label><input type="number" id="rs${i}" inputmode="numeric" min="30" max="200"><span>bpm</span></div>
     <div class="help">Usata dal modello Karvonen e dal TRIMP di Banister.</div>
+    <div class="sub2" id="vl${i}">VO2max</div>
+    <span class="seg" id="vs${i}" role="group" aria-labelledby="vl${i}" style="margin-top:8px"><button type="button" data-v="mis" aria-pressed="false">Misurato</button><button type="button" data-v="est" aria-pressed="true">Stimato</button></span>
+    <div class="f" id="vw${i}"><label for="vf${i}">Stima da</label><select id="vf${i}" class="gsel"><option value="ant">Peso, altezza, età, sesso</option><option value="uth">FCmax e FC a riposo</option></select></div>
+    <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="—" autocomplete="off"><span>ml/kg/min</span></div>
+    <div class="help" id="vh${i}"></div>
     <div class="sub2">Modello delle zone</div>
     ${models.map((m, k) => `<label class="rad"><input type="radio" name="m${i}" id="m${i}_${k}" value="${k}">${m}</label>`).join('')}
     <div class="sub2">Limite inferiore di ogni zona</div>
     ${[0, 1, 2, 3, 4].map(k => `<div class="thr"><span class="pill" style="background:${ZC[k + 1]}">Z${k + 1}</span>
       <input type="number" id="t${i}_${k}" inputmode="numeric" aria-label="Limite inferiore Z${k + 1}"><span class="u" id="u${i}_${k}">%</span><span class="res" id="r${i}_${k}"></span></div>`).join('')}
     <div class="pv" id="pv${i}"></div>
-    <div class="sub2">Dati per calorie e substrati</div>
-    <div class="radrow"><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_M" value="M">Uomo</label><label class="rad"><input type="radio" name="sx${i}" id="sx${i}_F" value="F">Donna</label></div>
-    <div class="f"><label for="wt${i}">Peso</label><input type="text" class="num" id="wt${i}" inputmode="decimal" autocomplete="off" placeholder="—"><span>kg</span></div>
-    <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="stima" autocomplete="off"><span>ml/kg/min</span></div>
-    <div class="help">Peso ed età (in alto) servono per calorie e substrati (glicogeno, grassi, proteine). Il VO2max è facoltativo: da un test rende più precise le stime; se lo lasci vuoto viene stimato da FCmax e FC a riposo.</div>
     <details class="more">
       <summary>Alimentazione (per la stima dei substrati)</summary>
       <div class="f"><label for="cd${i}">Carboidrati al giorno</label><input type="text" class="num" id="cd${i}" inputmode="decimal" autocomplete="off"><span>g/kg</span></div>
@@ -6535,10 +6592,12 @@ function buildProfile(i) {
     </details>
     <button class="link" id="rst${i}" type="button">Ripristina valori predefiniti</button>`;
   for (let k = 0; k < 3; k++) $('m' + i + '_' + k).addEventListener('change', () => switchModel(i, k));
-  ['mx', 'rs', 'n', 'wt', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
+  ['mx', 'rs', 'n', 'wt', 'ht', 'ag', 'vo', 'cd', 'fd', 'cp', 'cr'].map(x => x + i).concat([0, 1, 2, 3, 4].map(k => 't' + i + '_' + k)).forEach(id => $(id).addEventListener('input', () => preview(i)));
   ['M', 'F'].forEach(x => $('sx' + i + '_' + x).addEventListener('change', () => preview(i)));
   $('hs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHrSrc(i, b.dataset.v); });
   $('hf' + i).addEventListener('change', () => preview(i));
+  $('vs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setVoSrc(i, b.dataset.v); });
+  $('vf' + i).addEventListener('change', () => preview(i));
   $('rst' + i).addEventListener('click', () => fillProfile(i, defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'))));
   $('as' + i).addEventListener('change', () => pickFormAthlete(i));
   $('an' + i).addEventListener('click', () => newAthleteFromSettings(i));
@@ -6557,9 +6616,9 @@ function pickFormAthlete(i) {
 }
 function newAthleteFromSettings(i) {
   if (formState() !== setSnap && !saveSettings()) return;
-  askAthlete((name, age) => {
+  askAthlete((name, d) => {
     if (!name) return;
-    const [p, fresh] = createAthlete(name, age);
+    const [p, fresh] = createAthlete(name, d);
     editAth = p.id;
     loadSettings(); renderAll();
     toast(fresh ? newAthMsg(p) : p.athlete + ' era già nell’elenco: aperto il suo profilo');
@@ -6575,6 +6634,21 @@ function deleteAthlete(i) {
     store.set(K.cfg, cfg);
     loadSettings(); renderAll();
   });
+}
+const VO_FIELD = {weight: ['wt', 'peso'], height: ['ht', 'altezza'], age: ['ag', 'età']};
+function voMissText(z) {
+  const m = vo2Miss(z).map(k => VO_FIELD[k][1]);
+  if (!m.length) return z.vo2max == null && z.voForm !== 'uth' && z.age < 12 ? 'VO2max: sotto i 12 anni solo misurato' : '';
+  const last = m.pop();
+  return 'Aggiungi ' + (m.length ? m.join(', ') + (/^e/.test(last) ? ' ed ' : ' e ') : '') + last;
+}
+/* Apre il profilo dell'atleta sul primo dato che manca al VO2max. */
+function addVoData(i) {
+  const z = zones(Math.max(0, i)), k = VO_FIELD[vo2Miss(z)[0]] || ['vo'];
+  if (dispOn()) exitFs($('disp'));
+  if (z.id) editAth = z.id;
+  go('set');
+  setTimeout(() => { const e = $(k[0] + '0'); e.scrollIntoView({block: 'center'}); e.focus(); }, 80);
 }
 /* FCmax misurata (campo libero) o stimata dall'età (calcolata, non modificabile); tornando a «Misurata» riappare il valore di prima. */
 function setHrSrc(i, src) {
@@ -6599,7 +6673,35 @@ function renderHrMax(i) {
       + (young && k === 'fox' ? ' Sotto i 18 anni questa formula sovrastima di circa 12 bpm: meglio Tanaka.' : young && k !== 'tanaka' ? ' Sotto i 18 anni è preferibile Tanaka.' : '')
       + (k === 'gulati' && !$('sx' + i + '_F').checked ? ' Questa formula è ricavata solo su donne.' : '');
 }
+/* Altezza in cm; accetta anche i metri (1,78). */
+function readHt(id) { const v = readDec(id); return v > 0 && v < 3 ? Math.round(v * 1000) / 10 : v; }
+function setVoSrc(i, src) {
+  const f = form[i], el = $('vo' + i);
+  if (src === f.vsrc) return;
+  if (src === 'est') f.vmis = el.value;
+  f.vsrc = src;
+  if (src === 'mis') el.value = f.vmis;
+  preview(i);
+  if (src === 'mis' && !f.vmis) el.focus();
+}
+function renderVo(i) {
+  const est = form[i].vsrc === 'est', el = $('vo' + i), uth = $('vf' + i).value === 'uth', rd = (v, a, b) => v >= a && v <= b ? v : null;
+  $('vs' + i).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === form[i].vsrc)));
+  $('vw' + i).hidden = !est;
+  el.readOnly = est;
+  const p = {sex: $('sx' + i + '_F').checked ? 'F' : 'M', age: rd(readOpt('ag' + i), 10, 100), weight: rd(readDec('wt' + i), 30, 250), height: rd(readHt('ht' + i), 100, 230), vo2max: null, voForm: uth ? 'uth' : 'ant',
+    hrMax: +$('mx' + i).value, hrRest: +$('rs' + i).value}, q = vo2Info(p), ok = !q.miss && q.v > 5 && isFinite(q.v), n = ok ? dec(q.v, 1) : '';
+  if (est) el.value = n;
+  $('vh' + i).textContent = !est ? 'Da un test con analisi dei gas o da un test da campo.' + (ok ? ' La stima sarebbe ' + n + '.' : '')
+    : !ok ? (p.age !== null && p.age < 12 && !uth ? 'Sotto i 12 anni non c’è una stima affidabile da questi dati: usa un valore misurato.' : (voMissText(p) || 'Controlla FCmax e FC a riposo') + ': il VO2max si calcola da solo.')
+    : q.src === 'uth' ? dec(p.sex === 'F' ? 14.5 : 15.3, 1) + ' × FCmax ÷ FC a riposo (Uth et al., 2004). Ha senso solo con una FC a riposo misurata bene, da sdraiati e al risveglio.'
+    : (q.src === 'friend' ? 'Registro FRIEND (de Souza e Silva et al., 2018).' + (p.age < 20 ? ' Lo studio parte dai 20 anni.' : '') : 'Formula per 12–17 anni e normopeso (Blanchard et al., 2018).')
+      + ' L’errore sul singolo è di circa 7 ml/kg/min e la formula viene da persone sane non agoniste: chi si allena molto di solito ha un valore più alto. Appena hai un VO2max misurato, usa quello.';
+}
 function fillProfile(i, z) {
+  Object.assign(form[i], {vsrc: z.vo2max == null ? 'est' : 'mis', vmis: z.vo2max == null ? '' : String(z.vo2max).replace('.', ',')});
+  $('vf' + i).value = z.voForm === 'uth' ? 'uth' : 'ant';
+  $('ht' + i).value = z.height == null ? '' : String(z.height).replace('.', ',');
   $('n' + i).value = z.athlete;
   Object.assign(form[i], {src: z.hrSrc === 'est' ? 'est' : 'mis', mis: z.hrSrc === 'est' ? '' : String(z.hrMax)});
   $('hf' + i).value = z.hrForm in HRMAX_F ? z.hrForm : 'tanaka';
@@ -6636,7 +6738,9 @@ function readProfile(i) {
   z.sex = $('sx' + i + '_F').checked ? 'F' : 'M';
   z.weight = readDec('wt' + i);
   if (z.weight != null && isFinite(z.weight)) z.weight = Math.round(z.weight * 10) / 10;
-  z.vo2max = readDec('vo' + i);
+  z.height = readHt('ht' + i); z.voForm = $('vf' + i).value;
+  if (z.height != null && isFinite(z.height)) z.height = Math.round(z.height * 10) / 10;
+  z.vo2max = f.vsrc === 'mis' ? readDec('vo' + i) ?? NaN : null;                   // «Misurato» senza valore: ci pensa validateProfile
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
   z.choDay = orDef(readDec('cd' + i), 'choDay'); z.fatDay = orDef(readDec('fd' + i), 'fatDay');
   z.choPre = orDef(readDec('cp' + i), 'choPre'); z.choDuring = orDef(readDec('cr' + i), 'choDuring');
@@ -6654,7 +6758,7 @@ function switchModel(i, m) {
   preview(i);
 }
 function preview(i) {
-  renderHrMax(i);
+  renderHrMax(i); renderVo(i);
   const z = readProfile(i), err = z ? validateProfile(z) : 'Compila FC massima, FC a riposo e tutte le soglie.';
   const pv = $('pv' + i);
   pv.classList.toggle('bad', !!err);
@@ -6853,6 +6957,8 @@ $('lrGo').addEventListener('click', () => { if (lab.rec) labRecStop(); else if (
 $('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) labExport(+b.dataset.x); });
 $('dView').addEventListener('click', () => setView(tachOn() ? 'num' : 'tach'));
 $('dRot').addEventListener('click', dispRotate);
+for (const id of ['voAdd', 'lvAdd']) $(id).addEventListener('click', () => addVoData(sideCh()));
+for (const id of ['lg0', 'lg1']) $(id).addEventListener('click', () => openTach(soloCh()));
 $('dgrid').addEventListener('click', e => {                   // con più fasce un tocco ingrandisce un quadrante, il successivo le rimostra tutte
   const c = e.target.closest('.dp'), act = activeChs();
   if (!c || act.length < 2) return;
@@ -6937,7 +7043,7 @@ $('hList').addEventListener('click', e => {
 const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.target.id); });
 /* I quadranti chiedono la grandezza esatta in pixel dello schermo, così il disegno non viene mai ricampionato. */
 const tro = new ResizeObserver(entries => { for (const en of entries) { const b = en.devicePixelContentBoxSize; en.target.dp = b && b[0] ? [b[0].inlineSize, b[0].blockSize] : null; } tachTick(); });
-for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), 'dg0', 'dg1']) {
+for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), 'dg0', 'dg1', 'lg0', 'lg1']) {
   $(id).addEventListener('contextrestored', tachRenew);
   try { tro.observe($(id), {box: 'device-pixel-content-box'}); } catch (e) { tro.observe($(id)); } }
 addEventListener('resize', () => { if (dispOn()) renderDisplay(); });
