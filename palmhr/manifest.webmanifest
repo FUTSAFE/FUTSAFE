@@ -1,14 +1,14 @@
 {
   "name": "PalmHR – monitor FC",
   "short_name": "PalmHR",
-  "description": "Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea: atleti e tipi di allenamento, segnale delle fasce, zone, giri, picchi, recuperi, carico interno e Storico per atleta (ACWR, forma e fatica), HRV con DFA α1, prontezza e concordanza tra fasce.",
+  "description": "Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea, in cifre o come contagiri con le zone; ECG e accelerometro in diretta con la Polar H10; atleti, zone, giri, recuperi, carico interno e Storico (ACWR, forma e fatica), HRV con DFA α1 e test in stile Kubios.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0B0D11",
-  "theme_color": "#0B0D11",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "icon-192.png",

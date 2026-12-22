@@ -1,4 +1,4 @@
-# PalmHR 1.5 – web app installabile
+# PalmHR 1.6 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di glicogeno, grassi e proteine, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
 
@@ -12,11 +12,39 @@ Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a
 
 ## Da una a sette fasce
 
-Ogni fascia ha una lettera, dalla A alla G, e un colore. Con una sola fascia l'app mostra una scheda grande con la FC, la zona e una scala delle zone; con due, due schede affiancate; da tre a sette, schede compatte con atleta, FC, zona e segnale. **+ Collega un’altra fascia (fino a 7)** apre la ricerca di Chrome per la fascia successiva.
+Ogni fascia ha una lettera, dalla A alla G, e un colore. Con una sola fascia l'app mostra la FC a tutta larghezza, la zona e una scala delle zone; con due, due colonne affiancate; da tre a sette, un tabellone a righe con atleta, segnale, zona e FC. **+ Collega un’altra fascia (fino a 7)** apre la ricerca di Chrome per la fascia successiva.
 
 Android di solito regge fino a 7 collegamenti Bluetooth contemporanei, ma alcuni telefoni ne reggono meno: se una fascia resta su «Connessione…», scollegane una.
 
 Con la demo, **+ Aggiungi una fascia simulata** arriva fino a 7 fasce: A e B simulano lo stesso cuore (confronto tra dispositivi), dalla C in poi atleti diversi, alcuni con segnale disturbato.
+
+## Contagiri
+
+In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri mostra la FC come il quadro di un'auto, uno per fascia (fino a 7):
+
+- i numeri da 1 a 5 sono le zone, non le migliaia di giri: ogni numero sta all'inizio della sua zona, quindi con la lancetta oltre il 5 sei in Z5, dove comincia la linea rossa;
+- accanto ai numeri, sui quadranti grandi, i bpm a cui inizia ogni zona, la FC a riposo (il minimo) e la FCmax (il fondo scala), presi dal profilo dell'atleta;
+- le zone occupano archi uguali, anche con soglie personalizzate di ampiezza diversa;
+- al centro i bpm e la percentuale; la tacca chiara segna la FC massima della sessione; la spia in alto a destra si accende in Z5.
+
+Lo trovi anche nel display a schermo intero, in verticale e in orizzontale: il pulsante in alto passa da un modo all'altro.
+
+## Polar Lab: ECG e altri sensori
+
+Con una fascia Polar che trasmette i dati grezzi compaiono la scheda **Lab** e, sulla fascia in Live, il pulsante **ECG** (o **Sensori**). Con le altre marche non compaiono.
+
+- **Polar H10**: ECG a 130 Hz e accelerometro a 25, 50, 100 o 200 Hz. È l'unica fascia Polar che trasmette l'ECG: la H9 invia solo FC e RR.
+- **Verity Sense e OH1**: accelerometro, PPG e intervalli PPI; la Verity Sense anche giroscopio e magnetometro. Niente ECG.
+
+L'ECG scorre su una griglia come la carta standard (quadrato grande = 0,2 s), con finestra di 3, 6 o 10″, segnale **Filtrato** (0,5–40 Hz) o **Grezzo**, picchi R riconosciuti, intervalli RR in ms, FC, RMSSD su 60″ e ampiezza dell'onda R. L'accelerometro mostra i tre assi, il movimento, il picco e la cadenza in passi al minuto quando il ritmo è netto.
+
+**Registra** salva i dati grezzi di tutti i sensori accesi, anche se cambi scheda; poi **Esporta CSV** crea un file per sensore con ora del telefono, tempo in ms e valori grezzi, un campione per riga. La registrazione resta in memoria finché non ne avvii un'altra o chiudi l'app. Se la fascia esce di portata i flussi ripartono da soli e i campioni persi sono indicati. I flussi si fermano quando esci dal Lab, salvo durante una registrazione, perché consumano la batteria della fascia.
+
+Se la fascia era stata abbinata prima della versione 1.4, la prima volta scollegala e ricollegala con **Cerca un'altra**: Chrome deve autorizzare i dati grezzi.
+
+Serve a controllare la qualità del segnale, gli artefatti e gli RR. Non è un dispositivo medico e non va usato per diagnosi.
+
+I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG e accelerometro di una H10 e i sensori di una Verity Sense.
 
 ## Atleti e tipi di allenamento
 
