@@ -1,4 +1,5 @@
 // Scena 3D: materiali, cielo, luce, celle del mondo caricate mentre si pedala, qualità adattiva.
+import { RATES, Rhythm, gpuTier } from './rhythm.js';
 import * as THREE from 'three';
 import * as SH from './shaders.js';
 import { hexRgb } from './rider.js';
@@ -60,7 +61,7 @@ function facadeTexture() {
   const t = new THREE.DataArrayTexture(all, S, S, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-const MEMO = 'palmride.nitidezza';
+const MEMO = 'palmride.nitidezza.';
 export class World {
   constructor(canvas, call, { quality = 'auto' } = {}) {
     this.call = call; this.canvas = canvas;
@@ -78,9 +79,8 @@ export class World {
     this.sky.frustumCulled = false; this.sky.renderOrder = 50; this.scene.add(this.sky);
     this.mk = mk; this.U = U; this.cells = new Map(); this.pending = new Map(); this.ready = []; this.far = null; this.farAt = null; this.epoch = 0;
     this.names = []; this.onNames = null; this.stats = { fps: 60, ms: 0, calls: 0, tris: 0, chunkMs: [] };
-    // Tablet di fascia media (il Tab S5e ha una Adreno 615): si parte già leggeri e a 30 fotogrammi regolari.
-    const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''), ad = +(gpu.match(/Adreno\D*(\d{3})/)?.[1] || 0);
-    this.modest = (ad > 0 && ad < 640) || /Mali-(T|G[357][0-6]\b)|PowerVR/i.test(gpu);
+    const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info');
+    this.tier = gpuTier(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''); this.rhythm = new Rhythm(); this.rate = 'auto';
     this.setLight('mattina'); this.setQuality(quality); this.resize();
   }
   setLight(name) {
@@ -88,11 +88,15 @@ export class World {
     L.uSun.value.set(s.x, s.y, s.z); L.uSunCol.value.copy(scaled(...l.sun)); L.uSky.value.copy(scaled(...l.sky)); L.uGnd.value.copy(scaled(...l.gnd)); L.uFog.value.copy(V3(l.fog)); L.uFogSun.value.copy(V3(l.fogSun)); L.uFogK.value.set(...l.haze);
     const u = this.sky.material.uniforms; u.uTop.value.copy(V3(l.top)); u.uHor.value.copy(V3(l.hor)); u.uDisc.value.copy(V3(l.disc)); u.uCloud.value = l.cloud; this.shadowK.value = l.shadow; this.night.value = l.night;
   }
-  // Qualità: raggio visibile, dettaglio, risoluzione. "auto" parte dal livello medio e si adatta ai tempi misurati.
+  // Qualità: raggio visibile, dettaglio, risoluzione massima e minima. "auto" dipende dalla GPU e si adatta ai tempi misurati.
   setQuality(q) {
-    this.quality = q; const light = q === 'auto' && this.modest, t = light ? [600, 1, 1, 0.55] : { fluida: [560, 1, 0.8, 0.55], auto: [760, 2, 1.15, 0.6], bella: [980, 3, 1.5, 0.9] }[q] || [760, 2, 1.15, 0.6];
-    [this.radius, this.detail, this.maxScale, this.minScale] = t; this.scale = Math.min(this.maxScale, Math.min(devicePixelRatio || 1, 2)); this.cap30 = light || q === 'fluida'; if (light) this.scale = 0.85;
-    if (q === 'auto') { const m = +localStorage.getItem(MEMO); if (m) this.scale = Math.max(this.minScale, Math.min(this.maxScale, m)); } // la nitidezza trovata nell'ultima uscita
+    this.quality = q; [this.radius, this.detail, this.maxScale, this.minScale] = q === 'fluida' ? [560, 1, 0.8, 0.55] : q === 'bella' ? [980, 3, 1.5, 0.9] : this.tier === 0 ? [600, 1, 1, 0.55] : [760, 2, 1.15, 0.6];
+    this.setRate(this.rate);
+  }
+  // Fotogrammi al secondo: 'auto' li sceglie dalla GPU. Lo schermo resta comunque il limite.
+  setRate(v) {
+    this.rate = v || 'auto'; this.rhythm.set(this.rate === 'auto' ? RATES[this.tier] : +this.rate); this.ceil = this.maxScale; this.stats.good = 0;
+    this.scale = Math.min(this.maxScale, devicePixelRatio || 1); if (this.quality !== 'bella') { const m = +localStorage.getItem(MEMO + this.rhythm.goal); this.scale = Math.max(this.minScale, Math.min(this.scale, m || (this.tier === 0 ? 0.85 : 9))); } // la nitidezza trovata nell'ultima uscita
     this.resize();
   }
   resize() {
@@ -155,14 +159,20 @@ export class World {
     const r = this.renderer; this.sky.material.uniforms.uT.value = t * 0.00035; this.sky.position.copy(this.camera.position);
     r.info.reset(); r.clear(true, true, true); r.render(this.scene, this.camera); this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;
   }
-  // Misura i fotogrammi e regola la risoluzione: prima si scende di nitidezza, poi si blocca a 30 fps regolari.
+  // Misura i fotogrammi e regola la risoluzione: prima si scende di nitidezza, poi (se il ritmo è automatico) a un ritmo più basso ma regolare, infine si accorcia la vista.
   pace(dt) {
     const s = this.stats; s.acc = (s.acc || 0) + dt; s.n = (s.n || 0) + 1; if (dt > 0.045) s.slow = (s.slow || 0) + 1;
     if (s.acc < 1.5) return; const fps = s.n / s.acc; s.fps = fps; s.acc = 0; s.n = 0; s.slow = 0; if (this.ready.length || this.quality === 'bella') return;
-    const goal = this.cap30 ? 30 : 60; let k = this.scale;
-    if (fps < goal * 0.86) { if (k > this.minScale + 0.01) k = Math.max(this.minScale, k * (fps < goal * 0.65 ? 0.8 : 0.9)); else if (!this.cap30 && fps < 46) { this.cap30 = true; k = Math.min(this.maxScale, k * 1.35); } else if (fps < 25 && this.radius > 460) this.radius = 460; s.good = 0; }
-    else if (fps > goal * 0.965) { s.good = (s.good || 0) + 1; if (s.good > 7 && k < this.maxScale) { k = Math.min(this.maxScale, k * 1.07); s.good = 0; } } else s.good = 0;
-    if (Math.abs(k - this.scale) > 0.01) { this.scale = k; this.resize(); if (this.quality === 'auto') try { localStorage.setItem(MEMO, k.toFixed(2)); } catch { /* memoria piena */ } }
+    const goal = this.rhythm.goal; let k = this.scale;
+    if (fps < goal * 0.86) {
+      s.good = 0; this.ceil = Math.min(this.ceil, k);
+      if (k > this.minScale + 0.01) k = Math.max(this.minScale, k * (fps < goal * 0.65 ? 0.8 : 0.9));
+      else if (this.rate === 'auto' && goal > 30 && fps < goal * 0.77) { this.rhythm.set(goal > 60 ? 60 : 30); this.ceil = this.maxScale; k = Math.min(this.maxScale, k * 1.35); }
+      else if (this.radius > 460) this.radius = 460;
+    } else if (fps > goal * 0.965) {
+      s.good = (s.good || 0) + 1; if (s.good > 7 && k * 1.07 <= this.ceil) { k *= 1.07; s.good = 0; } else if (s.good > 40) { this.ceil = Math.min(this.maxScale, this.ceil * 1.08); s.good = 8; }
+    } else s.good = 0;
+    if (Math.abs(k - this.scale) > 0.01) { this.scale = k; this.resize(); try { localStorage.setItem(MEMO + this.rhythm.goal, k.toFixed(2)); } catch { /* memoria piena */ } }
   }
 }
 function freeze(m) { m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }

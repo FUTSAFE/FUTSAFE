@@ -82,3 +82,13 @@ test('analisi: zone, TRIMP, blocchi, CSV in italiano', () => {
   const r = rec.pack(), s = summarize(r, { hrMax: 190, ftp: 210 }); assert.equal(s.zones[2], 1800); assert.ok(Math.abs(s.trimp - 90) < 1e-6); assert.ok(Math.abs(s.tss - 50) < 0.1); assert.ok(Math.abs(s.up - 179.9) < 2); assert.equal(Math.round(s.np), 210); assert.ok(Math.abs(s.drift) < 0.01);
   const b = perBlock(r); assert.equal(b.length, 1); assert.equal(b[0].w, 210); assert.match(toCsv(r).split('\r\n')[1], /;28,8;1,3;140;210;88;200;90$/);
 });
+
+test('ritmo dei fotogrammi: 30, 60 e 144 su schermi diversi', async () => {
+  const { Rhythm, gpuTier, screenHz } = await import('../src/rhythm.js');
+  for (const [rate, hz, want] of [[30, 60, 30], [60, 60, 60], [144, 60, 60], [30, 120, 30], [60, 144, 60], [144, 144, 144], [144, 120, 120], [60, 90, 60], [30, 144, 30]]) {
+    const r = new Rhythm(); r.hz = hz; r.set(rate); let n = 0; for (let i = 0; i < hz * 10; i++) if (r.due(1000 + i * 1000 / hz + (i % 3) * 0.2)) n++; assert.ok(Math.abs(n / 10 - want) < want * 0.03, `${rate} su ${hz} Hz: ${n / 10}`);
+  }
+  const r = new Rhythm(); r.set(30); const at = []; for (let i = 0; i < 120; i++) if (r.due(1000 + i * 1000 / 60)) at.push(i); assert.ok(at.slice(1).every((v, i) => v - at[i] === 2), 'a 30 su 60 Hz un fotogramma sì e uno no');
+  for (const [n, t] of [['ANGLE (Qualcomm, Adreno (TM) 615, OpenGL ES 3.2)', 0], ['Adreno (TM) 660', 1], ['Adreno (TM) 740', 2], ['Mali-G72', 0], ['Mali-G78', 1], ['Mali-G715', 2], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU Direct3D11)', 2], ['ANGLE (Intel, Intel(R) UHD Graphics)', 1]]) assert.equal(gpuTier(n), t, n);
+  assert.equal(screenHz(Array(60).fill(16.7)), 60); assert.equal(screenHz(Array(60).fill(6.94)), 144); assert.equal(screenHz([...Array(35).fill(8.33), ...Array(25).fill(30)]), 120);
+});
