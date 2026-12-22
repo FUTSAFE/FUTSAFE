@@ -169,7 +169,7 @@ final class Ble {
         private final Runnable openNow = this::open;
         private final Runnable goOn = this::settled;
         private final Runnable nextOp = this::next;
-        private final Runnable slow = () -> { if (cur != null) { Log.w(Web.TAG, d + ": nessuna risposta a " + cur.kind); fail("NetworkError", "La fascia non risponde."); } };
+        private final Runnable slow = () -> { if (cur != null) { Log.w(Web.TAG, Link.this.d + ": nessuna risposta a " + cur.kind); fail("NetworkError", "La fascia non risponde."); } };
         private final Runnable rssi = new Runnable() { @Override public void run() { if (ready && g != null) { try { g.readRemoteRssi(); } catch (RuntimeException e) { /* si riprova */ } h.postDelayed(this, 3000); } } };
 
         void connect(int id) {
