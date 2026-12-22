@@ -429,7 +429,7 @@ function ribbon(W, R, mine, ox, oz, cell, X, Zt, m, surf, town, C) {
     let prev = -1;
     for (let i = a; i <= b; i++) {
       if (R.dup[i] && (i === a || R.dup[i - 1]) && (i === b || R.dup[i + 1])) { prev = -1; continue; }
-      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = R.T[i] + (mark(i) ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0);
+      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = R.T[i] + (mark(i) ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0);
       for (const [o, d] of [[-w - 0.3, -0.35], [-w, 0], [w, 0], [w + 0.3, -0.35]]) { P.push(x - tz * o, y + d, z + tx * o); N.push(-tx * g / l * 127, 127 / l, -tz * g / l * 127, 0); A.push(o, i * R.ds, w, look); }
       if (prev >= 0) for (let c = 0; c < 3; c++) { const p = prev + c, q = nv + c; I.push(p, p + 1, q, p + 1, q + 1, q); }
       prev = nv; nv += 4;

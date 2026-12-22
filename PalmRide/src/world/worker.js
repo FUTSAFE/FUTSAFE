@@ -74,9 +74,10 @@ function setWorld(m) {
     for (let a = Math.floor(x0 / cell); a <= Math.floor(x1 / cell); a++) for (let b = Math.floor(z0 / cell); b <= Math.floor(z1 / cell); b++) for (const i of map.get(key(a, b)) || []) if (R.X[i] >= x0 && R.X[i] <= x1 && R.Z[i] >= z0 && R.Z[i] <= z1) out.push(i);
     return out.sort((a, b) => a - b);
   };
+  R.lift = new Float32Array(R.n); for (let i = 0, a = 0; i < R.n; i++) { if (!(R.F[i] & 4)) a = i + 1; else R.lift[i] = Math.min(0.04, (i - a) * 1e-4); } // negli stadi il secondo giro sta un velo sopra il primo
   for (let i = 0; i < R.n; i++) { // secondo passaggio sulla stessa strada: non si ridisegna
-    if (i < 60) continue;
-    for (const j of nearby(R.X[i] - 2.6, R.Z[i] - 2.6, R.X[i] + 2.6, R.Z[i] + 2.6)) if (i - j >= 60 && Math.abs(R.H[i] - R.H[j]) < 2 && Math.hypot(R.X[i] - R.X[j], R.Z[i] - R.Z[j]) < 2.6) { R.dup[i] = 1; break; }
+    if (i < 60) continue; const lim = R.F[i] & 4 ? 0.7 : 2.6;
+    for (const j of nearby(R.X[i] - 2.6, R.Z[i] - 2.6, R.X[i] + 2.6, R.Z[i] + 2.6)) if (i - j >= 60 && Math.abs(R.H[i] - R.H[j]) < 2 && Math.hypot(R.X[i] - R.X[j], R.Z[i] - R.Z[j]) < lim) { R.dup[i] = 1; break; }
   }
   const distance = (x, z) => { let b = 1e18; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
