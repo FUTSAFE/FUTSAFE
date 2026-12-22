@@ -1,0 +1,181 @@
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url("@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url("@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url("@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+
+/* Colori della segnaletica italiana: blu strade, marrone luoghi celebri, giallo lavori, verde via libera. */
+:root{--asfalto:#33363a;--fossa:#26282b;--cordolo:#4a4e53;--bianco:#fff;--inchiostro:#f2f3f4;--tenue:#b9bec3;--blu:#0b57a4;--marrone:#6f4426;--giallo:#f5c400;--verde:#007a4b;--rosso:#c8102e;
+--z1:#b9bfc4;--z2:#3f8fe0;--z3:#10a37a;--z4:#cc9200;--z5:#e4483f;--sx:env(safe-area-inset-left,0px);--dx:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--asfalto);color:var(--inchiostro);font:500 17px/1.4 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gl.spento{visibility:hidden}
+
+/* ---- Menu ---- */
+#menu{position:fixed;inset:0;display:grid;grid-template-rows:66px 1fr;background:var(--asfalto)}
+#menu.vetro{background:none;pointer-events:none}#menu.vetro>*{pointer-events:auto}
+.testa{position:relative;z-index:1200;display:flex;align-items:center;gap:26px;padding:0 calc(18px + var(--dx)) 3px calc(18px + var(--sx));background:var(--asfalto)}
+.testa::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,var(--bianco) 0 38px,transparent 38px 66px)}
+.marca{display:flex;align-items:center;gap:11px}.marca{color:inherit}.marca h1{font:600 27px/1 Barlow;letter-spacing:-.01em}
+.testa nav{display:flex;gap:4px;margin-right:auto;height:100%}
+.testa nav button{padding:0 15px;font-weight:600;font-size:18px;color:var(--tenue);height:100%;border-bottom:3px solid transparent}
+.testa nav button[aria-selected=true]{color:var(--bianco);box-shadow:inset 0 -9px 0 -3px var(--bianco)}
+.mini{display:flex;gap:16px;align-items:center;min-height:44px;padding:0 4px;font:600 21px/1 "Barlow Condensed";white-space:nowrap}
+.mini span{color:var(--tenue);font:500 15px/1 Barlow;margin-left:4px}
+.mini .chiama{font:600 17px/1 Barlow;padding:12px 16px;border:2px solid var(--bianco);border-radius:6px}
+.pagina{position:relative;min-height:0;overflow:hidden}
+.piatto{min-height:44px;padding:0 16px;font-weight:600;font-size:16px;background:var(--bianco);color:#1b1d1f;border-radius:6px}
+.piatto.scuro{background:var(--cordolo);color:var(--bianco)}.piatto.male{background:var(--rosso);color:#fff}
+.piatto:disabled{opacity:.45}
+.tenue{color:var(--tenue)}
+
+/* Percorso */
+#percorso{display:grid;grid-template-rows:1fr 218px}
+#mappa{position:absolute;inset:0 0 218px 0;background:#cfd3cd}
+#mappa .leaflet-tile-pane{filter:saturate(.62) contrast(.94) brightness(1.03)}
+.leaflet-container{font:500 13px/1.3 Barlow,sans-serif}
+.leaflet-control-attribution{background:rgba(255,255,255,.82)!important;color:#333;font-size:11px}
+.tappa{display:grid;place-items:center;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--blu);color:#fff;border:3px solid #fff;font:700 15px/1 "Barlow Condensed";box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.tappa.via0{background:var(--verde)}.tappa.fine{background:#1b1d1f}
+.occhio{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:4px solid #1b1d1f}
+.palina{position:relative;z-index:900;width:338px;padding:14px 0 0 calc(16px + var(--sx));display:flex;flex-direction:column;min-height:0;pointer-events:none}
+.palina>*{pointer-events:auto}
+#cerca{position:relative;margin-bottom:10px;z-index:3}
+#cerca input{width:100%;height:46px;padding:0 14px;border:0;border-radius:6px;background:var(--bianco);color:#1b1d1f;font-size:17px;box-shadow:0 1px 5px rgba(0,0,0,.35);user-select:text;-webkit-user-select:text}
+#cerca input::placeholder{color:#5d6368}
+#trovati{position:absolute;top:50px;left:0;right:0;background:var(--bianco);color:#1b1d1f;border-radius:6px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#trovati button{display:block;width:100%;padding:10px 14px;text-align:left;font-weight:600;border-bottom:1px solid #dfe2e4}#trovati small{display:block;font:500 14px/1.3 Barlow;color:#5d6368}
+.cartelli{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:7px;padding:4px 0 16px;background:linear-gradient(90deg,transparent 22px,#74797e 22px 24px,#a9afb4 24px 28px,#74797e 28px 30px,transparent 30px)}
+.cartelli::-webkit-scrollbar{display:none}
+.cartello{--c:var(--blu);--k:#fff;--punta:polygon(0 0,calc(100% - 19px) 0,100% 50%,calc(100% - 19px) 100%,0 100%);position:relative;flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;height:54px;padding:0 32px 1px 17px;color:var(--k);background:var(--c);clip-path:var(--punta);isolation:isolate;font:600 20px/1.05 Barlow;text-align:left}
+.cartello::before,.cartello::after{content:"";position:absolute;z-index:-1;clip-path:var(--punta);border-radius:3px}
+.cartello::before{inset:3px 5px 3px 3px;background:var(--k)}.cartello::after{inset:5px 9px 5px 5px;background:var(--c)}
+.cartello b{font:600 23px/1 "Barlow Condensed"}
+.cartello.celebre{--c:var(--marrone)}.cartello.mio{--c:#fff;--k:#1b1d1f}.cartello.lavori{--c:var(--giallo);--k:#1b1d1f}
+.cartello[aria-pressed=true]{--c:#fff;--k:var(--blu)}.cartello.celebre[aria-pressed=true]{--k:var(--marrone)}.cartello.mio[aria-pressed=true],.cartello.lavori[aria-pressed=true]{--c:#1b1d1f;--k:#fff}
+.gruppo{margin:7px 0 0 0;padding:5px 12px;align-self:flex-start;background:var(--asfalto);color:#fff;font:600 15px/1.2 Barlow;border-radius:4px}
+.arnesi{position:absolute;z-index:850;left:calc(362px + var(--sx));bottom:232px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 380px)}
+.arnesi .piatto{box-shadow:0 1px 5px rgba(0,0,0,.35)}.arnesi .guida{align-self:center;padding:11px 15px;background:var(--asfalto);color:#fff;border-radius:6px;font-weight:600;font-size:16px}
+.fonti{position:absolute;z-index:850;top:14px;right:calc(16px + var(--dx));display:flex;gap:8px}.fonti .piatto{box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.plancia{grid-row:2;position:relative;z-index:900;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:286px 1fr 296px;gap:22px;padding:14px calc(18px + var(--dx)) 14px calc(18px + var(--sx));background:var(--asfalto)}
+.scheda h2{font:600 26px/1.08 Barlow;text-wrap:balance;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scheda dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;align-items:baseline}.scheda dt{color:var(--tenue);font-size:15px}.scheda dd{font:600 23px/1.18 "Barlow Condensed"}
+.scheda p{color:var(--tenue);font-size:16px}
+.alti{position:relative;min-width:0;min-height:0}.alti canvas{width:100%;height:100%;display:block;touch-action:none}
+.nota{position:absolute;top:0;transform:translateX(-50%);padding:5px 10px;background:var(--bianco);color:#1b1d1f;border-radius:4px;font:600 16px/1.2 "Barlow Condensed";white-space:nowrap;pointer-events:none}
+.avvio{display:flex;flex-direction:column;gap:10px;min-width:0}
+.scelte{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;font-size:15px}
+.scelte label{color:var(--tenue)}
+.scelte select{width:100%;min-width:0;height:31px;border:0;border-bottom:1px solid var(--cordolo);background:var(--asfalto);font-weight:600;font-size:16px;border-radius:0;text-overflow:ellipsis}
+.via{margin-top:auto;height:62px;background:var(--verde);color:#fff;font:600 28px/1 Barlow;border-radius:6px;box-shadow:inset 0 0 0 3px var(--verde),inset 0 0 0 5px #fff}
+.via:disabled{background:var(--cordolo);box-shadow:none;color:var(--tenue)}
+
+/* Pagine a due colonne */
+.due{display:grid;grid-template-columns:366px 1fr;min-height:0}
+.due[hidden]{display:none}
+.lista{overflow-y:auto;padding:18px 0 24px calc(18px + var(--sx));display:flex;flex-direction:column;gap:8px}
+.lista .bottoni{display:flex;gap:8px;margin:0 16px 8px 0;flex-wrap:wrap}
+.banco{overflow-y:auto;padding:18px calc(24px + var(--dx)) 30px 26px;min-width:0}
+.vetrina{position:relative;touch-action:none}#ciclista{grid-template-columns:1fr 470px}#ciclista .banco{background:var(--asfalto)}
+.suggerimento{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#1b1d1f;font-weight:600;font-size:15px;pointer-events:none}
+
+/* Allenamento */
+.wtesta{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.campo{display:grid;gap:4px;min-width:0}.campo>span{color:var(--tenue);font-size:15px}
+.campo input,.campo select{height:46px;border:0;border-radius:6px;background:var(--fossa);padding:0 12px;font-weight:600;font-size:18px;min-width:0;width:100%;user-select:text;-webkit-user-select:text}
+.wgraf{height:170px;background:var(--fossa);border-radius:4px;padding:10px 12px 0}.wgraf canvas{width:100%;height:100%;display:block}
+.wsomma{display:flex;gap:26px;flex-wrap:wrap;margin:10px 0 14px;font-size:16px;color:var(--tenue)}.wsomma b{color:var(--bianco);font:600 21px/1 "Barlow Condensed";margin-right:4px}
+.blocchi{display:grid;gap:8px}
+.blocco{display:flex;flex-wrap:wrap;gap:8px 13px;align-items:center;padding:10px 12px;background:var(--fossa);border-left:7px solid var(--zc,var(--z1));border-radius:2px}
+.blocco.tocco{box-shadow:0 0 0 2px #fff}
+.blocco h3{font:600 18px/1.1 Barlow;width:80px}
+.passo{display:grid;gap:2px}.passo>span{font-size:14px;color:var(--tenue)}
+.passo>div{display:flex;align-items:center;background:var(--asfalto);border-radius:6px}
+.passo button{width:38px;height:44px;font:600 24px/1 Barlow}.passo input{width:54px;height:44px;border:0;background:none;text-align:center;font:600 23px/1 "Barlow Condensed";padding:0;user-select:text;-webkit-user-select:text}
+.ordine{margin-left:auto;display:flex;gap:4px}.ordine button{width:37px;height:44px;border-radius:6px;background:var(--asfalto);display:grid;place-items:center}.ordine svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.aggiungi{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 22px}
+
+/* Ciclista */
+.tinta{display:grid;grid-template-columns:128px 1fr;align-items:center;gap:6px 14px;padding:9px 0;border-bottom:1px solid var(--cordolo)}
+.tinta>span{font-weight:600}.campioni{display:flex;flex-wrap:wrap;gap:7px}
+.campioni button{width:38px;height:38px;border-radius:50%;background:var(--t);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.campioni button[aria-pressed=true]{box-shadow:0 0 0 3px var(--asfalto),0 0 0 6px #fff}
+.campioni input[type=color]{width:38px;height:38px;border:0;border-radius:50%;padding:0;background:none;overflow:hidden}.campioni input::-webkit-color-swatch-wrapper{padding:0}.campioni input::-webkit-color-swatch{border:2px dashed #fff;border-radius:50%}
+.motivi{display:flex;flex-wrap:wrap;gap:7px}.motivi button{width:50px;height:50px;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.motivi button[aria-pressed=true]{box-shadow:0 0 0 3px var(--asfalto),0 0 0 6px #fff}.motivi svg{display:block;width:100%;height:100%}
+.tinta input[type=text]{height:44px;border:0;border-radius:6px;background:var(--fossa);padding:0 12px;font-weight:600;width:100%;user-select:text;-webkit-user-select:text}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--tenue)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-12px;border-radius:50%;background:#fff}
+input[type=range]::-moz-range-track{height:4px;background:var(--tenue)}input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+
+/* Sensori */
+#sensori,#storico{overflow-y:auto;padding:20px calc(24px + var(--dx)) 36px calc(24px + var(--sx))}
+.colonne{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:38px;max-width:1240px}
+h2.capo{font:600 24px/1.15 Barlow;margin:0 0 10px}.pagina h2.capo:not(:first-child){margin-top:30px}
+.canale{display:grid;grid-template-columns:118px 1fr;gap:0 18px;align-items:center;padding:11px 0;border-bottom:1px solid var(--cordolo)}
+.canale b{font:700 52px/1 "Barlow Condensed";text-align:right}.canale b i{font:500 18px/1 Barlow;color:var(--tenue);margin-left:5px}
+.canale strong{display:block;font-weight:600;font-size:18px}.canale small,.appunto{color:var(--tenue);font-size:15px;line-height:1.4}
+.canale select{display:block;margin-top:2px;height:38px;border:0;border-bottom:1px solid var(--cordolo);background:var(--asfalto);font-weight:600;max-width:100%}
+.disp{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--cordolo)}.disp div{flex:1;min-width:0}.disp strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.griglia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.griglia .largo{grid-column:1/-1}
+.leva{display:flex;align-items:center;gap:12px;min-height:46px}.leva input{width:26px;height:26px;accent-color:var(--verde);flex:none}
+.appunto{margin-top:8px;max-width:62ch}.appunto+.appunto{margin-top:4px}
+
+/* Storico e riepilogo */
+table{border-collapse:collapse;width:100%;font-size:16px}th{font-weight:500;color:var(--tenue);text-align:right;padding:6px 10px;white-space:nowrap}td{padding:12px 10px;border-top:1px solid var(--cordolo);text-align:right;font:600 20px/1.15 "Barlow Condensed"}th:first-child,td:first-child{text-align:left;padding-left:0}td:first-child{font:600 17px/1.25 Barlow}td small{display:block;font:500 15px/1.3 Barlow;color:var(--tenue)}
+tr.apri{cursor:pointer}
+#foglio{position:fixed;inset:0;z-index:1500;background:var(--asfalto);overflow-y:auto;padding:22px calc(28px + var(--dx)) 40px calc(28px + var(--sx))}
+.rtesta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}.rtesta h2{font:600 32px/1.05 Barlow;margin-right:auto}
+.cifre{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:14px 22px;margin:16px 0 22px}.cifre dt{color:var(--tenue);font-size:15px}.cifre dd{font:700 38px/1.05 "Barlow Condensed"}.cifre dd i{font:500 17px/1 Barlow;color:var(--tenue);margin-left:4px}
+.grafi{position:relative;height:430px}.grafi canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+.sotto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:38px;margin-top:26px}
+.zone{display:grid;grid-template-columns:auto auto 1fr auto;gap:9px 12px;align-items:center}.zone i{height:18px;border-radius:0 4px 4px 0;min-width:2px;background:var(--c)}.zone b{font:600 20px/1 "Barlow Condensed"}
+
+/* Caricamento, finestre, avvisi */
+#carico{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;background:var(--asfalto)}#carico .dentro{width:min(520px,84vw);text-align:center;display:grid;gap:16px;justify-items:center}#caricoTitolo{font:600 30px/1.1 Barlow}
+.fontimini{font-size:13px;color:var(--tenue);margin-top:26px}
+.striscia{width:100%;height:12px;background:var(--fossa);position:relative;overflow:hidden}.striscia i{position:absolute;inset:0;transform-origin:0 0;transform:scaleX(0);background:repeating-linear-gradient(90deg,#fff 0 34px,transparent 34px 54px);transition:transform .25s linear}
+dialog{border:0;border-radius:8px;padding:24px 26px;background:var(--asfalto);color:var(--inchiostro);width:min(620px,92vw);max-height:92vh;overflow-y:auto;box-shadow:0 0 0 3px var(--asfalto),0 0 0 6px #fff}dialog::backdrop{background:rgba(20,22,24,.72)}
+dialog h2{font:600 26px/1.15 Barlow;margin-bottom:10px}dialog p{margin:0 0 12px;max-width:60ch}dialog ol{margin:0 0 14px;padding-left:22px}dialog li{margin-bottom:6px}dialog a{color:#9cc8f5}dialog code{font:600 16px/1.3 "Barlow Condensed";background:var(--fossa);padding:2px 7px;border-radius:4px;user-select:all;-webkit-user-select:all}
+.azioni{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#avviso{position:fixed;z-index:2000;left:50%;top:82px;transform:translate(-50%,-16px);opacity:0;pointer-events:none;max-width:min(680px,90vw);padding:13px 20px;background:var(--bianco);color:#1b1d1f;font-weight:600;border-radius:6px;box-shadow:0 3px 14px rgba(0,0,0,.4);transition:opacity .16s,transform .16s}
+#avviso.su{opacity:1;transform:translate(-50%,0)}#avviso.male{background:var(--rosso);color:#fff}
+
+/* ---- In corsa ---- */
+#hud{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
+#hud .q{position:absolute;top:14px;background:rgba(38,40,43,.80);border-radius:6px}
+.corpo{left:calc(14px + var(--sx));width:196px;padding:6px 0 10px}
+.voce{position:relative;display:flex;align-items:baseline;gap:7px;padding:4px 14px 0}.voce b{font:700 58px/1 "Barlow Condensed";min-width:92px;text-align:right}.voce span{color:var(--tenue);font-size:17px}
+.voce.fc{padding-left:52px}.voce.fc b{min-width:72px;text-align:right}.zona{position:absolute;left:0;top:9px;bottom:1px;width:44px;display:grid;place-items:center;background:var(--c,var(--cordolo));color:#1b1d1f;font:700 25px/1 "Barlow Condensed";border-radius:0 4px 4px 0}
+.voce.w small{position:absolute;right:12px;bottom:-15px;font:500 14px/1 Barlow;color:var(--tenue)}.voce.w{margin-bottom:15px}
+.mano{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px 2px;pointer-events:auto}.mano button{height:50px;background:var(--bianco);color:#1b1d1f;border-radius:6px;font:600 28px/1 Barlow}
+.strada{right:calc(14px + var(--dx));width:206px;padding:6px 14px 14px}.strada .voce{padding:4px 0 0;justify-content:flex-end}.strada .voce b{min-width:0}
+.strada dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:6px 0 10px;align-items:baseline}.strada dt{color:var(--tenue);font-size:15px}.strada dd{text-align:right;font:600 25px/1.05 "Barlow Condensed"}
+#hMappa{width:178px;height:150px;display:block;border-radius:3px}
+#hud .piano{left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 460px));background:var(--giallo);color:#1b1d1f;padding:9px 16px 10px;box-shadow:inset 0 0 0 3px var(--giallo),inset 0 0 0 5px #1b1d1f}
+.ora{display:grid;grid-template-columns:1fr auto auto auto;gap:18px;align-items:baseline}.ora span{font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ora b{font:700 40px/1 "Barlow Condensed"}.ora b i{font:600 17px/1 Barlow;margin-left:3px}
+.piano canvas{width:100%;height:46px;display:block;margin:6px 0 5px}.piano p{font-weight:600;font-size:15px}
+.insegna{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);padding:16px 34px 18px;background:var(--blu);color:#fff;text-align:center;font:600 38px/1.1 Barlow;border-radius:8px;box-shadow:inset 0 0 0 4px var(--blu),inset 0 0 0 7px #fff;white-space:nowrap}.insegna small{display:block;font:500 20px/1.3 Barlow;margin-top:4px}
+.basso{position:absolute;left:calc(14px + var(--sx));right:calc(14px + var(--dx));bottom:12px}
+.riga{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:8px}.mezzo{display:flex;gap:8px;margin-right:auto}
+.targa{padding:8px 17px 9px;background:var(--blu);color:#fff;font:600 21px/1.1 Barlow;border-radius:5px;box-shadow:inset 0 0 0 3px var(--blu),inset 0 0 0 4.5px #fff;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.targa i{font:600 19px/1 "Barlow Condensed";margin-left:10px;padding:2px 6px;background:#fff;color:var(--blu);border-radius:3px}
+.scia{padding:8px 14px 9px;background:rgba(38,40,43,.80);font:600 19px/1.1 "Barlow Condensed";border-radius:5px}
+.pendenza svg{display:block;width:112px;height:98px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.4))}
+.striscione{display:flex;gap:10px;height:84px}.striscione canvas{flex:1;min-width:0;height:100%;background:rgba(38,40,43,.80);border-radius:6px;pointer-events:auto}
+.tasti{display:flex;gap:10px;pointer-events:auto}.tasti button{width:74px;height:84px;background:rgba(38,40,43,.80);border-radius:6px;display:grid;place-items:center}.tasti svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#hFps{position:absolute;left:calc(218px + var(--sx));top:14px;font:600 15px/1 "Barlow Condensed";background:rgba(38,40,43,.8);padding:4px 9px;border-radius:4px}
+
+@media (max-width:1100px){.plancia{grid-template-columns:230px 1fr 250px;gap:14px}.testa nav button{padding:0 10px;font-size:17px}.testa{gap:14px}.colonne{gap:24px}#ciclista{grid-template-columns:1fr 410px}.due{grid-template-columns:300px 1fr}}
+@media (max-width:860px),(orientation:portrait){
+#menu{grid-template-rows:auto 1fr}.testa{flex-wrap:wrap;gap:0 14px;padding-top:8px}.testa nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none}.testa nav button{height:46px;flex:none}.mini{margin-left:auto}
+#percorso{grid-template-rows:1fr auto}#mappa{bottom:0}.palina{width:290px;max-height:100%}.plancia{grid-template-columns:1fr 1fr;grid-template-rows:auto 128px;gap:10px 16px}.alti{grid-row:2;grid-column:1/-1}.arnesi{bottom:auto;top:66px;left:auto;right:16px;max-width:calc(100% - 330px);justify-content:flex-end}.fonti{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 330px)}
+.due,#ciclista{grid-template-columns:1fr;grid-template-rows:auto 1fr}.lista{flex-direction:row;overflow-x:auto;padding:12px}.lista .cartello{width:270px}.lista .bottoni{margin:0;flex-wrap:nowrap}#ciclista{grid-template-rows:42vh 1fr}.colonne,.sotto{grid-template-columns:1fr}}
+@media (max-width:620px){.palina{width:min(230px,58vw)}.cartello{font-size:17px;height:48px}.plancia{padding:10px 12px}.scheda h2{font-size:21px}.scheda dd{font-size:19px}.via{height:52px;font-size:23px}.marca{color:inherit}.marca h1{font-size:23px}.griglia{grid-template-columns:1fr 1fr}.fonti .piatto{font-size:14px;padding:0 10px}
+#hud .q{top:8px}.corpo{width:142px}.voce b{font-size:40px;min-width:62px}.voce.fc{padding-left:42px}.voce.fc b{min-width:50px}.zona{width:36px;font-size:20px}.strada{width:140px}.strada .voce b{font-size:40px}.strada dd{font-size:20px}#hMappa{display:none}#hud .piano{top:190px;width:calc(100vw - 28px)}.pendenza svg{width:84px;height:74px}.tasti button{width:56px}}
+@media (max-height:560px) and (orientation:landscape){#percorso{grid-template-rows:1fr 150px}#mappa{bottom:150px}.arnesi{bottom:160px}.plancia{padding:8px 14px}.scheda h2{font-size:20px;-webkit-line-clamp:1;margin-bottom:3px}.scheda dd{font-size:18px}.scelte select{height:25px}.via{height:44px;font-size:22px}.voce b{font-size:42px}#hMappa{display:none}.striscione,.tasti button{height:58px}.pendenza svg{width:84px;height:74px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
