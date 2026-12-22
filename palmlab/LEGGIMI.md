@@ -19,6 +19,24 @@ Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome 
 - Le ripetizioni si riconoscono da sole. Atleta, esercizio e carico si scelgono in alto. Cambiarli, oppure fermarsi più di 30 secondi, apre una nuova serie.
 - Fase concentrica: di default è il cavo che esce, cioè encoder a terra e bilanciere che sale. Si cambia per esercizio in Altro › Esercizi.
 
+### Chiusura automatica della serie
+
+In **Live** tocca **Chiusura serie** e scegli il limite:
+
+- **Sotto una velocità** (MV o MPV, secondo Altro › Avvisi e voce): vale solo per l'esercizio scelto, perché ogni esercizio ha la sua. Si trova anche in Altro › Esercizi › modifica.
+- **VL oltre lo stop** (30%, modificabile): vale per tutti gli esercizi e si adatta da sola al carico.
+- **Chiudi dopo** una ripetizione oltre il limite, oppure due di fila, per non fermarsi su una sola ripetizione riuscita male.
+
+Quando il limite è superato PalmLab avvisa con suono, vibrazione e voce («0,47, serie chiusa»), mostra la fascia **Serie chiusa** e conta il recupero. Poi:
+
+- le ripetizioni fatte entro 10 secondi restano nella stessa serie, segnate come «extra»: contano nella VL perché le hai fatte davvero;
+- il bilanciere che torna sul rack non viene contato;
+- dopo una pausa più lunga, un cambio di carico o **Nuova serie**, la ripetizione successiva apre un'altra serie.
+
+Le ripetizioni parziali non chiudono la serie (salvo includerle in Altro › Riconoscimento delle ripetizioni), e nemmeno il distacco dal rack. Per questo alla prima serie in assoluto di un esercizio, quando la ROM abituale non è ancora nota, la chiusura parte dalla seconda ripetizione.
+
+Il limite in m/s non cambia con il carico: se già la prima ripetizione è più lenta, la serie si chiude subito e PalmLab lo segnala. Il motivo della chiusura resta nello Storico e nel CSV.
+
 ### Cosa calcola
 
 | Grandezza | Come |

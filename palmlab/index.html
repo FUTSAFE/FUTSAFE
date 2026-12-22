@@ -68,13 +68,15 @@ nav.tabs button{text-align:left;padding:16px 20px;font-size:24px}main{padding:10
 <main id="main">
 <style>
 .ctx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px 16px;padding:8px 0 12px;border-bottom:1px solid var(--line)}
-@media (max-width:560px){.ctx{grid-template-columns:1fr 1fr}.ctx .fx{grid-column:1/-1;order:3}.ctx .wide{grid-column:1/-1}}
+.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr)}.pair{display:contents}
+@media (max-width:560px){.ctx,.ctx.lv{grid-template-columns:1fr 1fr}.pair{grid-column:1/-1;order:3;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}.ctx .fx{grid-column:1/-1;order:3}.ctx .wide{grid-column:1/-1}}
 .fld{display:flex;flex-direction:column;gap:2px}
 .fld>span{font-size:13px;color:var(--ink2)}
 select,input[type=text],input[type=number],input:not([type]),input[inputmode]{font:600 23px/1.15 var(--disp);background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:6px 0 4px;min-height:44px;width:100%}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 12px) 55%,calc(100% - 6px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:24px;cursor:pointer}
 select option{font:16px var(--txt);color:#000}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
+.selb{font:600 23px/1.15 var(--disp);background:linear-gradient(45deg,transparent 50%,var(--ink) 50%) calc(100% - 12px) 55%/6px 6px no-repeat,linear-gradient(135deg,var(--ink) 50%,transparent 50%) calc(100% - 6px) 55%/6px 6px no-repeat;border:0;border-bottom:2px solid var(--ink);padding:6px 20px 4px 0;min-height:44px;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.selb.lg2{font-size:19px}
+input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:end}
 .step button{height:44px;border:2px solid var(--ink);background:none;font:600 26px/1 var(--disp);cursor:pointer;touch-action:manipulation}
 .step input{text-align:center}
@@ -87,7 +89,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
 .hint+.row{margin-top:12px}
 .steps{margin:10px 0 14px;padding-left:20px}.steps li{margin:0 0 7px}.mono{font-variant-numeric:tabular-nums}
 .lnk{background:none;border:0;padding:4px 0;font:500 17px var(--disp);text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--ink)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.chk{flex-wrap:nowrap}
 .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;border:2px solid var(--ink);scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
 .seg button{flex:1 0 auto;min-height:42px;padding:0 12px;background:none;border:0;border-right:2px solid var(--ink);font:600 19px/1 var(--disp);cursor:pointer;white-space:nowrap}
 .seg button:last-child{border-right:0}
@@ -97,6 +99,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
 .big .u{font-size:26px;font-weight:500;letter-spacing:0;color:var(--ink2);margin-left:8px}
 .hero .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right;padding-bottom:6px}
 .hero .lab{font:500 19px/1.1 var(--disp);color:var(--ink2)}
+.end{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;background:var(--ink);color:var(--bg);padding:13px 14px 10px;margin:12px 0 4px}
+.end b{font:600 36px/.9 var(--disp)}.end span{font:500 18px/1.2 var(--disp)}.end .t{text-align:right}
 .tag{display:inline-flex;align-items:center;gap:8px;font:600 24px/1 var(--disp);white-space:nowrap}
 .tag i{width:14px;height:14px;display:inline-block;flex:none}
 .tag.ok i{background:var(--good);border-radius:50%}
@@ -120,7 +124,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
 .chart svg{display:block;overflow:visible}
 svg text{font-family:var(--disp);font-weight:500}
 .tick{font-size:14px;fill:var(--ink2)}.grid{stroke:var(--line);stroke-width:1}.axis{stroke:var(--rule);stroke-width:1}
-.ref{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:6 4}.rlab{font-size:13px;fill:var(--ink2)}
+.ref{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:6 4}.ref.cut{stroke:var(--ink);stroke-width:2;stroke-dasharray:none}.rlab{font-size:13px;fill:var(--ink2)}.rlab.cut{fill:var(--ink)}
 .blab{font-size:16px;fill:var(--ink);font-weight:600}.flab{font-size:16px;fill:var(--ink2)}.glab{font-size:15px;fill:var(--ink)}.note{font-size:16px;fill:var(--ink);font-weight:600}
 .xh{stroke:var(--ink2);stroke-width:1}.alab{font-size:13px;fill:var(--ink2)}
 .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 16px var(--disp);color:var(--ink2);margin:0 0 6px}
@@ -458,19 +462,21 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   /* ---------- sessione dal vivo: fasi → ripetizioni → serie ---------- */
   class LiveSession {
     constructor(opts) {
-      this.opts = opts;           // { ctx(): {athleteId, exerciseId, load, dir, setGap, bodyMass, bwPct, partialPct} }
+      this.opts = opts;           // { ctx(): {athleteId, exerciseId, load, dir, setGap, bodyMass, bwPct, partialPct, stop} }
       this.id = U.uid(); this.startedAt = Date.now(); this.sets = [];
       this.cur = null; this.lastEnd = 0; this.pending = []; this.lastOpp = null; this.setDir = null; this.forceNew = true;
     }
     newSet() { this.forceNew = true; this.setDir = null; const acc = this._resolve(true); this.pending = []; return acc; }
     _openSet(c) {
       const s = { id: U.uid(), n: this.sets.length + 1, athleteId: c.athleteId, exerciseId: c.exerciseId, load: c.load, bodyMass: c.bodyMass, bwPct: c.bwPct, startedAt: Date.now(), reps: [] };
-      this.sets.push(s); this.cur = s; this.forceNew = false; return s;
+      this.sets.push(s); this.cur = s; this.forceNew = this.byHand = false; return s;
     }
     _sameCtx(s, c) { return s && s.athleteId === c.athleteId && s.exerciseId === c.exerciseId && s.load === c.load; }
     addPhase(ph) {
       const c = this.opts.ctx(), out = [];
-      if (this.lastEnd && ph.t - ph.dur * 1000 - this.lastEnd > c.setGap * 1000) { out.push(...this.newSet()); }
+      /* a serie già chiusa basta una pausa breve per aprirne un'altra */
+      const gap = this.cur && this.cur.closed ? Math.min(c.setGap, PL.CLOSE_GAP) : c.setGap;
+      if (this.lastEnd && ph.t - ph.dur * 1000 - this.lastEnd > gap * 1000) { out.push(...this.newSet()); }
       if (this.cur && !this._sameCtx(this.cur, c)) { out.push(...this.newSet()); }
       const fixed = c.dir === 'out' ? 1 : c.dir === 'in' ? -1 : 0;
       if (fixed) this.setDir = fixed;
@@ -498,7 +504,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     _route(ph, c) {
       if (ph.dir !== this.setDir) { this.lastOpp = ph; return []; }
       if (this.forceNew || !this.cur) this._openSet(c);
-      const set = this.cur;
+      const set = this.cur, after = !!set.closed;
+      /* dopo la chiusura: il bilanciere che torna sul rack si ignora, una ripetizione vera resta nella stessa serie */
+      if (after && ph.rom < c.partialPct * S.median(set.reps.map(r => r.rom))) { this.lastOpp = null; return []; }
       const rep = Object.assign({}, ph);
       delete rep.s; delete rep.e; delete rep.pk;
       rep.idx = ph.s; rep.i = set.reps.length + 1;
@@ -507,10 +515,13 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         rep.tEcc = ec.dur; rep.romEcc = ec.rom; rep.mvEcc = ec.mv; rep.pvEcc = ec.pv; rep.pause = Math.max(0, (ph.s - ec.e) * DT);
       }
       this.lastOpp = null;
+      if (after) rep.after = true;
       set.reps.push(rep);
       this.lastEnd = ph.t;
       markPartials(set, c.partialPct);
-      return [{ set, rep }];
+      const hit = after ? null : PL.stopCheck(set, c.stop, c.partialPct);
+      if (hit) set.closed = hit;
+      return [{ set, rep, closed: !!hit }];
     }
     toJSON() { return { id: this.id, type: 'vbt', startedAt: this.startedAt, endedAt: Date.now(), sets: this.sets.filter(s => s.reps.length) }; }
   }
@@ -521,6 +532,37 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     for (const r of set.reps) r.partial = set.reps.length >= 3 && r.rom < pct * med;
   }
   PL.markPartials = markPartials;
+
+  /* ---------- chiusura automatica della serie ----------
+     rule: { v: velocità limite in m/s o null, vl: perdita limite (0–1) o null, n: ripetizioni di fila oltre il limite,
+             metric, exclPartial, romRef: ROM abituale in mm se nota, minRom }.
+     Decidono solo le ripetizioni piene: staccare il bilanciere dal rack o riposizionarlo è lento ma non è una ripetizione.
+     Nelle prime due la mediana della serie non c'è ancora: si guarda la ROM abituale; se non è nota si aspetta la seconda. */
+  PL.CLOSE_GAP = 10;
+  const r2 = x => Math.round(x * 100) / 100;
+  PL.stopCheck = (set, rule, pct = 0.85) => {
+    const rs = set.reps, k = rs.length, cur = rs[k - 1];
+    if (!rule || !k || !(rule.v > 0 || rule.vl > 0)) return null;
+    const excl = rule.exclPartial !== false, n = rule.n || 1;
+    const ref = k > 2 ? 0 : (typeof rule.romRef === 'function' ? rule.romRef(set) : rule.romRef) || 0;
+    const full = q => {
+      if (q.excl) return false;
+      if (k > 2) return !(excl && q.partial);
+      if (ref && q.rom >= pct * ref) return true;
+      if (k < 2) return false;
+      return q.rom >= pct * Math.max(rs[0].rom, rs[1].rom) && q.rom >= (ref ? 0.5 * ref : 2 * (rule.minRom || 60));
+    };
+    const ok = rs.filter(full), last = ok.slice(-n);
+    if (ok[ok.length - 1] !== cur || last.length < n) return null;
+    const key = rule.metric || 'mv', info = { rep: cur.i, reps: last.map(q => q.i), metric: key };
+    /* si confronta il valore a due decimali, quello che si legge sullo schermo */
+    if (rule.v > 0 && last.every(q => r2(q[key]) < rule.v)) return Object.assign(info, { by: 'v', lim: rule.v, val: r2(cur[key]) });
+    if (rule.vl > 0) {
+      const m = PL.liveVL(set, { metric: key, exclPartial: excl });
+      if (last.every(q => m[q.i] != null && m[q.i] >= rule.vl)) return Object.assign(info, { by: 'vl', lim: rule.vl, val: m[cur.i] });
+    }
+    return null;
+  };
 
   /* ---------- riepiloghi ---------- */
   const massOf = (set) => (set.load || 0) + (set.bwPct || 0) / 100 * (set.bodyMass || 0);
@@ -1386,6 +1428,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       if (rnd() < 0.004 && L > 2) pm = this.hist[L - 2] + (p - this.hist[L - 2]) * rn(0.1, 0.4);
       return [Math.round(pm), Math.round(vd * 0.97)];
     }
+    /* la serie si è chiusa: niente altre ripetizioni (solo se è in piedi, fermo in alto) */
+    endSet() { const c = this.cur, i = this.seg.findIndex(s => s.setEnd); if (i > 0 && c && c.hold && c.at === this.base + this.rom) this.seg.splice(0, i); }
     next20() { const out = []; for (let i = 0; i < 20; i++) out.push(this.sample()); return out; }
   }
   D.VbtStream = VbtStream;
@@ -1618,7 +1662,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       if (gi < groups.length - 1) { x += unit * 0.9; }
     });
     o += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${sy(0)}" y2="${sy(0)}"/>`;
-    for (const r of sp.refs || []) { if (!isFinite(r.y) || r.y > Y.hi) continue; const y = sy(r.y); o += `<line class="ref" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/>`; if (r.label) o += `<text class="rlab" x="${W - mr + 6}" y="${y + 5}">${esc(r.label)}</text>`; }
+    const refs = (sp.refs || []).filter(r => isFinite(r.y) && r.y <= Y.hi).map(r => ({ r, y: sy(r.y), ly: sy(r.y) + 5 })).sort((a, b) => a.y - b.y), labs = refs.filter(q => q.r.label);
+    for (let k = 0, mv = true; k < 30 && mv; k++) { mv = false; for (let i = 1; i < labs.length; i++) { const d = 14 - (labs[i].ly - labs[i - 1].ly); if (d > 0.4) { labs[i - 1].ly -= d / 2; labs[i].ly += d / 2; mv = true; } } }
+    for (const q of refs) o += `<line class="ref${q.r.cut ? ' cut' : ''}" x1="${ml}" x2="${W - mr}" y1="${q.y}" y2="${q.y}"/>` + (q.r.label ? `<text class="rlab${q.r.cut ? ' cut' : ''}" x="${W - mr + 6}" y="${q.ly.toFixed(1)}">${esc(q.r.label)}</text>` : '');
     o += `<rect class="hit" x="${ml}" y="${mt - 16}" width="${pw}" height="${ph + 16}" fill="transparent"/></svg>`;
     if (sp.legend && sp.legend.length) o = `<div class="lg">${sp.legend.map(l => `<span><i class="${l.hollow ? 'h' : ''}" style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
     el.innerHTML = o;
@@ -1774,13 +1820,13 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   PL.csv = (head, rows) => '\ufeff' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n');
 
   PL.exportVbtCSV = (sessions, names) => {
-    const head = ['Data', 'Ora', 'Atleta', 'Esercizio', 'Serie', 'Carico kg', 'Massa sistema kg', 'Rip', 'MV m/s', 'MPV m/s', 'PV m/s', 'TTPV s', 'ROM mm', 'Concentrica s', 'Fase propulsiva %', 'Eccentrica s', 'Pausa s', 'MV eccentrica m/s', 'VL %', 'Potenza media W', 'Potenza media propulsiva W', 'Potenza di picco W', 'Forza media propulsiva N', 'Lavoro J', 'Parziale', 'Esclusa', 'Origine', '1RM stimato dalla serie kg', 'Metodo 1RM'];
+    const head = ['Data', 'Ora', 'Atleta', 'Esercizio', 'Serie', 'Carico kg', 'Massa sistema kg', 'Rip', 'MV m/s', 'MPV m/s', 'PV m/s', 'TTPV s', 'ROM mm', 'Concentrica s', 'Fase propulsiva %', 'Eccentrica s', 'Pausa s', 'MV eccentrica m/s', 'VL %', 'Potenza media W', 'Potenza media propulsiva W', 'Potenza di picco W', 'Forza media propulsiva N', 'Lavoro J', 'Parziale', 'Esclusa', 'Origine', '1RM stimato dalla serie kg', 'Metodo 1RM', 'Chiusura automatica'];
     const rows = [];
     for (const ss of sessions) { const rmOf = names.rm ? names.rm(ss) : () => null; for (const set of ss.sets || []) {
       const vl = PL.liveVL(set, {}); const m = PL.massOf(set), rm = rmOf(set);
       for (const r of set.reps) {
         const p = PL.repPower(r, set), t = set.startedAt || ss.startedAt;
-        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? 'sì' : '', ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '']);
+        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? 'sì' : '', ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '']);
       }
     } }
     return PL.csv(head, rows);
@@ -1909,7 +1955,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.5' };
+  const A = PL.App = { VERSION: '1.6' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -1931,7 +1977,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   ];
   const DEF = {
     theme: 'auto', athleteId: null, exerciseId: 'bsq', load: 60, step: 2.5,
-    vlWarn: 20, vlStop: 30, metric: 'mv', target: { on: false, lo: 0.5, hi: 0.75 },
+    vlWarn: 20, vlStop: 30, metric: 'mv', stop: { n: 1, vl: false }, target: { on: false, lo: 0.5, hi: 0.75 },
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
@@ -1980,6 +2026,25 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   A.fmt = { v: x => U.n(x, 2), v3: x => U.n(x, 3), kg: x => U.n(x, x % 1 ? 1 : 0), r2: x => U.n(Math.floor(x * 1000) / 1000, 3) };
   A.zoneOf = v => A.ZONES.find(z => v >= z.lo && v < z.hi);
   A.statusOf = vl => vl == null ? 'ok' : vl * 100 >= A.set.vlStop ? 'crit' : vl * 100 >= A.set.vlWarn ? 'warn' : 'ok';
+  /* ---------- chiusura automatica della serie ----------
+     La velocità limite è dell'esercizio (ex.vstop, m/s); la perdita di stop e le ripetizioni di fila valgono per tutti. */
+  A.stopRule = () => { const v = A.exercise().vstop, vl = A.set.stop.vl; return v > 0 || vl ? { v: v > 0 ? v : null, vl: vl ? A.set.vlStop / 100 : null, n: A.set.stop.n, metric: A.set.metric, exclPartial: A.set.exclPartial, minRom: A.set.minRom, romRef: A.romRef } : null; };
+  /* ROM abituale: l'ultima serie di oggi con lo stesso esercizio, altrimenti l'ultima seduta */
+  A.romRef = set => {
+    const med = sets => { const r = sets.flatMap(s => s.reps.filter(q => !q.partial && !q.excl).map(q => q.rom)).filter(U.isNum); return r.length ? S.median(r) : 0; };
+    const same = s => s !== set && s.athleteId === set.athleteId && s.exerciseId === set.exerciseId && s.reps.length > 1;
+    const today = A.live ? A.live.sets.filter(same) : []; if (today.length) return med(today.slice(-1));
+    const demo = !!A.live && A.live.source === 'demo'; let last = null;
+    for (const s of A.sessions) if ((s.type || 'vbt') === 'vbt' && (s.source === 'demo') === demo && (!last || s.startedAt > last.startedAt) && s.sets.some(same)) last = s;
+    return last ? med(last.sets.filter(same)) : 0;
+  };
+  A.stopLab = () => { const v = A.exercise().vstop, vl = A.set.stop.vl, p = []; if (v > 0) p.push('< ' + U.n(v, 2) + (vl ? '' : ' m/s')); if (vl) p.push('VL ' + A.set.vlStop + '%'); return p.join(' o ') || 'No'; };
+  /* perché la serie si è chiusa */
+  A.stopWhy = c => {
+    const r = 'rip. ' + c.reps.join(' e '), two = c.reps.length > 1, pc = x => Math.round(x * 100) + '%';
+    if (c.by === 'v') return two ? `${r} sotto ${U.n(c.lim, 2)} m/s` : `${r} a ${U.n(c.val, 2)} m/s, sotto ${U.n(c.lim, 2)}`;
+    return two ? `${r} oltre VL ${pc(c.lim)}` : `${r} con VL ${pc(c.val)}, limite ${pc(c.lim)}`;
+  };
   A.statusFill = s => s === 'crit' ? 'var(--crit)' : s === 'warn' ? 'var(--warn)' : 'var(--ink)';
   A.ordinal = (i, n) => { const k = n <= 1 ? 4 : Math.round(i / (n - 1) * 4); return `var(--o${k + 1})`; };
 
@@ -2009,19 +2074,19 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     if (!A.set.beep) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      const seq = kind === 'crit' ? [[330, 0, 0.22], [330, 0.3, 0.22]] : kind === 'warn' ? [[620, 0, 0.14]] : [[880, 0, 0.07]];
+      const seq = kind === 'end' ? [[660, 0, 0.16], [520, 0.2, 0.16], [390, 0.4, 0.36]] : kind === 'crit' ? [[330, 0, 0.22], [330, 0.3, 0.22]] : kind === 'warn' ? [[620, 0, 0.14]] : [[880, 0, 0.07]];
       for (const [f, t0, d] of seq) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + t0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); }
     } catch (e) { }
   };
   A.say = (txt) => { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) { } };
-  A.alertRep = (rep, vl) => {
-    const st = A.statusOf(vl);
-    if (A.set.vib && navigator.vibrate) navigator.vibrate(st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]);
+  A.alertRep = (rep, vl, closed) => {
+    const st = closed ? 'end' : rep.after ? 'crit' : A.statusOf(vl);
+    if (A.set.vib && navigator.vibrate) navigator.vibrate(st === 'end' ? [400, 120, 400] : st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]);
     A.beep(st);
-    const v = U.n(rep[A.set.metric], 2);
-    if (A.set.voice === 'mv') A.say(st === 'crit' ? v + ', stop' : v);
-    else if (A.set.voice === 'mvvl') A.say(v + (vl > 0.005 ? ', perdita ' + Math.round(vl * 100) + ' per cento' : '') + (st === 'crit' ? ', stop' : ''));
-    else if (A.set.voice === 'alert' && st !== 'ok') A.say(st === 'crit' ? 'stop' : 'attenzione');
+    const v = U.n(rep[A.set.metric], 2), end = closed ? ', serie chiusa' : st === 'crit' ? ', stop' : '';
+    if (A.set.voice === 'mv') A.say(v + end);
+    else if (A.set.voice === 'mvvl') A.say(v + (vl > 0.005 ? ', perdita ' + Math.round(vl * 100) + ' per cento' : '') + end);
+    else if (A.set.voice === 'alert' && st !== 'ok') A.say(closed ? 'serie chiusa' : st === 'crit' ? 'stop' : 'attenzione');
   };
 
   /* ---------- dispositivi ---------- */
@@ -2124,16 +2189,17 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   };
   A.ctx = () => {
     const ex = A.exercise(), at = A.athlete();
-    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100 };
+    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule() };
   };
   A.live = null; A.shades = [];
   A.onPhase = (ph) => {
     if (!A.live) { A.live = new PL.LiveSession({ ctx: A.ctx }); A.live.source = A.demo.vbt ? 'demo' : 'live'; }
     const acc = A.live.addPhase(ph);
-    for (const { set, rep } of acc) {
+    for (const { set, rep, closed } of acc) {
       A.shades.push([rep.idx, rep.idx + Math.round(rep.dur / PL.DT)]); if (A.shades.length > 30) A.shades.shift();
       const vl = PL.liveVL(set, { metric: A.set.metric, exclPartial: A.set.exclPartial })[rep.i];
-      A.alertRep(rep, vl);
+      A.alertRep(rep, vl, closed);
+      if (closed && A.demo.vbt && A.demo.stream) A.demo.stream.endSet();
     }
     if (acc.length) { A.views.live.onRep(); A.saveDraft(); }
   };
@@ -2307,6 +2373,35 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     });
   };
 
+  /* ---------- foglio della chiusura automatica ---------- */
+  A.stopSheet = () => {
+    const ex = A.exercise(), st = A.set.stop, lab = A.set.metric === 'mpv' ? 'MPV' : 'MV', on = ex.vstop > 0;
+    const sug = Math.round(((U.isNum(ex.mvt) ? ex.mvt : 0.3) + 0.2) * 20) / 20;
+    A.sheet(`<h3>Chiusura automatica</h3><p>Quando una ripetizione passa il limite, PalmLab avvisa e chiude la serie. Se continui entro ${Math.min(A.set.setGap, PL.CLOSE_GAP)} s le ripetizioni restano nella stessa serie; dopo una pausa più lunga ne comincia un’altra.</p>
+      <label class="row chk"><input type="checkbox" id="asV"${on || !st.vl ? ' checked' : ''}><span>Sotto una velocità, solo per ${esc(ex.name)}</span></label>
+      <div class="fld" style="margin:6px 0 12px"><span>Limite, ${lab} in m/s</span><div class="step"><button id="asD" aria-label="Diminuisci il limite">−</button><input id="asI" inputmode="decimal" aria-label="Velocità limite in m/s" value="${U.n(on ? ex.vstop : sug, 2)}"><button id="asU" aria-label="Aumenta il limite">+</button></div></div>
+      <label class="row chk"><input type="checkbox" id="asL"${st.vl ? ' checked' : ''}><span>VL oltre ${A.set.vlStop}%, per tutti gli esercizi</span></label>
+      <div class="fld" style="margin-top:14px"><span>Chiudi dopo</span><div class="seg" id="asN"><button data-n="1" aria-pressed="${st.n !== 2}">1 ripetizione</button><button data-n="2" aria-pressed="${st.n === 2}">2 di fila</button></div></div>
+      <p class="hint" id="asH" style="margin-top:12px"></p>
+      <div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Salva</button></div>`, el => {
+      const cv = el.querySelector('#asV'), inp = el.querySelector('#asI'), hint = () => {
+        const v = U.parseNum(inp.value), m = ex.mvt;
+        el.querySelector('#asH').textContent = (!U.isNum(m) ? '' : cv.checked && v <= m ? 'Il limite non supera la velocità all’1RM di questo esercizio (' + U.n(m, 2) + ' m/s): arriveresti a esaurimento prima della chiusura. ' : 'Velocità all’1RM di questo esercizio: ' + U.n(m, 2) + ' m/s. Più il limite è vicino, più la serie finisce vicino all’esaurimento. ') + (A.set.exclPartial ? 'Le ripetizioni parziali non chiudono la serie. ' : '') + 'La VL di stop si cambia in Altro › Avvisi e voce.';
+      };
+      const step = d => { const v = U.parseNum(inp.value); inp.value = U.n(Math.min(3, Math.max(0.05, Math.round(((v > 0 ? v : sug) + d * 0.05) * 20) / 20)), 2); cv.checked = true; hint(); };
+      el.querySelector('#asD').onclick = () => step(-1); el.querySelector('#asU').onclick = () => step(1);
+      inp.oninput = () => { cv.checked = true; hint(); }; cv.onchange = hint; hint();
+      const seg = el.querySelector('#asN'); seg.onclick = e => { const b = e.target.closest('button'); if (b) seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+      el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
+      el.querySelector('[data-x="1"]').onclick = () => {
+        const v = Math.round(U.parseNum(inp.value) * 100) / 100;
+        if (cv.checked && !(v >= 0.05 && v <= 3)) { A.toast('Scrivi una velocità tra 0,05 e 3 m/s'); return; }
+        ex.vstop = cv.checked ? v : null; st.vl = el.querySelector('#asL').checked; st.n = +seg.querySelector('[aria-pressed=true]').dataset.n;
+        A.save(); A.closeSheet(); L.refresh(); A.toast(A.stopRule() ? 'Chiusura automatica: ' + A.stopLab() : 'Chiusura automatica spenta');
+      };
+    });
+  };
+
   /* ---------- navigazione ---------- */
   A.views = {};
   A.route = 'live';
@@ -2327,13 +2422,15 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
   L.render = () => {
     const el = L.el = $('#v-live');
     el.innerHTML = `
-      <div class="ctx">
+      <div class="ctx lv">
         <label class="fld"><span>Atleta</span><select id="lAth">${opts(A.ath, A.set.athleteId)}</select></label>
-        <label class="fld fx"><span>Esercizio</span><select id="lEx">${opts(A.ex, A.set.exerciseId)}</select></label>
+        <div class="pair"><label class="fld"><span>Esercizio</span><select id="lEx">${opts(A.ex, A.set.exerciseId)}</select></label>
+        <div class="fld"><span id="lStopL">Chiusura serie</span><button class="selb" id="lStop" data-act="stop-set" aria-describedby="lStopL"></button></div></div>
         <div class="fld"><span>Carico (kg)</span><div class="step"><button data-act="load" data-d="-1" aria-label="Diminuisci il carico">−</button><input id="lLoad" inputmode="decimal" aria-label="Carico in kg" value="${A.fmt.kg(A.set.load)}"><button data-act="load" data-d="1" aria-label="Aumenta il carico">+</button></div></div>
       </div>
       <div id="lMode"></div>
       <div id="lHero"></div>
+      <div id="lEnd" role="status"></div>
       <div class="two">
         <div><div id="lStats"></div><div class="blk" id="lSetB"></div><div class="blk" id="l1RM"></div></div>
         <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>Velocità in blu, posizione del cavo in nero; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk" id="lCurB"></div><div class="blk" id="lFP"></div><div class="blk" id="lNext"></div></div>
@@ -2342,15 +2439,16 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
       <div class="actions" id="lAct"></div>`;
     A.trace = new C.Live($('#lTrace'));
     $('#lAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); };
-    $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.save(); L.onRep(); };
+    $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.save(); L.stopF(); L.onRep(); };
     const li = $('#lLoad');
     li.onchange = () => { const v = U.parseNum(li.value); if (v >= 0 && v < 1000) { A.set.load = Math.round(v * 4) / 4; A.save(); } li.value = A.fmt.kg(A.set.load); };
     L.refresh();
   };
-  L.syncCtx = () => { if (!L.el) return; const a = $('#lAth'), e = $('#lEx'), l = $('#lLoad'); if (a) a.value = A.set.athleteId || ''; if (e) e.value = A.set.exerciseId; if (l && document.activeElement !== l) l.value = A.fmt.kg(A.set.load); };
+  L.stopF = () => { const b = $('#lStop'); if (b) { b.textContent = A.stopLab(); b.classList.toggle('lg2', b.textContent.length > 11); } };
+  L.syncCtx = () => { if (!L.el) return; L.stopF(); const a = $('#lAth'), e = $('#lEx'), l = $('#lLoad'); if (a) a.value = A.set.athleteId || ''; if (e) e.value = A.set.exerciseId; if (l && document.activeElement !== l) l.value = A.fmt.kg(A.set.load); };
   L.show = () => { if (!L.el) L.render(); else { L.syncCtx(); L.refresh(); } };
-  L.refresh = () => { if (!L.el) return; $('#lTraceB').classList.toggle('hide', !A.encLive() && !A.live); L.mode(); L.hero(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); L.trace(true); A.extra.live(); };
-  L.onRep = () => { if (!L.el) return; L.hero(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); A.extra.live(); };
+  L.refresh = () => { if (!L.el) return; $('#lTraceB').classList.toggle('hide', !A.encLive() && !A.live); L.stopF(); L.mode(); L.hero(); L.end(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); L.trace(true); A.extra.live(); };
+  L.onRep = () => { if (!L.el) return; L.hero(); L.end(); L.stats(); L.bars(); L.curves(); L.today(); L.actions(); A.extra.live(); };
   L.trace = (force) => {
     if (!A.trace || A.route !== 'live' || A.encMode !== 'vbt') { if (force && A.trace) A.trace.set(null); return; }
     const t = A.engine.tail(A.trace.win);
@@ -2382,6 +2480,18 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
         ${rm && rm.good && set.load > 0 ? `<span class="lab">1RM ≈ ${A.fmt.kg(A.half(rm.kg))} kg</span><span class="lab">≈ ${Math.round(A.extra.relSet(set, rm.kg) * 100)}% 1RM</span>` : ''}
       </div></div>`;
   };
+  /* serie chiusa, da sola o con «Nuova serie»: perché, e da quanto si recupera */
+  let restT = null;
+  L.end = () => {
+    const el = $('#lEnd'), lr = lastRep(), c = lr && lr.set.closed;
+    clearInterval(restT);
+    if (!lr || !(c || (A.live.forceNew && A.live.byHand))) { el.innerHTML = ''; return; }
+    const set = lr.set, more = set.reps.filter(r => r.after).length, v = c && c.by === 'v';
+    const low = v && set.reps.every(r => r.partial || Math.round(r[c.metric] * 100) / 100 < c.lim);
+    el.innerHTML = `<div class="end"><b>Serie chiusa</b><b class="t" id="lRest"></b><span>${c ? 'R' + A.stopWhy(c).slice(1) : 'Chiusa a mano'}${more ? '. Poi ' + (more > 1 ? more + ' ripetizioni' : 'un’altra ripetizione') : ''}${low ? '. Nessuna ripetizione sopra il limite: abbassalo o riduci il carico' : ''}</span><span class="t">recupero</span></div>`;
+    const tick = () => { const b = $('#lRest'); if (!b || !A.live) { clearInterval(restT); return; } const s = Math.max(0, Math.round((Date.now() - A.live.lastEnd) / 1000)); b.textContent = Math.floor(s / 60) + ':' + U.two(s % 60); };
+    tick(); restT = setInterval(tick, 1000);
+  };
   L.stats = () => {
     const el = $('#lStats'), lr = lastRep();
     if (!lr) { el.innerHTML = ''; return; }
@@ -2404,16 +2514,18 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
     const present = new Set();
     const bars = set.reps.map(r => {
       const st = A.statusOf(vlm[r.i]); present.add(r.partial || r.excl ? 'p' : st);
-      return { v: r[met], x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, label: (r.i === sm.bestRep || r === last) ? U.n(r[met], 2) : '', tip: [{ v: U.n(r[met], 2) + ' m/s', l: (met === 'mpv' ? 'MPV' : 'MV') + ', rip. ' + r.i }, { v: vlm[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vlm[r.i] * 100) + '%' }, { v: U.int(r.rom) + ' mm', l: 'ROM' + (r.partial ? ', parziale' : '') }, { v: U.n(r.pv, 2) + ' m/s', l: 'PV' }] };
+      return { v: r[met], x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, label: (r.i === sm.bestRep || r === last) ? U.n(r[met], 2) : '', tip: [{ v: U.n(r[met], 2) + ' m/s', l: (met === 'mpv' ? 'MPV' : 'MV') + ', rip. ' + r.i }, { v: vlm[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vlm[r.i] * 100) + '%' }, { v: U.int(r.rom) + ' mm', l: 'ROM' + (r.partial ? ', parziale' : '') }, { v: U.n(r.pv, 2) + ' m/s', l: 'PV' }].concat(r.after ? [{ v: 'dopo la chiusura' }] : []) };
     });
     const refs = [];
     if (sm.best) { refs.push({ y: sm.best * (1 - A.set.vlWarn / 100), label: 'VL ' + A.set.vlWarn + '%: ' + U.n(sm.best * (1 - A.set.vlWarn / 100), 2) }); refs.push({ y: sm.best * (1 - A.set.vlStop / 100), label: 'VL ' + A.set.vlStop + '%: ' + U.n(sm.best * (1 - A.set.vlStop / 100), 2) }); }
+    const lim = set.closed && set.closed.by === 'v' ? set.closed.lim : (A.ex.find(e => e.id === set.exerciseId) || {}).vstop;
+    if (lim > 0) refs.push({ y: lim, label: 'Chiusura: ' + U.n(lim, 2), cut: true });
     const legend = [];
     if (present.size > 1 && present.has('ok')) legend.push({ name: 'Sotto ' + A.set.vlWarn + '%', color: 'var(--ink)' });
     if (present.size > 1 && present.has('warn')) legend.push({ name: 'VL oltre ' + A.set.vlWarn + '%', color: 'var(--warn)' });
     if (present.size > 1 && present.has('crit')) legend.push({ name: 'VL oltre ' + A.set.vlStop + '%', color: 'var(--crit)' });
     if (present.size > 1 && present.has('p')) legend.push({ name: 'Parziale o esclusa', color: 'var(--ink2)', hollow: true });
-    el.innerHTML = `<div class="blk-h"><div><h3>Serie ${set.n}: ${esc(A.names.ex(set.exerciseId))}, ${A.fmt.kg(set.load)} kg</h3><p>${sm.nv} ripetizioni valide, migliore ${U.n(sm.best, 2)} m/s, VL ${sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–'}${U.isNum(sm.rir) && sm.rir <= 8 && sm.vl >= 0.1 ? ', ripetizioni residue stimate ≈ ' + sm.rir + ' (estrapolazione lineare)' : ''}</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="chart" id="lBars"></div><div class="tbl">${C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'VL', num: 1 }, { h: 'Ecc. s', num: 1 }], set.reps.map(r => [r.i + (r.partial ? ' parziale' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.int(r.rom), vlm[r.i] == null ? '–' : Math.round(vlm[r.i] * 100) + '%', U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–']))}</div>`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Serie ${set.n}: ${esc(A.names.ex(set.exerciseId))}, ${A.fmt.kg(set.load)} kg</h3><p>${sm.nv === 1 ? '1 ripetizione valida' : sm.nv + ' ripetizioni valide'}, migliore ${U.n(sm.best, 2)} m/s, VL ${sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–'}${U.isNum(sm.rir) && sm.rir <= 8 && sm.vl >= 0.1 ? ', ripetizioni residue stimate ≈ ' + sm.rir + ' (estrapolazione lineare)' : ''}</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="chart" id="lBars"></div><div class="tbl">${C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'VL', num: 1 }, { h: 'Ecc. s', num: 1 }], set.reps.map(r => [r.i + (r.partial ? ' parziale' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.int(r.rom), vlm[r.i] == null ? '–' : Math.round(vlm[r.i] * 100) + '%', U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–']))}</div>`;
     C.bars($('#lBars'), { h: 230, groups: [{ label: '', bars }], refs, legend, band: A.set.target.on ? { lo: A.set.target.lo, hi: A.set.target.hi, label: 'bersaglio' } : null, y: { fmt: v => U.n(v, 1) }, aria: 'Velocità per ripetizione nella serie corrente' });
   };
   L.curves = () => {
@@ -2598,7 +2710,8 @@ const rec = A.set.matRec, was = map && map.name;
     demo: b => A.startDemo(b.dataset.kind),
     'stopdemo-mat': () => A.stopDemo('mat'),
     load: b => { const d = +b.dataset.d; A.set.load = Math.max(0, Math.round((A.set.load + d * A.set.step) * 100) / 100); A.save(); L.syncCtx(); },
-    newset: () => { if (A.live) { A.engine.flush(); A.live.newSet(); A.toast('La prossima ripetizione apre una nuova serie'); } },
+    newset: () => { if (A.live) { A.engine.flush(); A.live.newSet(); A.live.byHand = true; L.onRep(); A.toast('La prossima ripetizione apre una nuova serie'); } },
+    'stop-set': () => A.stopSheet(),
     finish: async () => { await A.finishLive(); },
     tbl: b => { const t = b.closest('.blk').querySelector('.tbl'); if (t) { t.classList.toggle('open'); b.textContent = t.classList.contains('open') ? 'Nascondi dati' : 'Dati'; } },
     'enc-jump': () => { if (!A.encLive()) { A.toast('Collega prima l’encoder'); return; } A.engine.flush(); A.encMode = 'jump'; A.jdet.reset(); A.set.jump.src = 'encoder'; A.save(); if (JV.el) $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === 'encoder')); A.go('jump'); JV.refresh(); L.refresh(); },
@@ -2923,10 +3036,10 @@ const rec = A.set.matRec, was = map && map.name;
       ${rmEx.length ? statsHtml(rmEx.map(([x, b]) => ['1RM stimato, ' + A.names.ex(x.exerciseId) + (manyA ? ', ' + A.names.ath(x.athleteId) : ''), A.fmt.kg(A.half(b.kg)), 'kg' + (U.isNum(b.se) ? ' ± ' + U.int(b.se) : '')])) : ''}
       <div class="blk"><div class="blk-h"><div><h3>Ogni ripetizione, serie per serie</h3><p>Una striscia per ripetizione; colore secondo la perdita di velocità</p></div><button class="lnk" data-act="tbl">Dati</button></div><div class="seg" id="dMet" style="margin-bottom:10px">${A.extra.METRICS.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === (H.met || 'mv')}">${n}</button>`).join('')}</div><div class="chart" id="dB"></div>
         <div class="tbl open">${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }, { h: 'Migliore', num: 1 }, { h: 'VL', num: 1 }, { h: '1RM kg', num: 1 }, { h: '% 1RM', num: 1 }, { h: 'Media', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }], sets.map((x, i) => { const sm = sum[i], b = rmOf(x); return [x.n, A.names.ex(x.exerciseId), A.fmt.kg(x.load), sm.nv + '/' + sm.n, U.n(sm.best, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', b ? U.int(b.kg) : '–', b ? Math.round(A.extra.relSet(x, b.kg) * 100) + '%' : '–', U.n(sm.mean, 2), U.int(sm.romMed), sm.mp > 0 ? U.int(sm.mp) : '–']; }))}</div></div>
-      <div class="blk"><div class="blk-h"><div><h3>Serie ${sel.n} nel dettaglio</h3><p>${esc(A.names.ex(sel.exerciseId))}, ${A.fmt.kg(sel.load)} kg</p></div><button class="lnk" data-editset="1">Modifica serie</button></div>
-        <div class="seg" id="dSets" style="margin-bottom:12px">${sets.map((x, i) => `<button data-i="${i}" aria-pressed="${x === sel}">${x.n}</button>`).join('')}</div>
+      <div class="blk"><div class="blk-h"><div><h3>Serie ${sel.n} nel dettaglio</h3><p>${esc(A.names.ex(sel.exerciseId))}, ${A.fmt.kg(sel.load)} kg${sel.closed ? '. Chiusura automatica: ' + A.stopWhy(sel.closed) : ''}</p></div><button class="lnk" data-editset="1">Modifica serie</button></div>
+        <div class="seg" id="dSets" style="margin-bottom:12px">${sets.map((x, i) => `<button data-k="${i}" aria-pressed="${x === sel}">${x.n}</button>`).join('')}</div>
         <div class="two"><div><div class="chart" id="dCur"></div></div><div><div class="chart" id="dTempo"></div></div></div>
-        <div class="scroll" style="margin-top:12px"><table class="dt"><thead><tr><th>Rip</th><th class="n">MV</th><th class="n">MPV</th><th class="n">PV</th><th class="n">TTPV s</th><th class="n">ROM mm</th><th class="n">Ecc. s</th><th class="n">Pausa s</th><th class="n">Pot. W</th><th></th></tr></thead><tbody>${sel.reps.map(r => { const p = PL.repPower(r, sel); return `<tr class="${r.excl ? 'off' : ''}"><td>${r.i}${r.partial ? ' parz.' : ''}</td><td class="n">${U.n(r.mv, 2)}</td><td class="n">${U.n(r.mpv, 2)}</td><td class="n">${U.n(r.pv, 2)}</td><td class="n">${U.n(r.ttpv, 2)}</td><td class="n">${U.int(r.rom)}</td><td class="n">${U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–'}</td><td class="n">${U.isNum(r.pause) ? U.n(r.pause, 2) : '–'}</td><td class="n">${p.mp > 0 ? U.int(p.mp) : '–'}</td><td><button class="x" data-rx="${r.i}">${r.excl ? 'includi' : 'escludi'}</button></td></tr>`; }).join('')}</tbody></table></div>
+        <div class="scroll" style="margin-top:12px"><table class="dt"><thead><tr><th>Rip</th><th class="n">MV</th><th class="n">MPV</th><th class="n">PV</th><th class="n">TTPV s</th><th class="n">ROM mm</th><th class="n">Ecc. s</th><th class="n">Pausa s</th><th class="n">Pot. W</th><th></th></tr></thead><tbody>${sel.reps.map(r => { const p = PL.repPower(r, sel); return `<tr class="${r.excl ? 'off' : ''}"><td>${r.i}${r.partial ? ' parz.' : r.after ? ' extra' : ''}</td><td class="n">${U.n(r.mv, 2)}</td><td class="n">${U.n(r.mpv, 2)}</td><td class="n">${U.n(r.pv, 2)}</td><td class="n">${U.n(r.ttpv, 2)}</td><td class="n">${U.int(r.rom)}</td><td class="n">${U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–'}</td><td class="n">${U.isNum(r.pause) ? U.n(r.pause, 2) : '–'}</td><td class="n">${p.mp > 0 ? U.int(p.mp) : '–'}</td><td><button class="x" data-rx="${r.i}">${r.excl ? 'includi' : 'escludi'}</button></td></tr>`; }).join('')}</tbody></table></div>
       </div>
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
     const mk = H.met || 'mv', md = A.extra.METRICS.find(q => q[0] === mk);
@@ -2976,7 +3089,7 @@ const rec = A.set.matRec, was = map && map.name;
     el.innerHTML = `<h2>Altro</h2>
       <div class="sect"><h3>Atleti</h3><div class="list">${A.ath.map(a => `<button class="li" data-ath="${esc(a.id)}"><div><div class="t1">${esc(a.name)}</div><div class="t2">${a.mass ? 'massa corporea ' + A.fmt.kg(a.mass) + ' kg' : 'massa corporea da impostare'}</div></div><div class="r">Modifica</div></button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="b" data-ath="new">Aggiungi atleta</button></div></div>
       <div class="sect"><h3>Esercizi</h3><p class="hint" style="margin-top:0">MVT: velocità media all’1RM, usata per stimare il massimale; se conosci la tua, scrivila qui. Per la trap bar: 0,25 m/s (Janicijevic et al., 2024) ed equazione ottenuta con le maniglie alte. Massa del sistema per forza e potenza: carico + la percentuale indicata del peso corporeo.</p>
-        <div class="scroll"><table class="dt"><thead><tr><th>Esercizio</th><th class="n">MVT m/s</th><th class="n">% peso corporeo</th><th>Fase concentrica</th><th></th></tr></thead><tbody>${A.ex.map(e => `<tr><td>${esc(e.name)}</td><td class="n">${U.isNum(e.mvt) ? U.n(e.mvt, 2) : '–'}</td><td class="n">${e.bw || 0}%</td><td>${e.dir === 'in' ? 'cavo che rientra' : e.dir === 'auto' ? 'automatica' : 'cavo che esce'}</td><td><button class="x" data-exed="${esc(e.id)}">modifica</button></td></tr>`).join('')}</tbody></table></div>
+        <div class="scroll"><table class="dt"><thead><tr><th>Esercizio</th><th class="n">MVT m/s</th><th class="n">Chiusura m/s</th><th class="n">% peso corporeo</th><th>Fase concentrica</th><th></th></tr></thead><tbody>${A.ex.map(e => `<tr><td>${esc(e.name)}</td><td class="n">${U.isNum(e.mvt) ? U.n(e.mvt, 2) : '–'}</td><td class="n">${e.vstop > 0 ? U.n(e.vstop, 2) : '–'}</td><td class="n">${e.bw || 0}%</td><td>${e.dir === 'in' ? 'cavo che rientra' : e.dir === 'auto' ? 'automatica' : 'cavo che esce'}</td><td><button class="x" data-exed="${esc(e.id)}">modifica</button></td></tr>`).join('')}</tbody></table></div>
         <div class="row" style="margin-top:10px"><button class="b" data-exed="new">Aggiungi esercizio</button></div></div>
       <div class="sect"><h3>Avvisi e voce</h3><div class="form">
         <label class="fld"><span>Attenzione oltre VL (%)</span><input data-s="vlWarn" inputmode="decimal" value="${s.vlWarn}"></label>
@@ -3079,6 +3192,7 @@ const rec = A.set.matRec, was = map && map.name;
     A.sheet(`<h3>${id === 'new' ? 'Nuovo esercizio' : 'Esercizio'}</h3><div class="form" style="grid-template-columns:1fr 1fr">
       <label class="fld" style="grid-column:1/-1"><span>Nome</span><input id="eeN" value="${esc(e.name)}"></label>
       <label class="fld"><span>MVT, velocità all’1RM (m/s)</span><input id="eeV" inputmode="decimal" value="${U.isNum(e.mvt) ? U.n(e.mvt, 2) : ''}" placeholder="vuoto = niente 1RM"></label>
+      <label class="fld"><span>Chiudi la serie sotto (m/s)</span><input id="eeC" inputmode="decimal" value="${e.vstop > 0 ? U.n(e.vstop, 2) : ''}" placeholder="vuoto = no"></label>
       <label class="fld"><span>% del peso corporeo nella massa</span><input id="eeB" inputmode="decimal" value="${e.bw || 0}"></label>
       <label class="fld"><span>Fase concentrica</span><select id="eeD">${[['out', 'cavo che esce (encoder a terra)'], ['in', 'cavo che rientra'], ['auto', 'automatica']].map(([k, n]) => `<option value="${k}"${e.dir === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="fld"><span>Equazione generale %1RM</span><select id="eeQ">${[['', 'nessuna']].concat(Object.entries(PL.EQ).map(([k, q]) => [k, q.lab])).map(([k, n]) => `<option value="${k}"${(e.eq || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
@@ -3087,8 +3201,8 @@ const rec = A.set.matRec, was = map && map.name;
         if (b.dataset.x === '0') return A.closeSheet();
         if (b.dataset.x === 'del') { if (A.ex.length < 2) return; A.closeSheet(); if (await A.ask('Eliminare ' + e.name + '?', 'Le serie già salvate restano nello storico.', 'Elimina', true)) { A.ex = A.ex.filter(q => q.id !== e.id); if (A.set.exerciseId === e.id) A.set.exerciseId = A.ex[0].id; A.save(); M.render(); } return; }
         const n = $('#eeN').value.trim(); if (!n) { A.toast('Scrivi il nome'); return; }
-        const v = U.parseNum($('#eeV').value), bw = U.parseNum($('#eeB').value);
-        Object.assign(e, { name: n, mvt: v > 0 && v < 2 ? v : null, bw: bw >= 0 && bw <= 100 ? bw : 0, dir: $('#eeD').value, eq: $('#eeQ').value || null });
+        const v = U.parseNum($('#eeV').value), bw = U.parseNum($('#eeB').value), vs = Math.round(U.parseNum($('#eeC').value) * 100) / 100;
+        Object.assign(e, { name: n, mvt: v > 0 && v < 2 ? v : null, vstop: vs >= 0.05 && vs <= 3 ? vs : null, bw: bw >= 0 && bw <= 100 ? bw : 0, dir: $('#eeD').value, eq: $('#eeQ').value || null });
         if (id === 'new') A.ex.push(e);
         A.save(); A.closeSheet(); A.views.live.el && A.views.live.render(); M.render();
       });
