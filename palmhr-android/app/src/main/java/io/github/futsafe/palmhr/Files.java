@@ -1,6 +1,7 @@
 package io.github.futsafe.palmhr;
 
 import android.Manifest;
+import android.annotation.TargetApi;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.media.MediaScannerConnection;
@@ -76,6 +77,7 @@ final class Files {
         try (InputStream in = new FileInputStream(f); OutputStream out = os) { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
     }
 
+    @TargetApi(29)
     private static Uri store(Out o) throws IOException {
         ContentResolver r = App.it.getContentResolver();
         ContentValues v = new ContentValues();

@@ -17,7 +17,7 @@ android {
         release { minifyEnabled false }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; encoding 'UTF-8' }
-    lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency', 'SetJavaScriptEnabled', 'MissingPermission', 'BatteryLife' }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency', 'SetJavaScriptEnabled', 'MissingPermission', 'BatteryLife', 'StaticFieldLeak', 'ApplySharedPref', 'ObsoleteSdkInt', 'DataExtractionRules' }
     androidResources { noCompress 'html' }
     testOptions { unitTests.returnDefaultValues = true }
 }

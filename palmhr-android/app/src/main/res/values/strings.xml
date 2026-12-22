@@ -5,7 +5,6 @@
     <string name="ch_rec_d">Notifica fissa con la frequenza cardiaca durante la registrazione</string>
     <string name="pause">Pausa</string>
     <string name="resume">Riprendi</string>
-    <string name="open">Apri</string>
     <string name="scan_title">Scegli la fascia</string>
     <string name="scan_hint">Indossa la fascia e inumidisci gli elettrodi: molte si accendono solo a contatto con la pelle.</string>
     <string name="scan_busy">Ricerca in corso…</string>
