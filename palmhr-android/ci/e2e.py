@@ -260,21 +260,22 @@ def buttons():
     """Pulsanti della notifica: quante volte rispondono al primo tocco, e che cosa registra il sistema."""
     start(); until(page.open, 60); until(lambda: page.js('typeof palmBack') == 'function', 30)
     page.click('#demoStart'); time.sleep(3); page.click('#b1'); tap('permission_allow_button$|^Allow$', 12); time.sleep(4)
-    sh('input keyevent KEYCODE_HOME'); time.sleep(1); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('n0')
-    n = 0
-    for k in range(12):
-        t0 = time.time(); u = ui(); e = next((q for q in u if re.search('^(Pausa|Riprendi)$', q[0])), None); t1 = time.time()
-        before = note()[0]
-        if not e: print('   ', k, 'pulsante non trovato', [q[0] for q in u if q[0]][:12]); shot(f'n{k + 1}'); time.sleep(1); continue
-        t2 = time.time(); sh(f'input tap {e[2]} {e[3]}' if k % 2 == 0 else f'input swipe {e[2]} {e[3]} {e[2]} {e[3]} 90'); t3 = time.time()
-        want = 'In pausa' if e[0] == 'Pausa' else 'Registrazione'
-        ok = bool(until(lambda: note()[0].startswith(want), 5, .3)); n += ok
-        print('   ', k, 'tocco' if k % 2 == 0 else 'pressione 90 ms', e, f'lettura {t1 - t0:.1f} s, tocco {t3 - t2:.2f} s', before, '→', note()[0], 'OK' if ok else 'NON RISPONDE', flush=True)
-        if not ok: shot(f'n{k + 1}')
-        time.sleep(1.3)
-    check(n == 12, f'pulsanti della notifica: {n} su 12 al primo tocco')
+    for phase in ('app in secondo piano', 'app chiusa dalle recenti'):
+        if phase[4] == 'c': launch(); time.sleep(2); print('   ', 'chiusa', swipe_away())
+        z = phase[4]; sh('input keyevent KEYCODE_HOME'); time.sleep(1); sh('cmd statusbar expand-notifications'); time.sleep(3); shot(z + '0'); n = 0
+        for k in range(12):
+            e = next((q for q in ui() if re.search('^(Pausa|Riprendi)$', q[0])), None); before = note()[0]
+            if not e: print('   ', k, 'pulsante non trovato'); shot(f'{z}{k + 1}'); time.sleep(1); continue
+            t = sh('date +%T.%N')[:12]; sh(f'input tap {e[2]} {e[3]}' if k % 2 == 0 else f'input swipe {e[2]} {e[3]} {e[2]} {e[3]} 90')
+            want = 'In pausa' if e[0] == 'Pausa' else 'Registrazione'
+            ok = bool(until(lambda: note()[0].startswith(want), 5, .3)); n += ok
+            print('   ', k, t, 'tocco' if k % 2 == 0 else 'pressione 90 ms', e, before, '→', note()[0], 'OK' if ok else 'NON RISPONDE', flush=True)
+            if not ok: shot(f'{z}{k + 1}')
+            time.sleep(1.3)
+        check(n == 12, f'{phase}: i pulsanti della notifica rispondono {n} volte su 12 al primo tocco')
+        sh('cmd statusbar collapse'); time.sleep(1)
     print('--- eventi'); print('\n'.join(l for l in adb('logcat', '-b', 'events', '-d', '-v', 'time').splitlines() if re.search('notification_action|notification_clicked|notification_panel', l))[-5000:])
-    print('--- sistema'); print('\n'.join(l for l in adb('logcat', '-d', '-v', 'time').splitlines() if re.search('palmhr|PendingIntent|NotifAction|RemoteViews', l, re.I) and not re.search('chromium|cr_', l))[-9000:])
+    print('--- sistema'); print('\n'.join(l for l in adb('logcat', '-d', '-v', 'time').splitlines() if re.search('palmhr|PendingIntent', l, re.I) and not re.search('chromium|cr_|AppsFilter|NotificationListener|ImeTracker|WindowManager|AiAi', l))[-5000:])
 
 
 def signed():
