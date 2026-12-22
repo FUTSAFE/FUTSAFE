@@ -30,10 +30,35 @@ Lo schermo resta acceso mentre un sensore è collegato: a schermo spento Chrome 
 | Potenza, forza, lavoro | massa del sistema = carico + % del peso corporeo (per esercizio) |
 | VL | dalla ripetizione più veloce; avvisi a 20% e 30% (modificabili) |
 | Parziale | ROM sotto l'85% della mediana della serie; esclusa da VL e profilo |
-| %1RM | equazioni generali di squat completo e panca piana |
-| Profilo carico-velocità | retta dei minimi quadrati, banda di previsione al 95%, 1RM alla MVT |
+| Profilo carico-velocità | retta dei minimi quadrati, banda di previsione al 95% |
+| 1RM e %1RM | vedi sotto |
 
 Il canale di velocità del sensore è lisciato e in ritardo di circa 50 ms, e sottostima i picchi: per questo PalmLab ricava la velocità dalla posizione.
+
+### 1RM stimato
+
+Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel dettaglio di ogni seduta e nel CSV. PalmLab usa il metodo più individuale tra quelli possibili e mostra gli altri a confronto, con il loro errore standard:
+
+| Metodo | Quando | Come |
+|---|---|---|
+| Profilo di oggi | almeno due carichi, abbastanza distanti | retta carico-velocità della seduta, letta alla velocità dell'1RM (MVT) |
+| Tua pendenza | un carico oggi, più carichi nei 90 giorni prima | la tua pendenza abituale fatta passare per il carico di oggi |
+| Equazione generale | un carico solo, senza storico | squat completo, panca, stacco da terra, stacco trap bar |
+| Ripetizioni e RPE | se scegli l'RPE della serie | Epley su ripetizioni eseguite + di riserva (RPE 8 = 2 di riserva) |
+
+- La retta si usa solo se non va prolungata troppo: al massimo quanto è lungo il tratto misurato (il 70% con due soli carichi).
+- L'errore standard unisce la dispersione dei punti e la variabilità della velocità all'1RM tra le persone (0,03 m/s); per le equazioni è quello pubblicato.
+- Le stime valgono se ogni ripetizione è spinta alla massima velocità. In media superano il massimale vero del 3,7%, con un errore standard del 9,8% (Greig et al., 2023): vanno bene per seguire l'andamento, non sostituiscono un test diretto.
+- La MVT si cambia per esercizio in **Altro › Esercizi**: se conosci la velocità del tuo 1RM, scrivila lì. Con la MVT vuota e nessuna equazione l'1RM è disattivato.
+
+| Esercizio | Equazione (%1RM) | Errore | MVT |
+|---|---|---|---|
+| Squat completo | −12,87·MV² − 46,31·MV + 116,3; −5,961·MPV² − 50,71·MPV + 117,0 | 4,3; 4,0 | 0,30 |
+| Panca piana | 8,4326·MPV² − 73,501·MPV + 112,33 | – | 0,17 |
+| Stacco da terra | −80,188·MV + 124,929; −71,681·MPV + 121,118 | 5,6; 5,6 | 0,33 |
+| Stacco trap bar (maniglie alte) | −68,648·MPV + 118,79 | 4,4 | 0,25 |
+
+Fonti: Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Nella trap bar le ripetizioni di riserva dalla velocità non sono affidabili (Chen et al. 2026, doi 10.1519/JSC.0000000000005549), quindi l'app non le mostra.
 
 ## Tappeto GT01
 
