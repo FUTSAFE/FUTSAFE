@@ -11,10 +11,11 @@ export function open(ride) {
   R = ride; last = {}; full = ride.route.length < 14000; $('#hud').hidden = false; $('#hPiano').hidden = !ride.plan; $('#hAvviso').hidden = true; $('#hMano').hidden = ride.manual === null; $('#hFps').hidden = !settings.get('corsa').fps; $('#hAlti').onclick = () => { full = !full; tick(R); };
   document.querySelectorAll('#hMano button').forEach(b => { b.onclick = () => { R.manual = Math.max(0, Math.min(900, R.manual + +b.dataset.d)); tick(R); }; }); if (!settings.get('atleta').ftp) return; tick(ride);
 }
-export function close() { $('#hud').hidden = true; R = null; speechSynthesis?.cancel?.(); }
+export function close() { folla(0); $('#hud').hidden = true; R = null; speechSynthesis?.cancel?.(); }
 export function manual(on) { $('#hMano').hidden = !on; }
 
 export function tick(r) {
+  if (r.route.zone.length) { const i = r.p.i, dentro = r.state === 'corsa' && settings.get('corsa').voce !== false && r.route.zone.some(z => i >= z.a && i <= z.b); folla(dentro ? 0.03 + 0.11 * Math.min(1, r.watts / (r.athlete.ftp * 1.2)) : 0); }
   if (r !== R || !R) return; const a = r.athlete, z = zoneOf(r.hr, a.hrMax), p = r.p, g = r.goal();
   put('#hFc b', r.hr ? num(r.hr) : r.demoHr && r.kind === 'manuale' ? num(r.demoHr) : '–'); const zz = r.hr ? z : r.kind === 'manuale' && r.demoHr ? zoneOf(r.demoHr, a.hrMax) : -1; if (last.z !== zz) { last.z = zz; const e = $('#hZona'); e.textContent = zz < 0 ? '' : 'Z' + (zz + 1); e.style.setProperty('--c', zz < 0 ? 'var(--cordolo)' : `var(--z${zz + 1})`); }
   put('#hW b', r.kind ? num(r.watts) : '–'); put('#hWn', { misurata: `${num(r.watts / a.kg, 1)} W/kg`, 'dalla FC': 'stimati dalla FC', 'dalla velocità': 'stimati dalla ruota', manuale: 'impostati a mano' }[r.kind] || 'nessun sensore'); put('#hCad b', r.cadReal !== null ? num(r.cadReal) : r.kind ? num(r.cad) : '–');
@@ -31,10 +32,23 @@ function climbed(r) { const c = r.rec.c.alt; r.upI ??= 0; r.upV ??= 0; for (; r.
 // Il cartello «salita ripida» con la pendenza vera sotto le ruote.
 function slope(g) { const v = Math.round(Math.abs(g) * 100), dir = g >= 0, k = v < 1 ? 'piano' : v + (dir ? 'su' : 'giu'); if (last.k === k) return; last.k = k; $('#hPend').innerHTML = v < 1 ? '' : `<svg viewBox="0 0 112 98" role="img" aria-label="${dir ? 'Salita' : 'Discesa'} ${v}%"><path d="M56 5L107 93H5z" fill="#c8102e" stroke="#c8102e" stroke-width="8" stroke-linejoin="round"/><path d="M56 22L92 84H20z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="${dir ? 'M27 83L85 83L85 69z' : 'M27 69L27 83L85 83z'}" fill="#1b1d1f"/><text x="56" y="67" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${v > 9 ? 27 : 30}" fill="#1b1d1f">${v}%</text></svg>`; }
 function mini(r) { // mappa orientata nel verso di marcia
-  const c = $('#hMappa'); if (!c.clientWidth) return; const [g, w, h] = fitCanvas(c), p = r.p, R0 = r.route, k = w / 900, ca = p.tx, sa = p.tz, T = (x, z) => { const dx = x - p.x, dz = z - p.z; return [w / 2 + (-sa * dx + ca * dz) * k, h * 0.68 - (ca * dx + sa * dz) * k]; }; g.fillStyle = '#26282b'; g.fillRect(0, 0, w, h); g.lineJoin = 'round'; g.lineCap = 'round'; const n = Math.round(900 / R0.ds), path = (a, b) => { g.beginPath(); let on = false; for (let i = a; i <= b; i += 3) { const j = R0.closed ? ((i % (R0.n - 1)) + R0.n - 1) % (R0.n - 1) : i; if (j < 0 || j >= R0.n) { on = false; continue; } const [x, y] = T(R0.X[j], R0.Z[j]); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; } }; path(p.i - n, p.i + n); g.strokeStyle = '#8b9197'; g.lineWidth = 6; g.stroke(); path(p.dir > 0 ? p.i : p.i - n, p.dir > 0 ? p.i + n : p.i); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke();
+  const c = $('#hMappa'); if (!c.clientWidth) return; const [g, w, h] = fitCanvas(c), p = r.p, R0 = r.route, vista = r.corto ? Math.max(240, R0.length * 0.6) : 900, k = w / vista, ca = p.tx, sa = p.tz, T = (x, z) => { const dx = x - p.x, dz = z - p.z; return [w / 2 + (-sa * dx + ca * dz) * k, h * 0.68 - (ca * dx + sa * dz) * k]; }; g.fillStyle = '#26282b'; g.fillRect(0, 0, w, h); g.lineJoin = 'round'; g.lineCap = 'round'; const n = Math.min(R0.closed ? (R0.n >> 1) - 1 : 1e9, Math.round(vista / R0.ds)), path = (a, b) => { g.beginPath(); let on = false; for (let i = a; i <= b; i += 3) { const j = R0.closed ? ((i % (R0.n - 1)) + R0.n - 1) % (R0.n - 1) : i; if (j < 0 || j >= R0.n) { on = false; continue; } const [x, y] = T(R0.X[j], R0.Z[j]); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; } }; path(p.i - n, p.i + n); g.strokeStyle = '#8b9197'; g.lineWidth = 6; g.stroke(); path(p.dir > 0 ? p.i : p.i - n, p.dir > 0 ? p.i + n : p.i); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke();
   for (const o of r.others) { const q = r.locate(o.S, {}), [x, y] = T(q.x, q.z); g.fillStyle = '#b9bec3'; g.strokeStyle = '#26282b'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); g.stroke(); } const [x, y] = T(p.x, p.z); g.fillStyle = '#0b57a4'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y - 11); g.lineTo(x + 8, y + 8); g.lineTo(x, y + 4); g.lineTo(x - 8, y + 8); g.closePath(); g.fill(); g.stroke();
 }
 export function sign(text, sub = '', ms = 4200) { const e = $('#hAvviso'); e.innerHTML = esc(text) + (sub ? `<small>${esc(sub)}</small>` : ''); e.hidden = false; clearTimeout(note); if (ms) note = setTimeout(() => { e.hidden = true; }, ms); }
 export function unsign() { clearTimeout(note); $('#hAvviso').hidden = true; }
 export function beep(f = 880, ms = 130, v = 0.18) { try { audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + ms / 1000); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000 + 0.02); } catch { /* audio non disponibile */ } }
+// Brusio del pubblico dentro gli stadi: rumore filtrato, più forte quando si spinge.
+let coro = null;
+export function folla(v) {
+  if (!coro && v <= 0) return;
+  try {
+    if (!coro) {
+      audio ||= new AudioContext(); const n = audio.sampleRate * 4, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0); let a = 0;
+      for (let i = 0; i < n; i++) { a = a * 0.82 + (Math.random() * 2 - 1) * 0.18; d[i] = a * 2.6 * (0.78 + 0.22 * Math.sin(i / n * 2 * Math.PI * 3)); }
+      const s = audio.createBufferSource(), f = audio.createBiquadFilter(); coro = audio.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 640; f.Q.value = 0.55; coro.gain.value = 0; s.connect(f).connect(coro).connect(audio.destination); s.start();
+    }
+    if (audio.state === 'suspended') audio.resume(); coro.gain.setTargetAtTime(v, audio.currentTime, v > 0 ? 0.9 : 0.15);
+  } catch { /* senza audio si pedala lo stesso */ }
+}
 export function say(t) { if (settings.get('corsa').voce === false || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); voice ||= speechSynthesis.getVoices().find(v => v.lang?.startsWith('it')); if (voice) u.voice = voice; u.lang = 'it-IT'; u.rate = 1.05; speechSynthesis.speak(u); } catch { /* voce non disponibile */ } }

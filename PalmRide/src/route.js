@@ -1,5 +1,6 @@
 // Dal tracciato grezzo (lon, lat, quota) a una strada percorribile:
 // curve arrotondate, campioni ogni 4 m, quote ripulite dal rumore, pendenza e curvatura.
+import { F_STADIO, STADI, stadioVicino } from './stadi.js';
 import { makeFrame, haversine } from './geo.js';
 
 export const STEP = 4;
@@ -7,14 +8,14 @@ export const STEP = 4;
 // Tipi di fondo e di sezione stradale, usati da disegno e fisica.
 export const ROAD = { extra: 0, urbana: 1, stretta: 2, sterrato: 3, pave: 4, ciclabile: 5 };
 export const CRR = [0.0045, 0.0045, 0.0050, 0.0110, 0.0085, 0.0045];
-export const F_BRIDGE = 1, F_TUNNEL = 2;
+export const F_BRIDGE = 1, F_TUNNEL = 2; // 4 = dentro uno stadio (F_STADIO, in stadi.js)
 
 const WIDTH = {
   motorway: 11, trunk: 9.5, primary: 8.2, secondary: 7.2, tertiary: 6.4, unclassified: 5.2, residential: 6,
   living_street: 5, minor: 5.6, service: 4.2, pedestrian: 5, track: 3.2, cycleway: 3, footway: 2.8, path: 2.8, busway: 6, raceway: 9,
 };
 export function roadLook(cls, surface = '', urban = false) {
-  const base = cls.replace('_link', '');
+  const base = cls.replace('_link', ''); if (base === 'stadio') return [3.6, ROAD.ciclabile];
   const w = WIDTH[base] || 6;
   if (/gravel|unpaved|ground|dirt|compacted|earth|grass|sand|mud|pebble/.test(surface)) return [Math.min(w, 5), ROAD.sterrato];
   if (/sett|cobble|paving_stones|unhewn/.test(surface)) return [w, ROAD.pave];
@@ -69,7 +70,7 @@ export function buildRoute(src) {
   }
   const total = pd[m - 1];
   if (total < 60) throw new Error('Il percorso è troppo corto: servono almeno 60 metri.');
-  const closed = haversine(pts[0][1], pts[0][0], pts[m - 1][1], pts[m - 1][0]) < 45 && total > 400;
+  const closed = haversine(pts[0][1], pts[0][0], pts[m - 1][1], pts[m - 1][0]) < 45 && total > 200;
 
   // Campionamento fitto, arrotondamento degli spigoli, ricampionamento uniforme.
   const dense = 2, nd = Math.max(8, Math.round(total / dense));
@@ -92,7 +93,8 @@ export function buildRoute(src) {
   const scale = i => Math.cos(frame.lat(z[i]) * Math.PI / 180) / frame.k; // metri veri per metro del mondo
   const acc = new Float64Array(nd + 1);
   for (let i = 1; i <= nd; i++) acc[i] = acc[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]) * scale(i);
-  const length = acc[nd], n = Math.max(4, Math.round(length / STEP)) + 1, ds = length / (n - 1);
+  const passo = src.ways?.length && src.ways.every(w => w.cls === 'stadio') ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
+  const length = acc[nd], n = Math.max(4, Math.round(length / passo)) + 1, ds = length / (n - 1);
   const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n);
   for (let i = 0, j = 0, w = 0; i < n; i++) {
     const d = i * ds;
@@ -103,7 +105,7 @@ export function buildRoute(src) {
     if (src.ways?.length) {
       while (w < src.ways.length - 1 && src.ways[w].to < o) w++;
       const y = src.ways[w], [wd, look] = roadLook(y.cls, y.surface);
-      W[i] = wd; T[i] = look; F[i] = (y.bridge ? F_BRIDGE : 0) | (y.tunnel ? F_TUNNEL : 0);
+      W[i] = wd; T[i] = look; F[i] = (y.bridge ? F_BRIDGE : 0) | (y.tunnel ? F_TUNNEL : 0) | (y.cls === 'stadio' ? F_STADIO : 0);
     }
   }
   if (src.ways?.length) { // passaggi sotto i palazzi e gallerie brevissime non contano come gallerie
@@ -113,8 +115,11 @@ export function buildRoute(src) {
   const r = {
     name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, raw: H0,
     H: new Float64Array(n), G: new Float32Array(n), K: new Float32Array(n), known: !!src.ways?.length, eleFrom: hasEle ? (src.eleFrom || 'file') : null,
-    points: pts, ascent: 0, descent: 0, min: 0, max: 0,
+    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [],
   };
+  for (let i = 0; i < n; i++) if (F[i] & F_STADIO) { // tratti dentro gli stadi: quota unica, quella del campo
+    let j = i; while (j < n - 1 && F[j + 1] & F_STADIO) j++; const m = (i + j) >> 1, key = stadioVicino(frame.lon(X[m]), frame.lat(Z[m])); if (key) r.zone.push({ key, name: STADI[key].name, a: i, b: j, y: 0 }); i = j;
+  }
   setElevation(r, hasEle ? H0 : new Float64Array(n), hasEle ? (src.eleFrom === 'router' ? 45 : 22) : 0);
   // Curvatura con segno (1/m), su una finestra di circa 16 m.
   for (let i = 0; i < n; i++) {
@@ -142,11 +147,13 @@ export function tangent(r, i) {
 }
 
 // Quote: ponti e gallerie in linea retta, filtro gaussiano, pendenza massima plausibile.
+// Quanto lisciare le quote del terreno, in metri: di più in pianura, dove il modello (un punto ogni 26 m) scambia argini e palazzi per dossi.
+export const morbido = dem => { let a = Infinity, b = -Infinity; for (const h of dem) { a = Math.min(a, h); b = Math.max(b, h); } return b - a < 45 ? 110 : 55; };
 export function setElevation(r, raw, sigma, maxGrade = 0.19) {
   const n = r.n, h = Float64Array.from(raw);
   for (let i = 0; i < n;) {
-    if (!r.F[i]) { i++; continue; }
-    let j = i; while (j < n && r.F[j]) j++;
+    if (!(r.F[i] & 3)) { i++; continue; }
+    let j = i; while (j < n && r.F[j] & 3) j++;
     const a = Math.max(0, i - 3), b = Math.min(n - 1, j + 2);
     for (let k = a + 1; k < b; k++) h[k] = h[a] + (h[b] - h[a]) * (k - a) / (b - a);
     i = j;
@@ -159,6 +166,10 @@ export function setElevation(r, raw, sigma, maxGrade = 0.19) {
   for (let i = 0; i < n; i++) s[i] = (f[i] + b[i]) / 2;
   s = gaussian(s, 12 / r.ds, r.closed);
   if (r.closed) { const e = s[n - 1] - s[0]; for (let i = 0; i < n; i++) s[i] -= e * i / (n - 1); }
+  for (const o of r.zone) { // campo piatto, con un raccordo dolce fuori dai varchi
+    let y = 0; for (let i = o.a; i <= o.b; i++) y += h[i]; o.y = y /= o.b - o.a + 1; const k = Math.round(90 / r.ds), da = y - s[o.a], db = y - s[o.b];
+    for (let i = 1; i <= k; i++) { const f = (1 - i / k) ** 2 * (1 + 2 * i / k); if (o.a - i >= 0) s[o.a - i] += da * f; if (o.b + i < n) s[o.b + i] += db * f; } for (let i = o.a; i <= o.b; i++) s[i] = y;
+  }
   r.H = s;
   let up = 0, down = 0, ref = s[0], lo = Infinity, hi = -Infinity;
   for (let i = 0; i < n; i++) {

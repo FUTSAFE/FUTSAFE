@@ -28,8 +28,21 @@ function noiseTexture() {
 }
 
 // ---- Facciate: un modulo di 3 × 3,1 m per strato, ripetuto sui muri. L'alfa segna i vetri. ----
+// Tribune: otto file da sedici posti, circa sette su dieci occupati.
+function spalti(g, sedie, maglie) {
+  let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647, pelle = ['#e3b493', '#d29d7a', '#c48f6d', '#8d5f43', '#e8c2a5'], testa = ['#2b211b', '#4a3526', '#6b4c30', '#8b8b8b', '#1d1a18', '#a5762f'];
+  g.fillStyle = '#85888c'; g.fillRect(0, 0, 128, 128); const tondo = (x, y, w, h, q, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, q); g.fill(); };
+  for (let y = 0; y < 8; y++) {
+    const b = y * 16; g.fillStyle = '#5c5f63'; g.fillRect(0, b + 13, 128, 3);
+    for (let x = 0; x < 16; x++) {
+      const a = x * 8 + (r() - 0.5); tondo(x * 8 + 1, b + 5, 6, 8.5, 1, sedie[Math.floor(r() * sedie.length)]); if (r() > 0.7) continue;
+      tondo(a + 0.6, b + 5.2, 6.8, 8.4, 2, maglie[Math.floor(r() * maglie.length)]); if (r() < 0.12) for (const q of [0.4, 6.2]) tondo(a + q, b - 0.5, 1.5, 7, 0.7, pelle[0]); // braccia alzate
+      tondo(a + 2.2, b + 0.6, 3.6, 5, 1.8, pelle[Math.floor(r() * pelle.length)]); tondo(a + 2, b + 0.2, 4, 2.3, 1.1, testa[Math.floor(r() * testa.length)]);
+    }
+  }
+}
 function facadeTexture() {
-  const S = 128, L = 5, all = new Uint8Array(S * S * 4 * L), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
+  const S = 128, L = 7, Q = 2, D = S * Q, all = new Uint8Array(D * D * 4 * L), c = document.createElement('canvas'); c.width = c.height = D; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); // disegno a 128, pixel doppi
   const glass = [];
   const pane = (x, y, w, h, col, layer) => { g.fillStyle = col; g.fillRect(x, y, w, h); glass.push([layer, x, y, w, h]); };
   const draw = [
@@ -52,13 +65,15 @@ function facadeTexture() {
       g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(120,100,80,.12)'; g.fillRect(0, S - 6, S, 6);
       g.fillStyle = '#f7f3ea'; g.fillRect(35, 24, 58, 76); g.fillStyle = 'rgba(70,60,50,.25)'; g.fillRect(35, 100, 58, 4); pane(42, 31, 44, 62, '#5b6a75', 4); g.fillStyle = '#f2eee4'; g.fillRect(62, 31, 4, 62); g.fillRect(42, 52, 44, 3);
     },
+    () => spalti(g, ['#eceef0', '#e2e5e8', '#f4f5f6'], ['#1d1f22', '#26292d', '#f2f3f4', '#ffffff', '#c9ccd0', '#3a3d42', '#f0c23a', '#7f8b99']), // seggiolini chiari
+    () => spalti(g, ['#7a1e2c', '#6d1826', '#862434'], ['#7f1a2b', '#941f33', '#6a1523', '#f1ece4', '#2a2c30', '#c9b9a6', '#4d5a6b', '#d9b13c']), // seggiolini granata
   ];
   draw.forEach((f, l) => {
-    f(); const d = g.getImageData(0, 0, S, S).data;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const a = (y * S + x) * 4, b = (l * S * S + (S - 1 - y) * S + x) * 4; all[b] = d[a]; all[b + 1] = d[a + 1]; all[b + 2] = d[a + 2]; all[b + 3] = 255; }
-    for (const [k, px, py, w, h] of glass) if (k === l) for (let y = py; y < py + h; y++) for (let x = px; x < px + w; x++) all[(l * S * S + (S - 1 - y) * S + x) * 4 + 3] = 0;
+    f(); const d = g.getImageData(0, 0, D, D).data;
+    for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const a = (y * D + x) * 4, b = (l * D * D + (D - 1 - y) * D + x) * 4; all[b] = d[a]; all[b + 1] = d[a + 1]; all[b + 2] = d[a + 2]; all[b + 3] = 255; }
+    for (const [k, px, py, w, h] of glass) if (k === l) for (let y = py * Q; y < (py + h) * Q; y++) for (let x = px * Q; x < (px + w) * Q; x++) all[(l * D * D + (D - 1 - y) * D + x) * 4 + 3] = 0;
   });
-  const t = new THREE.DataArrayTexture(all, S, S, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(all, D, D, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 const MEMO = 'palmride.nitidezza.';
@@ -106,7 +121,7 @@ export class World {
   async start(route) {
     this.clear(); this.route = route; const e = ++this.epoch, f = route.frame, s = this.sunV;
     const c = a => Float64Array.from(a), R = { n: route.n, ds: route.ds, known: route.known, X: c(route.X), Z: c(route.Z), H: c(route.H), G: Float32Array.from(route.G), W: Float32Array.from(route.W), T: Uint8Array.from(route.T), F: Uint8Array.from(route.F) };
-    await this.call('world', { epoch: e, lon0: f.lon0, lat0: f.lat0, route: R, sun: { dx: -s.x / Math.hypot(s.x, s.z), dz: -s.z / Math.hypot(s.x, s.z), cot: s.cot, shadow: this.shadowK.value }, detail: this.detail });
+    await this.call('world', { epoch: e, lon0: f.lon0, lat0: f.lat0, route: R, sun: { dx: -s.x / Math.hypot(s.x, s.z), dz: -s.z / Math.hypot(s.x, s.z), cot: s.cot, shadow: this.shadowK.value }, detail: this.detail, quote: Object.fromEntries(route.zone.map(o => [o.key, o.y])) });
     const S = 2 * Math.PI * 6378137 / 2 ** 17; this.C = S * f.k; this.cx0 = (f.mx0 + Math.PI * 6378137) / S; this.cy0 = (Math.PI * 6378137 - f.my0) / S;
   }
   clear() { for (const c of this.cells.values()) this.drop(c); this.cells.clear(); this.pending.clear(); this.ready.length = 0; this.names.length = 0; if (this.far) { this.scene.remove(this.far); this.far.geometry.dispose(); this.far = null; } this.farAt = null; this.farBusy = false; }

@@ -1,8 +1,9 @@
 // Scelta del percorso: cartelli, mappa, altimetria, opzioni di partenza.
 import L from 'leaflet';
 import { PRESETS } from '../presets.js';
-import { planRoute, planLoop, searchPlace, placeName, parseGpx } from '../routing.js';
-import { buildRoute, setElevation, gaussian, at, findClimbs } from '../route.js';
+import { giro } from '../stadi.js';
+import { planRoute, planTour, unisci, planLoop, searchPlace, placeName, parseGpx } from '../routing.js';
+import { buildRoute, setElevation, gaussian, at, findClimbs, morbido } from '../route.js';
 import { settings, data } from '../store.js';
 import { drawProfile } from './profile.js';
 import { $, el, esc, km, num, toast } from './fmt.js';
@@ -52,7 +53,7 @@ export function options() {
 async function choose(p, first = false) {
   const n = ++job; custom = null; tools(); clearMarks(); busy(p.name);
   try {
-    const via = JSON.stringify([p.pts, p.profile]); let src = saved.find(s => s.key === p.key && s.via === via); if (!src) { const r = await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
+    const via = JSON.stringify([p.pts, p.profile, p.stadio, p.tappe]); let src = saved.find(s => s.key === p.key && s.via === via); if (!src) { const r = p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? await planTour(p.tappe) : await planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }); src = { ...r, key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n);
   } catch (e) { if (n !== job) return; if (!first || navigator.onLine) toast(e.message, true); $('#scheda').innerHTML = `<h2>${esc(p.name)}</h2><p>Percorso non caricato. Tocca di nuovo il cartello per riprovare.</p>`; }
 }
 function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>${esc(name)}</h2><p>Calcolo la strada…</p>`; }
@@ -60,11 +61,11 @@ function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>$
 // Rende attivo un percorso: geometria subito, poi le quote del terreno, le stesse del mondo 3D.
 export async function use(src, n = ++job) {
   const r = buildRoute(src); if (n !== job) return; r.key = src.key; cur = { key: src.key, name: src.name, da: src.da || '', route: r, src, climbs: findClimbs(r), ghost: src.ghost || null };
-  const ll = src.points.map(p => [p[1], p[0]]); line.setLatLngs(ll); line2.setLatLngs(ll); const b = line.getBounds(), wide = innerWidth > 860; map.fitBounds(b, { paddingTopLeft: [wide ? 380 : 40, 70], paddingBottomRight: [50, 60], maxZoom: 16 });
+  const ll = src.points.map(p => [p[1], p[0]]); line.setLatLngs(ll); line2.setLatLngs(ll); const b = line.getBounds(), wide = innerWidth > 860; map.fitBounds(b, { paddingTopLeft: [wide ? 380 : 40, 70], paddingBottomRight: [50, 60], maxZoom: 17 });
   signs(); card(); redraw(); $('#vai').disabled = false; localStorage.setItem('palmride.ultimo', src.key);
   let dem = src.dem && src.dem.length === r.n ? src.dem : null; if (!dem) { const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (n !== job) return; if (h.H) dem = h.H; }
   if (dem) {
-    if (r.eleFrom === 'file') { const d = gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), 900 / r.ds, r.closed); setElevation(r, Float64Array.from(r.raw, (v, i) => v + d[i]), 18); } else setElevation(r, dem, 55); // quote del file, riallineate al terreno
+    if (r.eleFrom === 'file') { const d = gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), 900 / r.ds, r.closed); setElevation(r, Float64Array.from(r.raw, (v, i) => v + d[i]), 18); } else setElevation(r, dem, morbido(dem)); // quote del file, riallineate al terreno
     cur.climbs = findClimbs(r); cur.dem = true; card(); redraw();
   } else if (!r.eleFrom) toast('Quote non disponibili: il percorso sarà piatto finché la rete non torna.', true);
   const rec = { key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null };

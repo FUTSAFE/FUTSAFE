@@ -1,5 +1,7 @@
 // Costruisce una cella del mondo (1/8 di tile z14, circa 200 m di lato):
 // terreno, suolo dipinto dalle mappe, case, alberi, strada del percorso.
+import { F_STADIO } from '../stadi.js';
+import { dipingi, ombra, stadio } from './stadio.js';
 import earcut from 'earcut';
 import { polygons, ringArea } from '../mvt.js';
 import { tileRect } from '../geo.js';
@@ -106,6 +108,8 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   if (dist > 60) dist = Math.min(dist, W.distance(ox + C / 2, oz + C / 2) - C * 0.7);
   if (cell && !R.known) matchWays(R, near, cell, X, Zt, ox, oz);
 
+  const SD = W.stadi.filter(S => S.y !== null && S.bordo(ox + C / 2, oz + C / 2) < C * 0.75 + 60); // stadi che toccano la cella
+
   // --- Terreno ---
   const n = dist < 26 ? (detail > 1 ? 48 : 40) : dist < 90 ? 24 : dist < 300 ? 14 : 9;
   const st = C / n, m = n + 3, HG = new Float32Array(m * m), nc = near.length;
@@ -114,6 +118,7 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   const cut = new Uint8Array(m * m);
   const ground = (x, z, mark) => {
     let base = demWin ? demWin(x + ox, z + oz) : null;
+    for (const S of SD) { const f = smooth(48, 0, S.bordo(x + ox, z + oz)); if (f > 0) base = base == null ? S.y - 0.13 : base + (S.y - 0.13 - base) * f; }
     let bd = 3600, bi = -1;
     for (let i = 0; i < nc; i++) { const dx = nx[i] - x, dz = nz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     if (bi < 0) return base ?? W.fallbackHeight(x + ox, z + oz);
@@ -151,16 +156,18 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   rim(seq, false); rim(seq.map(i => n * (n + 1) + i), true); rim(seq.map(i => i * (n + 1)), true); rim(seq.map(i => i * (n + 1) + n), false);
 
   // --- Maschera di ciò che cresce e ciò che è occupato ---
-  const M = 96, mask = cell ? paintMask(W, cell, M, k, u0, v0, C) : null;
+  const M = 96, mask = cell ? paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) : null;
   const maskAt = (x, z) => { if (!mask) return [0, 0, 0]; const i = clamp(Math.floor(x / C * M), 0, M - 1), j = clamp(Math.floor(z / C * M), 0, M - 1), p = (j * M + i) * 4; return [mask[p], mask[p + 1], mask[p + 2]]; };
   const roadDist = (x, z) => { let b = 1e9, bi = -1; for (let i = 0; i < nc; i++) { const d = (nx[i] - x) ** 2 + (nz[i] - z) ** 2; if (d < b) { b = d; bi = i; } } return bi < 0 ? 999 : Math.sqrt(b) - (R.W[near[bi]] || 6) / 2; };
 
   const mesh = new Mesher(dist < 60 ? 9000 : 3000), shade = [];
   const town = cell ? cell.house.length : 0; let cover = 0; if (cell) for (const h of cell.house) if (h.home === sy * SUB + sx) cover += Math.abs(ringArea(h.p[0])) / (CELL * CELL); // quota di suolo edificato
+  if (cell && SD.length) for (const h of cell.house) { const hx = X((h.b[0] + h.b[2]) / 2) + ox, hz = Zt((h.b[1] + h.b[3]) / 2) + oz; if (SD.some(S => S.bordo(hx, hz) < 4)) h.gone = true; }
+  for (const S of SD) stadio(mesh, S, ox, oz, C, R, near, dist);
   if (cell) for (const h of cell.house) if (!h.gone && h.inside && h.home === sy * SUB + sx) { const s = house(mesh, h, X, Zt, surf, ox, oz, dist, R, near, W); if (s) h.top = s; }
   trees(mesh, W, { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade });
-  const T = dist < 26 ? 512 : dist < 260 ? 256 : 128;
-  const bitmap = paintGround(W, cell, T, k, u0, v0, C, { town, cover, shade, alt: surf(C / 2, C / 2), sun, R, near, ox, oz });
+  const T = dist < 26 ? (SD.some(S => S.bordo(ox + C / 2, oz + C / 2) < C * 0.7) && near.some(i => R.F[i] & F_STADIO) ? 1024 : 512) : dist < 260 ? 256 : 128;
+  const bitmap = paintGround(W, cell, T, k, u0, v0, C, { town, cover, shade, alt: surf(C / 2, C / 2), sun, R, near, ox, oz, stadi: SD, C });
   const road = mine.length ? ribbon(W, R, mine, ox, oz, cell, X, Zt, mesh, surf, town, C) : null;
   const names = cell && mine.length ? streetNames(R, mine, cell, X, Zt, ox, oz) : null;
 
@@ -213,7 +220,7 @@ const canvas = (name, s, read) => { let c = canvases.get(name + s); if (!c) { c 
 const trace = (g, r) => { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); };
 const fillPoly = (g, p) => { g.beginPath(); for (const r of p) trace(g, r); g.fill('evenodd'); };
 
-function paintMask(W, cell, M, k, u0, v0, C) {
+function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
   const c = canvas('m', M, true), g = c.ctx, s = M / (C / k);
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, M, M); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
   for (const a of cell.area) {
@@ -232,6 +239,7 @@ function paintMask(W, cell, M, k, u0, v0, C) {
   for (const { g: l, r } of cell.road) { if (r.tunnel) continue; g.lineWidth = (r.w + (r.rank < 2 ? 1.5 : 3.4)) / k; g.beginPath(); trace(g, l); g.stroke(); }
   g.lineWidth = 7 / k; for (const l of cell.rail) { g.beginPath(); trace(g, l); g.stroke(); }
   g.lineWidth = 5 / k; for (const l of cell.stream) { if (l.tunnel) continue; g.beginPath(); trace(g, l.g); g.stroke(); }
+  g.fillStyle = '#0000ff'; for (const S of SD) { const q = M / C * S.k; g.setTransform(S.ux * q, S.uz * q, S.vx * q, S.vz * q, (S.x - ox) * M / C, (S.z - oz) * M / C); g.beginPath(); g.roundRect(-S.area[0] - 5, -S.area[1] - 5, 2 * S.area[0] + 10, 2 * S.area[1] + 10, S.area[2]); g.fill(); }
   return g.getImageData(0, 0, M, M).data;
 }
 
@@ -266,13 +274,14 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     }
     g.fillStyle = 'rgba(70,64,56,.55)'; for (const h of cell.house) if (!h.gone) fillPoly(g, h.p);
   }
+  for (const S of o.stadi) dipingi(g, S, o.ox, o.oz, T / C); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s); g.lineJoin = 'round'; g.lineCap = 'round';
   // Bordo e sottofondo della strada del percorso, sulla curva già arrotondata.
   if (o.near.length) {
     const R = o.R, seg = [];
-    for (let i = 0; i < o.near.length; i++) if (i && o.near[i] === o.near[i - 1] + 1) seg[seg.length - 1].push(o.near[i]); else seg.push([o.near[i]]);
+    for (let i = 0; i < o.near.length; i++) if (i && o.near[i] === o.near[i - 1] + 1 && !((R.F[o.near[i]] ^ R.F[o.near[i - 1]]) & F_STADIO)) seg[seg.length - 1].push(o.near[i]); else seg.push([o.near[i]]);
     const tx = i => (R.X[i] - o.ox) / k + u0, tz = i => (R.Z[i] - o.oz) / k + v0;
     for (const p of seg) if (p.length > 1) {
-      if (R.F[p[0]] & (F_BRIDGE | F_TUNNEL)) continue;
+      if (R.F[p[0]] & (F_BRIDGE | F_TUNNEL | F_STADIO)) continue;
       const w = R.W[p[p.length >> 1]] || 6, look = R.T[p[p.length >> 1]];
       for (const [extra, col] of [[o.town > 10 ? 3.2 : 1.8, o.town > 10 && look !== ROAD.sterrato ? INK.marciapiede : INK.ciglio], [0.5, look === ROAD.sterrato ? INK.sterrato : INK.asfalto]]) {
         g.strokeStyle = col; g.lineWidth = (w + extra) / k; g.beginPath(); p.forEach((i, n) => (n ? g.lineTo(tx(i), tz(i)) : g.moveTo(tx(i), tz(i)))); g.stroke();
@@ -288,6 +297,7 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     for (let i = 0; i + 3 < r.length; i += 2) { q.moveTo(r[i], r[i + 1]); q.lineTo(r[i + 2], r[i + 3]); q.lineTo(r[i + 2] + a, r[i + 3] + b); q.lineTo(r[i] + a, r[i + 1] + b); q.closePath(); q.fill(); q.beginPath(); }
     trace(q, r); q.fill(); q.beginPath(); for (let i = 0; i < r.length; i += 2) i ? q.lineTo(r[i] + a, r[i + 1] + b) : q.moveTo(r[i] + a, r[i + 1] + b); q.fill();
   }
+  for (const S of o.stadi) ombra(q, S, o.ox, o.oz, T / C, o.sun); q.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
   const ang = Math.atan2(dz, dx);
   for (const t of o.shade) { const L = t.h * cot * 0.5; q.beginPath(); q.ellipse((t.x + dx * L) / k + u0, (t.z + dz * L) / k + v0, Math.max(t.r, t.h * cot * 0.42) / k, t.r / k, ang, 0, 7); q.fill(); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = o.sun.shadow; g.drawImage(sh, 0, 0);
@@ -438,7 +448,7 @@ function furniture(W, R, a, b, T, ox, oz, m, surf, town, mark) {
   };
   for (let i = a; i < b; i++) {
     const w = (R.W[i] || 6) / 2, f = R.F[i], look = R.T[i], [tx, tz] = T(i), rural = town < 12 || look === ROAD.extra || look === ROAD.stretta;
-    if (R.dup[i]) continue;
+    if (R.dup[i] || f & F_STADIO) continue;
     if (f & F_TUNNEL) { tunnel(m, R, i, at, w, !(R.F[i - 1] & F_TUNNEL), !(R.F[i + 1] & F_TUNNEL)); continue; }
     if (f & F_BRIDGE) {
       for (const s of [-1, 1]) { strip(i, s * (w + 0.35), -1.1, 0.95, CONCRETE); }
@@ -475,7 +485,7 @@ function tunnel(m, R, i, at, w, first, last) {
 function streetNames(R, mine, cell, X, Zt, ox, oz) {
   const out = [];
   for (const i of mine) {
-    if (i % 3) continue;
+    if (i % 3 || R.F[i] & F_STADIO) continue;
     const x = R.X[i] - ox, z = R.Z[i] - oz, j = Math.min(R.n - 1, i + 1), h = Math.max(0, i - 1), tx = R.X[j] - R.X[h], tz = R.Z[j] - R.Z[h], tl = Math.hypot(tx, tz) || 1; let bd = 11, best = null;
     for (const c of cell.name) for (let p = 0; p + 3 < c.g.length; p += 2) {
       const ax = X(c.g[p]), az = Zt(c.g[p + 1]), dx = X(c.g[p + 2]) - ax, dz = Zt(c.g[p + 3]) - az, l = Math.hypot(dx, dz); if (!l || Math.abs(dx * tx + dz * tz) / l / tl < 0.8) continue;

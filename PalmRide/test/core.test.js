@@ -92,3 +92,14 @@ test('ritmo dei fotogrammi: 30, 60 e 144 su schermi diversi', async () => {
   for (const [n, t] of [['ANGLE (Qualcomm, Adreno (TM) 615, OpenGL ES 3.2)', 0], ['Adreno (TM) 660', 1], ['Adreno (TM) 740', 2], ['Mali-G72', 0], ['Mali-G78', 1], ['Mali-G715', 2], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU Direct3D11)', 2], ['ANGLE (Intel, Intel(R) UHD Graphics)', 1]]) assert.equal(gpuTier(n), t, n);
   assert.equal(screenHz(Array(60).fill(16.7)), 60); assert.equal(screenHz(Array(60).fill(6.94)), 144); assert.equal(screenHz([...Array(35).fill(8.33), ...Array(25).fill(30)]), 120);
 });
+
+test('stadi: giri chiusi e piatti, tappe unite in una traccia sola', async () => {
+  const { STADI, giro } = await import('../src/stadi.js'), { unisci } = await import('../src/routing.js'), { buildRoute, setElevation } = await import('../src/route.js');
+  for (const k of Object.keys(STADI)) {
+    const r = buildRoute(unisci([{ points: giro(k), cls: 'stadio' }])); setElevation(r, Float64Array.from(r.X, (x, i) => 240 + Math.sin(i / 7) * 3), 55);
+    assert.ok(r.closed && r.length > 330 && r.length < 470, `${k}: ${r.length}`); assert.equal(r.zone.length, 1); assert.equal(r.zone[0].key, k); assert.ok(r.max - r.min < 0.01 && r.ascent === 0); assert.ok(r.F.every(f => f === 4));
+  }
+  const t = unisci([{ points: giro('filadelfia', { a: 'S', giri: 1.25 }), cls: 'stadio' }, { points: [[7.658263, 45.037359, 238], [7.654, 45.0389, 240], [7.650051, 45.040353, 243]], ways: [{ to: 900, cls: 'residential' }] }, { points: giro('olimpico', { da: 'S', a: 'W', giri: 1.75 }), cls: 'stadio' }]);
+  const r = buildRoute(t); setElevation(r, r.raw, 55); assert.deepEqual(r.zone.map(z => z.key), ['filadelfia', 'olimpico']); for (const z of r.zone) for (let i = z.a; i <= z.b; i++) assert.equal(r.H[i], z.y);
+  let g = 0; for (const v of r.G) g = Math.max(g, Math.abs(v)); assert.ok(g < 0.06, `pendenza ${g}`); assert.ok(t.ways.every((w, i) => !i || w.to >= t.ways[i - 1].to));
+});

@@ -1,4 +1,4 @@
-# PalmRide 1.1 – web app installabile
+# PalmRide 1.2 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -21,11 +21,17 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 
 ## Percorsi
 
-- **Pronti**: Superga, Colle della Maddalena, Lungo il Po, Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
+- **Torino**: Superga, Colle della Maddalena e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri e verso San Mauro.
+- **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce passando sotto le tribune (12,6 km).
+- **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare il paesaggio serve la rete.
+
+### Gli stadi in 3D
+
+Posizione, orientamento e ingombro di campo e tribune vengono da OpenStreetMap; tribune, coperture e colori sono semplificati, senza marchi. La pista intorno al campo è un'aggiunta del gioco. Il volume del pubblico sale quando spingi: si spegne con **Voce e segnali negli allenamenti**, nel menu di pausa.
 
 ## Sensori
 

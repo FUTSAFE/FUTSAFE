@@ -16,7 +16,7 @@ export const CAMERAS = ['Dietro', 'Dall\'alto', 'Dal manubrio', 'Di fianco', 'Di
 export class Ride {
   constructor(o) {
     Object.assign(this, o); // world, route, sensors, athlete, look, opts, cfg, workout, ghost, onTick, onEvent
-    const a = this.athlete; this.bike = new Bike({ kg: a.kg, cda: cdaFor(a.cm, a.kg) }); this.S = 0; this.t = 0; this.state = 'carico'; this.manual = null; this.hrp = new HrPower(); this.lastHr = null; this.watts = 0; this.kind = null; this.cad = 0; this.lat = 1.35; this.flip = 1; this.yaw = null; this.draft = 0; this.acc = 0; this.cam = this.opts.camera || 0; this.orbit = { a: 0, h: 0 }; this.climbs = findClimbs(this.route); this.names = []; this.signs = new Map(); this.done = 0; this.boost = 0;
+    const a = this.athlete; this.bike = new Bike({ kg: a.kg, cda: cdaFor(a.cm, a.kg) }); this.S = 0; this.t = 0; this.giro = 0; this.tGiro = 0; this.tBest = 0; this.corto = this.route.closed && this.route.length < 2500; this.state = 'carico'; this.manual = null; this.hrp = new HrPower(); this.lastHr = null; this.watts = 0; this.kind = null; this.cad = 0; this.lat = 1.35; this.flip = 1; this.yaw = null; this.draft = 0; this.acc = 0; this.cam = this.opts.camera || 0; this.orbit = { a: 0, h: 0 }; this.climbs = findClimbs(this.route); this.names = []; this.signs = new Map(); this.done = 0; this.boost = 0;
     this.plan = this.workout ? compile(this.workout, a.ftp) : null; this.wt = 0; this.seg = -1; this.bias = 1;
     this.rec = new Recorder({ name: this.route.name, key: this.route.key, km: this.route.length / 1000, workout: this.plan ? { name: this.plan.name, segs: this.plan.segs } : null, weight: a.kg, ftp: a.ftp, hrMax: a.hrMax });
     this.measured = 0; this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3();
@@ -41,7 +41,7 @@ export class Ride {
       w.stream(p.x, p.z, p.tx, p.tz); w.integrate(4); const near = [...w.cells.keys()].length; need = Math.max(need, near + (w.missing || 0)); const enough = near >= Math.min(need, 26) && w.far; progress?.(Math.min(1, near / Math.min(need || 1, 26) * 0.92 + (w.far ? 0.08 : 0)));
       if (enough || (performance.now() - t0 > 45000 && near > 6)) break; if (performance.now() - t0 > 90000) throw new Error('Le mappe di questa zona non arrivano. Controlla la rete e riprova.'); if (this.dead) return; await new Promise(r => setTimeout(r, 30));
     }
-    w.names.sort((a, b) => a.from - b.from); this.state = 'fermo'; this.last = performance.now(); this.place(0); this.camera(1, true);
+    for (const o of this.route.zone) w.names.push({ name: o.name, from: o.a + 4, to: o.b - 4 }); w.names.sort((a, b) => a.from - b.from); this.state = 'fermo'; this.last = performance.now(); this.place(0); this.camera(1, true);
   }
   mate(i, ahead) {
     const kg = 58 + Math.random() * 24, kit = KITS[i % KITS.length], name = NAMES[(i * 5 + Math.floor(Math.random() * 3)) % NAMES.length], my = this.athlete.ftp / this.athlete.kg, wkg = Math.max(1.3, my * (0.55 + 0.38 * Math.random())), h = () => Math.random();
@@ -83,7 +83,8 @@ export class Ride {
     this.t++; const wall = Date.now() / 1000; this.ts = this.ts && Math.abs(wall - this.ts - 1) < 3 ? this.ts + 1 : Math.round(wall); const p = this.p, f = this.route.frame, g = this.goal(), real = this.kind === 'misurata'; if (real) this.measured++;
     const gi = g ? g.i : -1; if (this.plan) { if (gi !== this.seg) { this.seg = gi; this.onEvent('blocco', g); } else if (g && g.left <= 4 && g.left >= 2 && g.next) this.onEvent('conto', g.left - 1); this.wt++; }
     this.rec.push({ ts: this.ts, d: this.S, lat: f.lat(p.z), lon: f.lon(p.x), alt: p.y, v: this.bike.v, hr: this.hr, w: this.kind ? this.watts : NaN, cad: this.cadReal ?? NaN, g: p.grade, tw: g && g.watts !== null ? g.watts * this.bias : NaN, tc: g?.cad ?? NaN, seg: g ? g.i : NaN });
-    if (this.S >= this.route.length && !this.done) { this.done = this.t; this.rec.meta.finish = this.t; this.onEvent('arrivo', this.t); }
+    if (this.S >= this.route.length && !this.done) { this.done = this.t; this.rec.meta.finish = this.t; if (!this.corto) this.onEvent('arrivo', this.t); }
+    if (this.corto && this.S >= (this.giro + 1) * this.route.length) { const t = this.t - this.tGiro, meglio = !this.tBest || t < this.tBest; this.giro++; this.tGiro = this.t; this.onEvent('giro', { n: this.giro, t, meglio: meglio && this.giro > 1 }); if (meglio) this.tBest = t; }
     if (this.t % 20 === 0) this.onEvent('salva');
   }
   moveMate(o, dt) {

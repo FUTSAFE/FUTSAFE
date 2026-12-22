@@ -1,4 +1,5 @@
 // Tutto il lavoro pesante sulle mappe sta qui, fuori dal filo dell'interfaccia.
+import { STADI, colloca } from '../stadi.js';
 import { decodeTile } from '../mvt.js';
 import { makeFrame, tileRect } from '../geo.js';
 import { Dem, decodeTerrarium } from './dem.js';
@@ -80,6 +81,7 @@ function setWorld(m) {
   const distance = (x, z) => { let b = 1e18; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
   W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight };
+  W.stadi = Object.keys(STADI).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
   dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame);
 }
 
@@ -100,6 +102,9 @@ const jobs = {
     const w = W; if (!w || e !== epoch) return { stale: true };
     const tr = tileRect(w.frame, 14, cx >> 3, cy >> 3), C = tr.size / 8, x0 = tr.x + (cx & 7) * C, z0 = tr.z + (cy & 7) * C, pad = 40;
     const [tile] = await Promise.all([vector(cx >> 3, cy >> 3), dem.load(x0 - pad, z0 - pad, x0 + C + pad, z0 + C + pad).catch(() => {})]);
+    for (const S of w.stadi) if (S.y === null && S.bordo(x0 + C / 2, z0 + C / 2) < C + 60) { // stadio visto da fuori: quota media del terreno
+      await dem.load(S.x - 60, S.z - 60, S.x + 60, S.z + 60).catch(() => {}); const q = dem.window(S.x - 60, S.z - 60, S.x + 60, S.z + 60); if (q) { let y = 0; for (const [a, b] of [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]]) y += q(S.x + a, S.z + b) / 5; S.y = y; }
+    }
     if (w !== W) return { stale: true };
     const t0 = performance.now(), r = buildChunk(w, cx, cy, tile, dem.window(x0 - pad, z0 - pad, x0 + C + pad, z0 + C + pad));
     r.ms = performance.now() - t0; r.bare = !tile;

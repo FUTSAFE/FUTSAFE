@@ -1,4 +1,5 @@
 // Percorsi su strade OpenStreetMap: calcolo (BRouter, riserva OSRM), ricerca luoghi, file GPX.
+import { giro } from './stadi.js';
 import { haversine } from './geo.js';
 
 const BROUTER = 'https://brouter.de/brouter';
@@ -45,6 +46,22 @@ export async function planRoute(waypoints, { profile = 'fastbike', loop = false,
   } catch { /* si spiega sotto */ }
   if (!navigator.onLine) throw new Error('Il tablet non è in rete: senza connessione puoi rifare solo i percorsi già salvati.');
   throw new Error(noRoad(first) ? 'Nessuna strada ciclabile vicino a uno dei punti. Spostalo più vicino a una strada.' : 'Il servizio che calcola il percorso è sovraccarico. Riprova tra un minuto.');
+}
+
+// Unisce più tratti in una traccia sola: strade calcolate, linee dritte e giri dentro gli stadi.
+export function unisci(tratti) {
+  const points = [], ways = []; let d = 0;
+  for (const t of tratti) {
+    if (points.length) { const salto = lengthOf([points[points.length - 1], t.points[0]]); if (salto > 0.5) { d += salto; ways.push({ to: d, cls: 'service', surface: 'asphalt' }); } }
+    const L = lengthOf(t.points), w = t.ways?.length ? t.ways : [{ to: L, cls: t.cls || 'residential', surface: 'asphalt' }];
+    w.forEach((x, i) => ways.push({ ...x, to: d + (i === w.length - 1 ? L : Math.min(x.to, L)) })); d += L; points.push(...t.points.map(p => p.slice()));
+  }
+  let e = points.find(p => p[2] != null)?.[2]; const ele = e != null; if (ele) for (const p of points) { if (p[2] == null) p[2] = e; else e = p[2]; } // dove manca vale la quota precedente
+  return { points, ways, eleFrom: ele ? 'router' : null };
+}
+export async function planTour(tappe) {
+  const out = []; for (const t of tappe) out.push(t.stadio ? { points: giro(t.stadio, t), cls: 'stadio' } : t.linea ? { points: t.linea, cls: 'service' } : await planRoute(t.pts, { profile: 'trekking' }));
+  return unisci(out);
 }
 
 // Anello di lunghezza indicata: quattro punti su un cerchio che passa dalla partenza.
