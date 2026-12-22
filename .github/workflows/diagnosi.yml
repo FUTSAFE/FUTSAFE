@@ -1,0 +1,26 @@
+name: PalmHR diagnosi
+on:
+  push:
+    branches: [palmhr-apk-prova]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  emulatore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk, run-id: 51033350276, github-token: '${{ github.token }}' }
+      - env: { API: '${{ matrix.api }}', PART: pulsanti }
+        run: bash palmhr-android/ci/emulator.sh
+      - if: always()
+        run: |
+          cd "$RUNNER_TEMP/out" && git init -q -b palmhr-diag-${{ matrix.api }} . && git add -A
+          git -c user.name='github-actions' -c user.email='github-actions@github.com' commit -q -m "Diagnosi"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" palmhr-diag-${{ matrix.api }}
