@@ -91,7 +91,7 @@ function setWorld(m) {
 const jobs = {
   // Tutto ciò che si calcola una volta sola per la scheda grafica: rumore, facciate, forma del ciclista.
   async trame() { const noise = rumore(), fac = facciate(), corpi = [corpo(1), corpo(0.5)]; GRANA = grana(noise); return { noise, fac, strati: STRATI, corpi, transfer: [noise.buffer, fac.buffer, ...corpi.flatMap(c => [c.P.buffer, c.N.buffer, c.S.buffer, c.I.buffer])] }; },
-  async folla() { const bitmap = folla(); return { bitmap, transfer: [bitmap] }; }, // pubblico degli stadi: solo se il percorso ne tocca uno
+  async folla({ tipo }) { const bitmap = folla(tipo); return { bitmap, transfer: [bitmap] }; }, // pubblico degli stadi: solo se il percorso ne tocca uno
   async heights({ lon0, lat0, X, Z }) { // quote del terreno lungo il percorso
     const frame = makeFrame(lon0, lat0), d = new Dem(12, terrarium, 60, true); d.setFrame(frame);
     const out = new Float32Array(X.length), step = 250;

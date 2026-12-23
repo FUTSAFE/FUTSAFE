@@ -12,6 +12,7 @@ export const nomeTifo = n => { const s = (n || '').trim().toUpperCase().replace(
 // ---- Dove: sempre negli stessi punti per lo stesso percorso, più fitto in salita ----
 export function semina(r) {
   const k4 = Math.max(1, Math.round(4 / r.ds)), cart = [], scritte = [], L = r.length, corto = r.closed && L < 2500, i = s => Math.max(0, Math.min(r.n - 1, Math.round(s / r.ds))), sale = s => r.G[i(s)] > 0.035;
+  if (r.circuito) { for (let s = 60, k = 0; s < L - 60; s += 270) { const q = i(s); if (!(r.F[q] & F_TUNNEL)) scritte.push({ s, v: k++ }); } return { cart, scritte }; } // sul circuito cartelli e annunci li mette gp.js
   if (corto) { for (const f of [0.1, 0.36, 0.62, 0.87]) scritte.push({ s: L * f, v: scritte.length }); return { cart, scritte }; }
   for (let s = 45, k = 0; s < L - 60; k++) { const q = i(s); if (!(r.F[q] & F_TUNNEL) && r.T[q] !== ROAD.sterrato) scritte.push({ s, v: k }); s += r.F[q] & F_STADIO ? 130 : (sale(s) ? 190 : 330) + caso(k) * 90; }
   for (let s = 115, k = 0; s < L - 70; k++) { // lontano da lampioni, paletti di margine e cartelli dei chilometri

@@ -132,6 +132,8 @@ export class Sensors extends EventTarget {
     if (key === k.was) return; k.busy = true; k.last = now; k.was = key;
     k.c.writeValueWithResponse(buf).catch(() => { k.was = ''; }).finally(() => { k.busy = false; });
   }
+  // Freno libero: in pausa e a fine uscita, altrimenti il rullo resta sull'ultimo comando.
+  libera() { const k = this.trainer?.ctl; if (!k || !k.was) return; k.busy = false; k.last = 0; this.drive(k.sim ? { grade: 0 } : { watts: 30 }); }
   // Valore attuale di un canale: la sorgente scelta dall'atleta, altrimenti la migliore disponibile.
   read(ch) {
     const now = performance.now(), want = this.cfg().fonte?.[ch]; let best = null;

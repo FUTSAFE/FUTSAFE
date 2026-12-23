@@ -34,8 +34,8 @@ export function toFit(ride, sum) {
   const f = new Fit(), ts = i => Math.round(c.ts[i]) - EPOCH, real = meta.power === 'misurata', t0 = ts(0), t1 = ts(n - 1), wall = t1 - t0 + 1;
   f.msg(0, 0, [[0, 'enum', 4], [1, 'u16', 255], [2, 'u16', 1], [3, 'u32z', Math.floor(meta.start / 1000) % 4294967295 || 1], [4, 'u32', t0], [8, 'str', 'PalmRide']]);
   f.msg(49, 1, [[0, 'u16', 100]]); f.msg(21, 2, [[253, 'u32', t0], [0, 'enum', 0], [1, 'enum', 0]]);
-  // Giri: uno per blocco di allenamento, altrimenti uno solo.
-  const laps = []; for (let i = 0; i < n; i++) { const s = Number.isFinite(c.seg[i]) ? c.seg[i] : -1, l = laps[laps.length - 1]; if (l && l.s === s) l.b = i; else laps.push({ s, a: i, b: i }); }
+  // Giri: uno per blocco di allenamento, oppure uno per giro di circuito; altrimenti uno solo.
+  const laps = [], giro = !meta.workout && meta.giro > 0 ? meta.giro : 0; for (let i = 0; i < n; i++) { const s = giro ? Math.floor((i ? c.d[i - 1] : 0) / giro) : Number.isFinite(c.seg[i]) ? c.seg[i] : -1, l = laps[laps.length - 1]; if (l && l.s === s) l.b = i; else laps.push({ s, a: i, b: i }); }
   let L = 0, alt0 = c.alt[0];
   for (let i = 0; i < n; i++) {
     if (i && ts(i) - ts(i - 1) > 3) { f.msg(21, 2, [[253, 'u32', ts(i - 1)], [0, 'enum', 0], [1, 'enum', 4]]); f.msg(21, 2, [[253, 'u32', ts(i)], [0, 'enum', 0], [1, 'enum', 0]]); }

@@ -59,6 +59,7 @@ export class Mesher {
 }
 
 // ---- Alberi: forme di altezza 1, copiate con scala, rotazione e tinta ----
+export const FOGLIE = 21; // strato della trama con le foglie, in trame.js
 function shape(parts) {
   const V = [], I = [];
   for (const [verts, tris] of parts) { const o = V.length; V.push(...verts); for (const t of tris) I.push(o + t[0], o + t[1], o + t[2]); }
@@ -77,15 +78,15 @@ const ICO2 = (() => { // 80 facce: chiome morbide vicino alla strada
   return { v, f };
 })();
 const OCT = { v: [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, -1, 0]], f: [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]] };
-// Ogni vertice: x,y,z, nx,ny,nz, luminosità, materiale (0 chioma, 1 tronco)
+// Ogni vertice: x,y,z, nx,ny,nz, luminosità, materiale (0 chioma, 1 tronco, 2 chioma con le foglie disegnate)
 function blob(S, cx, cy, cz, rx, ry, rz, jit = 0, seed = 1) {
-  const v = S.v.map((p, i) => { const j = 1 + jit * Math.sin(i * 12.9898 + seed * 78.233); return [cx + p[0] * rx * j, cy + p[1] * ry * j, cz + p[2] * rz * j, p[0], p[1] * 0.9 + 0.1, p[2], 0.72 + 0.34 * (p[1] * 0.5 + 0.5), 0]; });
+  const v = S.v.map((p, i) => { const j = 1 + jit * Math.sin(i * 12.9898 + seed * 78.233); return [cx + p[0] * rx * j, cy + p[1] * ry * j, cz + p[2] * rz * j, p[0], p[1] * 0.9 + 0.1, p[2], 0.72 + 0.34 * (p[1] * 0.5 + 0.5), S === OCT ? 0 : 2]; });
   return [v, S.f];
 }
 function cone(y0, y1, r, sides, lum = 1) {
   const v = [], f = [];
-  for (let i = 0; i < sides; i++) { const a = i / sides * 2 * Math.PI; v.push([Math.cos(a) * r, y0, Math.sin(a) * r, Math.cos(a) * 0.85, 0.5, Math.sin(a) * 0.85, 0.66 * lum, 0]); }
-  v.push([0, y1, 0, 0, 1, 0, 1.12 * lum, 0]);
+  for (let i = 0; i < sides; i++) { const a = i / sides * 2 * Math.PI; v.push([Math.cos(a) * r, y0, Math.sin(a) * r, Math.cos(a) * 0.85, 0.5, Math.sin(a) * 0.85, 0.66 * lum, 2]); }
+  v.push([0, y1, 0, 0, 1, 0, 1.12 * lum, 2]);
   for (let i = 0; i < sides; i++) f.push([i, sides, (i + 1) % sides]);
   return [v, f];
 }
@@ -124,15 +125,16 @@ export const TREES = {
     shape([trunk(0.72, 0.028, 3), blob(ICO, 0, 0.86, 0, 0.34, 0.14, 0.34, 0.1, 5)]), shape([blob(OCT, 0, 0.84, 0, 0.36, 0.18, 0.36)])],
   cespuglio: [
     shape([blob(ICO, 0, 0.35, 0, 0.55, 0.55, 0.55, 0.14, 7)]), shape([blob(OCT, 0, 0.35, 0, 0.6, 0.6, 0.6)]), shape([blob(OCT, 0, 0.35, 0, 0.6, 0.6, 0.6)])],
+  viale: [shape([trunk(0.42, 0.016, 5), blob(ICO2, 0, 0.665, 0, 0.215, 0.285, 0.215, 0.13, 3), blob(ICO, 0.09, 0.80, 0.06, 0.150, 0.165, 0.150, 0.12, 2), blob(ICO, -0.10, 0.60, -0.08, 0.140, 0.135, 0.140, 0.12, 6)])], // albero da filare: tronco alto e chioma raccolta
   palma: [shape([palm()]), shape([palm()]), shape([blob(OCT, 0, 0.86, 0, 0.3, 0.12, 0.3)])],
 };
 export function plant(m, T, x, y, z, h, wide, rot, leaf, bark) {
   const n = T.V.length, c = Math.cos(rot), s = Math.sin(rot), o = m.nv, w = h * wide, col = [0, 0, 0];
   m.room(n, T.I.length);
   for (let i = 0; i < n; i++) {
-    const p = T.V[i], k = p[6], b = p[7] ? bark : leaf;
+    const p = T.V[i], f = p[7] === 2, k = f ? p[6] * 1.27 : p[6], b = p[7] === 1 ? bark : leaf;
     col[0] = Math.min(255, b[0] * k); col[1] = Math.min(255, b[1] * k); col[2] = Math.min(255, b[2] * k);
-    m.v(x + (p[0] * c - p[2] * s) * w, y + p[1] * h, z + (p[0] * s + p[2] * c) * w, p[3] * c - p[5] * s, p[4], p[3] * s + p[5] * c, col);
+    m.v(x + (p[0] * c - p[2] * s) * w, y + p[1] * h, z + (p[0] * s + p[2] * c) * w, p[3] * c - p[5] * s, p[4], p[3] * s + p[5] * c, col, f ? FOGLIE : 0);
   }
   for (let i = 0; i < T.I.length; i += 3) m.t(o + T.I[i], o + T.I[i + 1], o + T.I[i + 2]);
 }

@@ -1,4 +1,4 @@
-# PalmRide 1.6 – web app installabile
+# PalmRide 1.7 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -32,13 +32,30 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 
 - **Torino**: Superga, Colle della Maddalena e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri e verso San Mauro.
 - **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce passando sotto le tribune (12,6 km).
+- **Circuiti**: **Monte Carlo F1**, il giro del Gran Premio (3,3 km, 39 m di dislivello).
 - **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
 Le salite pronte seguono la strada vera, tornante per tornante: dove il calcolo sceglierebbe sentieri o scorciatoie ci sono punti di passaggio in più. Le quote vengono dai rilievi usati da BRouter, più puliti del modello del terreno; ponti e gallerie sono riconosciuti.
 
+Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi e circuiti).
+
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
+
+### Monte Carlo F1
+
+Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con cordoli, guard-rail, griglia di partenza, semafori, tribune, yacht e i nomi delle curve. Il semaforo si spegne quando cominci a pedalare.
+
+La linea viene dalle strade di OpenStreetMap e dal tracciato libero del progetto f1-circuits; l'altimetria è ricostruita. È lungo 3295 m contro i 3337 ufficiali. Allestimento e pubblicità sono inventati, senza marchi del campionato.
+
+### Tempi sul giro
+
+Nel circuito e negli stadi conta il giro, al decimo di secondo. In alto vedi il giro in corso; sul traguardo compaiono il tempo e il distacco dal tuo migliore. Il **fantasma** è il tuo giro più veloce di sempre su quel percorso e riparte con te a ogni passaggio: se lo batti, ne prende il posto. Nel riepilogo trovi la tabella dei giri, e nel file FIT ogni giro è un lap (negli allenamenti i lap restano i blocchi).
+
+### Le città
+
+Pianta, posizione e altezza delle case vengono dalla mappa. Facciate, negozi, portoni, cornicioni, lampioni e filari di alberi sono inventati: servono a dare l'aria della città, non a riprodurre il singolo palazzo. Lungo la strada del percorso ci sono marciapiedi con il cordolo e strisce pedonali agli incroci.
 
 ### Cartelloni, tifosi e scritte con il tuo nome
 
@@ -66,6 +83,8 @@ Pagina **Sensori** → **Collega un sensore**. Solo Bluetooth: un sensore soltan
 | Sensore di velocità su un rullo non smart | watt stimati dalla curva del rullo |
 
 **BikeErg**: sul PM5 tieni lo schermo acceso, apri *Altre opzioni* e attiva il wireless, poi scegli «PM5» nella finestra di Chrome. Il BikeErg non accetta comandi di resistenza: negli allenamenti i watt li regoli tu con il damper e la cadenza, seguendo il bersaglio a schermo.
+
+**Rullo in ERG**: se la cadenza crolla il freno si alleggerisce, finché non riprendi a girare. In pausa e a fine uscita si libera.
 
 **Solo fascia cardio**: puoi pedalare lo stesso. I watt sono una **stima** e come tali vengono indicati; nel file FIT non vengono scritti.
 
@@ -114,7 +133,7 @@ Calcoli, file FIT, percorsi e mappe sono stati verificati. I sensori sono stati 
 
 ## Dati e licenze
 
-Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Circuito di Monte Carlo: OpenStreetMap e [f1-circuits](https://github.com/bacinger/f1-circuits) di Tomislav Bacinger (MIT). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
 
 ## Modificarla
 

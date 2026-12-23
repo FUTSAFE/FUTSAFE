@@ -13,6 +13,8 @@ export const PRESETS = [
   { key: 'olimpico', name: 'Stadio Olimpico', da: 'giro di pista, Grande Torino', km: 0.4, stadio: 'olimpico' },
   { key: 'allianz', name: 'Allianz Stadium', da: 'giro di campo', km: 0.4, stadio: 'allianz' },
   { key: 'filadelfia', name: 'Stadio Filadelfia', da: 'giro di campo', km: 0.4, stadio: 'filadelfia' },
+  { gruppo: 'Circuiti' },
+  { key: 'montecarlo', name: 'Monte Carlo F1', da: 'il giro del Gran Premio', km: 3.3, circuito: 'montecarlo' },
   { gruppo: 'Salite celebri', celebre: true },
   { key: 'finestre', name: 'Colle delle Finestre', da: 'da Susa', km: 18, celebre: true, pts: [[7.0590, 45.1345], [7.0655, 45.1305], [7.0677, 45.1234], [7.06195, 45.1106], [7.06275, 45.1099], [7.06264, 45.1092], [7.05335, 45.07205]], profile: 'trekking' },
   { key: 'stelvio', name: 'Passo dello Stelvio', da: 'da Prato', km: 25, celebre: true, pts: [[10.5915, 46.6185], [10.4533, 46.5287]], profile: 'car-eco' },

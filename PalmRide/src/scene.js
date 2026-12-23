@@ -66,7 +66,7 @@ export class World {
     const r = this.renderer, c = this.canvas; if (c.width !== Math.floor(w * this.scale) || c.height !== Math.floor(h * this.scale) || r.getPixelRatio() !== this.scale) r.setDrawingBufferSize(w, h, this.scale); this.camera.aspect = w / h; this.camera.fov = w > h ? 54 : 70; this.camera.updateProjectionMatrix();
   }
   async start(route) {
-    if (route.zone.length) this.tribune ||= this.call('folla').then(r => { this.gente.image = r.bitmap; this.gente.needsUpdate = true; }); await this.trame; await this.tribune; const firma = [this.lightName, this.detail, route.zone.map(o => o.y)].join(); if (this.route === route && this.quote === route.H && this.firma === firma) return this.avvio; // già preparato mentre si era nel menu
+    const tifosi = route.circuito ? 'misto' : route.zone.length ? 'stadi' : null; if (tifosi && this.tifosi !== tifosi) { this.tifosi = tifosi; this.tribune = this.call('folla', { tipo: tifosi }).then(r => { this.gente.image = r.bitmap; this.gente.needsUpdate = true; }); } await this.trame; await this.tribune; const firma = [this.lightName, this.detail, route.zone.map(o => o.y)].join(); if (this.route === route && this.quote === route.H && this.firma === firma) return this.avvio; // già preparato mentre si era nel menu
     this.clear(); this.route = route; this.piano = semina(route); this.quote = route.H; this.firma = firma; const e = ++this.epoch, f = route.frame, s = this.sunV;
     const c = a => Float64Array.from(a), R = { n: route.n, ds: route.ds, known: route.known, X: c(route.X), Z: c(route.Z), H: c(route.H), G: Float32Array.from(route.G), W: Float32Array.from(route.W), T: Uint8Array.from(route.T), F: Uint8Array.from(route.F) };
     const S = 2 * Math.PI * 6378137 / 2 ** 17; this.C = S * f.k; this.cx0 = (f.mx0 + Math.PI * 6378137) / S; this.cy0 = (Math.PI * 6378137 - f.my0) / S;
@@ -79,7 +79,7 @@ export class World {
     this.setLight(luce); await this.start(route); const p = at(route, 0); this.camera.position.set(p.x - p.tx * 5, p.y + 2, p.z - p.tz * 5); this.camera.lookAt(p.x + p.tx * 9, p.y + 1, p.z + p.tz * 9); let compilati = false;
     for (let giri = 0; giri < 2000; giri++) {
       if (await fermo()) return false; this.stream(p.x, p.z, p.tx, p.tz); this.integrate(1); if (this.fresh.length) { if (!compilati && this.cells.size > 2) { compilati = true; await this.renderer.compileAsync(this.scene, this.camera); if (n !== this.turno) return false; } this.carica(); }
-      if (this.missing === 0 && this.far && !this.ready.length) return true; await pausa(this.ready.length ? 24 : 60);
+      if (this.missing === 0 && this.orizzonte && !this.ready.length) return true; await pausa(this.ready.length ? 24 : 60);
     }
     return false;
   }
@@ -115,9 +115,9 @@ export class World {
     let resto = 0; for (const w of want) if (!this.pending.has(w[3])) resto++; this.missing = resto + this.pending.size; // celle utili non ancora in scena
     const far = this.radius + this.C * 0.95, now = performance.now();
     for (const [k, c] of this.cells) { if (c.fail && now - c.fail > 15000) { this.cells.delete(k); continue; } if (c.bare && now - c.bare > 40000 && navigator.onLine) { this.drop(c); this.cells.delete(k); continue; } const [a, b] = k.split('/'), [px, pz] = this.cellCenter(+a, +b); if (Math.hypot(px - x, pz - z) > far) { this.drop(c); this.cells.delete(k); } }
-    if (!this.farBusy && (!this.farAt || Math.hypot(x - this.farAt[0], z - this.farAt[1]) > 240)) {
+    if (!this.farBusy && (!this.farAt || Math.hypot(x - this.farAt[0], z - this.farAt[1]) > 240 || (!this.far && now - this.farKo > 20000))) {
       this.farBusy = true; const e = this.epoch, fx = x + tx * 120, fz = z + tz * 120;
-      this.call('far', { x: fx, z: fz, epoch: e }).then(r => { if (e !== this.epoch) return; this.farBusy = false; this.farAt = [x, z]; if (!r.error && !r.stale && !r.fail) this.setFar(r); });
+      this.call('far', { x: fx, z: fz, epoch: e }).then(r => { if (e !== this.epoch) return; this.farBusy = false; this.farAt = [x, z]; if (!r.error && !r.stale && !r.fail) this.setFar(r); else this.farKo = performance.now(); }); // montagne non arrivate: si parte lo stesso e si riprova più tardi
     }
   }
   setFar(r) {
@@ -125,6 +125,8 @@ export class World {
     if (this.far) { this.scene.remove(this.far); this.far.geometry.dispose(); }
     this.far = new THREE.Mesh(g, this.matFar); this.far.position.set(r.x, 0, r.z); this.far.frustumCulled = false; this.far.renderOrder = 20; this.matFar.uniforms.uOff.value.set(((r.x % 7200) + 7200) % 7200, ((r.z % 7200) + 7200) % 7200); this.scene.add(this.far); freeze(this.far);
   }
+  // Lo sfondo c'è, oppure si è provato a caricarlo e non è arrivato: in tutti e due i casi non c'è altro da aspettare.
+  get orizzonte() { return !!this.far || (!!this.farAt && !this.farBusy); }
   integrate(max = 1) { // al massimo una cella per fotogramma, per non far scattare l'immagine
     for (let i = 0; i < max && this.ready.length; i++) { const [k, r] = this.ready.shift(); this.pending.delete(k); if (this.cells.has(k)) r.bitmap.close?.(); else this.addCell(k, r); }
   }

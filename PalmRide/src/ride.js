@@ -6,8 +6,11 @@ import { at, findClimbs } from './route.js';
 import { arch, campioni, dispose, kmSign, tag, tempo } from './props.js';
 import { Tifo } from './tifo.js';
 import { arene } from './arena.js';
+import { Gp } from './gp.js';
+import { CIRCUITI } from './circuiti.js';
 import { compile, soloCad, targetAt, TOLL } from './workout.js';
-import { Recorder } from './record.js';
+import { giroFantasma, Recorder } from './record.js';
+import { giroT } from './ui/fmt.js';
 
 const NAMES = ['Alma', 'Bice', 'Dino', 'Ettore', 'Gemma', 'Gino', 'Ivo', 'Lia', 'Nives', 'Olmo', 'Pia', 'Tullio'];
 const KITS = [['#f2c200', '#1d1f22', 1], ['#e9573f', '#ffffff', 3], ['#1e9e8a', '#0f3d3a', 0], ['#ffffff', '#c8102e', 5], ['#7a4fb0', '#f3d34a', 4], ['#0b57a4', '#ffffff', 1], ['#ef8fb0', '#3a1c2b', 0], ['#2b2d31', '#e88f2a', 6]];
@@ -18,12 +21,14 @@ export function provini(world) {
   for (const r of [new Rider(world.shared, look), new Rider(world.shared, look, { ghost: true })]) g.add(r.group); g.add(...campioni(world.light)); return g;
 }
 
+// Circuiti e giri di campo: contano i giri e il loro tempo.
+export const corto = r => !!r.closed && (r.length < 2500 || !!r.circuito);
 export class Ride {
   constructor(o) {
     Object.assign(this, o); // world, route, sensors, athlete, look, opts, cfg, workout, ghost, onTick, onEvent
-    this.look = conNome(this.look, this.athlete); const a = this.athlete; this.bike = new Bike({ kg: a.kg, cda: cdaFor(a.cm, a.kg) }); this.S = 0; this.t = 0; this.giro = 0; this.tGiro = 0; this.tBest = 0; this.corto = this.route.closed && this.route.length < 2500; this.state = 'carico'; this.manual = null; this.hrp = new HrPower(); this.lastHr = null; this.watts = 0; this.kind = null; this.cad = 0; this.lat = 1.35; this.flip = 1; this.yaw = null; this.draft = 0; this.acc = 0; this.cam = this.opts.camera || 0; this.orbit = { a: 0, h: 0 }; this.climbs = findClimbs(this.route); this.names = []; this.signs = new Map(); this.done = 0; this.boost = 0;
+    this.look = conNome(this.look, this.athlete); const a = this.athlete; this.bike = new Bike({ kg: a.kg, cda: cdaFor(a.cm, a.kg) }); this.S = 0; this.t = 0; this.giro = 0; this.tGiro = 0; this.tBest = 0; this.corto = corto(this.route); this.state = 'carico'; this.manual = null; this.hrp = new HrPower(); this.lastHr = null; this.watts = 0; this.kind = null; this.cad = 0; this.lat = 1.35; this.flip = 1; this.yaw = null; this.draft = 0; this.acc = 0; this.cam = this.opts.camera || 0; this.orbit = { a: 0, h: 0 }; this.climbs = findClimbs(this.route); this.names = []; this.signs = new Map(); this.done = 0; this.boost = 0;
     this.plan = this.workout ? compile(this.workout, a.ftp) : null; this.wt = 0; this.seg = -1; this.bias = 1; this.giri = 0; this.solo = !!this.plan && soloCad(this.plan); // bias e giri: ritocchi a intensità e cadenza dal menu di pausa
-    this.rec = new Recorder({ name: this.route.name, key: this.route.key, km: this.route.length / 1000, workout: this.plan ? { name: this.plan.name, segs: this.plan.segs } : null, weight: a.kg, ftp: a.ftp, hrMax: a.hrMax });
+    this.rec = new Recorder({ name: this.route.name, key: this.route.key, km: this.route.length / 1000, workout: this.plan ? { name: this.plan.name, segs: this.plan.segs } : null, weight: a.kg, ftp: a.ftp, hrMax: a.hrMax, giro: this.corto ? this.route.length : null }); this.prima = 0; this.record = this.ghost?.giro || 0;
     this.measured = 0; this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3();
   }
   // Posizione lungo il percorso, anche oltre la fine: gli anelli ricominciano, gli altri si rifanno al contrario.
@@ -36,16 +41,21 @@ export class Ride {
     const w = this.world, sc = w.scene; await w.start(this.route); this.names = w.names;
     this.me = new Rider(w.shared, this.look); sc.add(this.me.group); this.others = []; const L = this.route.length;
     for (let i = 0; i < (this.opts.compagni | 0); i++) this.others.push(this.mate(i, Math.min(L * 0.4, 14 + i * 30 + Math.random() * 18) * (this.route.closed && i % 3 === 2 ? -0.5 : 1)));
-    if (this.ghost) { this.gh = new Rider(w.shared, this.look, { ghost: true }); this.gh.sub = tag('Tu', this.ghost.label); this.gh.group.add(this.gh.sub); sc.add(this.gh.group); }
+    if (this.ghost) this.insegui(this.ghost);
     this.props = []; const add = m => { sc.add(m); this.props.push(m); return m; };
-    add(arch(w.light, this.route, Math.min(14, L * 0.1), this.route.closed ? 'PARTENZA E ARRIVO' : 'PARTENZA', this.route.name)); if (!this.route.closed) add(arch(w.light, this.route, L - 3, 'ARRIVO', this.route.name));
-    if (this.opts.tifo !== false) this.tifa(true); this.arene = arene(w, this.route, this.athlete.nome);
+    if (!this.route.circuito) add(arch(w.light, this.route, Math.min(14, L * 0.1), this.route.closed ? 'PARTENZA E ARRIVO' : 'PARTENZA', this.route.name)); if (!this.route.closed) add(arch(w.light, this.route, L - 3, 'ARRIVO', this.route.name));
+    if (this.opts.tifo !== false) this.tifa(true); this.arene = arene(w, this.route, this.athlete.nome); if (this.route.circuito) this.arene.push(new Gp(w, this.route, this.athlete.nome));
     this.locate(0, this.p = {}); const p = this.p, t0 = performance.now(); let need = 0;
     for (;;) { // si parte quando ciò che si vede da vicino è pronto
-      w.stream(p.x, p.z, p.tx, p.tz); w.integrate(4); const near = [...w.cells.keys()].length; need = Math.max(need, near + (w.missing || 0)); const enough = near >= Math.min(need, 26) && w.far; progress?.(Math.min(1, near / Math.min(need || 1, 26) * 0.92 + (w.far ? 0.08 : 0)));
+      w.stream(p.x, p.z, p.tx, p.tz); w.integrate(4); const near = [...w.cells.keys()].length; need = Math.max(need, near + (w.missing || 0)); const enough = need > 0 && near >= Math.min(need, 26) && (w.orizzonte || performance.now() - t0 > 8000); progress?.(Math.min(1, near / Math.min(need || 1, 26) * 0.92 + (w.orizzonte ? 0.08 : 0)));
       if (enough || (performance.now() - t0 > 45000 && near > 6)) break; if (performance.now() - t0 > 90000) throw new Error('Le mappe di questa zona non arrivano. Controlla la rete e riprova.'); if (this.dead) return; await new Promise(r => setTimeout(r, 30));
     }
-    for (const o of this.route.zone) w.names.push({ name: o.name, from: o.a + 4, to: o.b - 4 }); w.names.sort((a, b) => a.from - b.from); this.state = 'fermo'; this.last = performance.now(); this.place(0); this.camera(1, true);
+    for (const o of this.route.zone) w.names.push({ name: o.name, from: o.a + 4, to: o.b - 4 }); if (this.route.circuito) { const d = this.route.ds; for (const [s, name] of CIRCUITI[this.route.circuito].curve) { const l = name === 'Tunnel' ? 190 : 42; w.names.push({ name, from: Math.round((s - l) / d), to: Math.round((s + l * 0.7) / d), curva: true }); } } w.names.sort((a, b) => a.from - b.from); this.state = 'fermo'; this.last = performance.now(); this.place(0); this.camera(1, true);
+  }
+  // Il fantasma: la tua uscita migliore, oppure nei circuiti il tuo giro migliore, che riparte con te a ogni passaggio sulla linea.
+  insegui(g) {
+    this.ghost = g; if (!this.gh) { this.gh = new Rider(this.world.shared, this.look, { ghost: true }); this.world.scene.add(this.gh.group); } const v = this.gh.sub; if (v) { this.gh.group.remove(v); v.material.map.dispose(); v.material.dispose(); }
+    this.gh.sub = g.giro ? tag('Migliore', giroT(g.giro)) : tag('Tu', g.label); this.gh.group.add(this.gh.sub); this.ghS = null;
   }
   mate(i, ahead) {
     const kg = 58 + Math.random() * 24, kit = KITS[i % KITS.length], name = NAMES[(i * 5 + Math.floor(Math.random() * 3)) % NAMES.length], my = this.athlete.ftp / this.athlete.kg, wkg = Math.max(1.3, my * (0.55 + 0.38 * Math.random())), h = () => Math.random();
@@ -78,7 +88,8 @@ export class Ride {
     this.place(dt); this.camera(dt); this.scenery(); for (const a of this.arene) a.aggiorna(this, now);
     // un campione al secondo, solo mentre si pedala o si scorre
     const moving = b.v > 0.35; if (this.state === 'corsa' && !moving && this.watts < 5) this.state = 'fermo'; if (this.state === 'corsa') { this.acc += dt; while (this.acc >= 1) { this.acc -= 1; this.second(); } }
-    if (now - (this.sent || 0) > 1000) { this.sent = now; const ah = this.along(Math.max(4, b.v * 1.5), {}), g = p.dir * ah.grade, tg = this.goal(); if (this.cfg().erg && tg && tg.watts !== null) this.sensors.drive({ watts: tg.watts * this.bias }); else this.sensors.drive({ grade: (g > 0 ? g : g * 0.5) * this.cfg().pendenza / 100 }); }
+    if (now - (this.sent || 0) > 1000) { this.sent = now; const ah = this.along(Math.max(4, b.v * 1.5), {}), g = p.dir * ah.grade, tg = this.goal(); if (this.cfg().erg && tg && tg.watts !== null) { const lento = this.cadReal !== null && this.cadReal < Math.min(50, (tg.cad || 90) - 12); this.molla = Math.max(0, Math.min(1, (this.molla || 0) + (lento ? 0.34 : -0.25))); this.sensors.drive({ watts: tg.watts * this.bias * (1 - 0.45 * this.molla) }); } // cadenza crollata: il rullo si alleggerisce finché non riprendi a girare
+      else this.sensors.drive({ grade: (g > 0 ? g : g * 0.5) * this.cfg().pendenza / 100 }); }
     const w = this.world; if (now - (this.str || 0) > 260) { this.str = now; w.stream(this.p.x, this.p.z, this.p.tx, this.p.tz); if (w.names.length !== this.nn) { this.nn = w.names.length; w.names.sort((a, c) => a.from - c.from); } }
     w.integrate(1); w.render(now / 1000);
     if (now - (this.ui || 0) > 230) { this.ui = now; this.onTick(this); }
@@ -90,7 +101,11 @@ export class Ride {
     this.tc = g?.cad || 0; this.richiamo(g);
     this.rec.push({ ts: this.ts, d: this.S, lat: f.lat(p.z), lon: f.lon(p.x), alt: p.y, v: this.bike.v, hr: this.hr, w: this.kind ? this.watts : NaN, cad: this.cadReal ?? NaN, g: p.grade, tw: g && g.watts !== null ? g.watts * this.bias : NaN, tc: g?.cad ?? NaN, seg: g ? g.i : NaN });
     if (this.S >= this.route.length && !this.done) { this.done = this.t; this.rec.meta.finish = this.t; if (!this.corto) this.onEvent('arrivo', this.t); }
-    if (this.corto && this.S >= (this.giro + 1) * this.route.length) { const t = this.t - this.tGiro, meglio = !this.tBest || t < this.tBest; this.giro++; this.tGiro = this.t; for (const a of this.arene) a.parti(); this.onEvent('giro', { n: this.giro, t, meglio: meglio && this.giro > 1 }); if (meglio) this.tBest = t; }
+    const L = this.route.length; if (this.corto && this.S >= (this.giro + 1) * L) { // il passaggio sulla linea cade tra due secondi: il tempo si ricava al decimo
+      const ora = this.t - 1 + ((this.giro + 1) * L - this.prima) / Math.max(1e-6, this.S - this.prima), t = ora - this.tGiro, t0 = this.tGiro, meglio = !this.tBest || t < this.tBest, record = !!this.record && t < this.record, dal = this.record || this.tBest; this.giro++; this.tGiro = ora; for (const a of this.arene) a.parti();
+      if (meglio) this.tBest = t; if (this.opts.fantasma !== false && !this.record || record) { this.record = t; if (this.opts.fantasma !== false) this.insegui(giroFantasma(this.rec.c, { n: this.giro, t0, sec: t, metri: L })); } this.ghS = null; this.onEvent('giro', { n: this.giro, t, meglio: meglio && this.giro > 1, record, dal: dal ? t - dal : null });
+    }
+    this.prima = this.S;
     if (this.t % 20 === 0) this.onEvent('salva');
   }
   // Nei tratti di sola cadenza una voce avvisa dopo 10 secondi fuori dai giri chiesti, al massimo ogni 25.
@@ -114,9 +129,9 @@ export class Ride {
     const x = p.x - p.tz * this.lat, z = p.z + p.tx * this.lat; let tx = p.tx, tz = p.tz; if (this.turn) { this.turn = Math.max(0, this.turn - dt / 1.9); const a = Math.PI * this.turn * this.turn, c = Math.cos(a), s = Math.sin(a); [tx, tz] = [p.tx * c - p.tz * s, p.tz * c + p.tx * s]; if (!this.turn) this.turn = 0; }
     const lean = Math.max(-0.55, Math.min(0.55, -Math.atan(b.v * b.v * p.curv / 9.81))); this.lean = (this.lean || 0) + (lean - (this.lean || 0)) * Math.min(1, dt * 4 + (dt ? 0 : 1)); const stand = (p.grade > 0.09 && this.watts > this.athlete.ftp * 0.7) || this.watts > this.athlete.ftp * 1.55 ? 1 : 0;
     this.me.pose(dt, b.v, this.cad, stand); this.me.place(x, p.y, z, tx, tz, p.grade, this.lean); this.pos = { x, y: p.y, z, tx, tz };
-    if (this.gh) { const s = this.ghostAt(this.t); if (s === null) this.gh.group.visible = false; else { const v = Math.max(0, (this.ghostAt(this.t + 2) ?? s) - s) / 2; this.ghS = (this.ghS ?? s) + (s - (this.ghS ?? s)) * Math.min(1, dt * 3); const e = this.locate(this.ghS, this.gq ||= {}); this.gh.group.visible = Math.abs(this.ghS - this.S) < 300; this.gh.pose(dt, v, v > 1 ? 84 : 0); this.gh.place(e.x - e.tz * (this.lat - 0.95), e.y, e.z + e.tx * (this.lat - 0.95), e.tx, e.tz, e.grade, 0); this.gapGhost = this.S - this.ghS; } }
+    if (this.gh) { const s = this.ghostAt(this.t + this.acc); if (s === null) this.gh.group.visible = false; else { const v = Math.max(0, (this.ghostAt(this.t + this.acc + 2) ?? s) - s) / 2; this.ghS = (this.ghS ?? s) + (s - (this.ghS ?? s)) * Math.min(1, dt * 3); const e = this.locate(this.ghS, this.gq ||= {}); this.gh.group.visible = Math.abs(this.ghS - this.S) < 300; this.gh.pose(dt, v, v > 1 ? 84 : 0); this.gh.place(e.x - e.tz * (this.lat - 0.95), e.y, e.z + e.tx * (this.lat - 0.95), e.tx, e.tz, e.grade, 0); this.gapGhost = this.S - this.ghS; } }
   }
-  ghostAt(t) { const g = this.ghost, n = g.t.length; if (t >= g.t[n - 1]) return null; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; g.t[m] <= t ? (a = m) : (b = m); } const f = (t - g.t[a]) / Math.max(1e-6, g.t[b] - g.t[a]); return g.d[a] - g.d[0] + (g.d[b] - g.d[a]) * f; }
+  ghostAt(t) { const g = this.ghost, n = g.t.length; let giri = 0; if (g.giro) { t = Math.max(0, t - this.tGiro); giri = Math.floor(t / g.giro); t -= giri * g.giro; giri = (giri + this.giro) * this.route.length; } else if (t >= g.t[n - 1]) return null; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; g.t[m] <= t ? (a = m) : (b = m); } const f = (t - g.t[a]) / Math.max(1e-6, g.t[b] - g.t[a]); return giri + g.d[a] - g.d[0] + (g.d[b] - g.d[a]) * f; }
 
   camera(dt, snap = false) {
     const p = this.p, c = this.world.camera, o = this.lat, P = this.cp ||= new THREE.Vector3(), Q = this.cq ||= new THREE.Vector3(), a = this.cA ||= {}, me = this.pos || { x: p.x, y: p.y, z: p.z, tx: p.tx, tz: p.tz }; let fov = 54, k = 6;
@@ -140,11 +155,11 @@ export class Ride {
     for (let k = 1; k * 1000 < L - 80; k++) { const d = Math.abs(k * 1000 - s), has = this.signs.get(k); if (d < 330 && !has) { const h0 = at(this.route, k * 1000).y, e = Math.max(0, Math.min(L, k * 1000 + this.p.dir * 1000)), g = (at(this.route, e).y - h0) / Math.max(1, Math.abs(e - k * 1000)), m = kmSign(this.world.light, this.route, k * 1000, this.p.dir > 0 ? k : Math.round(L / 1000 - k), g, this.p.dir); m.dir = this.p.dir; sc.add(m); this.signs.set(k, m); } else if (has && (d > 420 || has.dir !== this.p.dir)) { sc.remove(has); dispose(has); this.signs.delete(k); } }
   }
   street() { const i = this.p.i, k = Math.max(1, Math.round(4 / this.route.ds)); for (const n of this.names) { if (n.from > i + 4 * k) break; if (i >= n.from - 6 * k && i <= n.to + 10 * k) this.lastStreet = n; } const n = this.lastStreet; return n && i <= n.to + 40 * k && i >= n.from - 40 * k ? n : null; }
-  pause() { if (this.state !== 'pausa') { this.back = this.state; this.state = 'pausa'; } }
+  pause() { if (this.state !== 'pausa') { this.back = this.state; this.state = 'pausa'; this.molla = 1; this.sensors.libera(); } }
   resume() { if (this.state === 'pausa') { this.state = this.back; this.last = performance.now(); } }
   skip() { const g = this.goal(); if (g) this.wt = g.seg.to; }
   finish() { // chiude la registrazione
     const n = this.rec.n, m = this.rec.meta; m.power = n && this.measured > n * 0.9 ? 'misurata' : this.rec.c.w.some(Number.isFinite) ? 'stimata' : null; m.how = this.kind; m.vera = (this.vere || 0) > n / 2; m.laps = this.S / this.route.length; return this.rec.pack();
   }
-  dispose() { this.dead = true; const sc = this.world.scene; for (const r of [this.me, this.gh, ...(this.others || []).map(o => o.r)]) if (r) { sc.remove(r.group); r.dispose(); } for (const m of [...(this.props || []), ...this.signs.values()]) if (m) { sc.remove(m); dispose(m); } this.tifo?.dispose(); for (const a of this.arene || []) a.dispose(); this.world.clear(); }
+  dispose() { this.dead = true; this.sensors.libera(); const sc = this.world.scene; for (const r of [this.me, this.gh, ...(this.others || []).map(o => o.r)]) if (r) { sc.remove(r.group); r.dispose(); } for (const m of [...(this.props || []), ...this.signs.values()]) if (m) { sc.remove(m); dispose(m); } this.tifo?.dispose(); for (const a of this.arene || []) a.dispose(); this.world.clear(); }
 }

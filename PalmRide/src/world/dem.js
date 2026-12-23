@@ -41,7 +41,7 @@ export class Dem {
     }
     if (!ok) return null;
     if (ok < w * h) fillHoles(d, w, h);
-    const crudo = d; if (this.bordo) d = spiana(d, w, h);
+    const crudo = d; let basso = null; if (this.bordo) { basso = estremo(d, w, h, PIANA, false); d = spiana(d, w, h, basso); }
     const ax = 1 / this.frame.k / CIRC * 2 ** this.z * s, bx = this.gx(0) - gx0, bz = this.gy(0) - gy0;
     const sample = (x, z) => {
       let u = x * ax + bx, v = z * ax + bz;
@@ -54,6 +54,7 @@ export class Dem {
       return b0 * (a0 * d[p] + a1 * d[p + 1] + a2 * d[p + 2] + a3 * d[p + 3]) + b1 * (a0 * d[q] + a1 * d[q + 1] + a2 * d[q + 2] + a3 * d[q + 3])
         + b2 * (a0 * d[r] + a1 * d[r + 1] + a2 * d[r + 2] + a3 * d[r + 3]) + b3 * (a0 * d[t] + a1 * d[t + 1] + a2 * d[t + 2] + a3 * d[t + 3]);
     };
+    sample.acqua = (x, z) => { const u = Math.max(0, Math.min(w - 1.001, x * ax + bx)), v = Math.max(0, Math.min(h - 1.001, z * ax + bz)), i = u | 0, j = v | 0, f = u - i, g = v - j, b = basso || d, p = j * w + i; return (b[p] * (1 - f) + b[p + 1] * f) * (1 - g) + (b[p + w] * (1 - f) + b[p + w + 1] * f) * g; }; // livello dell'acqua: il minimo entro un centinaio di metri
     // Acqua: nel modello del terreno laghi e mare sono perfettamente piatti.
     sample.flat = (x, z) => {
       const i = Math.max(1, Math.min(w - 2, Math.round(x * ax + bx))), j = Math.max(1, Math.min(h - 2, Math.round(z * ax + bz)));
@@ -72,8 +73,8 @@ function estremo(a, w, h, r, max) {
   return c;
 }
 // Dove il terreno è quasi piano, ciò che sporge per meno di 230 metri è un palazzo o uno stadio: si riporta al livello delle strade. In collina e in montagna non cambia niente.
-export function spiana(d, w, h, r = PIANA) {
-  const basso = estremo(d, w, h, r, false), alto = estremo(d, w, h, r, true), aperto = estremo(basso, w, h, r, true), liscio = new Float32Array(w * h), out = new Float32Array(w * h), K = [0.06, 0.24, 0.40, 0.24, 0.06], q = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v);
+export function spiana(d, w, h, basso = null, r = PIANA) {
+  basso ||= estremo(d, w, h, r, false); const alto = estremo(d, w, h, r, true), aperto = estremo(basso, w, h, r, true), liscio = new Float32Array(w * h), out = new Float32Array(w * h), K = [0.06, 0.24, 0.40, 0.24, 0.06], q = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v);
   let a = aperto, b = liscio; for (let giro = 0; giro < 2; giro++) { const t = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * a[j * w + q(i + k, w)]; t[j * w + i] = v; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * t[q(j + k, h) * w + i]; b[j * w + i] = v; } a = b.slice(); }
   for (let i = 0; i < w * h; i++) { const x = Math.max(0, Math.min(1, (alto[i] - basso[i] - 16) / 22)), t = x * x * (3 - 2 * x); out[i] = liscio[i] + (d[i] - liscio[i]) * t; }
   return out;

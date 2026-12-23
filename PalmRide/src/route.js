@@ -1,6 +1,7 @@
 // Dal tracciato grezzo (lon, lat, quota) a una strada percorribile:
 // curve arrotondate, campioni ogni 4 m, quote ripulite dal rumore, pendenza e curvatura.
 import { F_STADIO, STADI, stadioVicino } from './stadi.js';
+import { CIRCUITI, F_PIANO, F_PISTA } from './circuiti.js';
 import { makeFrame, haversine } from './geo.js';
 
 export const STEP = 4;
@@ -15,7 +16,7 @@ const WIDTH = {
   living_street: 5, minor: 5.6, service: 4.2, pedestrian: 5, track: 3.2, cycleway: 3, footway: 2.8, path: 2.8, busway: 6, raceway: 9,
 };
 export function roadLook(cls, surface = '', urban = false) {
-  const base = cls.replace('_link', ''); if (base === 'stadio') return [3.6, ROAD.ciclabile];
+  const base = cls.replace('_link', ''); if (base === 'stadio') return [3.6, ROAD.ciclabile]; if (base === 'pista') return [9.5, ROAD.extra];
   const w = WIDTH[base] || 6;
   if (/gravel|unpaved|ground|dirt|compacted|earth|grass|sand|mud|pebble/.test(surface)) return [Math.min(w, 5), ROAD.sterrato];
   if (/sett|cobble|paving_stones|unhewn/.test(surface)) return [w, ROAD.pave];
@@ -93,7 +94,7 @@ export function buildRoute(src, quote = true) {
   const scale = i => Math.cos(frame.lat(z[i]) * Math.PI / 180) / frame.k; // metri veri per metro del mondo
   const acc = new Float64Array(nd + 1);
   for (let i = 1; i <= nd; i++) acc[i] = acc[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]) * scale(i);
-  const passo = src.ways?.some(w => w.cls === 'stadio') && total < 30000 ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
+  const passo = src.ways?.some(w => w.cls === 'stadio' || w.cls === 'pista') && total < 30000 ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
   const length = acc[nd], n = Math.max(4, Math.round(length / passo)) + 1, ds = length / (n - 1);
   const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n);
   for (let i = 0, j = 0, w = 0; i < n; i++) {
@@ -105,7 +106,7 @@ export function buildRoute(src, quote = true) {
     if (src.ways?.length) {
       while (w < src.ways.length - 1 && src.ways[w].to < o) w++;
       const y = src.ways[w], [wd, look] = roadLook(y.cls, y.surface);
-      W[i] = wd; T[i] = look; F[i] = (y.bridge ? F_BRIDGE : 0) | (y.tunnel ? F_TUNNEL : 0) | (y.cls === 'stadio' ? F_STADIO : 0);
+      W[i] = y.w || wd; T[i] = look; F[i] = (y.cls === 'pista' ? F_PISTA : 0) | (y.bridge ? F_BRIDGE : 0) | (y.tunnel ? F_TUNNEL : 0) | (y.cls === 'stadio' ? F_STADIO : 0);
     }
   }
   if (src.ways?.length) { // passaggi sotto i palazzi e gallerie brevissime non contano come gallerie
@@ -115,8 +116,9 @@ export function buildRoute(src, quote = true) {
   const r = {
     name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, raw: H0,
     H: new Float64Array(n), G: new Float32Array(n), K: new Float32Array(n), known: !!src.ways?.length, eleFrom: hasEle ? (src.eleFrom || 'file') : null,
-    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [],
+    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null,
   };
+  if (r.circuito) for (const [a, b] of [...CIRCUITI[r.circuito].tribune, ...CIRCUITI[r.circuito].barche]) for (let i = Math.max(0, Math.floor((a - 12) / ds)); i < Math.min(n, (b + 12) / ds); i++) F[i] |= F_PIANO;
   for (let i = 0; i < n; i++) if (F[i] & F_STADIO) { // tratti dentro gli stadi: quota unica, quella del campo
     let j = i; while (j < n - 1 && F[j + 1] & F_STADIO) j++; const m = (i + j) >> 1, key = stadioVicino(frame.lon(X[m]), frame.lat(Z[m])); if (key) r.zone.push({ key, name: STADI[key].name, a: i, b: j, y: 0 }); i = j;
   }
@@ -162,6 +164,7 @@ export const morbido = dem => { let a = Infinity, b = -Infinity; for (const h of
 // Quelle di BRouter vengono da rilievi molto più puliti e si tengono: si aggiunge solo lo scarto lento dal terreno disegnato, così la strada non galleggia e le pendenze non cambiano.
 export function quote(r, dem) {
   const lento = m => gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), m / r.ds, r.closed), somma = d => Float64Array.from(r.raw, (v, i) => v + d[i]);
+  if (r.eleFrom === 'fisso') return setElevation(r, r.raw, 16); // circuito: quote già pulite
   if (r.eleFrom === 'router') return setElevation(r, somma(lento(1400)), morbido(r.raw) > 55 ? 80 : 55);
   if (r.eleFrom === 'file') return setElevation(r, somma(lento(900)), 18); // la traccia di un file, riallineata al terreno
   return setElevation(r, dem, morbido(dem));

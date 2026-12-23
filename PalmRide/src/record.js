@@ -27,6 +27,7 @@ export function summarize(ride, at) {
   const out = { sec: n, moving, dist, up, down, vAvg: moving ? dist / moving : 0, vMax: top(ok(c.v)) || 0, hrAvg: mean(hr), hrMax: top(hr), wAvg: mean(w), wMax: top(w), np: w.length >= 30 ? np : null, cadAvg: mean(cad), cadMax: top(cad), zones, below, trimp: zones.reduce((s, t, k) => s + t / 60 * (k + 1), 0), kj: w.reduce((a, b) => a + b, 0) / 1000, real };
   if (out.np) { out.IF = np / at.ftp; out.tss = n / 3600 * out.IF ** 2 * 100; }
   const q = inCadenza(c, c.ts.keys()); if (q !== null) out.cadIn = q;
+  const g = giroMigliore(perGiro(ride)); if (g) out.giro = g.sec;
   // Disaccoppiamento potenza:FC tra le due metà, solo con watt misurati e almeno 20 minuti.
   if (real && n >= 1200 && hr.length > n * 0.9) { const h = n >> 1, e = (a, b) => { const p = normalized(ok(c.w.slice(a, b))), f = mean(ok(c.hr.slice(a, b))); return p / f; }, a = e(0, h), b = e(h, n); if (a > 0) out.drift = (a - b) / a * 100; }
   return out;
@@ -41,6 +42,16 @@ export function perBlock(ride) {
     const m = k => mean(ix.map(j => c[k][j]).filter(Number.isFinite)); return { name: s.name, sec: ix.length, plan: s.sec, target: s.a === null ? null : (s.a + s.b) / 2, cadT: s.cad && s.cad2 ? (s.cad + s.cad2) / 2 : s.cad, cadDa: s.cad2 ? s.cad : null, cadA: s.cad2 || null, dentro: inCadenza(c, ix), w: m('w'), cad: m('cad'), hr: m('hr') };
   }).filter(Boolean);
 }
+// Giri di circuito o di campo. Il passaggio sulla linea cade tra due campioni: il tempo si ricava al decimo.
+export function perGiro(ride) {
+  const { c, meta } = ride, L = meta.giro, n = c.d.length; if (!(L > 0) || n < 2) return [];
+  const out = [], metti = (a, b, t0, t1, metri, intero) => { const m = k => mean(ok(c[k].slice(a, b + 1))); out.push({ n: out.length + 1, sec: t1 - t0, da: a, t0, metri, intero, v: metri / Math.max(1e-6, t1 - t0), w: m('w'), cad: m('cad'), hr: m('hr') }); };
+  let a = 0, t0 = 0; for (let i = 0; i < n; i++) { const q = (out.length + 1) * L; if (c.d[i] < q) continue; const p = i ? c.d[i - 1] : 0, t = i + (q - p) / Math.max(1e-6, c.d[i] - p); metti(a, i, t0, t, L, true); a = i; t0 = t; }
+  const resto = c.d[n - 1] - out.length * L; if (n - t0 > 20 && resto > 30) metti(a, n - 1, t0, n, resto, false); return out;
+}
+export const giroMigliore = l => l.filter(g => g.intero).reduce((a, g) => (!a || g.sec < a.sec ? g : a), null);
+// Un giro come fantasma da inseguire: secondi e metri dalla linea.
+export function giroFantasma(c, g) { const base = (g.n - 1) * g.metri, t = [0], d = [0]; for (let i = Math.max(0, Math.ceil(g.t0) - 1); i < c.d.length && i + 1 - g.t0 < g.sec - 0.05; i++) if (i + 1 - g.t0 > 0.05) { t.push(i + 1 - g.t0); d.push(c.d[i] - base); } t.push(g.sec); d.push(g.metri); return { t, d, giro: g.sec }; }
 export function toCsv(ride) {
   const { c, meta } = ride, f = (v, d) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : ''), real = meta.power === 'misurata';
   const head = ['ora', 'secondi', 'distanza_m', 'latitudine', 'longitudine', 'quota_m', 'velocita_kmh', 'pendenza_%', 'fc_bpm', real ? 'watt' : 'watt_stimati', 'cadenza_rpm', 'watt_obiettivo', 'cadenza_obiettivo'], out = [head.join(';')];
