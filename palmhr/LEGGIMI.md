@@ -1,6 +1,6 @@
-# PalmHR 1.12 – web app installabile
+# PalmHR 1.13 – web app installabile
 
-Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
+Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta: attività, cadenza, impatti, simmetria, carico e salti. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmhr/
 
@@ -46,20 +46,48 @@ A tutto schermo, se c'è spazio, i riquadri con FC media e massima, TRIMP di Edw
 
 ## Polar Lab: ECG e altri sensori
 
-Con una fascia Polar che trasmette i dati grezzi compaiono la scheda **Lab** e, sulla fascia in Live, il pulsante **ECG** (o **Sensori**). Con le altre marche non compaiono.
+Con una fascia Polar che trasmette i dati grezzi compaiono la scheda **Lab** e, sulla fascia in Live, i pulsanti **ECG** (o **Sensori**) e, con la H10, **Movimento**. Con le altre marche non compaiono.
 
-- **Polar H10**: ECG a 130 Hz e accelerometro a 25, 50, 100 o 200 Hz. È l'unica fascia Polar che trasmette l'ECG: la H9 invia solo FC e RR.
+- **Polar H10**: ECG a 130 Hz e accelerometro a 25, 50, 100 o 200 Hz, tradotto in diretta in movimento (vedi sotto). È l'unica fascia Polar che trasmette l'ECG: la H9 invia solo FC e RR.
 - **Verity Sense e OH1**: accelerometro, PPG e intervalli PPI; la Verity Sense anche giroscopio e magnetometro. Niente ECG.
 
-L'ECG scorre su una griglia come la carta standard (quadrato grande = 0,2 s), con finestra di 3, 6 o 10″, segnale **Filtrato** (0,5–40 Hz) o **Grezzo**, picchi R riconosciuti, intervalli RR in ms, FC, RMSSD su 60″ e ampiezza dell'onda R. L'accelerometro mostra i tre assi, il movimento, il picco e la cadenza in passi al minuto quando il ritmo è netto.
+L'ECG scorre su una griglia come la carta standard (quadrato grande = 0,2 s), con finestra di 3, 6 o 10″, segnale **Filtrato** (0,5–40 Hz) o **Grezzo**, picchi R riconosciuti, intervalli RR in ms, FC, RMSSD su 60″ e ampiezza dell'onda R.
 
-**Registra** salva i dati grezzi di tutti i sensori accesi, anche se cambi scheda; poi **Esporta CSV** crea un file per sensore con ora del telefono, tempo in ms e valori grezzi, un campione per riga. La registrazione resta in memoria finché non ne avvii un'altra o chiudi l'app. Se la fascia esce di portata i flussi ripartono da soli e i campioni persi sono indicati. I flussi si fermano quando esci dal Lab, salvo durante una registrazione, perché consumano la batteria della fascia.
+### Movimento: l'accelerometro tradotto in diretta
+
+Tocca **Movimento** sulla fascia in Live, oppure accendi **Accelerometro** nella scheda Lab (con tre o più fasce collegate si passa da lì). Vale per la Polar H10, che sta sul torace; sul braccio (Verity Sense, OH1) resta il segnale grezzo. Con **Grezzo** vedi i tre assi in mG e scegli la frequenza di campionamento; quella di partenza è 100 Hz.
+
+| Valore | Che cos'è |
+|---|---|
+| Attività | Fermo, Cammino, Corsa, Salti o Movimento senza un passo regolare (bici, esercizi, cambi di direzione), con il tempo trascorso. Un cambio si vede dopo 2–4 s |
+| Cadenza | passi al minuto, dall'autocorrelazione dell'accelerazione verticale (Moe-Nilssen e Helbostad, 2004) |
+| Impatto per passo | accelerazione massima al torace a ogni appoggio, in g; da fermi vale 1. Non è la forza a terra |
+| Simmetria | impatto del lato più leggero diviso per quello del più pesante negli ultimi 20 s, con i due valori accanto. L'ordine dei lati resta lo stesso se la fascia è indossata nello stesso verso: per sapere quale è il destro, fai appoggiare forte il piede destro per una decina di passi |
+| Oscillazione verticale | quanto sale e scende il busto a ogni passo, in cm, per doppia integrazione |
+| Carico | somma delle variazioni di accelerazione sui tre assi divisa per 100, come il PlayerLoad (Boyd et al., 2011), in unità arbitrarie; *picco 1′* è il minuto più pesante. I valori di un GPS tra le scapole sono diversi: confronta solo dati della stessa fascia |
+| Impatti oltre 5 g | quanti colpi al torace hanno superato i 5 g |
+| Salti | numero, altezza dal tempo di volo (g · t² / 8; Bosco et al., 1983), ultimo, migliore e media. Atterrare a ginocchia piegate aumenta l'altezza |
+| Busto | inclinazione rispetto alla postura del cammino, o a quella segnata con **Segna busto dritto** |
+
+Quando l'atleta si ferma restano a video le medie dell'ultimo tratto di corsa o di cammino, oppure gli ultimi salti. Il grafico mostra tutta la seduta in due fasce con lo stesso tempo: sopra la FC, sotto il carico al minuto con il colore dell'attività. **Tratti di corsa** elenca da sola ogni ripetuta di almeno 20 s con durata, cadenza, impatto, simmetria, carico e FC media. Dopo 2 minuti di corsa (o di cammino) una riga confronta gli ultimi 30 s con il primo minuto. Il confronto vale tra tratti alla stessa velocità: se cambia la velocità cambiano anche cadenza e impatto. **Azzera** fa ripartire i totali; uscendo dal Lab l'accelerometro si ferma e i totali restano fino a quando scolleghi la fascia.
+
+**Quanto è affidabile.** I calcoli sono stati provati sulle registrazioni pubbliche mHealth (Banos et al., 2014): 10 volontari, un altro sensore al torace a 50 Hz e uno alla caviglia come riferimento.
+
+- Cammino e corsa riconosciuti nel 100% dei secondi, saltelli nel 96%, fermi (in piedi, seduti, sdraiati) nel 100%. Le scale finiscono in Cammino (84%), bici e squat in Altro movimento (91 e 98%).
+- Cadenza: errore medio assoluto 0,7–0,8 passi al minuto. Passi: 0,5% o meno in media, 1,2% nel caso peggiore.
+- Simmetria su tratti di un minuto: 92–99%; tra due finestre da 20 s dello stesso tratto l'errore tipico è di circa 2 punti.
+
+Le soglie sono state scelte su quelle stesse registrazioni, quindi su altre persone il riconoscimento può essere un po' meno preciso. Quel sensore satura poco sopra i 2 g per asse: impatti, carico, oscillazione e altezza dei salti sono stati controllati solo su segnali simulati a risposta nota, e vanno presi come stime. Non c'è ancora una verifica con una H10 contro strumenti di laboratorio. Il respiro da fermo non c'è perché sulle stesse registrazioni la stima non era affidabile. La fascia deve essere ben stretta.
+
+### Registrare ed esportare
+
+**Registra** salva i dati grezzi di tutti i sensori accesi, anche se cambi scheda; poi **Esporta CSV** crea un file per sensore con ora del telefono, tempo in ms e valori grezzi, un campione per riga. Con la H10 e l'accelerometro acceso c'è anche il file **Movimento**, una riga al secondo con attività, cadenza, passi, carico, impatti dei due lati, simmetria, oscillazione, inclinazione, salti e FC; l'attività è quella mostrata in quel momento, quindi segue il movimento di 2–4 s, mentre passi e salti sono nel secondo in cui avvengono. La registrazione resta in memoria finché non ne avvii un'altra o chiudi l'app. Se la fascia esce di portata i flussi ripartono da soli e i campioni persi sono indicati. I flussi si fermano quando esci dal Lab, salvo durante una registrazione, perché consumano la batteria della fascia.
 
 Se la fascia era stata abbinata prima della versione 1.4, la prima volta scollegala e ricollegala con **Cerca un'altra**: Chrome deve autorizzare i dati grezzi.
 
 Serve a controllare la qualità del segnale, gli artefatti e gli RR. Non è un dispositivo medico e non va usato per diagnosi.
 
-I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG e accelerometro di una H10 e i sensori di una Verity Sense.
+I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG e accelerometro di una H10 (un giro di 60 s: fermo, cammino, corsa, cammino, tre salti) e i sensori di una Verity Sense.
 
 ## Atleti e tipi di allenamento
 

@@ -39,7 +39,7 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 })();
 </script>
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.12">
+<meta name="application-name" content="PalmHR 1.13">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -232,7 +232,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sc .st{display:flex;gap:7px;align-items:flex-start;font-size:15px;line-height:1.3;color:var(--ink2);min-height:40px}
 .sc .st .dot{width:9px;height:9px;margin-top:5px;border-radius:50%}
 .sc .foot{display:flex;flex-direction:column;gap:8px}
-.sc .acts{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.sc .acts{display:flex;gap:2px 18px;align-items:center;flex-wrap:wrap}
 .sc .acts .btn{flex:1 1 auto}
 .zs{position:relative;height:20px}
 .zsb{position:absolute;left:0;right:0;top:6px;height:8px;display:flex;gap:2px}
@@ -287,6 +287,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sensors.many .st{min-height:0;font-size:14px;color:var(--ink3);flex:1;align-items:center}
 .sensors.many .st span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sensors.many .st .dot{margin-top:0}
+.sensors.many .mvb{display:none}
 .sensors.many .foot .btn,.sensors.many .foot .lnk{min-height:32px;font-size:15px}
 .sensors.many.tach .sc:not(.r0){border-top:1px solid var(--line)}
 .sensors.many.tach .foot{flex-direction:row;align-items:center;gap:8px}
@@ -841,6 +842,57 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .labk button[aria-pressed=true]{background:var(--ink);color:var(--on)}
 .labk button[aria-pressed=true] small{color:#4C4A44}
 #labTop h2{color:var(--ink)}
+#cc-lacc{scroll-margin-top:calc(58px + env(safe-area-inset-top))}
+#cc-lacc.mv .cv{height:264px;margin-top:18px}
+.mvh{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:end;gap:0 12px;margin-top:18px}
+.mvh i{align-self:stretch}
+.mvh b{font-size:clamp(52px,calc(var(--vw)*15.5),92px);line-height:.9;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.mvh span{font-size:clamp(28px,calc(var(--vw)*8.4),48px);line-height:1;font-weight:700;color:var(--ink2);white-space:nowrap}
+.mvh.off b{color:var(--ink3);font-size:clamp(34px,calc(var(--vw)*10),56px)}
+.mvp,.mvt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mvp{margin-top:8px;font-size:17px;color:var(--ink2)}
+.mvp .lnk,.mvt .lnk{flex:none}
+.mvp .lnk:disabled{opacity:.4}
+.mvl{margin-top:14px}
+.mvt{margin-top:18px}
+#mv .kpis{margin-top:0}
+#k-mv1{grid-template-columns:repeat(2,minmax(0,1fr))}
+#k-mv1 .kpi b{font-size:40px}
+#k-mv2{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+#k-mv2 .kpi b{font-size:28px}
+#mvS{margin-top:18px}
+.mvk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 20px;margin-top:10px;font-size:16px;color:var(--ink2)}
+.mvk span{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+.mvk i{width:11px;height:11px;flex:none}
+.mvk b{margin-left:auto;color:var(--ink);font-weight:700}
+.mvr{width:100%;border-collapse:collapse;margin-top:6px;font-size:16px}
+.mvr th,.mvr td{padding:7px 0 6px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.mvr th{font-weight:500;font-size:14px;color:var(--ink3)}
+.mvr td{font-weight:700}
+.mvr td:first-child{color:var(--ink3);text-align:left;padding-left:0}
+@media (min-width:560px){.mvk{display:flex;flex-wrap:wrap;gap:6px 22px}.mvk b{margin-left:0}#k-mv1{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.chartcard:fullscreen #mv,.chartcard.max #mv{flex:none}
+.chartcard:fullscreen #mvRuns,.chartcard.max #mvRuns{display:none}
+@media (orientation:landscape){
+  #cc-lacc.mv:fullscreen,#cc-lacc.mv.max{grid-template-columns:minmax(0,44%) minmax(0,1fr);column-gap:26px;
+    grid-template-areas:"head head" "hero chart" "pos chart" "lab chart" "ka chart" "ka key" "ka kb";grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto}
+  #cc-lacc.mv:fullscreen #mv,#cc-lacc.mv.max #mv{display:contents}
+  #cc-lacc.mv:fullscreen :is(.tools,.mvt,.sum,#mvS,#mvZ),#cc-lacc.mv.max :is(.tools,.mvt,.sum,#mvS,#mvZ){display:none}
+  #cc-lacc.mv:fullscreen .mvh,#cc-lacc.mv.max .mvh{grid-area:hero;margin-top:0}
+  #cc-lacc.mv:fullscreen .mvh b,#cc-lacc.mv.max .mvh b{font-size:clamp(40px,min(calc(var(--vh)*21),calc(var(--vw)*7.2)),120px)}
+  #cc-lacc.mv:fullscreen .mvh span,#cc-lacc.mv.max .mvh span{font-size:clamp(24px,min(calc(var(--vh)*11),calc(var(--vw)*4.6)),64px)}
+  #cc-lacc.mv:fullscreen .mvp,#cc-lacc.mv.max .mvp{grid-area:pos}
+  #cc-lacc.mv:fullscreen .mvl,#cc-lacc.mv.max .mvl{grid-area:lab;margin-top:6px}
+  #cc-lacc.mv:fullscreen #k-mv1,#cc-lacc.mv.max #k-mv1{grid-area:ka;align-self:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cc-lacc.mv:fullscreen .kpi,#cc-lacc.mv.max .kpi{border-bottom:0;padding:8px 0 0}
+  #cc-lacc.mv:fullscreen #k-mv1 .kpi b,#cc-lacc.mv.max #k-mv1 .kpi b{font-size:clamp(36px,calc(var(--vh)*13),84px)}
+  #cc-lacc.mv:fullscreen .mvk,#cc-lacc.mv.max .mvk{grid-area:key;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;margin-top:6px}
+  #cc-lacc.mv:fullscreen .mvk b,#cc-lacc.mv.max .mvk b{margin-left:0}
+  #cc-lacc.mv:fullscreen #k-mv2,#cc-lacc.mv.max #k-mv2{grid-area:kb;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 10px}
+  #cc-lacc.mv:fullscreen #k-mv2 .kpi b,#cc-lacc.mv.max #k-mv2 .kpi b{font-size:22px}
+  #cc-lacc.mv:fullscreen #k-mv2 .kpi span,#cc-lacc.mv.max #k-mv2 .kpi span{font-size:13px;white-space:normal;line-height:1.1}
+  #cc-lacc.mv:fullscreen .cv,#cc-lacc.mv.max .cv{margin-top:0}
+}
 .cv.ecg{height:300px;margin-top:14px;margin-left:-16px;margin-right:-16px;width:calc(100% + 32px)}
 .chartcard:fullscreen .cv.ecg,.chartcard.max .cv.ecg{margin-left:0;margin-right:0;width:100%}
 #lrTime{font-size:clamp(64px,calc(var(--vw)*19),96px);font-weight:700;line-height:.85;letter-spacing:-.01em;margin-top:10px}
@@ -854,7 +906,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 </div>
 <div id="labCards"></div>
 <div class="card" id="labRecC" hidden>
-  <div class="lbl">Registrazione dei dati grezzi</div>
+  <div class="lbl">Registrazione</div>
   <div id="lrTime">00:00</div>
   <p class="note" id="lrInfo"></p>
   <button class="btn fill" id="lrGo" type="button" style="width:100%;margin-top:14px">Registra</button>
@@ -937,7 +989,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.12 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.13 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -2557,6 +2609,258 @@ function ecgWave(ph, rr) {
   const one = p => { const o = ph; ph = p; const v = g(110, -.165 * k, .024) + g(-95, -.028, .0095) + g(1250, 0, .0105) + g(-290, .031, .0105) + g(260, .27 * k, .048 * k); ph = o; return v; };
   return one(ph) + one(ph - rr) + one(ph + rr);
 }
+
+/* ===== Movimento: dall'accelerometro al torace a dati utili =====
+   Entrano campioni [x, y, z] in mG, esce una riga al secondo: che cosa fa l'atleta, cadenza, passi, impatti, carico meccanico, simmetria,
+   oscillazione verticale, salti e inclinazione del busto. Non serve sapere come è girata la fascia: la verticale è la direzione media
+   della gravità negli ultimi 4 s. Regole e soglie:
+   - attività: ampiezza e periodicità dell'accelerazione verticale; soglie controllate sulle registrazioni mHealth (Banos et al., 2014);
+   - cadenza: autocorrelazione della verticale (Moe-Nilssen e Helbostad, 2004);
+   - simmetria: impatto medio del lato più leggero diviso per quello del più pesante. L'indice di simmetria per autocorrelazione è molto meno
+     sensibile: con un lato più forte di un quarto resta sopra il 97%;
+   - carico: somma delle variazioni istantanee sui tre assi divisa per 100, come il PlayerLoad a 100 Hz (Boyd et al., 2011);
+   - oscillazione verticale: doppia integrazione dell'accelerazione, dalla frequenza dei passi in su;
+   - salti: tempo di volo con il corpo in caduta libera, altezza = g · t² / 8.
+   Il respiro da fermo non c'è: sulle registrazioni di controllo la stima si confondeva con altri movimenti lenti e regolari. */
+const MOVE = ['Fermo', 'Cammino', 'Corsa', 'Salti', 'Altro movimento'];
+const G0 = 9.80665, HIT_G = 5;
+function motionNew(fs) { return motionReset(motionTune({act: 0, raw: [], run: 0, ref: null, up: null, u: null, now: null, side: []}, fs)); }
+/* Frequenza di campionamento: oltre 120 Hz si media fino a circa 100. Cambiarla non tocca i totali. */
+function motionTune(m, fs) {
+  const dec = fs > 120 ? Math.round(fs / 100) : 1, f = fs / dec, N = Math.ceil(f * 10);
+  Object.assign(m, {src: fs, fs: f, dec, N, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N)});
+  motionGap(m);
+  return m;
+}
+/* Totali da zero; attività in corso, verticale e busto restano. */
+function motionReset(m) {
+  return Object.assign(m, {sec: 0, steps: 0, load: 0, hits: 0, max: 0, jumps: [], time: [0, 0, 0, 0, 0], log: [], brk: [], q: [], q60: 0, top: 0, bout: null, prev: null, runs: [],
+    cmp: [null, {n: 0, base: [0, 0, 0, 0, 0], last: []}, {n: 0, base: [0, 0, 0, 0, 0], last: []}]});
+}
+/* Dati persi o flusso riavviato: si riparte da una finestra vuota, i totali restano. */
+function motionGap(m) {
+  Object.assign(m, {n: 0, last: null, tv: 0, pk: 0, next: Math.round(m.fs * 2), part: [0, 0, 0, 0], fly: null, wait: [], run: 0, raw: [], hitAt: -1e9, lp: null, foot: 0, feet: [], was: false});
+  if (m.log && m.log.length && m.brk[m.brk.length - 1] !== m.log.length) m.brk.push(m.log.length);
+}
+/* rows = campioni [x, y, z] in mG, hr = FC del momento (0 se manca). Una riga per ogni secondo completato; k = campione che lo chiude. */
+function motionPush(m, rows, hr) {
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; let x = r[0] / 1000, y = r[1] / 1000, z = r[2] / 1000;
+    if (m.dec > 1) {
+      const p = m.part; p[0] += x; p[1] += y; p[2] += z;
+      if (++p[3] < m.dec) continue;
+      x = p[0] / p[3]; y = p[1] / p[3]; z = p[2] / p[3]; m.part = [0, 0, 0, 0];
+    }
+    const k = m.n % m.N, q = Math.hypot(x, y, z);
+    m.x[k] = x; m.y[k] = y; m.z[k] = z; m.n++;
+    if (m.last) m.tv += Math.hypot(x - m.last[0], y - m.last[1], z - m.last[2]);
+    motionFly(m, q);
+    motionFoot(m, q);
+    if (q > m.pk) m.pk = q;
+    if (q > HIT_G) { if (m.n - m.hitAt > m.fs * .2) m.hits++; m.hitAt = m.n; }
+    m.last = [x, y, z, q];
+    if (m.n >= m.next) { const s = motionSecond(m, hr > 0 ? hr : 0); s.k = i; out.push(s); m.next += Math.round(m.fs); }
+  }
+  return out;
+}
+/* Passi uno per uno: modulo tra 0,8 e 3 Hz, un passo a ogni salita da sotto a sopra zero oltre un terzo dell'ampiezza corrente. */
+function motionFoot(m, q) {
+  if (!m.lp) { m.lp = biquad('lp', 3, m.fs); m.hp = biquad('hp', .8, m.fs); m.amp = 0; m.low = false; m.foot = 0; }
+  const y = m.hp(m.lp(q)), h = Math.max(.03, .45 * Math.sqrt(m.amp));
+  m.amp += (y * y - m.amp) / m.fs;
+  if (y < -h) m.low = true; else if (m.low && y > h) { m.low = false; m.foot++; }
+}
+/* Volo: accelerazione misurata sotto 0,5 g, cioè corpo in caduta libera. Inizio e fine sono interpolati tra due campioni. */
+function motionFly(m, q) {
+  const t = m.n / m.fs, p = m.last ? m.last[3] : 1, cross = () => t - (p === q ? 0 : Math.abs((q - .5) / (q - p))) / m.fs;
+  if (!m.fly) { if (q < .5) m.fly = {a: cross(), b: 0, up: 0}; return; }
+  const f = m.fly;
+  if (q < .5) { f.b = 0; return; }
+  if (!f.b) f.b = cross();
+  if (q < 1 && t - f.b < .04) return;                          // vibrazione della fascia durante il volo
+  m.fly = null;
+  if (f.b - f.a >= .12 && f.b - f.a <= .95) m.wait.push({t: f.b, d: f.b - f.a, pk: q});
+}
+/* Autocorrelazione normalizzata e senza distorsione, dai ritardi a a b (in campioni). */
+function motionAcf(v, a, b) {
+  const n = v.length, r = new Float64Array(b + 2); let s = 0;
+  for (let i = 0; i < n; i++) s += v[i] * v[i];
+  s /= n;
+  if (!(s > 0)) return r;
+  r[0] = 1;
+  for (let k = Math.max(1, a - 1); k <= b + 1 && k < n; k++) { let c = 0; for (let i = k; i < n; i++) c += v[i] * v[i - k]; r[k] = c / (n - k) / s; }
+  return r;
+}
+const motionPeak = (r, k) => { const d = r[k - 1] - 2 * r[k] + r[k + 1]; return k + (d < 0 ? .5 * (r[k - 1] - r[k + 1]) / d : 0); };
+/* Ultimi s secondi: accelerazione verticale senza gravità (g) e direzione della gravità nel sensore. */
+function motionVert(m, s) {
+  const n = Math.min(m.n, Math.round(m.fs * s)), o = m.n - n, v = new Float64Array(n);
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i < n; i++) { const k = (o + i) % m.N; x += m.x[k]; y += m.y[k]; z += m.z[k]; }
+  const g = Math.hypot(x, y, z) || 1, u = [x / g, y / g, z / g], c = g / n;
+  for (let i = 0; i < n; i++) { const k = (o + i) % m.N; v[i] = m.x[k] * u[0] + m.y[k] * u[1] + m.z[k] * u[2] - c; }
+  return {v, u, g: c};
+}
+/* Passo: ritardo più breve a cui il movimento si ripete. fast = intensità da corsa. */
+function motionStep(v, fs, fast) {
+  const lo = Math.round(fs * .25), hi = Math.round(fs * (fast ? .8 : 1)), r = motionAcf(v, Math.round(fs * .12), Math.round(fs * 2.05));
+  let k = 0;
+  for (let i = lo; i <= hi; i++) if (r[i] > r[i - 1] && r[i] >= r[i + 1] && (!k || r[i] > r[k])) k = i;
+  if (!k) return null;
+  let h = 0;
+  const c = k / 2, tol = Math.max(2, Math.round(c * .12));
+  for (let i = Math.max(lo, Math.round(c) - tol); i <= Math.round(c) + tol; i++) if (r[i] > r[i - 1] && r[i] >= r[i + 1] && (!h || r[i] > r[h])) h = i;
+  if (h && h / fs >= (fast ? .25 : .38) && r[h] > (fast ? .5 : .35) * r[k]) k = h;
+  // il periodo si misura sul multiplo più lungo ancora netto: l'errore di mezzo campione si divide per il numero di passi
+  let T = motionPeak(r, k), q = r[k];
+  for (let j = 2; j * T <= fs * 2; j++) {
+    let b = 0; for (let i = Math.round(j * T * .94); i <= Math.round(j * T * 1.06); i++) if (r[i] > r[i - 1] && r[i] >= r[i + 1] && (!b || r[i] > r[b])) b = i;
+    if (!b || r[b] < .4) break;
+    T = motionPeak(r, b) / j; if (j === 2) q = Math.max(q, r[b]);
+  }
+  return {T: T / fs, r: q};
+}
+/* Ampiezza verticale del busto a ogni passo, in cm: doppia integrazione in frequenza, dal 75% della frequenza dei passi in su. */
+function motionBounce(v, fs, T) {
+  let N = 1; while (N * 2 <= v.length) N *= 2;
+  const re = new Float64Array(N), im = new Float64Array(N), o = v.length - N, w = i => .5 - .5 * Math.cos(2 * Math.PI * (i + .5) / N);
+  for (let i = 0; i < N; i++) re[i] = v[o + i] * G0 * w(i);
+  fftPow2(re, im);
+  for (let k = 0; k < N; k++) { const f = Math.min(k, N - k) * fs / N, h = f < .75 / T || f > 12 ? 0 : -1 / (4 * Math.PI * Math.PI * f * f); re[k] *= h; im[k] *= -h; }   // coniugato: la seconda trasformata torna nel tempo
+  fftPow2(re, im);
+  const s = Math.max(3, Math.round(T * fs)), d = [];
+  for (let a = Math.round(N * .28); a + s <= N * .72; a += s) { let p = -1e9, q = 1e9; for (let i = a; i < a + s; i++) { const z = re[i] / N / w(i); if (z > p) p = z; if (z < q) q = z; } d.push(p - q); }
+  d.sort((a, b) => a - b);
+  return d.length ? d[d.length >> 1] * 100 : null;
+}
+/* Oscillazione laterale del busto alla frequenza del passo doppio, negli ultimi s secondi: c'è in cammino e corsa, dove i piedi si alternano, e quasi
+   sparisce nei salti a piedi pari. amp = ampiezza in g; p, q = parte reale e immaginaria sui tre assi; vr, vi = verticale alla frequenza del passo. */
+function motionSway(m, u, T, s) {
+  const fs = m.fs, n = Math.min(m.n, Math.round(fs * s)), o = m.n - n, p = [0, 0, 0], q = [0, 0, 0]; let vr = 0, vi = 0;
+  for (let i = 0; i < n; i++) {
+    const k = (o + i) % m.N, h = .5 - .5 * Math.cos(2 * Math.PI * (i + .5) / n), a = [m.x[k] * h, m.y[k] * h, m.z[k] * h], f = Math.PI * i / fs / T, c = Math.cos(f), d = -Math.sin(f), v = a[0] * u[0] + a[1] * u[1] + a[2] * u[2];
+    for (let j = 0; j < 3; j++) { p[j] += (a[j] - v * u[j]) * c; q[j] += (a[j] - v * u[j]) * d; }
+    vr += (v - h) * Math.cos(2 * f); vi -= (v - h) * Math.sin(2 * f);
+  }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], al = .5 * Math.atan2(2 * dot(p, q), dot(p, p) - dot(q, q)), e = p.map((x, j) => x * Math.cos(al) + q[j] * Math.sin(al)), g = Math.hypot(...e);
+  return {n, o, p, q, vr, vi, e: e.map(x => x / (g || 1)), amp: g * 4 / n};
+}
+/* I due appoggi. Il passo doppio si divide in due metà uguali, centrate sul massimo della verticale; a quale lato appartiene ogni metà lo dice
+   l'oscillazione laterale, che rispetto agli appoggi ha circa la stessa fase in tutti (mHealth: 103° ± 24° nel cammino, 51° ± 15° nella corsa).
+   Restituisce [a, b], impatto medio in g dei due lati, sempre nello stesso ordine se la fascia è indossata nello stesso verso; quale dei due sia
+   il destro non si ricava dai dati. */
+const SIDE_PH = [0, 1.8, .89];
+function motionSides(m, act, T, w) {
+  if (!w || w.amp < .015) return null;                          // troppo poco per distinguere i lati
+  const fs = m.fs, u = m.u, {n, o, p, q} = w; let e = w.e;
+  const R = m.side[act] || (m.side[act] = {e: null, psi: SIDE_PH[act]}), old = R.e || (Math.abs(u[0]) < Math.abs(u[1]) ? [1, 0, 0] : [0, 1, 0]);      // verso di partenza: l'asse della fascia che sta in orizzontale
+  if (e[0] * old[0] + e[1] * old[1] + e[2] * old[2] < 0) e = e.map(x => -x);
+  R.e = R.e ? motionMix(old, e, .1) : e;
+  const Lr = p[0] * R.e[0] + p[1] * R.e[1] + p[2] * R.e[2], Li = q[0] * R.e[0] + q[1] * R.e[1] + q[2] * R.e[2];
+  // centro del primo appoggio nella finestra, in secondi, e fase laterale in quell'istante
+  let t0 = -Math.atan2(w.vi, w.vr) / (2 * Math.PI) * T; while (t0 < T / 2) t0 += T;
+  let th = Math.atan2(Li, Lr) + Math.PI * t0 / T, swap = false;
+  if (Math.cos(th - R.psi) < 0) { th += Math.PI; swap = true; }
+  R.psi += .1 * Math.atan2(Math.sin(th - R.psi), Math.cos(th - R.psi));
+  const S = [0, 0], C = [0, 0];
+  for (let k = 0; ; k++) {
+    const a = Math.round((t0 + (k - .5) * T) * fs), b = Math.round((t0 + (k + .5) * T) * fs); if (b > n) break;
+    let top = 0; for (let i = a; i < b; i++) { const j = (o + i) % m.N, x = Math.hypot(m.x[j], m.y[j], m.z[j]); if (x > top) top = x; }
+    S[k % 2] += top; C[k % 2]++;
+  }
+  if (C[0] < 2 || C[1] < 2) return null;
+  const r = [S[0] / C[0], S[1] / C[1]];
+  return swap ? [r[1], r[0]] : r;
+}
+const motionMix = (a, b, k) => { const q = a.map((v, i) => v + k * (b[i] - v)), g = Math.hypot(...q) || 1; return q.map(v => v / g); };
+const motionAngle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180 / Math.PI;
+function motionSecond(m, hr) {
+  const fs = m.fs, {v, u, g} = motionVert(m, 4), n = v.length, h = Math.min(n, Math.round(fs * 2));
+  let s2 = 0, mm = 0, mq = 0;
+  for (let i = n - h; i < n; i++) s2 += v[i] * v[i];
+  for (let i = m.n - h; i < m.n; i++) { const k = i % m.N, q = Math.hypot(m.x[k], m.y[k], m.z[k]); mm += q; mq += q * q; }
+  const sv = Math.sqrt(s2 / h), sm = Math.sqrt(Math.max(0, mq / h - mm * mm / h / h)), t = m.n / fs, fast = sv > .5, st = sm > .06 && n >= fs * 2.5 ? motionStep(v, fs, fast) : null;
+  const air = m.wait.filter(j => j.d >= .2), d = m.wait.map(j => j.d).sort((a, b) => a - b), high = d.length > 1 && d[d.length >> 1] >= .22;
+  const two = fast && !!st && st.r > .5 && motionSway(m, u, st.T, 2.5).amp >= (high ? .2 : .08);      // i piedi si alternano
+  let raw = 4;
+  if (sm < .06 && !air.length) raw = 0;
+  else if (fast) raw = two && st.T < .46 ? 2 : st && st.r > .5 || air.length ? 3 : 4;           // sotto i 130 appoggi al minuto, o a piedi pari, sono salti
+  else if (st && st.r > .42 && st.T < 1) raw = 1;
+  else if (air.length) raw = 3;
+  m.raw.push(raw); if (m.raw.length > 3) m.raw.shift();
+  const same = m.raw.filter(a => a === raw).length;
+  if (raw !== m.act && same >= 2) { m.act = raw; m.run = 0; }
+  m.run++;
+  const act = m.act, go = act === 1 || act === 2, cad = go && st && m.run > 2 ? 60 / st.T : 0;      // nei primi due secondi la finestra contiene ancora l'attività di prima
+  // salti: contati quando si è sicuri che non sia corsa
+  let jump = null, nj = 0;
+  m.wait = m.wait.filter(j => {
+    if (t - j.t < 2.2) return true;
+    if (act === 3 || j.d >= (act === 2 ? .32 : .2)) { const q = {t: m.sec, ago: t - j.t, d: j.d, h: G0 * j.d * j.d / 8 * 100}; m.jumps.push(q); nj++; if (!jump || q.d > jump.d) jump = q; }
+    return false;
+  });
+  // impatto medio per passo: massimo del modulo in ogni passo
+  let hit = 0;
+  if (cad) { const w = Math.max(3, Math.round(st.T * fs)); let c = 0; for (let a = m.n - w; a >= m.n - n; a -= w) { let q = 0; for (let i = a; i < a + w; i++) { const k = i % m.N; q = Math.max(q, Math.hypot(m.x[k], m.y[k], m.z[k])); } hit += q; c++; } hit = c ? hit / c : 0; }
+  // i due lati negli ultimi 4 s e, dopo 6 s di andatura costante, l'oscillazione verticale negli ultimi 8
+  m.u = u;
+  const sd = cad && m.run >= 4 ? motionSides(m, act, st.T, motionSway(m, u, st.T, 4)) : null, osc = cad && m.run >= 6 ? motionBounce(motionVert(m, 8).v, fs, st.T) : null;
+  // postura: vale come dritto il busto segnato a mano, altrimenti quello del cammino; senza nessuno dei due si guarda l'asse perpendicolare al petto (z)
+  if (act === 1 && m.run >= 4) m.up = m.up ? motionMix(m.up, u, .1) : u;
+  const zero = m.ref || m.up, lean = zero && act !== 3 ? motionAngle(u, zero) : null, flat = zero ? motionAngle(u, zero) > 50 : Math.abs(u[2]) > .77;
+  // carico: da fermi resta solo il rumore del sensore e non si conta
+  const load = act === 0 && raw === 0 ? 0 : m.tv / 100;
+  m.feet.push(m.foot); m.foot = 0;
+  const step = m.feet.length > 3 ? m.feet.shift() : 0, ds = go || m.was ? step : 0;      // i passi di tre secondi fa contano se due o tre secondi dopo l'andatura è riconosciuta
+  m.was = go;
+  m.sec++; m.time[act]++; m.steps += ds; m.load += load; m.max = Math.max(m.max, m.pk);
+  m.q.push(load); m.q60 += load; if (m.q.length > 60) m.q60 -= m.q.shift(); if (m.q.length === 60) m.top = Math.max(m.top, m.q60);
+  m.now = {act, cad, ds, load: load * 60, sv, sm, hit, pk: m.pk, two: sd, a: 0, b: 0, sym: null, osc, lean, flat, jump, nj, g, r: st ? st.r : 0, hr};
+  motionLog(m);
+  m.tv = 0; m.pk = 0;
+  return m.now;
+}
+/* Lato più leggero diviso per il più pesante, in %. */
+const motionSym = (a, b) => a > 0 && b > 0 ? 100 * Math.min(a, b) / Math.max(a, b) : null;
+/* Diario al secondo, tratti di cammino e corsa, confronto con il primo minuto. */
+function motionLog(m) {
+  const w = m.now, v = [w.cad, w.hit, w.osc || 0, w.two ? w.two[0] : 0, w.two ? w.two[1] : 0];
+  m.log.push([w.act, w.load, w.hr, w.cad, w.hit, w.pk]);
+  if (m.log.length > 14400) { m.log.splice(0, 3600); m.brk = m.brk.map(k => k - 3600).filter(k => k > 0); }
+  if (!w.cad) return;
+  let b = m.bout;
+  if (!b || b.act !== w.act || m.sec - b.end > 4) {             // una pausa più corta di 4 s non spezza il tratto
+    if (b && b.sec >= 10) m.prev = b;
+    b = m.bout = {act: w.act, from: m.sec - m.run + 1, end: 0, sec: 0, n: 0, load: 0, s: [0, 0, 0, 0, 0], c: [0, 0, 0, 0, 0], hs: 0, hc: 0, near: [], run: false};
+  }
+  b.n++; b.end = m.sec; b.sec = b.end - b.from + 1; b.load += w.load / 60;
+  v.forEach((x, i) => { if (x) { b.s[i] += x; b.c[i]++; } });
+  if (w.hr) { b.hs += w.hr; b.hc++; }
+  if (w.two) { b.near.push(w.two); if (b.near.length > 20) b.near.shift(); }
+  if (b.near.length >= 5) { [0, 1].forEach(i => { w[i ? 'b' : 'a'] = b.near.reduce((t, q) => t + q[i], 0) / b.near.length; }); w.sym = motionSym(w.a, w.b); }     // media degli ultimi 20 s
+  if (b.act === 2 && b.sec >= 20 && !b.run) { b.run = true; m.runs.push(b); if (m.runs.length > 60) m.runs.shift(); }
+  if (v.every(x => x > 0)) {
+    const c = m.cmp[w.act];
+    if (c.n < 60) v.forEach((x, i) => { c.base[i] += x; });
+    c.n++; c.last.push(v); if (c.last.length > 30) c.last.shift();
+  }
+}
+/* Medie di un tratto: cadenza, impatto, oscillazione, impatto dei due lati, simmetria %, FC, carico al minuto. */
+function motionMean(b) {
+  const [cad, hit, osc, x, y] = b.s.map((v, i) => b.c[i] ? v / b.c[i] : 0);
+  return {act: b.act, sec: b.sec, cad, hit, osc, a: x, b: y, sym: motionSym(x, y), hr: b.hc ? b.hs / b.hc : 0, load: b.n ? b.load / b.n * 60 : 0};
+}
+/* Ultimo tratto di almeno 10 s. */
+const motionLast = m => { const b = m.bout && m.bout.sec >= 10 ? m.bout : m.prev; return b ? motionMean(b) : null; };
+/* Ultimi 30 s meno il primo minuto nella stessa andatura: cadenza, impatto, simmetria, oscillazione; null prima di 2 minuti. */
+function motionDrift(m, act) {
+  const c = m.cmp[act];
+  if (!c || c.n < 120) return null;
+  const p = c.base.map(x => x / 60), q = c.base.map((x, i) => c.last.reduce((t, v) => t + v[i], 0) / c.last.length);
+  return {cad: q[0] - p[0], hit: q[1] - p[1], sym: motionSym(q[3], q[4]) - motionSym(p[3], p[4]), osc: q[2] - p[2]};
+}
+/* ===== fine movimento ===== */
 </script>
 
 <script id="native">
@@ -3157,7 +3461,7 @@ const LABT = {
   6: {id: 'mag', n: 'Magnetometro', d: 'campo magnetico, gauss', ch: ['X', 'Y', 'Z'], u: 'G', csv: ['x_gauss', 'y_gauss', 'z_gauss'], dec: 4, min: 0.4, fs: 20}
 };
 const LABO = [0, 2, 1, 3, 5, 6];
-const lab = {i: -1, win: 6, filt: true, accFs: 50, rec: null, done: null, raf: 0, last: 0};
+const lab = {i: -1, win: 6, filt: true, accFs: 100, mv: true, rec: null, done: null, raf: 0, last: 0};
 const isPolar = s => /polar/i.test(s.name || '');
 const hasEcg = s => !!s.pmd && s.pmd.feat.includes(PMD_ECG);
 const gq = (s, f) => (s.q = s.q.catch(() => {}).then(f));
@@ -3205,7 +3509,7 @@ function pmdLost(i) {
 function pmdStop(i) {
   const s = sensors[i];
   pmdUnhook(s);
-  s.pmdErr = ''; s.labWant = []; s.labSt = {};
+  s.pmdErr = ''; s.labWant = []; s.labSt = {}; s.mv = null;
   if (lab.rec && lab.rec.i === i) labRecStop();
   if (lab.i === i) lab.i = -1;
   renderLab();
@@ -3220,7 +3524,7 @@ function pmdCmd(i, bytes) {
     (p.cp.writeValueWithResponse ? p.cp.writeValueWithResponse(bytes) : p.cp.writeValue(bytes)).catch(e => end(rej, e));
   }));
 }
-function labStream(type) { return {type, state: 'start', err: '', fs: 0, factor: 1, sets: {}, N: 0, buf: [], f: [], flt: null, n: 0, tl: 0, t0: 0, c0: 0, off: Infinity, lost: 0, head: null, hT: 0, pk: [], rr: [], rng: null, ppi: []}; }
+function labStream(type) { return {type, state: 'start', err: '', fs: 0, factor: 1, sets: {}, N: 0, buf: [], f: [], flt: null, n: 0, tl: 0, t0: 0, c0: 0, off: Infinity, at: performance.now(), lost: 0, head: null, hT: 0, pk: [], rr: [], rng: null, ppi: []}; }
 function labAlloc(st) {
   const ch = st.type === PMD_ECG ? 1 : st.type === PMD_PPG ? 4 : 3;
   st.N = Math.ceil((st.fs || 100) * 45);
@@ -3280,7 +3584,8 @@ function labPut(st, row) {
   st.n++;
 }
 function labPush(i, st, fr) {
-  const wall = Date.now(), n = fr.rows.length, rec = lab.rec && lab.rec.i === i ? lab.rec : null;
+  const wall = Date.now(), n = fr.rows.length, rec = lab.rec && lab.rec.i === i ? lab.rec : null, mv = st.type === PMD_ACC && isChest(sensors[i]);
+  st.at = performance.now();
   if (st.type === PMD_PPI) {
     let t = fr.t || wall;
     const its = [];
@@ -3300,6 +3605,7 @@ function labPush(i, st, fr) {
       const m = Math.min(miss, Math.round(st.fs * 12));
       for (let k = 0; k < m; k++) labPut(st, null);
       st.lost += miss; st.t0 = 0; fresh();
+      if (mv && sensors[i].mv) motionGap(sensors[i].mv);
     }
   }
   if (!st.t0) { st.t0 = fr.t; st.c0 = st.n + n; }
@@ -3307,6 +3613,7 @@ function labPush(i, st, fr) {
   st.tl = fr.t; st.off = Math.min(st.off, wall - fr.t);
   if (rec) labRecPush(rec, st, fr);
   if (st.type === PMD_ECG) labPeaks(st);
+  if (mv) movePush(i, st, fr, rec);
 }
 /* Frequenza reale misurata sugli istanti della fascia: rende precisi gli RR. */
 const labFs = st => { const d = (st.tl - st.t0) / 1000; return d > 15 && st.t0 ? (st.n - st.c0) / d : st.fs; };
@@ -3336,7 +3643,7 @@ function labRecStart() {
   const i = lab.i, s = sensors[i];
   if (i < 0 || !labOn(s).length) { info('Nessun sensore attivo', 'Attiva almeno un sensore, per esempio l’ECG, poi avvia la registrazione.'); return; }
   lab.done = null;
-  lab.rec = {i, name: s.name.replace(/^Demo · /, ''), who: (zones(i) || {}).athlete || '', t0: Date.now(), t1: 0, d: {}};
+  lab.rec = {i, name: s.name.replace(/^Demo · /, ''), who: (zones(i) || {}).athlete || '', t0: Date.now(), t1: 0, d: {}, mv: []};
   keepStart(); updateWake(); renderLab();
 }
 function labRecStop() {
@@ -3366,24 +3673,49 @@ function labCsv(rec, type) {
   }
   return out.join('\n') + '\n';
 }
-function labExport(type) { const r = lab.done; if (r && r.d[type]) download(fileStem(r.who, r.t0) + '_' + LABT[type].id.toUpperCase() + '.csv', labCsv(r, type)); }
+function labExport(x) {
+  const r = lab.done, type = +x;
+  if (r && x === 'mv') download(fileStem(r.who, r.t0) + '_MOVIMENTO.csv', moveCsv(r));
+  else if (r && r.d[type]) download(fileStem(r.who, r.t0) + '_' + LABT[type].id.toUpperCase() + '.csv', labCsv(r, type));
+}
 /* ---- interfaccia ---- */
 function buildLab() {
   $('labCards').innerHTML = LABO.map(t => {
     const T = LABT[t];
     const tools = t === PMD_ECG ? `<div class="ch-t tools"><span class="seg" id="ecgWin" role="group" aria-label="Durata mostrata"><button type="button" data-v="3" aria-pressed="false">3″</button><button type="button" data-v="6" aria-pressed="true">6″</button><button type="button" data-v="10" aria-pressed="false">10″</button></span><span class="seg" id="ecgFilt" role="group" aria-label="Segnale mostrato"><button type="button" data-v="1" aria-pressed="true">Filtrato</button><button type="button" data-v="0" aria-pressed="false">Grezzo</button></span></div>`
-      : t === PMD_ACC ? '<div class="ch-t tools"><span class="seg" id="accFs" role="group" aria-label="Frequenza di campionamento"></span></div>' : '';
+      : t === PMD_ACC ? `<div class="ch-t tools"><span class="seg" id="accView" role="group" aria-label="Che cosa mostrare"><button type="button" data-v="1" aria-pressed="true">Movimento</button><button type="button" data-v="0" aria-pressed="false">Grezzo</button></span><span class="seg" id="accFs" role="group" aria-label="Frequenza di campionamento"></span></div>
+      <div id="mv" hidden>
+        <div class="mvh" id="mvH"><i id="mvC"></i><b id="mvA" aria-live="polite"></b><span id="mvT"></span></div>
+        <div class="mvp"><span id="mvP"></span><button class="lnk" id="mvZ" type="button">Segna busto dritto</button></div>
+        <div class="lbl mvl" id="mvL"></div>
+        <div class="kpis" id="k-mv1"></div>
+        <div class="mvt"><span class="lbl" id="mvL2"></span><button class="lnk" id="mvR" type="button">Azzera</button></div>
+        <div class="kpis" id="k-mv2"></div>
+        <div class="stack has" id="mvS" aria-hidden="true"></div>
+        <div class="mvk" id="mvK"></div>
+      </div>` : '';
     const how = t === PMD_ECG ? `<details class="more method"><summary>Come si legge</summary><ul>
       <li>ECG a una derivazione tra i due elettrodi della fascia, 130 campioni al secondo in µV. Lo trasmette solo la Polar H10: H9, Verity Sense e OH1 non hanno questo segnale.</li>
       <li>Carta come nell’ECG standard: un quadrato grande vale 0,2 s in orizzontale; in verticale il valore è scritto sotto il tracciato e cambia con l’ampiezza del segnale.</li>
       <li>«Filtrato» mostra la banda 0,5–40 Hz (Butterworth): toglie la deriva da respiro e movimento e il disturbo di rete. Il file esportato contiene sempre il segnale grezzo.</li>
       <li>I triangoli segnano i picchi R riconosciuti dall’app e i numeri tra loro l’intervallo RR in ms, misurato sull’ECG e non preso dalla fascia.</li>
       <li>Serve per controllare la qualità del segnale, gli artefatti e gli RR. Non è un dispositivo medico: non usarlo per diagnosi. Se noti un tracciato anomalo o ci sono sintomi, serve un ECG fatto da un medico.</li></ul></details>`
-      : t === PMD_ACC ? `<details class="more method"><summary>Come viene calcolato</summary><ul><li>Accelerazione su tre assi al torace, in mG (1000 mG = gravità).</li><li>Movimento: deviazione standard del modulo negli ultimi 2″. Cadenza: frequenza dominante del modulo tra 0,9 e 3,8 Hz negli ultimi 6″, in passi al minuto; compare solo con un ritmo netto, per esempio nella corsa.</li></ul></details>` : '';
+      : t === PMD_ACC ? `<details class="more" id="mvRuns" hidden><summary id="mvRn"></summary><table class="mvr"><tbody id="mvRt"></tbody></table></details>
+      <details class="more method" id="mvHow"><summary>Come si legge</summary><ul>
+      <li><b>Che cosa fa l’atleta.</b> Si riconosce da ampiezza e ritmo dell’accelerazione verticale; la verticale è la direzione della gravità, quindi non conta come è girata la fascia. Un cambio si vede dopo 2–4″. Bici, squat e cambi di direzione finiscono in «Altro movimento», le scale di solito in «Cammino».</li>
+      <li><b>Cadenza.</b> Dall’autocorrelazione dell’accelerazione verticale (Moe-Nilssen e Helbostad, 2004).</li>
+      <li><b>Impatto per passo.</b> Accelerazione massima al torace a ogni appoggio, in g: da fermi vale 1. Non è la forza a terra; cambia con velocità, scarpe e terreno.</li>
+      <li><b>Simmetria.</b> Impatto del lato più leggero diviso per quello del più pesante, ultimi 20″: 100% se sono uguali. Accanto ci sono i due valori, sempre nello stesso ordine se la fascia è indossata nello stesso verso. Per sapere quale è il destro, fai appoggiare forte il piede destro per una decina di passi: è il valore che sale.</li>
+      <li><b>Oscillazione verticale.</b> Quanto sale e scende il busto a ogni passo, per doppia integrazione dell’accelerazione.</li>
+      <li><b>Carico.</b> Somma delle variazioni di accelerazione sui tre assi divisa per 100, come il PlayerLoad (Boyd et al., 2011), in unità arbitrarie. «Picco 1′» è il minuto più pesante. Un GPS tra le scapole dà valori diversi: confronta solo dati della stessa fascia.</li>
+      <li><b>Salti.</b> Altezza dal tempo di volo, g · t² / 8 (Bosco et al., 1983), con volo di almeno 0,2″. Atterrare a ginocchia piegate la aumenta. Il valore compare 2–3″ dopo l’atterraggio.</li>
+      <li><b>Busto.</b> Inclinazione rispetto alla postura del cammino, o a quella che segni tu: in piedi, schiena dritta, poi «Segna busto dritto».</li>
+      <li><b>Quanto è affidabile.</b> Provato su registrazioni pubbliche di 10 volontari con un altro sensore al torace (mHealth; Banos et al., 2014): cammino e corsa sempre riconosciuti, saltelli nel 96% del tempo; cadenza entro 1 passo al minuto da un sensore alla caviglia, passi entro l’1,2%; simmetria tra 92 e 99% su un minuto, con circa 2 punti di incertezza sui 20″ mostrati. Le soglie sono state scelte su quelle stesse registrazioni. Impatti, carico, oscillazione e altezza dei salti sono controllati solo su segnali simulati: prendili come stime. La fascia deve essere ben stretta.</li></ul></details>
+      <details class="more method" id="accHow"><summary>Come viene calcolato</summary><ul><li>Accelerazione su tre assi, in mG (1000 mG = gravità).</li><li>Movimento: deviazione standard del modulo negli ultimi 2″. Cadenza: frequenza dominante del modulo tra 0,9 e 3,8 Hz negli ultimi 6″, in passi al minuto; compare solo con un ritmo netto.</li></ul></details>` : '';
     const kp = `<div class="kpis" id="k-l${T.id}"></div>`, cv = `<canvas class="cv${t === PMD_ECG ? ' ecg' : ''}" id="cv-l${T.id}" role="img" aria-label="${T.n} in diretta"></canvas>`;
     return `<div class="card chartcard kp" id="cc-l${T.id}" hidden><div class="ch-h"><h2>${T.n}</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>${tools}${t === PMD_ECG ? cv + kp : kp + cv}<div class="sum" id="sum-l${T.id}"></div>${how}</div>`;
   }).join('');
-  for (const t of LABO) DRAW['cv-l' + LABT[t].id] = t === PMD_ECG ? drawEcg : t === PMD_PPI ? drawPpi : cv => drawAxes(cv, t);
+  for (const t of LABO) DRAW['cv-l' + LABT[t].id] = t === PMD_ECG ? drawEcg : t === PMD_PPI ? drawPpi : t === PMD_ACC ? cv => moveOn() ? drawMove(cv) : drawAxes(cv, t) : cv => drawAxes(cv, t);
 }
 function labPickI() {
   const l = labSensors();
@@ -3403,7 +3735,7 @@ function renderLab() {
     : s.pmdErr === 'no' || (s.pmd && !feat.length) ? s.name + ' trasmette solo la frequenza cardiaca: ECG e altri sensori non sono disponibili.'
     : !s.pmd ? s.name + ': in attesa del collegamento…'
     : s.name.replace(/^Demo · /, '') + (hasEcg(s) ? '' : ' non trasmette l’ECG: serve una Polar H10') + '. Scegli i sensori da vedere; i flussi attivi consumano la batteria della fascia più in fretta e si fermano quando esci da qui, salvo durante una registrazione.';
-  const keys = feat.map(t => { const st = s.labSt[t], on = !!st && st.state !== 'err'; return `<button type="button" data-t="${t}" aria-pressed="${on}"><span>${LABT[t].n}</span><small>${!st ? LABT[t].d : st.state === 'on' ? (st.fs ? st.fs + ' Hz' : 'attivo') : st.state === 'err' ? 'errore' : 'avvio…'}</small></button>`; }).join('');
+  const keys = feat.map(t => { const st = s.labSt[t], on = !!st && st.state !== 'err'; return `<button type="button" data-t="${t}" aria-pressed="${on}"><span>${LABT[t].n}</span><small>${!st ? (t === PMD_ACC && isChest(s) ? 'passi, impatti, carico, salti' : LABT[t].d) : st.state === 'on' ? (st.fs ? st.fs + ' Hz' : 'attivo') : st.state === 'err' ? 'errore' : 'avvio…'}</small></button>`; }).join('');
   if ($('labKeys').dataset.h !== keys) { $('labKeys').innerHTML = keys; $('labKeys').dataset.h = keys; }
   $('labKeys').hidden = !feat.length;
   for (const t of LABO) {
@@ -3414,16 +3746,21 @@ function renderLab() {
   const acc = s && s.labSt[PMD_ACC], rates = acc && acc.sets[0] && acc.sets[0].length > 1 ? acc.sets[0].slice().sort((a, b) => a - b) : [];
   const rh = rates.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === acc.fs}">${v} Hz</button>`).join('');
   if ($('accFs').dataset.h !== rh) { $('accFs').innerHTML = rh; $('accFs').dataset.h = rh; }
-  $('accFs').hidden = !rates.length;
+  const mvOn = moveOn(), chest = isChest(s);
+  $('accFs').hidden = mvOn || !rates.length; $('accView').hidden = !chest;
+  $('mv').hidden = $('mvHow').hidden = !mvOn; $('accHow').hidden = mvOn; $('k-lacc').hidden = mvOn; if (!mvOn) $('mvRuns').hidden = true;
+  $('cc-lacc').classList.toggle('mv', mvOn);
+  if (acc && acc.state === 'on' && !chest) $('sum-lacc').textContent = [labNote(acc), 'Passi, impatti, carico e salti servono una fascia al torace (Polar H10): questa sta sul braccio e ne misura il movimento.'].join(' ').trim();
   // registrazione
   const r = lab.rec, d = lab.done;
   $('labRecC').hidden = !r && !d && !(s && labOn(s).length);
   $('lrGo').textContent = r ? 'Ferma la registrazione' : d ? 'Nuova registrazione' : 'Registra';
   $('lrGo').classList.toggle('fill', !d || !!r);
-  $('lrInfo').textContent = r ? 'Registra tutti i sensori attivi di ' + r.name + ', anche se cambi scheda.' : d ? 'Registrazione di ' + d.name + (d.who ? ', ' + d.who : '') + ', ' + fmtIt(d.t0) + '. Resta in memoria finché non ne avvii un’altra o chiudi l’app: esportala.' : 'Salva i dati grezzi dei sensori attivi, da esportare in CSV.';
-  const h = d ? Object.keys(d.d).map(t => { const o = d.d[t], n = o.fr.reduce((a, f) => a + f[1], 0), tot = n + Math.max(0, o.lost); return `<div class="kv"><span>${LABT[t].n}${o.fs ? ', ' + o.fs + ' Hz' : ''}<br><small>${thousands(n)} campioni${o.lost > 0 ? ', persi ' + dec(o.lost * 100 / tot, 1) + '%' : ''}</small></span><button type="button" class="lnk" data-x="${t}">Esporta CSV</button></div>`; }).join('') : '';
+  $('lrInfo').textContent = r ? 'Registra tutti i sensori attivi di ' + r.name + ', anche se cambi scheda.' : d ? 'Registrazione di ' + d.name + (d.who ? ', ' + d.who : '') + ', ' + fmtIt(d.t0) + '. Resta in memoria finché non ne avvii un’altra o chiudi l’app: esportala.' : 'Salva i dati grezzi dei sensori attivi' + (s && isChest(s) && s.labSt[PMD_ACC] ? ' e il movimento secondo per secondo' : '') + ', da esportare in CSV.';
+  const h = d ? Object.keys(d.d).map(t => { const o = d.d[t], n = o.fr.reduce((a, f) => a + f[1], 0), tot = n + Math.max(0, o.lost); return `<div class="kv"><span>${LABT[t].n}${o.fs ? ', ' + o.fs + ' Hz' : ''}<br><small>${thousands(n)} campioni${o.lost > 0 ? ', persi ' + dec(o.lost * 100 / tot, 1) + '%' : ''}</small></span><button type="button" class="lnk" data-x="${t}">Esporta CSV</button></div>`; }).join('') + (d.mv.length ? `<div class="kv"><span>Movimento<br><small>${thousands(d.mv.length)} secondi, una riga al secondo</small></span><button type="button" class="lnk" data-x="mv">Esporta CSV</button></div>` : '') : '';
   if ($('lrOut').dataset.h !== h) { $('lrOut').innerHTML = h; $('lrOut').dataset.h = h; }
   labTime(); labKpis(); labRun();
+  if (mvOn && acc) { moveShow(); sched('cv-lacc'); }
 }
 function labTime() { const r = lab.rec || lab.done; $('lrTime').textContent = fmtDur(r ? (r.t1 || Date.now()) - r.t0 : 0); $('lrTime').style.color = lab.rec ? C.rec : ''; }
 function labNote(st) {
@@ -3446,7 +3783,8 @@ function labKpis() {
       const now = st.n, w8 = st.rr.filter(r => r[0] > now - st.fs * 8).map(r => r[1]), w60 = st.rr.filter(r => r[0] > now - st.fs * 60).map(r => r[1]), md = w8.slice().sort((a, b) => a - b)[w8.length >> 1], h = hrvStats(w60);
       const amp = st.pk.slice(-8).filter(p => p > st.n - st.N + 2).map(p => Math.abs(st.f[0][Math.round(p) % st.N])).filter(isFinite).sort((a, b) => a - b);
       setKpis(id, [{v: md ? Math.round(60000 / md) : '—', u: 'bpm', l: 'FC dall’ECG'}, {v: w8.length ? Math.round(w8[w8.length - 1]) : '—', u: 'ms', l: 'Ultimo RR'}, {v: w60.length >= 20 && h.rmssd >= 0 ? Math.round(h.rmssd) : '—', u: 'ms', l: 'RMSSD (60″)'}, {v: amp.length ? dec(amp[amp.length >> 1] / 1000, 2) : '—', u: 'mV', l: 'Ampiezza R'}]);
-    } else if (t === PMD_ACC) {
+    } else if (t === PMD_ACC && moveOn()) moveShow();
+    else if (t === PMD_ACC) {
       const rows = labTail(st, 6), m = accMove(rows, st.fs), pk = rows.reduce((a, r) => Math.max(a, Math.hypot(r[0], r[1], r[2])), 0);
       setKpis(id, [{v: rows.length ? Math.round(m.mg) : '—', u: 'mG', l: 'Movimento (2″)'}, {v: m.spm ? Math.round(m.spm) : '—', u: 'passi/min', l: 'Cadenza'}, {v: pk ? dec(pk / 1000, 2) : '—', u: 'g', l: 'Picco (6″)'}, {v: st.fs, u: 'Hz', l: 'Campionamento'}]);
     } else if (t === PMD_PPI) {
@@ -3466,9 +3804,9 @@ function labStep(now) {
   const s = sensors[lab.i], ids = LABO.filter(t => s.labSt[t]);
   if (now - lab.last > 30) {
     lab.last = now;
-    for (const t of ids) { const cv = $('cv-l' + LABT[t].id); if (canDraw(cv)) { try { DRAW[cv.id](cv); } catch (e) { console.error(e); } } }
+    for (const t of ids) { const cv = $('cv-l' + LABT[t].id); if (t === PMD_ACC && moveOn()) continue; if (canDraw(cv)) { try { DRAW[cv.id](cv); } catch (e) { console.error(e); } } }
   }
-  if (ids.length) lab.raf = requestAnimationFrame(labStep);
+  if (ids.some(t => t !== PMD_ACC || !moveOn())) lab.raf = requestAnimationFrame(labStep);
 }
 /* Campione da mostrare ora: poco indietro rispetto ai dati, che arrivano a pacchetti, così il tracciato scorre senza scatti. */
 function labHead(st) {
@@ -3582,8 +3920,159 @@ function drawPpi(cv) {
   p.forEach((q, j) => { g.beginPath(); g.arc(X(j), Y(q[1]), 2.6 * k, 0, 7); g.fillStyle = q[4] ? C.warn : SC[lab.i]; g.fill(); });
   g.fillStyle = C.ink3; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillText('ultimi ' + p.length + ' battiti; in giallo quelli con movimento', l, tp + h + 5 * k);
 }
+/* ---- Movimento: l'accelerometro del torace tradotto in diretta ----
+   I calcoli stanno in motion (logica); qui si passano i campioni, si mostrano i valori e si registra una riga al secondo. */
+const MC = ['#5A5952', '#338CED', '#D28E05', '#E24D8B', '#B7B4AA'];     // fermo, cammino, corsa, salti, altro: tre tinte verificate sul fondo nero e due grigi
+const MHERO = ['Fermo', 'Cammino', 'Corsa', 'Salti', 'Movimento'], MRUN = [null, 'cammino', 'corsa'];
+const isChest = s => !!s && /\bH\d+\b/i.test(s.name || '');              // H10: sul torace. Verity Sense e OH1 stanno sul braccio
+const hasMove = s => isChest(s) && !!s.pmd && s.pmd.feat.includes(PMD_ACC);
+const moveOn = () => lab.mv && lab.i >= 0 && isChest(sensors[lab.i]);
+function movePush(i, st, fr, rec) {
+  const s = sensors[i], n = fr.rows.length;
+  if (!st.fs) return;
+  if (!s.mv) s.mv = motionNew(st.fs);
+  const m = s.mv;
+  if (m.src !== st.fs) motionTune(m, st.fs);
+  if (st.mv !== m) { st.mv = m; motionGap(m); m.now = null; }            // flusso appena partito
+  const out = motionPush(m, fr.rows, current(i));
+  if (rec) for (const w of out) {
+    rec.mv.push({t: fr.t + st.off - (n - 1 - w.k) / st.fs * 1000, w, feet: 0, nj: 0, h: 0, d: 0});
+    const ago = k => rec.mv[rec.mv.length - 1 - k], f = ago(3), j = w.jump && ago(Math.round(w.jump.ago));       // passi e salti vanno nel secondo in cui sono avvenuti
+    if (f) f.feet = w.ds;
+    if (j) { j.nj += w.nj; if (w.jump.h > j.h) { j.h = w.jump.h; j.d = w.jump.d; } }
+  }
+  if (out.length && tab === 'lab' && lab.i === i && moveOn()) { moveShow(); sched('cv-lacc'); }
+}
+/* CSV del movimento: una riga al secondo, passi e carico contati dall'inizio della registrazione. */
+function moveCsv(rec) {
+  const out = ['ora;tempo_s;attivita;cadenza_passi_min;passi;carico_al_minuto;carico;impatto_per_passo_g;picco_g;lato1_g;lato2_g;simmetria_perc;oscillazione_cm;busto_gradi;sdraiato;salti;salto_cm;volo_s;fc_bpm'];
+  let p = 0, l = 0;
+  for (const q of rec.mv) {
+    const w = q.w, D = new Date(q.t), z = (v, d) => v ? dec(v, d) : '';
+    p += q.feet; l += w.load / 60;
+    out.push([two(D.getHours()) + ':' + two(D.getMinutes()) + ':' + two(D.getSeconds()), Math.round((q.t - rec.t0) / 1000), MOVE[w.act], z(w.cad, 1), Math.round(p), dec(w.load, 1), dec(l, 2), z(w.hit, 2), dec(w.pk, 2), z(w.a, 2), z(w.b, 2), z(w.sym, 1), z(w.osc, 1),
+      w.lean == null ? '' : dec(w.lean, 0), w.flat && w.act === 0 ? 1 : 0, q.nj, z(q.h, 1), z(q.d, 3), w.hr || ''].join(';'));
+  }
+  return out.join('\n') + '\n';
+}
+const moveSet = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+const moveHtml = (id, v) => { const e = $(id); if (e.dataset.h !== v) { e.innerHTML = v; e.dataset.h = v; } };
+const moveGait = q => [{v: q.cad ? Math.round(q.cad) : '—', u: 'passi/min', l: 'Cadenza'}, {v: q.hit ? dec(q.hit, 1) : '—', u: 'g', l: 'Impatto per passo'}, {v: q.sym ? Math.round(q.sym) : '—', u: '%', l: q.sym ? 'Simmetria, ' + dec(q.a, 2) + ' e ' + dec(q.b, 2) + ' g' : 'Simmetria dei due lati'}, {v: q.osc ? dec(q.osc, 1) : '—', u: 'cm', l: 'Oscillazione verticale'}];
+/* Riga di lettura sotto il grafico: che cosa cambia, oppure che cosa fare per avere i valori. */
+function moveText(m, act) {
+  const g = act === 1 || act === 2 ? act : m.bout ? m.bout.act : 0, d = g ? motionDrift(m, g) : null;
+  if (d) { const q = [['cadenza', sg(d.cad, 0), ''], ['impatto', sg(d.hit, 1), ' g'], ['simmetria', sg(d.sym, 0), Math.abs(Math.round(d.sym)) === 1 ? ' punto' : ' punti'], ['oscillazione', sg(d.osc, 1), ' cm']]; const diff = q.filter(([, v]) => /[1-9]/.test(v)), same = q.filter(([, v]) => !/[1-9]/.test(v)).map(x => x[0]); return 'Rispetto al primo minuto di ' + MRUN[g] + (diff.length ? ': ' + diff.map(([n, v, u]) => n + ' ' + v + u).join(', ') + (same.length ? '; ' + same.join(', ').replace(/, ([^,]*)$/, ' e $1') + (same.length > 1 ? ' uguali' : ' uguale') : '') + '.' : ' non è cambiato nulla.'); }
+  if (g) return 'Dopo 2 minuti di ' + MRUN[g] + ' qui compare il confronto con il primo minuto.';
+  if (act === 3) return 'L’altezza di un salto compare 2–3″ dopo l’atterraggio.';
+  return act === 4 ? 'Esercizi, bici o cambi di direzione: il carico si conta anche senza un passo regolare.' : 'Cammina, corri o salta: i valori compaiono in pochi secondi.';
+}
+function moveShow() {
+  const s = sensors[lab.i], st = s && s.labSt[PMD_ACC], m = s && s.mv;
+  if (!st || !moveOn()) return;
+  const wait = !m || st.mv !== m || !m.now, dt = performance.now() - st.at, w = st.state === 'on' && !wait && dt < 3500 ? m.now : null, act = w ? m.act : -1;
+  moveSet('mvA', w ? MHERO[act] : (st.state === 'on' || st.state === 'start') && wait && dt < 8000 ? 'Avvio…' : 'Nessun segnale');
+  moveSet('mvT', w ? fmtDur(m.run * 1000) : '');
+  $('mvC').style.background = w ? MC[act] : 'var(--rule)';
+  $('mvH').classList.toggle('off', !w);
+  const gym = act === 4 && m.run > 5, pos = !w ? '' : act === 0 ? (w.flat ? 'Sdraiato' : 'In piedi o seduto') : act === 4 ? 'Senza un passo regolare' : '', lean = w && w.lean != null && !(act === 0 && w.flat) && (act !== 1 || m.ref) && !gym ? Math.round(w.lean) + '°' : '';       // il cammino è il riferimento: lì l'angolo sarebbe sempre zero
+  moveSet('mvP', pos + (lean ? (pos ? ', busto' : 'Busto') + ' inclinato di ' + lean : '') || '\u00a0');
+  $('mvZ').disabled = !w;
+  // valori del momento, oppure ultimo tratto o ultimi salti
+  const j = m ? m.jumps : [], lj = j[j.length - 1], best = j.reduce((a, q) => Math.max(a, q.h), 0), b = m ? motionLast(m) : null;
+  if (act === 3 || (act !== 1 && act !== 2 && lj && m.sec - lj.t < 20)) {
+    moveSet('mvL', lj ? (j.length > 1 ? 'Ultimi salti: ' : 'Salto: ') + j.slice(-5).map(q => dec(q.h, 0)).join(', ') + ' cm' : 'Salti');
+    setKpis('k-mv1', [{v: lj ? dec(lj.h, 0) : '—', u: 'cm', l: 'Ultimo salto'}, {v: lj ? dec(lj.d, 2) : '—', u: 's', l: 'Tempo di volo'}, {v: lj ? dec(best, 0) : '—', u: 'cm', l: 'Salto migliore'}, {v: lj ? dec(j.reduce((a, q) => a + q.h, 0) / j.length, 0) : '—', u: 'cm', l: 'Media dei salti'}]);
+  } else if (gym) {                                              // esercizi, bici: niente passi, ma quanto si muove il busto
+    const l5 = m.log.slice(-5);
+    moveSet('mvL', 'Adesso');
+    setKpis('k-mv1', [{v: dec(l5.reduce((a, q) => a + q[1], 0) / l5.length, 1), l: 'Carico al minuto'}, {v: dec(m.q60, 1), l: 'Carico, ultimo\u00a01′'}, {v: dec(Math.max(...l5.map(q => q[5])), 1), u: 'g', l: 'Picco (5″)'}, {v: w.lean == null ? '—' : Math.round(w.lean), u: '°', l: 'Inclinazione del busto'}]);
+  } else if (act === 1 || act === 2 || !b) {
+    moveSet('mvL', 'Adesso');
+    setKpis('k-mv1', moveGait(w || {}));
+  } else {
+    moveSet('mvL', (b.act === 2 ? 'Ultima corsa' : 'Ultimo cammino') + ', ' + fmtDur(b.sec * 1000) + ', valori medi');
+    setKpis('k-mv1', moveGait(b));
+  }
+  // totali
+  const t = m || {sec: 0, steps: 0, load: 0, top: 0, hits: 0, time: []};
+  moveSet('mvL2', 'Totale in ' + fmtDur(t.sec * 1000));
+  setKpis('k-mv2', [{v: thousands(Math.round(t.steps)), l: 'Passi'}, {v: dec(t.load, t.load < 100 ? 1 : 0), l: 'Carico'}, {v: t.top ? dec(t.top, 1) : '—', l: 'Carico, picco\u00a01′'}, {v: thousands(t.hits), l: 'Impatti oltre\u00a05\u00a0g'}, {v: j.length, l: 'Salti'}, {v: j.length ? dec(best, 0) : '—', u: 'cm', l: 'Salto migliore'}]);
+  const on = [2, 1, 3, 4, 0].filter(a => t.time[a] > 0), all = on.reduce((a, q) => a + t.time[q], 0) || 1;
+  moveHtml('mvS', on.map(a => `<i style="width:${(t.time[a] / all * 100).toFixed(2)}%;background:${MC[a]}" title="${MOVE[a]}"></i>`).join(''));
+  moveHtml('mvK', on.map(a => `<span><i style="background:${MC[a]}"></i>${MOVE[a]}<b>${fmtDur(t.time[a] * 1000)}</b></span>`).join(''));
+  // tratti di corsa
+  const R = m ? m.runs : [];
+  $('mvRuns').hidden = !R.length;
+  if (R.length) {
+    moveSet('mvRn', 'Tratti di corsa (' + R.length + ')');
+    if ($('mvRuns').open) moveHtml('mvRt', '<tr><th></th><th>Durata</th><th>Passi/min</th><th>Impatto</th><th>Simm.</th><th>Carico/min</th><th>FC</th></tr>' + R.map((r, k) => { const q = motionMean(r); return `<tr><td>${k + 1}</td><td>${fmtDur(q.sec * 1000)}</td><td>${Math.round(q.cad)}</td><td>${dec(q.hit, 1)} g</td><td>${q.sym ? Math.round(q.sym) + '%' : '—'}</td><td>${dec(q.load, 1)}</td><td>${q.hr ? Math.round(q.hr) : '—'}</td></tr>`; }).reverse().slice(0, 20).join(''));
+  }
+  moveSum(s, st);
+}
+/* Riga sotto il grafico, con i campioni persi e la frequenza se è bassa. */
+function moveSum(s, st) {
+  const m = s.mv, lost = st.lost ? ' Persi ' + dec(st.lost * 100 / (st.n || 1), 1) + '% dei campioni.' : '';
+  if (st.state === 'on' && m) moveSet('sum-lacc', moveText(m, m.act) + (st.fs && st.fs < 50 ? ' A ' + st.fs + ' Hz impatti e salti sono poco precisi: in «Grezzo» scegli 100 Hz.' : '') + lost);
+}
+/* Dall'inizio a ora, in due fasce con lo stesso tempo: FC sopra, carico al minuto sotto con il colore di quello che l'atleta stava facendo. */
+const MBIN = [1, 2, 5, 10, 15, 20, 30, 60, 120, 300];
+function moveBins(log, bin) {
+  const out = [];
+  for (let a = 0; a < log.length; a += bin) {
+    const t = [0, 0, 0, 0, 0], e = Math.min(log.length, a + bin), q = {a, e, act: 0, load: 0, hr: 0, cad: 0, hit: 0};
+    let hn = 0, cn = 0;
+    for (let i = a; i < e; i++) { const r = log[i]; t[r[0]]++; q.load += r[1]; if (r[2]) { q.hr += r[2]; hn++; } if (r[3]) { q.cad += r[3]; q.hit += r[4]; cn++; } }
+    q.act = t.indexOf(Math.max(...t)); q.load /= e - a; if (hn) q.hr /= hn; if (cn) { q.cad /= cn; q.hit /= cn; }
+    out.push(q);
+  }
+  return out;
+}
+function drawMove(cv) {
+  const s = sensors[lab.i], m = s && s.mv, c = setup(cv);
+  if (!c) return;
+  const {g, W, H, k} = c, log = m ? m.log : [], n = log.length;
+  if (n < 2) { emptyMsg(c, 'Il grafico parte dopo i primi secondi'); return; }
+  const left = 38 * k, right = W - 4 * k, w = right - left, T = Math.max(60, n), bin = MBIN.find(b => T / b * 4 * k <= w) || 300, B = moveBins(log, bin), X = t => left + t / T * w;
+  const hrs = B.filter(b => b.hr).map(b => b.hr), dual = hrs.length > 1, foot = H - 22 * k, t1 = 22 * k, b1 = dual ? t1 + (foot - t1) * .34 : 0, t2 = dual ? b1 + 28 * k : t1, base = foot - 9 * k;
+  const head = (txt, val, y) => { g.textBaseline = 'middle'; g.font = cf(14 * k); g.fillStyle = C.ink2; g.textAlign = 'left'; g.fillText(txt, left, y); g.font = cf(16 * k, 700); g.fillStyle = C.ink; g.textAlign = 'right'; g.fillText(val, right, y); };
+  const grid = (lo, hi, top, bot, num) => { const st = niceStep(hi - lo, num), Y = v => bot - (v - lo) / (hi - lo) * (bot - top); g.lineWidth = 1; g.font = cf(13 * k); g.textBaseline = 'middle'; g.textAlign = 'right'; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) { const y = Math.round(Y(v)) + .5; g.strokeStyle = v === 0 ? C.axis : C.grid; hline(g, left, y, right); g.fillStyle = C.ink3; g.fillText(dec(v, st < 1 ? 1 : 0), left - 6 * k, y); } return Y; };
+  const step = timeStep(T);
+  g.lineWidth = 1; g.font = cf(13 * k); g.textBaseline = 'top';
+  for (let t = 0; t <= T; t += step) { const x = X(t); g.strokeStyle = C.grid; if (t) { vline(g, Math.round(x) + .5, t2, base); if (dual) vline(g, Math.round(x) + .5, t1, b1); } g.fillStyle = C.ink3; g.textAlign = t ? x > right - 16 * k ? 'right' : 'center' : 'left'; g.fillText(fmtAxis(t), x, foot + 5 * k); }
+  if (dual) {
+    const lo0 = Math.min(...hrs), hi0 = Math.max(...hrs), mid = (lo0 + hi0) / 2, half = Math.max(20, (hi0 - lo0) / 2 + 4), Y = grid(mid - half, mid + half, t1, b1, 3), last = log[n - 1][2];
+    head('FC, bpm', last ? String(Math.round(last)) : '—', 9 * k);
+    g.strokeStyle = SC[lab.i]; g.lineWidth = 2 * k; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+    let pen = false; for (const b of B) { if (!b.hr) { pen = false; continue; } const x = X((b.a + b.e) / 2); if (pen) g.lineTo(x, Y(b.hr)); else g.moveTo(x, Y(b.hr)); pen = true; }
+    g.stroke();
+  }
+  const top = Math.max(5, ...B.map(b => b.load)) * 1.06, Y = grid(0, top, t2, base, dual ? 3 : 4);
+  head('Carico al minuto', dec(B[B.length - 1].load, 1), t2 - 13 * k);
+  for (const b of B) {
+    const x = X(b.a), bw = X(b.e) - x, gap = bw >= 3 ? 1 : 0;
+    g.fillStyle = MC[b.act];
+    g.fillRect(x, Y(b.load), Math.max(.6, bw - gap), base - Y(b.load));
+    g.fillRect(x, base + 3 * k, bw + .3, 5 * k);                          // striscia dell'attività: si vede anche da fermi, quando il carico è zero
+  }
+  g.strokeStyle = C.axis; g.lineWidth = 1; hline(g, left, Math.round(base) + .5, right);
+  for (const q of m.brk) if (q > 0 && q < n) { g.strokeStyle = C.ink3; g.setLineDash([3 * k, 3 * k]); vline(g, Math.round(X(q)) + .5, t1, base); g.setLineDash([]); }
+  const h = hov[cv.id];
+  if (h && h.x > left - 10 && h.x < right + 10) {
+    const b = B[Math.max(0, Math.min(B.length - 1, Math.floor((Math.min(right, Math.max(left, h.x)) - left) / w * T / bin)))], f = {g, W, H, k, left, right, top: t1, bottom: base}, x = X((b.a + b.e) / 2);
+    crossLine(f, x);
+    tipBox(f, x, bin > 1 ? fmtAxis(b.a) + '–' + fmtAxis(b.e) : fmtAxis(b.a), [{v: MOVE[b.act], color: MC[b.act], kind: 'rect'}, {v: dec(b.load, 1), l: 'carico al minuto'}].concat(b.hr ? [{v: String(Math.round(b.hr)), l: 'bpm'}] : [], b.cad ? [{v: String(Math.round(b.cad)), l: 'passi/min'}, {v: dec(b.hit, 1) + ' g', l: 'per passo'}] : []));
+  }
+}
 /* ---- azioni ---- */
-function openLab(i) { lab.i = i; go('lab'); const s = sensors[i]; if (hasEcg(s) && !s.labWant.length) pmdStart(i, PMD_ECG); }
+function openLab(i, type) {
+  lab.i = i; go('lab');
+  const s = sensors[i];
+  if (type === PMD_ACC) {                                        // dal pulsante «Movimento» in Live
+    if (!lab.mv) { lab.mv = true; labSave(); }
+    if (s.pmd && (!s.labSt[PMD_ACC] || s.labSt[PMD_ACC].state === 'err')) pmdStart(i, PMD_ACC); else renderLab();
+    requestAnimationFrame(() => $('cc-lacc').scrollIntoView({block: 'start'}));
+  } else if (hasEcg(s) && !s.labWant.includes(PMD_ECG)) pmdStart(i, PMD_ECG);
+}
 function labEnter() { labPickI(); const s = lab.i >= 0 ? sensors[lab.i] : null; if (s && s.pmd) for (const t of s.labWant.slice()) if (!s.labSt[t]) pmdStart(lab.i, t); renderLab(); }
 function labLeave() { if (lab.rec) return; for (const i of CHS) for (const t of LABO) if (sensors[i].labSt[t]) pmdHalt(i, t, true); }
 /* ---- flussi simulati della demo: trame identiche a quelle vere, che passano dalla stessa decodifica ---- */
@@ -3608,6 +4097,27 @@ function labSimStep() {
   }
 }
 const simHr = i => Math.max(50, sensors[i].bpm || 90);
+/* Accelerazione simulata al torace, in g: [verticale, di lato, avanti, inclinazione]. Un giro di 60 s: fermo, cammino, corsa, cammino, tre salti. */
+function simBody(t) {
+  const u = t % 60, S = Math.sin, P = 2 * Math.PI;
+  if (u < 6 || u >= 58) return [1, 0, 0, 0];
+  if (u < 18 || (u >= 42 && u < 46)) { const f = 112 / 60; return [1 + .24 * S(P * f * t) + .09 * S(2 * P * f * t + .5), .1 * S(P * f / 2 * t), .1 * S(P * f * t + 1), 0]; }
+  if (u < 42) {                                                  // appoggio di 0,24 s, volo di 0,12 s; destro e sinistro quasi uguali
+    const f = 168 / 60, n = Math.floor(t * f), x = (t * f - n) / f, c = .24, k = n % 2 ? .95 : 1.03;
+    return [(x < c ? Math.PI / 2 / f / c * S(Math.PI * x / c) * k : 0) + .6 * Math.exp(-(((x - .03) / .012) ** 2)), .15 * S(P * f / 2 * t), .2 * S(P * f * t + 1), .14];
+  }
+  const j = (u - 46) % 4, fl = .5 + .02 * Math.floor((u - 46) / 4);
+  if (j < 1) return [1, 0, 0, 0];
+  if (j < 1.35) return [1 - .4 * S(Math.PI * (j - 1) / .35), 0, 0, 0];
+  if (j < 1.65) return [1 + 1.1 * S(Math.PI * (j - 1.35) / .3), 0, 0, 0];
+  const b = j - 1.65 - fl;
+  return [b < 0 ? .04 : b < .22 ? 1 + 2.6 * S(Math.PI * b / .22) : 1, 0, 0, 0];
+}
+/* Nel sistema della fascia, in mG: la verticale è vicina a −X, l'asse Z è perpendicolare al petto. */
+function simAcc(t) {
+  const [v, l, f, a] = simBody(t), c = Math.cos(a), q = Math.sin(a), V = v * c - f * q, F = v * q + f * c;
+  return [-.981 * V + .061 * l + .184 * F, .06 * V + .998 * l - .011 * F, -.184 * V - .983 * F].map(x => Math.round(x * 1000 + gauss() * 6));
+}
 /* Fase dal picco R più vicino, in secondi, con battiti successivi all'indietro e in avanti. */
 function simPhase(b, t, hr) {
   while (t > b.nx) { b.r = b.nx; b.rr = 60 / hr * (1 + .025 * Math.sin(2 * Math.PI * .24 * t)) + gauss() * .006; b.nx = b.r + b.rr; }
@@ -3617,9 +4127,9 @@ function simFrame(i, type, st, n, fs) {
   const tEnd = st.sim.t0 + (st.sim.k + n) / fs * 1000 + 8e11, hr = simHr(i), rows = [], run = hr > 128, sp = (run ? 166 : 104) / 60;
   if (type === PMD_PPI) { const v = Math.round(60000 / hr + gauss() * 14); rows.push([v, hr], [v + Math.round(gauss() * 16), hr]); }
   else for (let k = 0; k < n; k++) {
-    const t = (st.sim.k + k) / fs, a = run ? 520 : 110;
+    const t = (st.sim.k + k) / fs;
     if (type === PMD_ECG) { if (!st.sim.b) st.sim.b = {r: 0, rr: .7, nx: .5}; const b = st.sim.b, ph = simPhase(b, t, hr); rows.push([Math.round(ecgWave(ph, b.rr) + 90 * Math.sin(2 * Math.PI * .24 * t) + gauss() * 14)]); }
-    else if (type === PMD_ACC) rows.push([Math.round(-940 + a * .9 * Math.sin(2 * Math.PI * sp * t) + gauss() * 22), Math.round(60 + a * .35 * Math.sin(Math.PI * sp * t + 1) + gauss() * 18), Math.round(-180 + a * .5 * Math.sin(2 * Math.PI * sp * t + .8) + gauss() * 20)]);
+    else if (type === PMD_ACC) rows.push(simAcc(t));
     else if (type === PMD_PPG) { const p = 2 * Math.PI * hr / 60 * t, w = Math.sin(p) + .35 * Math.sin(2 * p + .7); rows.push([Math.round(182000 + 1900 * w + gauss() * 60), Math.round(171000 + 1500 * w + gauss() * 60), Math.round(165000 + 1700 * w + gauss() * 60), Math.round(3000 + gauss() * 40)]); }
     else if (type === PMD_GYR) rows.push([0, 1, 2].map(q => Math.round((run ? 90 : 25) * Math.sin(Math.PI * sp * t + q) / .07 + gauss() * 20)));
     else rows.push([Math.round(3100 + 200 * Math.sin(t / 5)), Math.round(-1200 + 180 * Math.cos(t / 5)), Math.round(4000 + gauss() * 12)]);
@@ -3998,9 +4508,9 @@ function buildSensors() {
     <div class="hrv" id="hrv${i}"></div>
     <div class="zs" id="zs${i}" aria-hidden="true"><div class="zsb" id="zsb${i}"></div><i class="zsm" id="zsm${i}" hidden></i></div>
     <div class="foot"><div class="st"><i class="dot" id="sd${i}"></i><span id="st${i}">Non connesso</span></div>
-    <div class="acts"><button class="lnk" id="ecg${i}" type="button" hidden>ECG</button><button class="btn" id="act${i}" type="button">Connetti</button></div></div>
+    <div class="acts"><button class="lnk" id="ecg${i}" type="button" hidden>ECG</button><button class="lnk mvb" id="mov${i}" type="button" hidden>Movimento</button><button class="btn" id="act${i}" type="button">Connetti</button></div></div>
   </div>`).join('');
-  for (const i of CHS) { for (const id of ['tc', 'tf']) $(id + i).addEventListener('click', () => openTach(i)); $('act' + i).addEventListener('click', () => onSensorButton(i)); $('ecg' + i).addEventListener('click', () => openLab(i)); }
+  for (const i of CHS) { for (const id of ['tc', 'tf']) $(id + i).addEventListener('click', () => openTach(i)); $('act' + i).addEventListener('click', () => onSensorButton(i)); $('ecg' + i).addEventListener('click', () => openLab(i)); $('mov' + i).addEventListener('click', () => openLab(i, PMD_ACC)); }
   // righe per fascia: riepilogo rapido, tempo in zona, legenda del grafico, atleti della sessione
   $('qsBody').innerHTML = CHS.map(i => `<tr id="qr${i}"${i > 1 ? ' hidden' : ''}><td><i class="dot" style="background:${SC[i]};width:8px;height:8px"></i> <span id="ql${i}">${L(i)}</span></td><td id="qm${i}">—</td><td id="qx${i}">—</td><td id="qt${i}">—</td><td id="qh${i}">—</td></tr>`).join('');
   $('distRows').innerHTML = CHS.map(i => `<div class="r" id="dr${i}"${i > 1 ? ' hidden' : ''}><i class="dot" style="background:${SC[i]};width:8px;height:8px"></i><span id="dl${i}">${L(i)}</span><div class="stack" id="ds${i}"></div><b id="dm${i}">—</b></div>`).join('');
@@ -4065,6 +4575,7 @@ function renderCard(i) {
   const eb = $('ecg' + i);                                    // solo fasce Polar con dati grezzi
   eb.hidden = !(s.state === 'streaming' && isPolar(s) && (s.pmd ? s.pmd.feat.length : s.pmdErr === 'perm'));
   eb.textContent = s.pmd && !hasEcg(s) ? 'Sensori' : 'ECG';
+  $('mov' + i).hidden = !(s.state === 'streaming' && hasMove(s));
   $('sc' + i).setAttribute('aria-label', 'Fascia ' + L(i) + ', ' + hd.textContent + ': ' + (v > 0 ? v + ' battiti al minuto' : 'nessun dato') + ', ' + text + (bars >= 0 ? ', segnale ' + sigText(i, q) : ''));
 }
 /* Scala delle zone sotto la FC: segmenti Z1–Z5 e un indicatore sulla FC attuale. */
@@ -7453,17 +7964,23 @@ $('wins').addEventListener('click', e => {
   renderWins(); sched('chart');
 });
 segBind('viewSeg', setView);
-const labSave = () => { cfg.lab = {win: lab.win, filt: lab.filt, fs: lab.accFs}; store.set(K.cfg, cfg); };
-if (cfg.lab && typeof cfg.lab === 'object') { if ([3, 6, 10].includes(cfg.lab.win)) lab.win = cfg.lab.win; lab.filt = cfg.lab.filt !== false; if ([25, 50, 100, 200].includes(cfg.lab.fs)) lab.accFs = cfg.lab.fs; }
+const labSave = () => { cfg.lab = {v: 2, win: lab.win, filt: lab.filt, fs: lab.accFs, mv: lab.mv}; store.set(K.cfg, cfg); };
+if (cfg.lab && typeof cfg.lab === 'object') { if ([3, 6, 10].includes(cfg.lab.win)) lab.win = cfg.lab.win; lab.filt = cfg.lab.filt !== false; if (cfg.lab.v === 2 && [25, 50, 100, 200].includes(cfg.lab.fs)) lab.accFs = cfg.lab.fs; lab.mv = cfg.lab.mv !== false; }   // fino alla 1.12 la frequenza salvata era quella di partenza, 50 Hz
 $('ecgWin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === lab.win)));
 $('ecgFilt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === lab.filt)));
 segBind('ecgWin', v => { lab.win = +v; labSave(); labRun(); });
 segBind('ecgFilt', v => { lab.filt = v === '1'; labSave(); renderLab(); });
+$('accView').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === lab.mv)));
+segBind('accView', v => { lab.mv = v === '1'; labSave(); renderLab(); });
+$('mvZ').addEventListener('click', () => { const m = lab.i >= 0 && sensors[lab.i].mv; if (!m || !m.u) return; m.ref = m.u.slice(); m.now.lean = 0; moveShow(); toast('Busto dritto segnato: l’inclinazione parte da qui'); });
+$('mvR').addEventListener('click', () => { const i = lab.i, m = i >= 0 && sensors[i].mv; if (m) ask('Azzerare i totali?', 'Passi, carico, impatti, salti, tempi e grafico del movimento ripartono da zero. Le registrazioni restano.', 'Azzera', () => { motionReset(m); renderLab(); }); });
+$('mvRuns').addEventListener('toggle', moveShow);
+bindHover('cv-lacc');
 segBind('accFs', v => { lab.accFs = +v; labSave(); const i = lab.i; if (lab.rec) { toast('Ferma la registrazione per cambiare la frequenza'); renderLab(); return; } if (i >= 0) pmdHalt(i, PMD_ACC, true).then(() => pmdStart(i, PMD_ACC)); });
 segBind('labCh', v => { if (lab.rec) { toast('Ferma la registrazione per cambiare fascia'); $('labCh').dataset.h = ''; renderLab(); return; } labLeave(); lab.i = +v; labEnter(); });
 $('labKeys').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || lab.i < 0) return; const t = +b.dataset.t, st = sensors[lab.i].labSt[t]; if (st && st.state !== 'err') pmdHalt(lab.i, t); else pmdStart(lab.i, t); });
 $('lrGo').addEventListener('click', () => { if (lab.rec) labRecStop(); else if (lab.done) ask('Nuova registrazione?', 'Quella in memoria viene sostituita: esportala prima, se ti serve.', 'Nuova', labRecStart); else labRecStart(); });
-$('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) labExport(+b.dataset.x); });
+$('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) labExport(b.dataset.x); });
 $('dView').addEventListener('click', () => setView(tachOn() ? 'num' : 'tach'));
 $('dRot').addEventListener('click', dispRotate);
 for (const p of ['d', 'l']) { $(p + 'Prev').addEventListener('click', () => pairShow(-1)); $(p + 'Next').addEventListener('click', () => pairShow(1)); }
@@ -7558,7 +8075,7 @@ for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), ...SIDE.flatMap(k =
   $(id).addEventListener('contextrestored', tachRenew);
   try { tro.observe($(id), {box: 'device-pixel-content-box'}); } catch (e) { tro.observe($(id)); } }
 addEventListener('resize', () => { if (dispOn()) renderDisplay(); });
-['chart', 'cv-sig', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(id => ro.observe($(id)));
+['chart', 'cv-sig', 'cv-lacc', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(id => ro.observe($(id)));
 readFont();
 if (document.fonts) document.fonts.ready.then(() => { readFont(); tachFont++; tachTick(); redrawAll(); });
 idb.get('font').then(rec => { if (rec && rec.buf) return applyUserFont(rec.buf, rec.name || 'Carattere caricato', false); }).catch(() => {});
