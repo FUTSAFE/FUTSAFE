@@ -1,4 +1,4 @@
-# PalmHR 1.14 – web app installabile
+# PalmHR 1.15 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
 
@@ -318,6 +318,10 @@ Metodi: correzione e detrending come in Kubios (Tarvainen et al., 2002); misure 
 
 Per una coppia di fasce sulla stessa persona (con «stesso atleta» tutte le coppie, altrimenti le fasce con lo stesso atleta), sui secondi in cui entrambe hanno un dato: bias e limiti di concordanza (Bland e Altman, 1986), errore medio assoluto, MAPE rispetto alla fascia di riferimento, errore tipico (DS delle differenze ÷ √2, Hopkins, 2000), r di Pearson, CCC di Lin (1989) con le categorie di McBride (2005) e bias proporzionale (pendenza della differenza sulla media, linea tratteggiata nel Bland–Altman). Gli intervalli di confidenza trattano i secondi come indipendenti, quindi sono più stretti del reale.
 
+## Consumo
+
+Le parti che non si vedono non si ridisegnano: contagiri fermi nelle altre schede o fuori dallo schermo, grafici aggiornati solo mentre registri (dopo 15′ ogni 2 s, dopo un'ora ogni 5). Le lancette ridisegnano solo la zona che attraversano, a 60 fotogrammi al secondo nelle corse ampie e 30 per un battito in più o in meno.
+
 ## Schermo intero
 
 Ogni grafico ha il pulsante **⤢**: si apre a schermo intero e ruota in orizzontale, con gli indicatori a sinistra e il grafico a destra. Il pulsante **⤢** nella scheda Sessione apre il **display**: un riquadro per fascia con FC a caratteri grandi, zona, segnale, media, massima e TRIMP, da leggere a distanza durante l'allenamento (con due fasce sulla stessa persona anche la differenza tra le due). Con **Contagiri** mostra i quadranti (vedi *Contagiri*). Si esce con lo stesso pulsante o con il tasto Indietro.
@@ -332,7 +336,7 @@ L'app usa **PalmHR Condensed**, un carattere condensato simile a Juventus Fans, 
 2. Scegli atleta e tipo di allenamento, poi **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa; **⚑ Nuovo giro** segna l'inizio di un nuovo esercizio. Puoi spegnere lo schermo con il tasto di accensione: la registrazione continua (vedi *Registrazione a schermo spento*).
 3. Alla fine, **Stop**: la sessione va nello Storico dell'atleta, e grafici e tempi in zona restano consultabili ed esportabili. Inserisci l'RPE in **Grafici › Carico** circa 30′ dopo.
 
-La sessione viene salvata sul telefono ogni 30 secondi: se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
+La sessione viene salvata sul telefono ogni 30 secondi, in forma compatta: con 7 fasce e il movimento lo spazio del browser basta per circa 10 ore. Se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
 
 ## Pubblicarla altrove
 

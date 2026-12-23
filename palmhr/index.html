@@ -39,7 +39,7 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 })();
 </script>
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.14">
+<meta name="application-name" content="PalmHR 1.15">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -234,10 +234,11 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sc .foot{display:flex;flex-direction:column;gap:8px}
 .sc .acts{display:flex;gap:2px 18px;align-items:center;flex-wrap:wrap}
 .sc .acts .btn{flex:1 1 auto}
-.zs{position:relative;height:20px}
+.zs{position:relative;height:20px;container-type:inline-size}
 .zsb{position:absolute;left:0;right:0;top:6px;height:8px;display:flex;gap:2px}
 .zsb i{display:block;height:100%}
-.zsm{position:absolute;top:0;left:0;width:4px;height:20px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px #000;transition:left .6s ease}
+.zsm{position:absolute;top:0;left:0;width:4px;height:20px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px #000;transform:translateX(calc(var(--p,0)*1cqw));transition:transform .6s ease}
+@supports not (width:1cqw){.zsm{left:calc(var(--p,0)*1%);transform:none}}
 .tc{display:none;width:100%;aspect-ratio:1;touch-action:pan-y}
 .sensors.solo{grid-template-columns:minmax(0,1fr)}
 .sc.big{padding:16px 16px 14px;gap:10px}
@@ -1075,7 +1076,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.14 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.15 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -2531,6 +2532,62 @@ function sesRestore(o) {
 }
 /* Copia compatta per salvare e archiviare: le fasce senza dati restano vuote. */
 function sesPack(s) { return Object.assign({}, s, {hr: s.hr.map((x, c) => s.has[c] || s.rr[c].length ? x : [])}); }
+/* ===== Salvataggio compatto della sessione in corso =====
+   Ogni 30 secondi la sessione si riscrive intera nella memoria del browser, che tiene circa 5 milioni di caratteri. Le colonne di numeri interi
+   diventano byte in base64: stessi valori, un terzo dello spazio e meno lavoro. Con 7 fasce e il movimento lo spazio basta per una giornata.
+   Una colonna diventa {n, c, x} se quasi tutti i valori sono uguali a c, {n, lo, b} o {n, lo, w, x} con uno o due byte per valore; x = eccezioni
+   [indice, valore, …]. Se qualcosa non è un intero resta com'è. */
+function numPack(a) {
+  const n = a.length;
+  if (n < 24) return a;
+  let lo = Infinity, hi = -Infinity, dif = 0, far = 0;
+  const c = a[n >> 1];
+  for (let k = 0; k < n; k++) { const v = a[k]; if (!Number.isSafeInteger(v)) return a; if (v !== c) dif++; if (v < -32768 || v > 32767) { far++; continue; } if (v < lo) lo = v; if (v > hi) hi = v; }
+  const x = [];
+  if (dif * 20 <= n) { for (let k = 0; dif && k < n; k++) if (a[k] !== c) x.push(k, a[k]); return {n, c, x}; }
+  if (far * 20 > n) return a;
+  const one = hi - lo < 256, u = one ? new Uint8Array(n) : new Uint8Array(2 * n);
+  for (let k = 0; k < n; k++) {
+    let v = a[k] - lo;
+    if (a[k] < -32768 || a[k] > 32767) { x.push(k, a[k]); v = 0; }
+    if (one) u[k] = v; else { u[2 * k] = v & 255; u[2 * k + 1] = v >> 8; }
+  }
+  let s = '';
+  for (let k = 0; k < u.length; k += 0x7000) s += String.fromCharCode.apply(null, u.subarray(k, k + 0x7000));
+  return one ? {n, lo, b: btoa(s), x} : {n, lo, w: btoa(s), x};
+}
+function numUnpack(o) {
+  if (Array.isArray(o)) return o;
+  if (!o || !Number.isInteger(o.n) || o.n < 0 || o.n > 5e6) throw new Error('dati salvati non leggibili');
+  const n = o.n, a = new Array(n);
+  if (typeof o.c === 'number') a.fill(o.c);
+  else {
+    const one = typeof o.b === 'string', s = atob(one ? o.b : o.w);
+    if (s.length !== (one ? n : 2 * n)) throw new Error('dati salvati non leggibili');
+    for (let k = 0; k < n; k++) a[k] = o.lo + (one ? s.charCodeAt(k) : s.charCodeAt(2 * k) + s.charCodeAt(2 * k + 1) * 256);
+  }
+  if (o.x) for (let k = 0; k < o.x.length; k += 2) a[o.x[k]] = o.x[k + 1];
+  return a;
+}
+/* Istanti in ordine: il primo e le differenze dai passi attesi (step), di solito tutte zero. */
+const stepPack = (t, step) => { const d = new Array(t.length); for (let k = 0; k < t.length; k++) d[k] = k ? t[k] - t[k - 1] - (step ? step[k] : 1000) : 0; return [t.length ? t[0] : 0, numPack(d)]; };
+const stepUnpack = ([t0, d], step) => { const e = numUnpack(d), t = new Array(e.length); for (let k = 0; k < e.length; k++) t[k] = k ? t[k - 1] + e[k] + (step ? step[k] : 1000) : t0; return t; };
+function sesSlim(s) {
+  const p = sesPack(s), ok = c => s.rrT[c].length === s.rr[c].length && s.rrT[c].every(Number.isSafeInteger);
+  return Object.assign(p, {fmt: 2, dt: numPack(s.dt), wall: stepPack(s.wall), hr: p.hr.map(numPack), rr: s.rr.map(numPack), rrT: s.rrT.map((t, c) => ok(c) ? stepPack(t, s.rr[c]) : t),
+    mv: Array.isArray(s.mv) ? s.mv.map(m => m && Object.assign({}, m, Object.fromEntries(MV_K.map(k => [k, numPack(m[k])])))) : s.mv});
+}
+/* Da sesSlim alla forma normale; le sessioni salvate prima della 1.15 passano così come sono. null se i dati sono rovinati. */
+function sesFat(o) {
+  if (!o || o.fmt !== 2) return o;
+  try {
+    const rr = o.rr.map(numUnpack), s = Object.assign({}, o, {dt: numUnpack(o.dt), wall: stepUnpack(o.wall), hr: o.hr.map(numUnpack), rr, rrT: o.rrT.map((t, c) => t.length === 2 && t[1] && typeof t[1] === 'object' ? stepUnpack(t, rr[c]) : t),
+      mv: Array.isArray(o.mv) ? o.mv.map(m => m && Object.assign({}, m, Object.fromEntries(MV_K.map(k => [k, numUnpack(m[k])])))) : o.mv});
+    delete s.fmt;
+    return s;
+  } catch (e) { return null; }
+}
+/* ===== fine salvataggio compatto ===== */
 
 /* ===== Polar Measurement Data: dati grezzi delle fasce Polar (ECG, accelerometro, giroscopio, magnetometro, PPG, PPI) =====
    Comandi e formati come nella documentazione pubblica di Polar (Polar BLE SDK, «Online measurement»). */
@@ -3482,7 +3539,7 @@ const allTypes = () => [...new Set(TYPES.concat(cfg.types))];
 const sensors = CHS.map(i => ({slot: i, device: null, ch: null, batCh: null, name: '', state: 'idle', wanted: false, battery: -1, bpm: 0,
   contact: -1, rx: 0, rr: false, rrBuf: [], hist: [], error: '', tries: 0, gen: 0, rt: 0, demo: false, onHr: null, onDisc: null, batAt: 0,
   rxs: [], wp: [], typ: 1000, rssi: null, onAdv: null, advStop: null, q: Promise.resolve(), pmd: null, pmdErr: '', labWant: [], labSt: {}}));
-let ses = sesRestore(store.get(K.ses, null)) || newSession();
+let ses = sesRestore(sesFat(store.get(K.ses, null))) || newSession();
 const live = {hr: chFill(() => [])};
 let tab = 'live';
 let permitted = [];
@@ -5232,7 +5289,7 @@ function tick() {
   onTickUi();
   setTimeout(tick, 1000 - Date.now() % 1000 + 20);
 }
-function saveSession() { if (ses.dt.length && !store.set(K.ses, sesPack(ses))) toast('Memoria piena: esporta i dati della sessione'); }
+function saveSession() { if (ses.dt.length && !store.set(K.ses, sesSlim(ses))) toast('Memoria piena: esporta i dati della sessione'); }
 function startIfReady(force) {
   if (!sensors.some(s => s.wanted)) { info('Nessuna fascia collegata', 'Collega almeno una fascia con “Connetti”, poi avvia la sessione.'); return; }
   if (!force && !cfg.same) {                          // atleti diversi: due fasce sulla stessa persona solo se voluto
@@ -5568,7 +5625,7 @@ function zoneScale(i, z, v, sfx) {
   }
   const m = $('zsm' + (sfx || '') + i);
   m.hidden = !(v > 0);
-  if (v > 0) m.style.left = (Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * 100).toFixed(2) + '%';
+  if (v > 0) m.style.setProperty('--p', (Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * 100).toFixed(2));
 }
 function shortName(i) {
   const s = sensors[i];
@@ -7961,14 +8018,17 @@ const Dial = (() => {
     text(g, s.txt, 0, fine ? 652 : 694, s.txt.length > 9 ? (fine ? 108 : 122) : fine ? 132 : 150); dark(g);
     if (fine) { lamp(g, px, -512, 262, HEART, R, z === 5); lamp(g, px, 512, 262, CELL, '#FFB000', s.low); }
   }
-  /* Binario acceso fino alla lancetta, ogni tratto con il colore della sua zona. */
-  function track(g, p) {
-    for (let k = 0; k <= 5 && k < p; k++) {
-      const [a0, z1] = gap(k), a1 = Math.min(z1, tachAng(p)), c = k ? ZC[k] : '#8B887F';
-      if (a1 <= a0) continue;
-      arc(g, 879, a0, a1, 54, rgba(c, .1)); arc(g, 879, a0, a1, 38, rgba(c, .22)); arc(g, 879, a0, a1, 22, c); arc(g, 879, a0, a1, 7, 'rgba(255,255,255,.38)');
-    }
+  /* Tratto di binario acceso da a0 a end. Il tratto intero ha sempre la stessa forma e si taglia all'altezza della lancetta: così ciò che sta
+     lontano dalla lancetta non cambia mai, nemmeno nelle sfumature dei bordi, e si può ridisegnare solo la parte vicina. */
+  function lit(g, r, a0, a1, end, ws, c) {
+    if (end <= a0) return;
+    g.save();
+    if (end < a1) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 960, a0 - .02, end); g.closePath(); g.clip(); }
+    [rgba(c, .1), rgba(c, .22), c, 'rgba(255,255,255,.38)'].forEach((q, k) => arc(g, r, a0, a1, ws[k], q));
+    g.restore();
   }
+  /* Binario acceso fino alla lancetta, ogni tratto con il colore della sua zona. */
+  function track(g, p) { for (let k = 0; k <= 5 && k < p; k++) lit(g, 879, ...gap(k), tachAng(p), [54, 38, 22, 7], k ? ZC[k] : '#8B887F'); }
   const spr = {};                                             // ombra e alone della lancetta: sfumature già pronte, solo da ruotare
   function blur(px, L, q, pal) {                              // pal = null: ombra
     const key = [Math.round(px * 1e4), L, q, pal ? pal.n : ''].join('|');
@@ -8094,11 +8154,7 @@ const Dial = (() => {
     g.fillStyle = '#B7B4AA'; text(g, s.lab, 0, 626, 146, {b: 500});
   }
   function boostTrack(g, t, red) {
-    for (const [a, b, c] of [[0, Math.min(t, red), BLUE.b], [red, t, R]]) {
-      if (b <= a) continue;
-      const a0 = sweep(a), a1 = sweep(b);
-      arc(g, 878, a0, a1, 60, rgba(c, .1)); arc(g, 878, a0, a1, 44, rgba(c, .22)); arc(g, 878, a0, a1, 26, c); arc(g, 878, a0, a1, 8, 'rgba(255,255,255,.38)');
-    }
+    for (const [a, b, c] of [[0, red, BLUE.b], [red, 1.03, R]]) lit(g, 878, sweep(a), sweep(b), sweep(t), [60, 44, 26, 8], c);
   }
   const reset = () => { tile = null; for (const k of Object.keys(spr)) delete spr[k]; };
   return {base, info, track, needle, top, mini, miniInfo, duoInfo, half, boost, boostInfo, boostTrack, sweep, reset, AMBER, BLUE};
@@ -8116,7 +8172,7 @@ const tachPk = CHS.map(() => ({id: 0, n: 0, m: 0}));
 const SIDE = [0, 1, 2, 3, 4];
 const side = Array.from({length: 6}, () => ({x: 0, v: 0, to: 0, t0: 0}));   // una lancetta per strumento; la 5 è quella dei carboidrati
 let sideS = null, dispSolo = -1;
-let tachRaf = 0, tachPrev = 0, tachFont = 0, tachWait = false, tachGen = 0;
+let tachRaf = 0, tachPrev = 0, tachFont = 0, tachWait = false, tachGen = 0, tachFast = true;
 /* Limiti in bpm delle tacche 0–6: riposo, inizio di Z1…Z5, FCmax. */
 function tachScale(i) {
   const z = zones(i), lb = lowerBounds(z), e = [Math.min(z.hrRest, lb[0] - 10), ...lb, Math.max(z.hrMax, lb[4] + 5)];
@@ -8150,8 +8206,17 @@ function tachTick(sweep) {
   const one = sideCh();
   if (one >= 0) sideSet(one); else sideS = null;
   if (sweep && !calm.matches) for (const q of side) q.t0 = -2;
+  if (!tachSeen()) { tachRest(); return; }
   if (!tachRaf) { tachPrev = 0; tachRaf = requestAnimationFrame(tachStep); }
 }
+/* C'è almeno un quadrante sullo schermo? In un'altra scheda, o con la pagina scorsa più in basso, le lancette vanno a posto senza animazione. */
+const tachSeen = () => shownChs().some(i => { const cv = tachCv(i); return cv && !cv.off; }) || (!!sideS && (dispOn() || (!!tachCv(0) && SIDE.some(k => !$('lvg' + k).off))));
+function tachRest() {
+  for (const i of shownChs()) if (tach[i].s) Object.assign(tach[i], {x: tach[i].to, v: 0, t0: 0});
+  if (sideS) side.forEach((q, k) => Object.assign(q, {to: sideS.pos[k], x: sideS.pos[k], v: 0, t0: 0}));
+}
+/* I quadranti di Live fuori dalla vista non si ridisegnano; quando ricompaiono si aggiornano subito. */
+const tachEye = 'IntersectionObserver' in window ? new IntersectionObserver(es => { let on = false; for (const e of es) { e.target.off = !e.isIntersecting; if (e.isIntersecting) on = true; } if (on) tachTick(); }, {rootMargin: '40px'}) : null;
 function tachCv(i) {
   if (dispOn()) return $('xt' + i);
   return tab === 'live' && !document.fullscreenElement && !document.querySelector('.chartcard.max') ? $('tc' + i) : null;
@@ -8168,31 +8233,35 @@ function tachMove(t, now, dt, full) {
     t.x = p < .5 ? full * e(p * 2) : full + (t.to - full) * e(p * 2 - 1);
     return true;
   }
-  if (calm.matches) { t.x = t.to; t.v = 0; return false; }
-  t.v += (90 * (t.to - t.x) - 14.5 * t.v) * dt; t.x += t.v * dt;
+  if (calm.matches || (!t.v && Math.abs(t.to - t.x) < full * .003)) { t.x = t.to; t.v = 0; return false; }      // mezzo grado: non vale un'animazione
+  for (let k = Math.ceil(dt / .018), h = dt / k; k > 0; k--) { t.v += (90 * (t.to - t.x) - 14.5 * t.v) * h; t.x += t.v * h; }
   if (Math.abs(t.to - t.x) < full * 4e-4 && Math.abs(t.v) < full * .002) { t.x = t.to; t.v = 0; return false; }
   return true;
 }
 function tachStep(now) {
   tachRaf = 0;
   if (!tachOn() || document.visibilityState !== 'visible') return;
-  const dt = tachPrev ? Math.min(.05, (now - tachPrev) / 1000) : .016;
+  const gone = tachPrev ? now - tachPrev : 1e3, need = tachFast ? 14 : 30;       // a 120 Hz bastano 60 fotogrammi, per un battito in più o in meno 30
+  if (gone < need) { tachNext(need - gone); return; }
+  const dt = tachPrev ? Math.min(.05, gone / 1000) : .016;
   tachPrev = now;
   let moving = false;
-  tachWait = false;
-  const paint = (cv, f) => { if (cv) try { f(cv); } catch (e) { console.error(e); } };
+  tachWait = false; tachFast = false;
+  const paint = (cv, f) => { if (cv && !cv.off) try { f(cv); } catch (e) { console.error(e); } };
   for (const i of shownChs()) {
     if (!tach[i].s) tachSet(i);
-    if (tachMove(tach[i], now, dt, 6)) moving = true;
+    if (tachMove(tach[i], now, dt, 6)) { moving = true; if (tach[i].t0 || Math.abs(tach[i].v) > .34) tachFast = true; }
     paint(tachCv(i), cv => drawTach(cv, i));
   }
   if (sideS) {
-    side.forEach((q, k) => { q.to = sideS.pos[k]; if (tachMove(q, now, dt, 1)) moving = true; });
+    side.forEach((q, k) => { q.to = sideS.pos[k]; if (tachMove(q, now, dt, 1)) { moving = true; if (q.t0 || Math.abs(q.v) > .12) tachFast = true; } });
     const live = !dispOn() && !!tachCv(0);
     for (const k of SIDE) paint(live ? $('lvg' + k) : dispOn() ? $('fsg' + k) : null, cv => drawSide(cv, k));
   }
-  if (moving || tachWait) tachRaf = requestAnimationFrame(tachStep);
+  if (moving || tachWait) tachNext(tachFast || tachWait ? 0 : 30);
 }
+/* Prossimo fotogramma tra circa ms: nell'attesa il processore può riposare. */
+function tachNext(ms) { tachRaf = ms > 12 ? setTimeout(() => { tachRaf = requestAnimationFrame(tachStep); }, ms - 9) : requestAnimationFrame(tachStep); }
 /* Superficie di disegno grande quanto i pixel veri dello schermo, senza ingrandimenti: è ciò che tiene nitidi i bordi. */
 function tachFit(cv) {
   const W = cv.clientWidth, H = cv.clientHeight, r = window.devicePixelRatio || 1, d = Math.min(4, r);
@@ -8204,10 +8273,41 @@ function tachFit(cv) {
     if (now - cv.since < 70) { tachWait = true; return null; }
     cv.width = bw; cv.height = bh;
   }
-  const g = cv.getContext('2d'), ox = (bw - n) >> 1, oy = (bh - n) >> 1, px = (n / 2 - 1) / 1000;
+  return {cv, g: cv.getContext('2d'), n, px: (n / 2 - 1) / 1000, S: n / d, id: cv.id, ox: (bw - n) >> 1, oy: (bh - n) >> 1};
+}
+/* A ogni fotogramma cambiano solo le lancette e il tratto di binario che accendono: se il resto è uguale (key) si ridisegna il solo rettangolo che le
+   contiene, prima e dopo, circa un decimo del quadrante. Il risultato è identico al disegno completo.
+   below = strati sotto le lancette, mid = lancette, top = mozzo e vetro, pos = posizioni, box(prima) = rettangolo in millesimi di raggio o null. */
+function tachPaint(f, key, pos, below, mid, top, box) {
+  const {cv, g, n, px, ox, oy} = f, k = [key, cv.width, cv.height, tachFont, tachGen, FONT].join('|'), b = cv.pk === k && cv.pp ? box(cv.pp) : null;
+  let x = 0, y = 0, w = cv.width, h = cv.height;
+  if (b) {
+    x = Math.max(ox, Math.floor(ox + n / 2 + b[0] * px) - 2); y = Math.max(oy, Math.floor(oy + n / 2 + b[1] * px) - 2);
+    w = Math.min(ox + n, Math.ceil(ox + n / 2 + b[2] * px) + 2) - x; h = Math.min(oy + n, Math.ceil(oy + n / 2 + b[3] * px) + 2) - y;
+  }
+  const put = c => { g.setTransform(1, 0, 0, 1, 0, 0); if (b) g.drawImage(c, x - ox, y - oy, w, h, x, y, w, h); else g.drawImage(c, ox, oy); };
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, bw, bh);
-  return {g, n, px, S: n / d, id: cv.id, at: () => g.setTransform(px, 0, 0, px, ox + n / 2, oy + n / 2), put: c => { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, ox, oy); }};
+  if (b) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); }
+  g.clearRect(x, y, w, h);
+  below.forEach(put);
+  g.setTransform(px, 0, 0, px, ox + n / 2, oy + n / 2);
+  mid(g);
+  put(top);
+  if (b) g.restore();
+  cv.pk = k; cv.pp = pos;
+}
+const boxNew = () => [1e9, 1e9, -1e9, -1e9];
+function boxAdd(b, x, y) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+/* Lancetta lunga L e spessa q con il suo alone, più l'ombra spostata in basso a destra. */
+function boxNeedle(b, a, L, q) {
+  const c = Math.cos(a), s = Math.sin(a), h = 30 * q + 94;
+  for (const u of [-94, L + 94]) for (const v of [-h, h]) { const x = u * c - v * s, y = u * s + v * c; boxAdd(b, x, y); boxAdd(b, x + 16, y + 26); }
+}
+/* Tratto di anello tra due angoli. */
+function boxArc(b, r0, r1, a0, a1) {
+  const q = Math.PI / 2, lo = Math.min(a0, a1) - .01, hi = Math.max(a0, a1) + .01, t = [lo, hi];
+  for (let k = Math.ceil(lo / q); k * q < hi; k++) t.push(k * q);
+  for (const a of t) for (const r of [r0, r1]) boxAdd(b, Math.cos(a) * r, Math.sin(a) * r);
 }
 const tachLay = {};
 /* Strato già disegnato, rifatto solo quando cambia ciò che mostra. */
@@ -8238,12 +8338,10 @@ function drawTach(cv, i) {
   if (!f) return;
   cv.sig = sig;
   const fine = f.S >= 250, hub = fine ? 148 : 176;
-  f.put(tachLayer(f, 'b', [fine, t.s.k].join(), g => Dial.base(g, f.px, fine, t.s.e)));
-  f.put(tachLayer(f, 'i', [fine, t.val, zz, txt, peak, low].join(), g => Dial.info(g, f.px, fine, {val: t.val, zone: zz, txt, peak, low})));
-  f.at();
-  Dial.track(f.g, t.x);
-  Dial.needle(f.g, f.px, tachAng(t.x), 838, fine ? 1 : 1.35);
-  f.put(tachLayer(f, 't', many ? i : '-', g => Dial.top(g, f.px, hub, many ? SC[i] : '', many ? L(i) : '')));
+  const q = fine ? 1 : 1.35, kb = [fine, t.s.k].join(), ki = [fine, t.val, zz, txt, peak, low].join(), kt = many ? i : '-', a = tachAng(t.x);
+  tachPaint(f, [kb, ki, kt].join('|'), t.x, [tachLayer(f, 'b', kb, g => Dial.base(g, f.px, fine, t.s.e)), tachLayer(f, 'i', ki, g => Dial.info(g, f.px, fine, {val: t.val, zone: zz, txt, peak, low}))],
+    g => { Dial.track(g, t.x); Dial.needle(g, f.px, a, 838, q); }, tachLayer(f, 't', kt, g => Dial.top(g, f.px, hub, many ? SC[i] : '', many ? L(i) : '')),
+    was => { if (Math.abs(was - t.x) > .45) return null; const b = boxNew(), a0 = tachAng(was); boxNeedle(b, a0, 838, q); boxNeedle(b, a, 838, q); boxArc(b, 846, 912, a0, a); return b; });
 }
 const warm = CHS.map(() => ({who: '', ses: 0, sig: '', run: null, st: null, at: 0}));
 /* Temperatura muscolare, una volta al secondo: in registrazione segue i campioni della sessione, anche quelli recuperati a schermo spento;
@@ -8337,23 +8435,28 @@ function sideSet(i) {
 }
 /* Ridisegna uno strumento piccolo solo se è cambiato qualcosa: così le lancette ferme non consumano. */
 function drawSide(cv, k) {
-  const m = sideS.m[k], sig = [cv.clientWidth, cv.dp, devicePixelRatio, tachFont, tachGen, side[k].x.toFixed(4), k === 4 ? side[5].x.toFixed(4) : '', JSON.stringify(Object.assign({}, m, {cap: 0, say: 0}))].join('|');
+  if (!cv.clientWidth) return;
+  const m = sideS.m[k], x = side[k].x, x5 = side[5].x, sig = [cv.clientWidth, cv.dp, devicePixelRatio, tachFont, tachGen, x.toFixed(4), k === 4 ? x5.toFixed(4) : '', JSON.stringify(Object.assign({}, m, {cap: 0, say: 0}))].join('|');
   if (cv.sig === sig) return;
-  const f = tachFit(cv), g = f && f.g;
+  const f = tachFit(cv);
   if (!f) return;
   cv.sig = sig;
+  const top = tachLayer(f, 't', '', c => Dial.top(c, f.px, k === 3 ? 168 : 190, '', ''));
   if (k === 3) {
-    f.put(tachLayer(f, 'b', [m.full, m.red].join(), c => Dial.boost(c, f.px, m)));
-    f.put(tachLayer(f, 'i', [m.num, m.lab, m.peak, m.on].join(), c => Dial.boostInfo(c, f.px, m)));
-    f.at(); Dial.boostTrack(g, side[3].x, m.red); Dial.needle(g, f.px, Dial.sweep(side[3].x), 806, 1.7);
-  } else {
-    f.put(tachLayer(f, 'b', [m.lab, m.red, m.peak].join(), c => Dial.mini(c, f.px, m)));
-    f.put(tachLayer(f, 'i', k === 4 ? JSON.stringify(m.rows) : m.num, c => k === 4 ? Dial.duoInfo(c, f.px, m.rows) : Dial.miniInfo(c, f.px, m.num)));
-    f.at();
-    if (k === 4) { Dial.needle(g, f.px, Dial.half(side[5].x), 800, 2.1, Dial.BLUE); Dial.needle(g, f.px, Dial.half(side[4].x), 800, 1.5, Dial.AMBER); }
-    else Dial.needle(g, f.px, Dial.half(side[k].x), 800, 1.9);
+    const kb = [m.full, m.red].join(), ki = [m.num, m.lab, m.unit, m.peak, m.on].join(), a = Dial.sweep(x);
+    tachPaint(f, kb + '|' + ki, x, [tachLayer(f, 'b', kb, c => Dial.boost(c, f.px, m)), tachLayer(f, 'i', ki, c => Dial.boostInfo(c, f.px, m))], g => { Dial.boostTrack(g, x, m.red); Dial.needle(g, f.px, a, 806, 1.7); }, top,
+      was => { if (Math.abs(was - x) > .074) return null; const q = boxNew(), a0 = Dial.sweep(was); boxNeedle(q, a0, 806, 1.7); boxNeedle(q, a, 806, 1.7); boxArc(q, 842, 912, a0, a); return q; });
+    return;
   }
-  f.put(tachLayer(f, 't', '', c => Dial.top(c, f.px, k === 3 ? 168 : 190, '', '')));
+  const duo = k === 4, kb = [m.lab, m.red, m.cold, m.sym, m.peak].join(), ki = duo ? JSON.stringify(m.rows) : m.num, a = Dial.half(x), a5 = Dial.half(x5);
+  tachPaint(f, kb + '|' + ki, [x, x5], [tachLayer(f, 'b', kb, c => Dial.mini(c, f.px, m)), tachLayer(f, 'i', ki, c => duo ? Dial.duoInfo(c, f.px, m.rows) : Dial.miniInfo(c, f.px, m.num))],
+    g => { if (duo) { Dial.needle(g, f.px, a5, 800, 2.1, Dial.BLUE); Dial.needle(g, f.px, a, 800, 1.5, Dial.AMBER); } else Dial.needle(g, f.px, a, 800, 1.9); }, top,
+    was => {
+      if (Math.abs(was[0] - x) > .11 || (duo && Math.abs(was[1] - x5) > .11)) return null;
+      const q = boxNew(); boxNeedle(q, Dial.half(was[0]), 800, 1.9); boxNeedle(q, a, 800, 1.9);
+      if (duo) { boxNeedle(q, Dial.half(was[1]), 800, 2.1); boxNeedle(q, a5, 800, 2.1); }
+      return q;
+    });
 }
 /* Fascia a cui si riferiscono gli strumenti piccoli: quella mostrata da sola, a schermo intero o in Live; -1 con più fasce in vista. */
 let dispOne = -1;
@@ -9034,7 +9137,7 @@ function onTickUi() {
   const fs = document.querySelector('.chartcard.max') || document.fullscreenElement;
   if (fs) { if (fs.id === 'disp') renderDisplay(); else { const cv = fs.querySelector('canvas'); if (cv) sched(cv.id); } return; }
   if (tab === 'live') { memTime(); sched('chart', 'cv-sig'); renderDist(); if ($('cc-sig').hidden === !!sigRows().length) renderLayout(); }
-  if (tab === 'chart') { renderChartsNote(); sched(...CHART_IDS); }
+  if (tab === 'chart') { const n = ses.dt.length; renderChartsNote(); if (ses.state === 'rec' && n % (n < 900 ? 1 : n < 3600 ? 2 : 5) === 0) sched(...CHART_IDS); }
   if (tab === 'zone') renderZone();
   if (tab === 'hrv' && !htest && sensors.some(x => x.wanted)) { const k = rrChs().join(','); if (hvx.chk !== k) { hvx.chk = k; renderHrv(); } }
 }
@@ -9200,7 +9303,8 @@ const ro = new ResizeObserver(entries => { for (const en of entries) sched(en.ta
 const tro = new ResizeObserver(entries => { for (const en of entries) { const b = en.devicePixelContentBoxSize; en.target.dp = b && b[0] ? [b[0].inlineSize, b[0].blockSize] : null; } tachTick(); });
 for (const id of [...CHS.flatMap(i => ['tc' + i, 'xt' + i]), ...SIDE.flatMap(k => ['fsg' + k, 'lvg' + k])]) {
   $(id).addEventListener('contextrestored', tachRenew);
-  try { tro.observe($(id), {box: 'device-pixel-content-box'}); } catch (e) { tro.observe($(id)); } }
+  try { tro.observe($(id), {box: 'device-pixel-content-box'}); } catch (e) { tro.observe($(id)); }
+  if (tachEye && /^(tc|lvg)/.test(id)) tachEye.observe($(id)); }
 addEventListener('resize', () => { if (dispOn()) renderDisplay(); });
 ['chart', 'cv-sig', 'cv-lacc', ...CHART_IDS, ...HIST_IDS, ...HRV_IDS].forEach(id => ro.observe($(id)));
 readFont();
