@@ -1,4 +1,4 @@
-# PalmRide 1.4 – web app installabile
+# PalmRide 1.5 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -38,9 +38,15 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
 
+### Cartelloni, tifosi e scritte con il tuo nome
+
+Lungo tutti i percorsi trovi cartelloni, bandiere, striscioni sopra la strada, gruppetti di tifosi e scritte sull'asfalto che ti incitano per nome; in salita sono più fitti. I cartelloni stanno solo dove c'è posto: niente case, acqua o altre strade. Tra i palazzi diventano transenne a filo del bordo.
+
+Il nome si chiede alla prima partenza e si cambia nella pagina **Ciclista**. Per toglierli: menu di pausa → **Cartelloni, tifosi e scritte sull'asfalto**.
+
 ### Gli stadi in 3D
 
-Posizione, orientamento e ingombro di campo e tribune vengono da OpenStreetMap; tribune, coperture e colori sono semplificati, senza marchi. La pista intorno al campo è un'aggiunta del gioco. Il volume del pubblico sale quando spingi: si spegne con **Voce e segnali negli allenamenti**, nel menu di pausa.
+Posizione, orientamento e ingombro di campo e tribune vengono da OpenStreetMap; tribune, coperture e colori sono semplificati, senza marchi. La pista intorno al campo è un'aggiunta del gioco. Sui maxischermi scorrono giro, tempo, velocità, watt e cadenza. Alla fine di ogni giro parte la ola. Quando spingi il pubblico salta di più e fa più rumore: il rumore si spegne con **Voce e segnali negli allenamenti**, nel menu di pausa.
 
 ## Sensori
 
@@ -62,6 +68,14 @@ Pagina **Sensori** → **Collega un sensore**. Solo Bluetooth: un sensore soltan
 ## Allenamenti
 
 Pagina **Allenamento** → **Nuovo**. Componi la seduta con blocchi, ripetute, rampe e tratti liberi. Per ogni parte scegli **minuti**, **watt** (assoluti o in % della FTP) e **cadenza**. In corsa vedi il bersaglio, il tempo che manca e il blocco successivo; con un rullo smart i watt vengono imposti in automatico. Gli allenamenti si importano ed esportano in formato `.zwo`.
+
+### Lavori sulla cadenza
+
+**Nuovo di cadenza** crea un lavoro fatto solo di minuti e giri al minuto, per esempio 1 minuto a 60, 2 a 90, 1 a 110. I watt restano liberi. **Minuti e cadenza** aggiunge un tratto; con **Fino a** la cadenza sale o scende un po' alla volta; **Ripetute** alterna due cadenze. Questi tratti si possono anche mescolare con i blocchi in watt.
+
+In corsa il cartello giallo mostra i giri da tenere e una lancetta: nel verde sei entro 5 rpm. Dopo 10 secondi fuori, la voce ti dice di accelerare o rallentare. Il **metronomo** batte un tocco a ogni giro di pedali: si accende sotto il lavoro o nel menu di pausa, dove puoi anche spostare tutte le cadenze di 5, 10 o 15 rpm. Nel riepilogo trovi il grafico della cadenza con l'obiettivo e, per ogni tratto, la quota di tempo in cadenza.
+
+Serve un sensore che trasmetta la cadenza (vedi sopra). Senza, PalmRide non mostra una cadenza stimata: resta il metronomo.
 
 ## Strava
 
