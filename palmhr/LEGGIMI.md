@@ -1,4 +1,4 @@
-# PalmHR 1.11 – web app installabile
+# PalmHR 1.12 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Funziona con Chrome su Android.
 
@@ -9,6 +9,10 @@ Prima si chiamava DualHR: il vecchio indirizzo (…/dualhr/) porta qui, e atleti
 ## Installarla sul telefono
 
 Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a schermata Home*). Si apre con la sua icona e funziona anche offline (il Bluetooth va comunque acceso). Il Bluetooth dal browser funziona solo da un indirizzo `https://` in Chrome: non dall'anteprima dentro altre app né su iPhone/iPad.
+
+### Se la pagina appare lontana
+
+Chrome può aprire un indirizzo come **Sito desktop**: impagina su 980 px, come su un monitor, e rimpicciolisce tutto. La scelta vale per tutto `futsafe.github.io`, quindi per tutte le app FUTSAFE, anche installate. PalmHR se ne accorge e si ingrandisce da sola, in verticale e di traverso, a tutto schermo compreso; in fondo alle Impostazioni un avviso dice quando succede. Per toglierlo alla radice apri la pagina in Chrome, tocca il menu **⋮** e togli la spunta a **Sito desktop**.
 
 ## Da una a sette fasce
 
@@ -28,13 +32,13 @@ In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri most
 - Nel display ci sono i bpm, la zona e la percentuale della FCmax (o della FC di riserva, se le zone usano Karvonen).
 - La lancetta gialla sul bordo segna la FC massima della sessione. Il cuore rosso si accende in Z5, la batteria gialla quando la fascia è al 15% o meno.
 
-Con una fascia sola, sotto o accanto al contagiri ci sono cinque strumenti, in Live e a tutto schermo. Sul telefono il contagiri occupa tutta la larghezza e gli strumenti si vedono grandi, **due alla volta**: turbo con grassi e carboidrati, temperatura con % FCmax, % FCmax con VO2max. Per cambiarli scorri con il dito a destra o a sinistra, oppure tocca le frecce; PalmHR ricorda gli ultimi scelti. Su tablet e computer, se lo schermo è abbastanza grande, si vedono tutti insieme.
+Con una fascia sola, sotto o accanto al contagiri ci sono cinque strumenti, in Live e a tutto schermo. Sul telefono il contagiri occupa tutta la larghezza e gli strumenti si vedono grandi, **due alla volta**: turbo con grassi e carboidrati, VO2 con temperatura muscolare, % FCmax con VO2. Per cambiarli scorri con il dito a destra o a sinistra, oppure tocca le frecce; PalmHR ricorda gli ultimi scelti. Su tablet e computer, se lo schermo è abbastanza grande, si vedono tutti insieme.
 
-- **Turbo del glicogeno**: la lancetta segna quanto glicogeno muscolare stai usando, in g/min; il display il totale della sessione in grammi; la tacca gialla il massimo raggiunto. Sotto, lo stesso valore in cifre. La spia del turbo si accende quando i carboidrati superano i grassi (oltre il crossover). Il rosso comincia dall'uso che corrisponde all'inizio di Z5.
+- **Turbo del glicogeno**: la lancetta segna quanto glicogeno muscolare stai usando, in g/min; il display il totale in grammi; la tacca gialla il massimo raggiunto. Sotto, lo stesso consumo in cifre. Il totale avanza sempre: prima dell'avvio conta da quando la fascia è collegata, con la sessione riparte da zero, in pausa si ferma. A sessione finita il display mostra il consumo del momento (*g/min ora*) e il totale della sessione passa sotto. La spia del turbo si accende quando i carboidrati superano i grassi (oltre il crossover). Il rosso comincia dall'uso che corrisponde all'inizio di Z5.
 - **Grassi e carboidrati**: due lancette, gialla per i grassi e blu per i carboidrati, sulla stessa scala di kcal/min. Quando si sovrappongono sei al **crossover point**; il triangolo giallo sul bordo è la massima ossidazione di grassi. Nel display la FC a **FATmax** e quella al crossover: la riga FATmax si illumina quando sei entro il 10% dal massimo, la riga crossover quando l'hai superato. Sotto, i grammi al minuto di grassi (in giallo) e di carboidrati (in blu).
 - **Temperatura muscolare**: quadricipite a 3–4 cm di profondità, da 35 a 41 °C. Nei primi 4 minuti di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico (*Aerobico 62%*), poi torna *Temp. muscolo*. Arco blu sotto 37,5 °C (muscolo ancora freddo), rosso da 40 °C. Continua a muoversi in pausa e a sessione finita, così vedi il muscolo che si raffredda, e se ti sei scaldato con la fascia collegata prima di avviare la sessione parte già da lì.
 - **% FCmax**: la FC in percentuale della FCmax dell'atleta, con la fascia rossa dall'inizio di Z5. La scritta dice se la FCmax è stimata.
-- **VO2max**: il valore dell'atleta in ml/kg/min, misurato oppure stimato da peso, altezza, età e sesso (vedi *VO2max misurato o stimato*). È una caratteristica dell'atleta, quindi la lancetta resta ferma durante la sessione.
+- **VO2**: il consumo di ossigeno del momento in ml/kg/min, stimato dalla FC con %FCR = %VO2R (Swain e Leutholtz, 1997): sale e scende con la FC. La zona rossa comincia al **VO2max**, scritto sotto, misurato oppure stimato da peso, altezza, età e sesso (vedi *VO2max misurato o stimato*). Il VO2max è il tetto dell'atleta e non cambia durante l'allenamento. La relazione vale a ritmo costante: all'inizio e nei cambi di ritmo la FC è in ritardo, quindi anche il VO2.
 
 Glicogeno, grassi e carboidrati richiedono peso ed età: se manca un dato, un pulsante porta al campo da compilare. Come sono calcolati è spiegato in *Substrati energetici* e *Temperatura muscolare*.
 
@@ -107,7 +111,7 @@ Chrome su Android non fornisce l'intensità radio (RSSI, in dBm) di una fascia c
 
 Con **Impostazioni › Registra anche a schermo spento** (attiva di serie), durante la sessione l'app riproduce una traccia audio inudibile: Android la tratta come un lettore musicale e non sospende la pagina. Compare la notifica PalmHR con la FC aggiornata ogni 5 secondi, da cui puoi anche mettere in pausa e riprendere. I campioni a 1 Hz vengono ricostruiti dalle notifiche delle fasce, quindi anche se Android rallenta i timer i secondi non vanno persi. Quando riaccendi lo schermo l'app dice quanta parte del tempo è stata registrata.
 
-Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR compare come **Interrotta**. Entro 4 ore puoi ricollegare la fascia e toccare **Continua sessione**: i secondi tra la chiusura e la ripresa restano segnati come dati mancanti.
+Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR compare come **Interrotta**. Entro 4 ore, appena la fascia torna, PalmHR chiede se continuarla o iniziarne una nuova (o tocca **Continua sessione**): i secondi tra la chiusura e la ripresa restano segnati come dati mancanti. Una sessione di più di 4 ore prima resta visibile finché non colleghi una fascia: a quel punto va nello **Storico** e la scheda Live riparte da zero.
 
 - Per la massima affidabilità: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».
 - Se avvii musica, video o una chiamata da un'altra app, Android interrompe la traccia e a schermo spento possono mancare dati. In quel caso tieni lo schermo acceso.
