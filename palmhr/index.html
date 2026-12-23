@@ -39,7 +39,8 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 })();
 </script>
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.15">
+<meta name="application-name" content="PalmHR 1.16">
+<meta name="version" content="1.16.0">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -208,6 +209,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 <main>
 
 <div id="warn" class="banner warn" hidden></div>
+<div id="updNote" class="banner row" role="status" hidden><span id="updT"></span><button class="lnk" id="updGo" type="button">Aggiorna</button></div>
 <div id="demoNote" class="banner row" hidden><span>Demo: i dati delle fasce sono simulati.</span><button class="lnk" id="demoStop" type="button">Esci dalla demo</button></div>
 
 <!-- ================= LIVE ================= -->
@@ -1076,7 +1078,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.15 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.16 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -1818,7 +1820,7 @@ function samePairs(used, same, idOf) {
   }
   return out;
 }
-function summaryText(s, profs, same) {
+function summaryText(s, profs, same, known) {
   const lines = ['PalmHR – sessione del ' + fmtIt(s.startWall), 'Durata: ' + fmtDur(s.activeMs)];
   if (s.type) lines.push('Allenamento: ' + s.type);
   const P = c => profs[c] || profs[0], used = CHS.filter(c => s.hr[c].some(validBpm));
@@ -1843,7 +1845,7 @@ function summaryText(s, profs, same) {
     const h = hrvStats(s.rr[c]);
     if (h.rmssd >= 0) lines.push('RMSSD sessione ' + Math.round(h.rmssd) + ' ms · RR medio ' + Math.round(h.meanRR) + ' ms');
     if (s.rr[c].length >= 100) {
-      const th = dfaThresholds(dfaSeries(s, c, rrClean(s.rr[c], s.rrT[c])));
+      const th = known ? known(c) : dfaThresholds(dfaSeries(s, c, rrClean(s.rr[c], s.rrT[c])));
       if (th.ok && (th.hr1 > 0 || th.hr2 > 0)) lines.push('Soglie da DFA α1 (stima, test incrementale): HRVT1 ' + (th.hr1 > 0 ? Math.round(th.hr1) : '—') + ' · HRVT2 ' + (th.hr2 > 0 ? Math.round(th.hr2) : '—') + ' bpm');
     }
     lines.push('Zone ' + modelName(z) + ': ' + thresholdsSummary(z));
@@ -2032,26 +2034,31 @@ function rrClean(rr, rrT, prev) {
   }
   return {x, art, seg, n};
 }
-/* Rimozione del trend con smoothness priors (Tarvainen et al., 2002): z − (I + λ²D₂ᵀD₂)⁻¹z, sistema pentadiagonale risolto con LDLᵀ. */
+/* Rimozione del trend con smoothness priors (Tarvainen et al., 2002): z − (I + λ²D₂ᵀD₂)⁻¹z, sistema pentadiagonale risolto con LDLᵀ.
+   La scomposizione dipende da λ e, solo nelle ultime due righe, dal numero di battiti: si calcola una volta e si riusa per ogni finestra. */
+let spF = null, spW = null;
+function spFactor(L2, n) {
+  if (spF && spF.L2 === L2 && spF.n >= n) return spF;
+  const N = Math.max(512, 2 * n), D = new Float64Array(N), l1 = new Float64Array(N), l2 = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    D[i] = L2 * (i > 1 ? 6 : i ? 5 : 1) + 1 - (i >= 1 ? l1[i - 1] * l1[i - 1] * D[i - 1] : 0) - (i >= 2 ? l2[i - 2] * l2[i - 2] * D[i - 2] : 0);
+    l1[i] = (-L2 * (i ? 4 : 2) - (i >= 1 ? l1[i - 1] * l2[i - 1] * D[i - 1] : 0)) / D[i];
+    l2[i] = L2 / D[i];
+  }
+  spW = [new Float64Array(N), new Float64Array(N)];
+  return spF = {L2, n: N, D, l1, l2};
+}
 function detrendSP(z, lambda) {
   const n = z.length, out = new Float64Array(n);
   if (n < 3) { let m = 0; for (const v of z) m += v / n; for (let i = 0; i < n; i++) out[i] = z[i] - m; return out; }
-  const L2 = lambda * lambda, c = [1, -2, 1];
-  const d = new Float64Array(n), e = new Float64Array(n), f = new Float64Array(n);
-  for (let r = 0; r <= n - 3; r++) for (let u = 0; u < 3; u++) {
-    d[r + u] += L2 * c[u] * c[u];
-    if (u < 2) e[r + u] += L2 * c[u] * c[u + 1];
-    if (u === 0) f[r] += L2 * c[0] * c[2];
-  }
-  for (let i = 0; i < n; i++) d[i] += 1;
-  const D = new Float64Array(n), l1 = new Float64Array(n), l2 = new Float64Array(n), y = new Float64Array(n), t = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    D[i] = d[i] - (i >= 1 ? l1[i - 1] * l1[i - 1] * D[i - 1] : 0) - (i >= 2 ? l2[i - 2] * l2[i - 2] * D[i - 2] : 0);
-    if (i <= n - 2) l1[i] = (e[i] - (i >= 1 ? l1[i - 1] * l2[i - 1] * D[i - 1] : 0)) / D[i];
-    if (i <= n - 3) l2[i] = f[i] / D[i];
-  }
-  for (let i = 0; i < n; i++) y[i] = z[i] - (i >= 1 ? l1[i - 1] * y[i - 1] : 0) - (i >= 2 ? l2[i - 2] * y[i - 2] : 0);
-  for (let i = n - 1; i >= 0; i--) t[i] = y[i] / D[i] - (i <= n - 2 ? l1[i] * t[i + 1] : 0) - (i <= n - 3 ? l2[i] * t[i + 2] : 0);
+  const L2 = lambda * lambda, {D, l1, l2} = spFactor(L2, n), [y, t] = spW, p = n - 3, a = l1[p], b = l2[p];
+  // ultime due righe
+  const Da = L2 * (n > 3 ? 5 : 4) + 1 - a * a * D[p] - (p >= 1 ? l2[p - 1] * l2[p - 1] * D[p - 1] : 0), la = (-2 * L2 - a * b * D[p]) / Da, Db = L2 + 1 - la * la * Da - b * b * D[p];
+  y[0] = z[0]; y[1] = z[1] - l1[0] * y[0];
+  for (let i = 2; i < n - 1; i++) y[i] = z[i] - l1[i - 1] * y[i - 1] - l2[i - 2] * y[i - 2];
+  y[n - 1] = z[n - 1] - la * y[n - 2] - b * y[p];
+  t[n - 1] = y[n - 1] / Db; t[n - 2] = y[n - 2] / Da - la * t[n - 1];
+  for (let i = p; i >= 0; i--) t[i] = y[i] / D[i] - l1[i] * t[i + 1] - l2[i] * t[i + 2];
   for (let i = 0; i < n; i++) out[i] = z[i] - t[i];
   return out;
 }
@@ -2059,27 +2066,25 @@ function detrendSP(z, lambda) {
    retta dei minimi quadrati in ogni scatola; α1 = pendenza di log F(n) su log n. */
 function dfaAlpha1(x) { return dfaRange(x, 4, 16); }
 /* DFA con scatole da s1 a s2 battiti (α1: 4–16, α2: 16–64). */
+let dfS = null;
 function dfaRange(x, s1, s2) {
   const n = x.length;
   if (n < Math.max(50, 3 * s2)) return NaN;
   let mean = 0;
   for (let i = 0; i < n; i++) mean += x[i];
   mean /= n;
-  const y = new Float64Array(n);
-  let acc = 0;
-  for (let i = 0; i < n; i++) { acc += x[i] - mean; y[i] = acc; }
+  // somme cumulate del profilo y, di i·y e di y²: la retta e lo scarto di ogni scatola si ricavano da differenze, senza ripassare i battiti
+  if (!dfS || dfS[0].length <= n) dfS = [0, 1, 2].map(() => new Float64Array(2 * n + 2));
+  const [A, B, Q] = dfS;
+  let y = 0, a = 0, b = 0, q = 0;
+  for (let i = 0; i < n; i++) { y += x[i] - mean; a += y; b += i * y; q += y * y; A[i + 1] = a; B[i + 1] = b; Q[i + 1] = q; }
   let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
   for (let s = s1; s <= s2; s++) {
     const nb = Math.floor(n / s), kx = (s - 1) / 2, sk = s * (s * s - 1) / 12;
     let ss = 0;
-    for (const off of [0, n - nb * s]) for (let b = 0; b < nb; b++) {
-      const o = off + b * s;
-      let ym = 0;
-      for (let k = 0; k < s; k++) ym += y[o + k];
-      ym /= s;
-      let sky = 0, syy = 0;
-      for (let k = 0; k < s; k++) { const v = y[o + k] - ym; sky += (k - kx) * v; syy += v * v; }
-      ss += syy - sky * sky / sk;
+    for (let w = 0; w < 2; w++) for (let k = 0, o = w ? n - nb * s : 0; k < nb; k++, o += s) {
+      const S = A[o + s] - A[o], K = B[o + s] - B[o] - (o + kx) * S;
+      ss += Q[o + s] - Q[o] - S * S / s - K * K / sk;
     }
     const F = Math.sqrt(Math.max(ss, 1e-12) / (2 * nb * s)), lx = Math.log10(s), ly = Math.log10(F);
     sx += lx; sy += ly; sxx += lx * lx; sxy += lx * ly; m++;
@@ -2090,11 +2095,10 @@ function dfaRange(x, s1, s2) {
    λ = 500). x = secondo di sessione al centro della finestra. Finestre escluse (a1 = NaN) se a cavallo di un'interruzione,
    con meno di 100 battiti o con più del 5% di artefatti. fromE: prima fine di finestra da calcolare (per gli aggiornamenti). */
 const DFA_WIN = 120, DFA_STEP = 5, DFA_MAXART = 0.05;
-function dfaSeries(s, ch, cl, fromE) {
+function dfaSeries(s, ch, cl, fromE, known) {
   const tt = s.rrT[ch], n = tt.length, out = [];
   if (n < 100) return out;
-  const idx = new Int32Array(n);
-  for (let j = 0; j < n; j++) idx[j] = activeIndex(s, tt[j]);
+  const idx = known || Int32Array.from(tt, t => activeIndex(s, t));
   let j0 = 0, j1 = 0;
   for (let e = Math.max(DFA_WIN, fromE || 0); e <= s.dt.length; e += DFA_STEP) {
     while (j1 < n && idx[j1] < e) j1++;
@@ -2147,14 +2151,14 @@ const DAY = 86400000;
 function dayNum(ms) { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; }
 function dayDate(n) { const d = new Date(n * DAY); return two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1); }
 /* Riepilogo di una fascia per lo storico: carico con i quattro metodi, intensità, picchi, recuperi, HRV. null senza dati. */
-function sessionSummary(s, ch, p) {
+function sessionSummary(s, ch, p, known) {
   const st = chStats(s, ch, lowerBounds(p));
   if (st.validMs <= 0) return null;
   const arr = s.hr[ch], rc = recoveries(s, ch, p), r60 = rc.filter(r => r.hrr60 != null), hv = hrvStats(s.rr[ch]);
   const mean = (a, fn) => a.length ? a.reduce((t, r) => t + fn(r), 0) / a.length : null, pk = d => { const r = peakWin(arr, d); return r ? r.v : null; };
   let hrvt1 = null, hrvt2 = null;
   if (s.rr[ch].length >= 100) {
-    const th = dfaThresholds(dfaSeries(s, ch, rrClean(s.rr[ch], s.rrT[ch])));
+    const th = known || dfaThresholds(dfaSeries(s, ch, rrClean(s.rr[ch], s.rrT[ch])));
     if (th.ok) { hrvt1 = th.hr1 > 0 ? th.hr1 : null; hrvt2 = th.hr2 > 0 ? th.hr2 : null; }
   }
   const rpe = s.rpe ? s.rpe[ch] : null, mv = mvSum(s, ch, p), ex = mv ? mvBouts(s, ch, p).find(b => b.pctEx != null) : null;
@@ -3815,7 +3819,7 @@ function ingest(i, r) {
     if (htest && htest.ch === i) htRr(r.rr, now);
   }
   while (s.rrBuf.length && s.rrBuf[0][0] < now - 125000) s.rrBuf.shift();   // 2′ per α1 in diretta
-  if (s.state !== 'streaming') { setSt(i, 'streaming'); if (!s.demo) setTimeout(strapBack, 0); } else renderCard(i);
+  if (s.state !== 'streaming') { setSt(i, 'streaming'); if (!s.demo) setTimeout(strapBack, 0); } else if (tab === 'live' && document.visibilityState === 'visible') renderCard(i);
 }
 function current(i, now) {
   const s = sensors[i];
@@ -4266,6 +4270,7 @@ function buildLab() {
     const kp = `<div class="kpis" id="k-l${T.id}"></div>`, cv = `<canvas class="cv${t === PMD_ECG ? ' ecg' : ''}" id="cv-l${T.id}" role="img" aria-label="${T.n} in diretta"></canvas>`;
     return `<div class="card chartcard kp" id="cc-l${T.id}" hidden><div class="ch-h"><h2>${T.n}</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>${tools}${t === PMD_ECG ? cv + kp : kp + cv}<div class="sum" id="sum-l${T.id}"></div>${how}</div>`;
   }).join('');
+  $('cv-lecg').addEventListener('contextrestored', ecgRenew);
   for (const t of LABO) DRAW['cv-l' + LABT[t].id] = t === PMD_ECG ? drawEcg : t === PMD_PPI ? drawPpi : t === PMD_ACC ? cv => moveOn() ? drawMove(cv) : drawAxes(cv, t) : cv => drawAxes(cv, t);
 }
 function labPickI() {
@@ -4359,7 +4364,7 @@ function labStep(now) {
     lab.last = now;
     for (const t of ids) { const cv = $('cv-l' + LABT[t].id); if (t === PMD_ACC && moveOn()) continue; if (canDraw(cv)) { try { DRAW[cv.id](cv); } catch (e) { console.error(e); } } }
   }
-  if (ids.some(t => t !== PMD_ACC || !moveOn())) lab.raf = requestAnimationFrame(labStep);
+  if (ids.some(t => t !== PMD_ACC || !moveOn())) lab.raf = setTimeout(() => { lab.raf = requestAnimationFrame(labStep); }, lab.last === now ? 22 : 0);
 }
 /* Campione da mostrare ora: poco indietro rispetto ai dati, che arrivano a pacchetti, così il tracciato scorre senza scatti. */
 function labHead(st) {
@@ -4370,17 +4375,35 @@ function labHead(st) {
   return st.head;
 }
 const ECG_PAPER = ['#260F0B', '#4B1F17'];
-function drawEcg(cv) {
-  const s = sensors[lab.i], st = s && s.labSt[PMD_ECG], c = setup(cv);
-  if (!c) return;
-  const {g, W, H, k} = c, T = lab.win * Math.max(1, W / 440), pps = W / T, u = pps * .04;
-  g.lineWidth = 1;
+/* Carta millimetrata: si disegna una volta e poi si copia. */
+let ecgGrid = null;
+function ecgPaper(cv, W, H, u) {
+  const dpr = window.devicePixelRatio || 1, key = [cv.width, cv.height, u.toFixed(4)].join();
+  if (ecgGrid && ecgGrid.k === key) return ecgGrid.c;
+  const c = ecgGrid ? ecgGrid.c : document.createElement('canvas'), g = c.getContext('2d');
+  c.width = cv.width; c.height = cv.height; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineWidth = 1;
   if (u >= 3.6) { g.strokeStyle = ECG_PAPER[0]; for (let x = u, j = 1; x < W; x += u, j++) if (j % 5) vline(g, Math.round(x) + .5, 0, H); for (let y = u, j = 1; y < H; y += u, j++) if (j % 5) hline(g, 0, Math.round(y) + .5, W); }
   g.strokeStyle = ECG_PAPER[1];
   for (let x = 0; x <= W; x += u * 5) vline(g, Math.round(x) + .5, 0, H);
   for (let y = 0; y <= H; y += u * 5) hline(g, 0, Math.round(y) + .5, W);
-  if (!st || !st.N || !st.n) { emptyMsg(c, st && st.state === 'on' ? 'In attesa dei primi battiti: la fascia deve essere indossata e umida' : 'Avvio dell’ECG…'); return; }
-  const src = lab.filt ? st.f[0] : st.buf[0], head = labHead(st), fs = st.fs, gap = Math.max(.12, 16 / pps), now = performance.now();
+  ecgGrid = {k: key, c};
+  return c;
+}
+/* In secondo piano Android può svuotare la memoria grafica: al rientro carta e tracciato si rifanno da capo. */
+function ecgRenew() { ecgGrid = null; const cv = $('cv-lecg'); if (cv) cv.ecg = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ecgRenew(); });
+/* Tracciato come su un monitor: il pennino avanza e cancella ciò che trova. Tra un fotogramma e l'altro cambia solo la striscia intorno al pennino:
+   il resto si ridisegna quando cambia la scala o il pennino torna a sinistra. */
+function drawEcg(cv) {
+  const s = sensors[lab.i], st = s && s.labSt[PMD_ECG], W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  const T = lab.win * Math.max(1, W / 440), pps = W / T, u = pps * .04;
+  if (!st || !st.N || !st.n) {
+    const c = setup(cv); cv.ecg = null;
+    c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.drawImage(ecgPaper(cv, W, H, u), 0, 0); const d = window.devicePixelRatio || 1; c.g.setTransform(d, 0, 0, d, 0, 0);
+    emptyMsg(c, st && st.state === 'on' ? 'In attesa dei primi battiti: la fascia deve essere indossata e umida' : 'Avvio dell’ECG…'); return;
+  }
+  const src = lab.filt ? st.f[0] : st.buf[0], head = labHead(st), fs = st.fs, now = performance.now();
   if (!st.rng || now - st.rng.t > 500 || st.rng.f !== lab.filt || st.rng.W !== W) {       // guadagno e centro dagli ultimi secondi
     const m = Math.min(st.n, Math.round(fs * Math.max(4, Math.min(T, 12)))), a = [];
     for (let j = st.n - m; j < st.n; j += 1) { const v = src[j % st.N]; if (isFinite(v)) a.push(v); }
@@ -4388,25 +4411,45 @@ function drawEcg(cv) {
     if (a.length > fs) {
       const lo = a[Math.floor(a.length * .004)], hi = a[Math.ceil(a.length * .996) - 1], old = st.rng && st.rng.f === lab.filt && st.rng.W === W ? st.rng : null;
       const need = (hi - lo) / 1000 * 10 * u, opts = [.25, .5, 1, 2, 4, 8], fit = opts.filter(G => need * G <= H * .72).pop() || .25;
-      const G = old && need * old.G <= H * .86 && need * old.G >= H * .26 ? old.G : fit, mid = (lo + hi) / 2;
-      st.rng = {t: now, f: lab.filt, W, G, mid: old && old.G === G ? old.mid + (mid - old.mid) * .25 : mid};
+      const G = old && need * old.G <= H * .86 && need * old.G >= H * .26 ? old.G : fit, mid = (lo + hi) / 2, d = old && old.G === G ? (mid - old.mid) * .25 : 0;
+      st.rng = {t: now, f: lab.filt, W, G, mid: old && old.G === G ? old.mid + (Math.abs(d) * 10 * u * G / 1000 > .5 ? d : 0) : mid};      // sotto mezzo punto il centro resta fermo
     } else if (!st.rng) st.rng = {t: 0, f: lab.filt, W, G: 1, mid: 0};
   }
+  ecgPaint(cv, st, src, {W, H, T, pps, u, head});
+}
+function ecgPaint(cv, st, src, {W, H, T, pps, u, head}) {
+  const dpr = window.devicePixelRatio || 1, full = cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr), k = isFs(cv) ? 1.35 : 1, fs = st.fs, gap = Math.max(.12, 16 / pps);
   const G = st.rng.G, py = 10 * u * G / 1000, y0 = H * .53, Y = v => y0 - (v - st.rng.mid) * py, X = j => (j / fs % T) * pps;
-  const from = Math.max(0, st.n - st.N + 2, Math.ceil(head - (T - gap) * fs)), to = Math.floor(head);
+  const from = Math.max(0, st.n - st.N + 2, Math.ceil(head - (T - gap) * fs)), to = Math.floor(head), pk = st.pk.filter(p => p >= from && p <= head), lap = Math.floor(to / fs / T);
+  const rr = new Map(st.rr), key = [W, H, dpr, k, T, G, st.rng.mid, lab.filt, lab.i, FONT].join('|'), was = cv.ecg, xt = X(to), xf = X(from), np = pk.length, last = np ? pk[np - 1] : -1, tag = rr.get(last) || 0;
+  let part = null;
+  if (!full && was && was.st === st && was.key === key && was.lap === lap && was.to <= to && (from === 0 ? was.from === 0 : xf > xt && was.from > 0 && X(was.from) <= xf)) {
+    // striscia da ridisegnare: dal pennino di prima, con il suo alone, al primo battito del giro precedente, che perde la sua scritta quando il pennino cancella quello prima
+    let x0 = X(was.to) - 26 * k, x1 = Math.max(xt + 27 * k, from ? xf + 6 * k : 0, from && np && X(pk[0]) >= xf ? X(pk[0]) + 7 * k : 0);
+    if (was.last !== last || was.tag !== tag) x0 = np > 1 && X(pk[np - 2]) < X(last) ? Math.min(x0, X(pk[np - 2]) - 6 * k) : Math.min(x0, X(last) - 6 * k);      // nuovo battito: compare anche il suo intervallo RR
+    part = [Math.floor(x0 * dpr), Math.ceil(x1 * dpr), x0, x1];
+  }
+  const g = part ? cv.getContext('2d') : setup(cv).g, bw = cv.width, bh = cv.height, a = part ? Math.max(0, part[0]) : 0, b = part ? Math.min(bw, part[1]) : bw;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (part) { g.save(); g.beginPath(); g.rect(a, 0, b - a, bh); g.clip(); g.clearRect(a, 0, b - a, bh); }
+  g.drawImage(ecgPaper(cv, W, H, u), a, 0, b - a, bh, a, 0, b - a, bh);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.strokeStyle = C.ink; g.lineWidth = 1.7 * k; g.lineJoin = 'round'; g.lineCap = 'round';
   g.beginPath();
-  let pen = false, px = -1;
-  for (let j = from; j <= to; j++) {
-    const v = src[j % st.N], x = X(j);
-    if (!isFinite(v) || j >= st.n) { pen = false; continue; }
-    if (pen && x > px) g.lineTo(x, Y(v)); else g.moveTo(x, Y(v));
-    pen = true; px = x;
-  }
+  const run = (j0, j1) => {
+    let pen = false, px = -1;
+    for (let j = j0; j <= j1; j++) {
+      const v = src[j % st.N], x = X(j);
+      if (!isFinite(v) || j >= st.n) { pen = false; continue; }
+      if (pen && x > px) g.lineTo(x, Y(v)); else g.moveTo(x, Y(v));
+      pen = true; px = x;
+    }
+  };
+  const far = px => Math.ceil((px + 4 * k) / pps * fs) + 2;      // campioni che coprono px punti
+  if (part) { run(Math.max(from, to - far(xt - part[2])), to); if (from) run(from, Math.min(to, from + far(part[3] - xf))); } else run(from, to);
   g.stroke();
   // picchi R e intervalli RR
   g.font = cf(14 * k, 700); g.textAlign = 'center'; g.textBaseline = 'top';
-  const pk = st.pk.filter(p => p >= from && p <= head), rr = new Map(st.rr);
   pk.forEach((p, q) => {
     const x = X(p);
     g.fillStyle = SC[lab.i]; g.beginPath(); g.moveTo(x - 5 * k, 0); g.lineTo(x + 5 * k, 0); g.lineTo(x, 7 * k); g.closePath(); g.fill();
@@ -4414,11 +4457,13 @@ function drawEcg(cv) {
     if (v && x1 < x && x - x1 > 28 * k) { g.fillStyle = C.ink2; g.fillText(String(Math.round(v)), (x + x1) / 2, 2); }
   });
   const lv = src[Math.max(0, Math.min(st.n - 1, to)) % st.N];
-  if (isFinite(lv)) { g.save(); g.shadowColor = 'rgba(255,75,46,.8)'; g.shadowBlur = 10 * k; g.fillStyle = '#FF4B2E'; g.beginPath(); g.arc(X(to), Y(lv), 3.4 * k, 0, 7); g.fill(); g.restore(); }
+  if (isFinite(lv)) { g.save(); g.shadowColor = 'rgba(255,75,46,.8)'; g.shadowBlur = 10 * k; g.fillStyle = '#FF4B2E'; g.beginPath(); g.arc(xt, Y(lv), 3.4 * k, 0, 7); g.fill(); g.restore(); }
   g.textAlign = 'left'; g.textBaseline = 'bottom'; g.font = cf(13 * k); g.fillStyle = C.ink2;
   const cap = 'Quadrato: 0,2 s, ' + dec(.5 / G, 4).replace(/0+$/, '').replace(/,$/, '') + ' mV', cw = g.measureText(cap).width;
   g.save(); g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(0, H - 19 * k, cw + 10 * k, 19 * k); g.restore();
   g.fillText(cap, 4 * k, H - 3 * k);
+  if (part) g.restore();
+  cv.ecg = {st, key, lap, to, from, last, tag};
 }
 const AXC = ['#338CED', '#D28E05', '#E24D8B'];   // X, Y e Z: tre colori verificati sul fondo scuro
 function drawAxes(cv, type) {
@@ -5278,7 +5323,7 @@ function tick() {
   if (live.hr[0].length > 1800) for (const c of CHS) live.hr[c].shift();
   flush();
   for (const c of CHS) if (mvQ[c].length) mvTake(c);
-  warmTick(); pmdWatch(now);
+  warmTick(); pmdWatch(now); hrvKeep();
   for (const s of sensors) {                            // batteria: rilettura ogni 5 minuti
     if (s.batCh && s.state === 'streaming' && now - s.batAt > 300000) {
       s.batAt = now;
@@ -5473,6 +5518,8 @@ document.addEventListener('visibilitychange', () => {
   flush();
   updateWake();
   renderAll();
+  if (tab === 'hist') renderHist();
+  if (tab === 'hrv' && !htest) renderHrv();
   if (bgMark && ses.state !== 'idle' && Date.now() - bgMark.at >= 30000) bgReport(bgMark.idx);
   bgMark = null;
 });
@@ -5515,7 +5562,7 @@ function download(name, text, type) {
   toast('File salvato: ' + name);
 }
 const profAll = () => CHS.map(c => zones(c));
-const summaryNow = () => summaryText(ses, profAll(), sesSame());
+const summaryNow = () => summaryText(ses, profAll(), sesSame(), c => hrvFor(c).thr);
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('Riepilogo copiato'); }
   catch (e) { info('Riepilogo', t); }
@@ -5680,7 +5727,7 @@ function setSec(sec) {
   for (const x of ['int', 'load', 'hrv', 'mov', 'en', 'cmp']) $('gs-' + x).hidden = x !== sec;
   $('gch').hidden = sec === 'cmp' || activeChs().length < 2;
   for (const id in hov) delete hov[id];
-  if (tab === 'chart') { window.scrollTo(0, 0); sched(...CHART_IDS); }
+  if (tab === 'chart') { window.scrollTo(0, 0); drawHold = true; sched(...CHART_IDS); }
 }
 function renderDemoUi() {
   $('demoNote').hidden = !demo;
@@ -6671,22 +6718,30 @@ const SEQ0 = [91, 82, 153], SEQ1 = [214, 208, 255];
 const seqColor = t => 'rgb(' + SEQ0.map((c0, j) => Math.round(c0 + (SEQ1[j] - c0) * t)).join(',') + ')';
 const pctMax = (ch, v) => Math.round(100 * v / zones(ch).hrMax);
 
-/* Cache per fascia: RR puliti, istante di ogni battito, finestre DFA α1 (aggiornate solo in coda) e soglie. */
+/* Cache per fascia: RR puliti, secondo di sessione di ogni battito, finestre DFA α1 e soglie. Si allunga solo la coda; riparte da zero se la
+   sessione è un'altra o se i suoi dati sono stati riscritti (fasce unite dalla memoria della H10). */
 const hrvCache = chFill(null);
 function hrvFor(ch) {
-  const rr = ses.rr[ch], key = ses.startWall + ':' + ch;
+  const rr = ses.rr[ch], tt = ses.rrT[ch], N = ses.dt.length, key = ses.startWall + ':' + ch;
   let h = hrvCache[ch];
-  if (!h || h.key !== key || h.n > rr.length) h = hrvCache[ch] = {key, n: -1, len: -1, cl: null, idx: null, wins: [], thr: null};
-  if (h.n !== rr.length || h.len !== ses.dt.length) {
-    h.cl = rrClean(rr, ses.rrT[ch], h.cl);
-    h.idx = Int32Array.from(ses.rrT[ch], t => activeIndex(ses, t));
+  if (!h || h.key !== key || h.rr !== rr || h.wall !== ses.wall || h.n > rr.length || h.len > N) h = hrvCache[ch] = {key, rr, wall: ses.wall, n: 0, len: 0, cl: null, idx: new Int32Array(0), wins: [], thr: null};
+  if (h.n !== rr.length || h.len !== N) {
+    h.cl = rrClean(rr, tt, h.cl);
+    let j = h.n;
+    while (j > 0 && h.idx[j - 1] >= h.len - 1) j--;          // i battiti dell'ultimo secondo possono passare a quello dopo
+    const idx = new Int32Array(rr.length);
+    idx.set(h.idx.subarray(0, j));
+    for (; j < rr.length; j++) idx[j] = activeIndex(ses, tt[j]);
+    h.idx = idx;
     const from = h.wins.length ? h.wins[h.wins.length - 1].e - 15 : 0;
-    h.wins = h.wins.filter(w => w.e < from).concat(dfaSeries(ses, ch, h.cl, from));
+    h.wins = h.wins.filter(w => w.e < from).concat(dfaSeries(ses, ch, h.cl, from, idx));
     h.thr = dfaThresholds(h.wins);
-    h.n = rr.length; h.len = ses.dt.length;
+    h.n = rr.length; h.len = N;
   }
   return h;
 }
+/* Durante la sessione α1 si aggiorna a turno, una fascia al secondo: aprendo la sezione HRV i conti sono già fatti. */
+function hrvKeep() { const c = ses.dt.length % CH; if (ses.state === 'rec' && ses.rr[c].length >= 100) hrvFor(c); }
 
 /* Curva dei picchi: una fascia (Intensità) o le due a confronto. */
 function drawPeak(cv) {
@@ -7112,11 +7167,12 @@ async function archLoad() {
   try { arch.idx = await idb.all('idx'); arch.tests = await idb.all('hrv'); } catch (e) { arch.err = true; }
   arch.ready = true;
   if (ses.state === 'stop' && ses.dt.length && !arch.idx.some(r => r.id === ses.startWall)) await archiveSession(ses);
+  if (arch.idx.length) keepStore();
   archDone();
   renderHist();
 }
 /* Riepilogo di una sessione per lo Storico (una voce per fascia, col profilo usato per quella fascia). */
-const idxOf = (id, s, same, prof) => ({id, t: id, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, type: s.type || '', sum: mvShare(CHS.map(ch => s.has[ch] ? sessionSummary(s, ch, prof[same ? 0 : ch] || prof[0]) : null), same)});
+const idxOf = (id, s, same, prof) => ({id, t: id, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, type: s.type || '', sum: mvShare(CHS.map(ch => s.has[ch] ? sessionSummary(s, ch, prof[same ? 0 : ch] || prof[0], s === ses && s.rr[ch].length >= 100 ? hrvFor(ch).thr : null) : null), same)});
 function mvShare(l, same) { const q = same && l.find(x => x && x.mvSteps != null); if (q) for (const x of l) if (x && x.mvSteps == null) for (const k of ['mvSteps', 'mvLoad', 'xi', 'hrex']) x[k] = q[k]; return l; }
 async function archiveSession(s) {
   if (!s || !s.dt || !s.dt.length || !s.startWall) return false;
@@ -7130,6 +7186,7 @@ async function archivePut(s, prof, same) {
   try { await idb.set(rec.id, rec, 'ses'); await idb.set(rec.id, ix, 'idx'); }
   catch (e) { toast('Archivio non disponibile su questo browser: esporta i dati dalla scheda Zone'); return false; }
   arch.idx = arch.idx.filter(r => r.id !== ix.id).concat([ix]);
+  keepStore();
   if (tab === 'hist') renderHist();
   return true;
 }
@@ -7882,13 +7939,27 @@ const pend = new Set();
 let raf = 0;
 function sched(...ids) {
   for (const id of ids) pend.add(id);
-  if (raf) return;
-  raf = requestAnimationFrame(() => {
-    raf = 0;
-    const list = [...pend];
-    pend.clear();
-    for (const id of list) { const cv = $(id); if (cv && canDraw(cv)) { try { DRAW[id](cv); } catch (e) { console.error(e); } } }
-  });
+  if (!raf) raf = requestAnimationFrame(drawPend);
+}
+/* Prima i grafici sullo schermo, poi gli altri. Dopo 8 ms il resto passa al fotogramma seguente: con sessioni lunghe i tocchi rispondono
+   subito e i grafici compaiono uno dopo l'altro. Appena cambiata scheda il primo fotogramma mostra solo la scheda nuova. */
+let drawHold = false;
+function drawPend() {
+  raf = 0;
+  if (drawHold) { drawHold = false; raf = requestAnimationFrame(drawPend); return; }
+  const t0 = performance.now(), todo = [];
+  for (const id of pend) {
+    const cv = $(id);
+    if (!cv || !canDraw(cv)) { pend.delete(id); continue; }
+    const r = cv.getBoundingClientRect();
+    todo.push([r.bottom > 0 && r.top < innerHeight ? 0 : 1, id, cv]);
+  }
+  todo.sort((a, b) => a[0] - b[0]);
+  for (let k = 0; k < todo.length; k++) {
+    if (k && performance.now() - t0 > 8) { raf = requestAnimationFrame(drawPend); return; }
+    pend.delete(todo[k][1]);
+    try { DRAW[todo[k][1]](todo[k][2]); } catch (e) { console.error(e); }
+  }
 }
 const redrawAll = () => sched('chart', ...CHART_IDS);
 
@@ -9092,7 +9163,7 @@ window.palmApk = (v, url) => { if (!keepNeed()) ask('App Android ' + v, 'C’è 
 function go(t) {
   if (tab === 'set' && t !== 'set' && formState() !== setSnap && !saveSettings()) return;   // modifiche salvate uscendo, o si resta per correggerle
   if (tab === 'lab' && t !== 'lab') labLeave();
-  tab = t;
+  tab = t; drawHold = true;
   for (const x of ['live', 'chart', 'zone', 'hrv', 'lab', 'hist']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
   $('p-set').hidden = t !== 'set';
   if (t === 'set') $('vwNote').hidden = VIEW.z === 1;
@@ -9103,7 +9174,7 @@ function go(t) {
   if (t === 'hrv') renderHrv();
   if (t === 'lab') labEnter(); else renderLab();
   updateWake();
-  if (t === 'live') { sched('chart', 'cv-sig'); tachTick(); }
+  if (t === 'live') { CHS.forEach(renderCard); sched('chart', 'cv-sig'); tachTick(); }
   if (t === 'chart') { renderChartsNote(); sched(...CHART_IDS); }
   window.scrollTo(0, 0);
 }
@@ -9129,10 +9200,11 @@ function renderAll() {
 }
 function onTickUi() {
   if (document.visibilityState !== 'visible') return;
-  for (const i of CHS) if (!$('sc' + i).hidden) renderCard(i);
+  if (tab === 'live') for (const i of CHS) if (!$('sc' + i).hidden) renderCard(i);
   tachTick();
   if (tab === 'lab') { labTime(); labKpis(); labRun(); }
   $('timer').textContent = fmtDur(ses.activeMs);
+  if (updV) renderUpd();
   if (sesActive(ses)) { renderChip(); renderQuick(); }
   const fs = document.querySelector('.chartcard.max') || document.fullscreenElement;
   if (fs) { if (fs.id === 'disp') renderDisplay(); else { const cv = fs.querySelector('canvas'); if (cv) sched(cv.id); } return; }
@@ -9312,7 +9384,37 @@ if (document.fonts) document.fonts.ready.then(() => { readFont(); tachFont++; ta
 idb.get('font').then(rec => { if (rec && rec.buf) return applyUserFont(rec.buf, rec.name || 'Carattere caricato', false); }).catch(() => {});
 if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(d => { permitted = d; }).catch(() => {});
 if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluetooth.addEventListener('availabilitychanged', renderWarn);
-if (!NAT && 'serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* ---------- aggiornamenti e spazio ----------
+   La pagina si apre dalla copia sul telefono. Se il service worker trova una versione nuova la scarica e avvisa: se nessuno ha ancora toccato lo
+   schermo la pagina si ricarica da sola, altrimenti compare un avviso, mai durante una sessione. Alla prossima apertura la versione nuova c'è comunque. */
+const APP_V = '1.16.0';
+let updV = '', touched = false;
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = true; }, {capture: true, once: true});
+const busyNow = () => keepNeed() || !!htest || sensors.some(s => s.wanted);
+function newVersion(v, page) {
+  if (!v || (v === APP_V && !page)) return;
+  let done = false;
+  try { done = sessionStorage.getItem('palmhr.upd') === v; sessionStorage.setItem('palmhr.upd', v); } catch (e) { done = true; }
+  if (!done && !touched && !busyNow() && !canContinue() && performance.now() < 15000) { location.reload(); return; }
+  updV = v; renderUpd();
+}
+function renderUpd() { const n = $('updNote'), on = !!updV && !busyNow(); if (n.hidden === on) n.hidden = !on; if (on) $('updT').textContent = 'C’è una versione nuova' + (updV === APP_V ? '' : ': PalmHR ' + updV.replace(/\.0$/, '')); }
+$('updGo').addEventListener('click', () => { if (busyNow() || (tab === 'set' && formState() !== setSnap && !saveSettings())) return; location.reload(); });
+if (!NAT && 'serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
+  const sw = navigator.serviceWorker;
+  sw.addEventListener('message', e => { if (e.data && e.data.palmhr === 'new') newVersion(e.data.v, e.data.page); });
+  if (sw.controller) sw.controller.postMessage({palmhr: 'ask'});
+  sw.register('sw.js').catch(() => {});
+  let seen = Date.now();                                    // app lasciata aperta per giorni: si ricontrolla quando torna in primo piano
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - seen > 6 * 3600e3) { seen = Date.now(); sw.getRegistration().then(r => r && r.update()).catch(() => {}); } });
+}
+/* Con sessioni in archivio si chiede a Chrome di non cancellarle quando il telefono ha poco spazio (Chrome decide da solo, senza finestre). */
+let kept = false;
+function keepStore() {
+  if (kept || NAT || !navigator.bluetooth || !navigator.storage || !navigator.storage.persist) return;
+  kept = true;
+  navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+}
 if (NAT) nativeUi(); else $('apkBox').hidden = !/Android/i.test(navigator.userAgent) || !APK_READY;
 renderAll();
 archLoad();

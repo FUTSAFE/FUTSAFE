@@ -1,4 +1,4 @@
-# PalmHR 1.15 – web app installabile
+# PalmHR 1.16 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
 
@@ -9,6 +9,10 @@ Prima si chiamava DualHR: il vecchio indirizzo (…/dualhr/) porta qui, e atleti
 ## Installarla sul telefono
 
 Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a schermata Home*). Si apre con la sua icona e funziona anche offline (il Bluetooth va comunque acceso). Il Bluetooth dal browser funziona solo da un indirizzo `https://` in Chrome: non dall'anteprima dentro altre app né su iPhone/iPad.
+
+### Apertura e versioni nuove
+
+Dopo la prima visita PalmHR si apre sempre dalla copia salvata sul telefono, quindi parte subito anche dove la rete è debole o assente. Intanto controlla se sul sito c'è una versione nuova e la scarica: se non hai ancora toccato lo schermo la pagina si ricarica da sola, altrimenti compare l'avviso **Aggiorna**. Con una fascia collegata o una sessione in corso non succede nulla, e l'avviso compare dopo. Se lo ignori, la versione nuova si apre la volta successiva.
 
 ### Se la pagina appare lontana
 
@@ -291,7 +295,7 @@ Ogni sessione terminata finisce nello **Storico** con i suoi indicatori, l'atlet
 
 **Modifica** su una sessione cambia l'atleta di ogni fascia e il tipo di allenamento. Se cambi atleta, zone e carico si ricalcolano con il profilo del nuovo atleta; se cambi solo il tipo, resta il profilo salvato con la sessione.
 
-Le sessioni restano nella memoria del browser di quel telefono: **Esporta archivio** crea una copia di sicurezza in .json, **Importa archivio** la ricarica (anche su un altro telefono). Riaprendo una sessione, le zone usano il profilo attuale dell'atleta associato, o quello salvato con la sessione se l'atleta è stato eliminato.
+Le sessioni restano nella memoria del browser di quel telefono: **Esporta archivio** crea una copia di sicurezza in .json, **Importa archivio** la ricarica (anche su un altro telefono). Dalla prima sessione archiviata l'app chiede a Chrome di non cancellarle quando il telefono ha poco spazio; Chrome può non concederlo, e cancellando i dati del sito si perdono comunque. Riaprendo una sessione, le zone usano il profilo attuale dell'atleta associato, o quello salvato con la sessione se l'atleta è stato eliminato.
 
 ## Test HRV in stile Kubios
 
@@ -320,7 +324,10 @@ Per una coppia di fasce sulla stessa persona (con «stesso atleta» tutte le cop
 
 ## Consumo
 
-Le parti che non si vedono non si ridisegnano: contagiri fermi nelle altre schede o fuori dallo schermo, grafici aggiornati solo mentre registri (dopo 15′ ogni 2 s, dopo un'ora ogni 5). Le lancette ridisegnano solo la zona che attraversano, a 60 fotogrammi al secondo nelle corse ampie e 30 per un battito in più o in meno.
+- Le parti che non si vedono non si ridisegnano: contagiri fermi nelle altre schede o fuori dallo schermo, grafici aggiornati solo mentre registri (dopo 15′ ogni 2 s, dopo un'ora ogni 5).
+- Le lancette ridisegnano solo la zona che attraversano, a 60 fotogrammi al secondo nelle corse ampie e 30 per un battito in più o in meno. L'ECG ridisegna solo la striscia intorno al pennino, circa un settimo del tracciato.
+- Aprendo una scheda si vede subito la scheda, poi i grafici uno dopo l'altro, a partire da quelli sullo schermo.
+- DFA α1 si calcola man mano durante la sessione, una fascia al secondo: aprendo **Grafici › HRV** o fermando la sessione i conti sono già fatti.
 
 ## Schermo intero
 
@@ -347,7 +354,7 @@ La cartella funziona su qualsiasi hosting statico in https, per esempio GitHub P
 | file | contenuto |
 |---|---|
 | `index.html` | l'app completa, carattere incluso (funziona anche da sola) |
-| `manifest.webmanifest`, `sw.js` | installazione come app e uso offline |
+| `manifest.webmanifest`, `sw.js` | installazione come app, apertura dalla copia sul telefono e uso offline |
 | `version.json` | versione pubblicata |
 | `icon-*.png` | icone |
 | `OFL-font.txt` | licenza del carattere incluso |
