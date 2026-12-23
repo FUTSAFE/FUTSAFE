@@ -1,4 +1,4 @@
-# PalmRide 1.5 – web app installabile
+# PalmRide 1.6 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -36,13 +36,17 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
+Le salite pronte seguono la strada vera, tornante per tornante: dove il calcolo sceglierebbe sentieri o scorciatoie ci sono punti di passaggio in più. Le quote vengono dai rilievi usati da BRouter, più puliti del modello del terreno; ponti e gallerie sono riconosciuti.
+
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
 
 ### Cartelloni, tifosi e scritte con il tuo nome
 
 Lungo tutti i percorsi trovi cartelloni, bandiere, striscioni sopra la strada, gruppetti di tifosi e scritte sull'asfalto che ti incitano per nome; in salita sono più fitti. I cartelloni stanno solo dove c'è posto: niente case, acqua o altre strade. Tra i palazzi diventano transenne a filo del bordo.
 
-Il nome si chiede alla prima partenza e si cambia nella pagina **Ciclista**. Per toglierli: menu di pausa → **Cartelloni, tifosi e scritte sull'asfalto**.
+Tra un cartellone di tifo e l'altro c'è uno **spazio pubblicitario**: poster grandi dove c'è posto, manifesti da marciapiede o transenne in città. Gli stessi annunci si alternano sui tabelloni a bordo campo degli stadi. Testi e colori stanno in `src/pubblicita.js`.
+
+Il nome si chiede alla prima partenza e si cambia nella pagina **Ciclista**. Compare anche **sulla schiena della maglia**, sopra il numero: in **Nome sulla maglia** puoi scriverne un altro, per esempio il cognome, o lasciarlo vuoto per non averlo. Per toglierli: menu di pausa → **Cartelloni, tifosi e scritte sull'asfalto**.
 
 ### Gli stadi in 3D
 
