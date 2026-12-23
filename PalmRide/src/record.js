@@ -1,5 +1,5 @@
 // Registrazione a 1 Hz e analisi dell'uscita.
-import { normalized } from './workout.js';
+import { normalized, TOLL } from './workout.js';
 
 export const ZPCT = [50, 60, 70, 80, 90]; // limiti inferiori di Z1…Z5 in % della FCmax, come in PalmHR
 export const zoneOf = (hr, hrMax) => { if (!hr) return -1; const p = hr / hrMax * 100; for (let k = 4; k >= 0; k--) if (p >= ZPCT[k]) return k; return -1; };
@@ -26,16 +26,19 @@ export function summarize(ride, at) {
   const dist = n ? c.d[n - 1] - c.d[0] : 0, moving = Array.from(c.v).filter(v => v > 0.4).length, np = normalized(w), real = meta.power === 'misurata';
   const out = { sec: n, moving, dist, up, down, vAvg: moving ? dist / moving : 0, vMax: top(ok(c.v)) || 0, hrAvg: mean(hr), hrMax: top(hr), wAvg: mean(w), wMax: top(w), np: w.length >= 30 ? np : null, cadAvg: mean(cad), cadMax: top(cad), zones, below, trimp: zones.reduce((s, t, k) => s + t / 60 * (k + 1), 0), kj: w.reduce((a, b) => a + b, 0) / 1000, real };
   if (out.np) { out.IF = np / at.ftp; out.tss = n / 3600 * out.IF ** 2 * 100; }
+  const q = inCadenza(c, c.ts.keys()); if (q !== null) out.cadIn = q;
   // Disaccoppiamento potenza:FC tra le due metà, solo con watt misurati e almeno 20 minuti.
   if (real && n >= 1200 && hr.length > n * 0.9) { const h = n >> 1, e = (a, b) => { const p = normalized(ok(c.w.slice(a, b))), f = mean(ok(c.hr.slice(a, b))); return p / f; }, a = e(0, h), b = e(h, n); if (a > 0) out.drift = (a - b) / a * 100; }
   return out;
 }
+// Quota dei secondi entro la tolleranza dalla cadenza chiesta, tra quelli in cui il sensore c'era.
+function inCadenza(c, ix) { let n = 0, ok = 0; for (const j of ix) if (Number.isFinite(c.tc[j]) && Number.isFinite(c.cad[j])) { n++; if (Math.abs(c.cad[j] - c.tc[j]) <= TOLL) ok++; } return n ? ok / n : null; }
 // Confronto obiettivo / svolto per ogni tratto dell'allenamento.
 export function perBlock(ride) {
   const { c, meta } = ride, segs = meta.workout?.segs; if (!segs) return [];
   return segs.map((s, i) => {
     const ix = []; for (let k = 0; k < c.seg.length; k++) if (c.seg[k] === i) ix.push(k); if (!ix.length) return null;
-    const m = k => mean(ix.map(j => c[k][j]).filter(Number.isFinite)); return { name: s.name, sec: ix.length, plan: s.sec, target: s.a === null ? null : (s.a + s.b) / 2, cadT: s.cad, w: m('w'), cad: m('cad'), hr: m('hr') };
+    const m = k => mean(ix.map(j => c[k][j]).filter(Number.isFinite)); return { name: s.name, sec: ix.length, plan: s.sec, target: s.a === null ? null : (s.a + s.b) / 2, cadT: s.cad && s.cad2 ? (s.cad + s.cad2) / 2 : s.cad, cadDa: s.cad2 ? s.cad : null, cadA: s.cad2 || null, dentro: inCadenza(c, ix), w: m('w'), cad: m('cad'), hr: m('hr') };
   }).filter(Boolean);
 }
 export function toCsv(ride) {

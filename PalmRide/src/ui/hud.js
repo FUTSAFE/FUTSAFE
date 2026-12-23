@@ -1,6 +1,7 @@
 // Quadro in corsa: cuore, watt, cadenza, strada, allenamento, altimetria.
 import { fitCanvas, misura, profiloInCorsa, rimisura } from './profile.js';
 import { drawWorkout } from './allenamento.js';
+import { TOLL } from '../workout.js';
 import { zoneOf } from '../record.js';
 import { settings } from '../store.js';
 import { $, km, num, time } from './fmt.js';
@@ -8,10 +9,10 @@ import { $, km, num, time } from './fmt.js';
 let R = null, full = true, note = 0, voice = null, audio = null, last = {};
 const put = (q, t) => { if (last[q] !== t) { last[q] = t; const e = $(q), n = e.firstChild; if (n && n === e.lastChild && n.nodeType === 3) n.data = t; else e.textContent = t; } }, html = (q, t) => { if (last[q] !== t) { last[q] = t; $(q).innerHTML = t; } };
 export function open(ride) {
-  R = ride; last = {}; full = ride.route.length < 14000; $('#hud').hidden = false; $('#hud').classList.remove('nudo'); riquadri(); $('#hPiano').hidden = !ride.plan; $('#hAvviso').hidden = true; $('#hMano').hidden = ride.manual === null; $('#hFps').hidden = !settings.get('corsa').fps; $('#hAlti').onclick = () => { full = !full; tick(R); };
+  R = ride; last = {}; full = ride.route.length < 14000; $('#hud').hidden = false; $('#hud').classList.remove('nudo'); riquadri(); $('#hPiano').hidden = !ride.plan; delete $('#hCad').dataset.c; $('#pAgo').hidden = true; $('#hAvviso').hidden = true; $('#hMano').hidden = ride.manual === null; $('#hFps').hidden = !settings.get('corsa').fps; $('#hAlti').onclick = () => { full = !full; tick(R); };
   document.querySelectorAll('#hMano button').forEach(b => { b.onclick = () => { R.manual = Math.max(0, Math.min(900, R.manual + +b.dataset.d)); tick(R); }; }); if (!settings.get('atleta').ftp) return; tick(ride);
 }
-export function close() { folla(0); $('#hud').hidden = true; R = null; speechSynthesis?.cancel?.(); }
+export function close() { folla(0); metronomo(0); $('#hud').hidden = true; R = null; speechSynthesis?.cancel?.(); }
 // Riquadri piccoli (predefiniti in orizzontale) o grandi; un tocco sul paesaggio li nasconde.
 export function riquadri() { $('#hud').classList.toggle('snello', settings.get('corsa').riquadri !== 'grandi'); last = {}; rimisura(); }
 export function nudo() { return $('#hud').classList.toggle('nudo'); }
@@ -21,14 +22,25 @@ export function tick(r) {
   if (r.route.zone.length) { const i = r.p.i, dentro = r.state === 'corsa' && settings.get('corsa').voce !== false && r.route.zone.some(z => i >= z.a && i <= z.b); folla(dentro ? 0.03 + 0.11 * Math.min(1, r.watts / (r.athlete.ftp * 1.2)) : 0); }
   if (r !== R || !R) return; const a = r.athlete, z = zoneOf(r.hr, a.hrMax), p = r.p, g = r.goal();
   put('#hFc b', r.hr ? num(r.hr) : r.demoHr && r.kind === 'manuale' ? num(r.demoHr) : '–'); const zz = r.hr ? z : r.kind === 'manuale' && r.demoHr ? zoneOf(r.demoHr, a.hrMax) : -1; if (last.z !== zz) { last.z = zz; const e = $('#hZona'); e.textContent = zz < 0 ? '' : 'Z' + (zz + 1); e.style.setProperty('--c', zz < 0 ? 'var(--cordolo)' : `var(--z${zz + 1})`); }
-  put('#hW b', r.kind ? num(r.watts) : '–'); put('#hWn', { misurata: `${num(r.watts / a.kg, 1)} W/kg`, 'dalla FC': 'stimati, da FC', 'dalla velocità': 'stimati, da ruota', manuale: 'a mano' }[r.kind] || 'nessun sensore'); put('#hCad b', r.cadReal !== null ? num(r.cadReal) : r.kind ? num(r.cad) : '–');
+  put('#hW b', r.kind ? num(r.watts) : '–'); put('#hWn', { misurata: `${num(r.watts / a.kg, 1)} W/kg`, 'dalla FC': 'stimati, da FC', 'dalla velocità': 'stimati, da ruota', manuale: 'a mano' }[r.kind] || 'nessun sensore'); put('#hCad b', r.cadReal !== null ? num(r.cadReal) : r.kind === 'manuale' ? num(r.cad) : '–'); // senza sensore non si mostra una cadenza inventata
   put('#hV', num(r.bike.v * 3.6, 1)); put('#hD', `${km(r.S, r.S < 1e5 ? 2 : 1)} km`); put('#hT', time(r.t)); const up = climbed(r); put('#hU', `${num(up)} m`);
   const st = r.street(); if (st) { html('#hVia', `${esc(st.name || 'Strada senza nome')}${st.ref ? `<i>${esc(st.ref.split(';')[0])}</i>` : ''}`); } if (last.st !== !!st) { last.st = !!st; $('#hVia').hidden = !st; }
   const sc = r.draft > 0.05; put('#hScia', `In scia, −${num(r.draft * 100)}% d'aria`); if (last.sc !== sc) { last.sc = sc; $('#hScia').hidden = !sc; }
   if (r.gh) { const d = r.gapGhost, on = Number.isFinite(d) && r.gh.group.visible; put('#hGhost', Math.abs(d) < 2 ? 'Fianco a fianco con il fantasma' : `${num(Math.abs(d))} m ${d > 0 ? 'davanti al' : 'dietro il'} fantasma`); if (last.gg !== on) { last.gg = on; $('#hGhost').hidden = !on; } }
   slope(p.grade); const L = r.route.length, da = Math.max(0, Math.min(L - 5000, Math.floor(p.s / 250) * 250 - 600)), w = full ? {} : { from: da, to: Math.min(L, da + 5000) }; profiloInCorsa($('#hAlti'), r.route, { pos: p.s, others: r.others.map(o => r.locate(o.S, {}).s), ...w }); mini(r); // la finestra di 5 km avanza a passi di 250 m
-  if (r.plan) { if (g) { put('#pNome', g.seg.name); html('#pW', g.watts === null ? 'Libero' : `${num(g.watts * r.bias)}<i>W</i>`); html('#pC', g.cad ? `${g.cad}<i>rpm</i>` : ''); put('#pT', time(g.left)); const dw = g.watts === null ? 0 : r.watts - g.watts * r.bias, tol = g.watts === null ? 0 : Math.max(8, g.watts * r.bias * 0.05), dc = g.cad && r.cadReal !== null ? r.cadReal - g.cad : 0; put('#pPoi', [g.watts === null ? '' : Math.abs(dw) <= tol ? 'Watt giusti' : `${dw < 0 ? 'Aggiungi' : 'Togli'} ${num(Math.abs(dw))} W`, g.cad && r.cadReal !== null ? (Math.abs(dc) <= 4 ? 'cadenza giusta' : dc < 0 ? 'cadenza più alta' : 'cadenza più bassa') : '', g.next ? `Poi: ${g.next.name.toLowerCase()}${g.next.a === null ? '' : `, ${num(g.next.a * r.bias)} W`} per ${time(g.next.sec)}` : 'Ultimo blocco'].filter(Boolean).join('. ') + '.'); drawWorkout($('#pGraf'), r.plan, a.ftp, { dark: true, pos: r.wt }); } else { put('#pNome', 'Allenamento finito'); html('#pW', ''); html('#pC', ''); put('#pT', ''); put('#pPoi', 'Da qui pedali libero.'); } }
+  if (r.plan) piano(r, g, a);
   if (!$('#hFps').hidden) { const s = r.world.stats; put('#hFps', `${num(s.fps)} fps  ${num(r.world.scale * 100)}%  ${s.calls}  ${num(s.tris / 1000)}k`); }
+}
+// Cartello giallo dell'allenamento. Nei tratti di sola cadenza il numero grande sono i giri da tenere.
+function piano(r, g, a) {
+  const metro = settings.get('corsa').metronomo === true, c = g?.cad || 0, vera = r.cadReal, dc = c && vera !== null ? Math.round(vera) - c : 0, giusta = Math.abs(dc) <= TOLL; metronomo(metro && r.state === 'corsa' ? c : 0);
+  const ago = !!c && vera !== null, stato = !ago ? '' : giusta ? 'ok' : dc < 0 ? 'giu' : 'su'; if (last.ago !== ago) { last.ago = ago; $('#pAgo').hidden = !ago; } if (last.stato !== stato) { last.stato = stato; $('#hCad').dataset.c = stato; $('#pAgo').dataset.c = stato; } if (ago) { const x = Math.max(-48, Math.min(48, dc * 2.4)).toFixed(1); if (last.x !== x) { last.x = x; $('#pAgo i').style.transform = `translateX(${x}%)`; } }
+  if (!g) { put('#pNome', 'Allenamento finito'); html('#pW', ''); html('#pC', ''); put('#pT', ''); put('#pPoi', 'Da qui pedali libero.'); return; }
+  const w = g.watts === null ? null : g.watts * r.bias, solo = w === null && c; put('#pNome', g.seg.name); html('#pW', solo ? `${c}<i>rpm</i>` : w === null ? 'Libero' : `${num(w)}<i>W</i>`); html('#pC', c && !solo ? `${c}<i>rpm</i>` : ''); put('#pT', time(g.left));
+  const T = []; if (w !== null) { const dw = r.watts - w; T.push(Math.abs(dw) <= Math.max(8, w * 0.05) ? 'Watt giusti' : `${dw < 0 ? 'Aggiungi' : 'Togli'} ${num(Math.abs(dw))} W`); }
+  if (ago) T.push(giusta ? 'Cadenza giusta' : solo ? `${dc < 0 ? 'Accelera' : 'Rallenta'} di ${num(Math.abs(dc))} giri` : dc < 0 ? 'Cadenza più alta' : 'Cadenza più bassa'); else if (solo) T.push(metro ? 'Senza sensore di cadenza segui il metronomo' : 'Nessun sensore di cadenza');
+  const n = g.next, giri = n?.cad ? `${n.cad + r.giri}${n.cad2 ? `–${n.cad2 + r.giri}` : ''} rpm` : ''; T.push(n ? `Poi ${n.a !== null ? `${n.name.toLowerCase()}, ${num(n.a * r.bias)} W` : giri ? (n.name === 'Cadenza' ? giri : `${n.name.toLowerCase()} a ${giri}`) : n.name.toLowerCase()} per ${time(n.sec)}` : 'Ultimo blocco'); put('#pPoi', T.join('. ') + '.');
+  drawWorkout($('#pGraf'), r.plan, a.ftp, { dark: true, pos: r.wt });
 }
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function climbed(r) { const c = r.rec.c.alt; r.upI ??= 0; r.upV ??= 0; for (; r.upI < c.length; r.upI++) { const v = c[r.upI]; r.upR ??= v; const d = v - r.upR; if (d > 1.5) { r.upV += d; r.upR = v; } else if (d < -1.5) r.upR = v; } return r.upV; }
@@ -41,6 +53,15 @@ function mini(r) { // mappa orientata nel verso di marcia
 export function sign(text, sub = '', ms = 4200) { const e = $('#hAvviso'); e.innerHTML = esc(text) + (sub ? `<small>${esc(sub)}</small>` : ''); e.hidden = false; clearTimeout(note); if (ms) note = setTimeout(() => { e.hidden = true; }, ms); }
 export function unsign() { clearTimeout(note); $('#hAvviso').hidden = true; }
 export function beep(f = 880, ms = 130, v = 0.18) { try { audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + ms / 1000); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000 + 0.02); } catch { /* audio non disponibile */ } }
+// Metronomo: un tocco per giro di pedali, messo in fila con mezzo secondo d'anticipo sull'orologio dell'audio.
+let battito = 0;
+export function metronomo(rpm) {
+  if (!rpm) { battito = 0; return; }
+  try {
+    audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume(); const ora = audio.currentTime; if (battito < ora) battito = ora + 0.05;
+    for (; battito < ora + 0.55; battito += 60 / rpm) { const o = audio.createOscillator(), g = audio.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1750, battito); o.frequency.exponentialRampToValueAtTime(820, battito + 0.03); g.gain.setValueAtTime(0.34, battito); g.gain.exponentialRampToValueAtTime(0.001, battito + 0.06); o.connect(g).connect(audio.destination); o.start(battito); o.stop(battito + 0.07); }
+  } catch { /* audio non disponibile */ }
+}
 // Brusio del pubblico dentro gli stadi: rumore filtrato, più forte quando si spinge.
 let coro = null;
 export function folla(v) {

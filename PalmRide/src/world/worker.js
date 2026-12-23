@@ -5,7 +5,7 @@ import { makeFrame, tileRect } from '../geo.js';
 import { Dem, decodeTerrarium } from './dem.js';
 import { buildChunk, indexTile, WANTED } from './chunk.js';
 import { buildFar } from './far.js';
-import { facciate, grana, rumore, STRATI } from './trame.js';
+import { facciate, folla, grana, rumore, STRATI } from './trame.js';
 import { corpo } from './corpo.js';
 
 const SRC = {
@@ -83,7 +83,7 @@ function setWorld(m) {
   }
   const distance = (x, z) => { let b = 1e18; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
-  W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight, grana: GRANA ||= grana(rumore()) };
+  W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight, grana: GRANA ||= grana(rumore()), tifo: new Map((m.tifo || []).map(t => [t.i, t])) };
   W.stadi = Object.keys(STADI).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
   dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame);
 }
@@ -91,6 +91,7 @@ function setWorld(m) {
 const jobs = {
   // Tutto ciò che si calcola una volta sola per la scheda grafica: rumore, facciate, forma del ciclista.
   async trame() { const noise = rumore(), fac = facciate(), corpi = [corpo(1), corpo(0.5)]; GRANA = grana(noise); return { noise, fac, strati: STRATI, corpi, transfer: [noise.buffer, fac.buffer, ...corpi.flatMap(c => [c.P.buffer, c.N.buffer, c.S.buffer, c.I.buffer])] }; },
+  async folla() { const bitmap = folla(); return { bitmap, transfer: [bitmap] }; }, // pubblico degli stadi: solo se il percorso ne tocca uno
   async heights({ lon0, lat0, X, Z }) { // quote del terreno lungo il percorso
     const frame = makeFrame(lon0, lat0), d = new Dem(12, terrarium, 60); d.setFrame(frame);
     const out = new Float32Array(X.length), step = 250;
@@ -117,7 +118,7 @@ const jobs = {
     const t0 = performance.now(), r = buildChunk(w, cx, cy, tile, dem.window(x0 - pad, z0 - pad, x0 + C + pad, z0 + C + pad));
     r.ms = performance.now() - t0; r.bare = !tile;
     const tf = [r.ground.P.buffer, r.ground.N.buffer, r.ground.C.buffer, r.ground.I.buffer, r.bitmap];
-    if (r.objects) tf.push(r.objects.P.buffer, r.objects.N.buffer, r.objects.C.buffer, r.objects.U.buffer, r.objects.I.buffer);
+    for (const o of [r.objects, r.folla]) if (o) tf.push(o.P.buffer, o.N.buffer, o.C.buffer, o.U.buffer, o.I.buffer);
     if (r.road) tf.push(r.road.P.buffer, r.road.N.buffer, r.road.A.buffer, r.road.I.buffer);
     r.transfer = tf; return r;
   },

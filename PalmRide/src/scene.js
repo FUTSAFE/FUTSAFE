@@ -5,6 +5,8 @@ import * as SH from './shaders.js';
 import { forme, hexRgb } from './rider.js';
 import { at } from './route.js';
 import { LIGHTS, sunVector } from './luci.js';
+import { semina } from './tifo.js';
+import { tempo } from './props.js';
 
 THREE.ColorManagement.enabled = false; // colori già pronti per lo schermo, senza conversioni
 const V3 = h => new THREE.Vector3(...hexRgb(h)), scaled = (h, k) => V3(h).multiplyScalar(k);
@@ -29,11 +31,12 @@ export class World {
     this.shadowK = U(0.4); this.night = U(0); this.shared = { light: this.light, shadowK: this.shadowK };
     const mk = (vs, fs, u, o = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...this.light, ...u }, ...o });
     this.matObj = mk(SH.objVert, SH.objFrag, { uFac: U(this.fac), uNight: this.night });
+    this.festa = U(new THREE.Vector3(0, 0, 0.03)); this.tempo = tempo; this.gente = trama(new THREE.Texture(), 2); this.gente.flipY = false; this.gente.premultiplyAlpha = true; this.gente.wrapT = THREE.ClampToEdgeWrapping; this.matFolla = mk(SH.follaVert, SH.follaFrag, { uMap: U(this.gente), uTempo: tempo, uFesta: this.festa }); // festa: angolo della ola, altezza della ola, quanto saltella il pubblico
     this.matFar = mk(SH.farVert, SH.farFrag, { uNoise: U(this.noise), uOff: U(new THREE.Vector2()) });
     this.sky = new THREE.Mesh(cupola(), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SH.skyVert, fragmentShader: SH.skyFrag, uniforms: { uSun: this.light.uSun, uFog: this.light.uFog, uFogSun: this.light.uFogSun, uTop: U(P()), uHor: U(P()), uDisc: U(P()), uNoise: U(this.noise), uT: U(0), uCloud: U(0) }, side: THREE.BackSide, depthWrite: false }));
     this.sky.frustumCulled = false; this.sky.renderOrder = 50; this.scene.add(this.sky);
     this.mk = mk; this.U = U; this.cells = new Map(); this.pending = new Map(); this.ready = []; this.fresh = []; this.far = null; this.farAt = null; this.epoch = 0; this.liberi = { suolo: [], strada: [], tele: new Map() };
-    this.volo = 0; this.names = []; this.stats = { fps: 60, calls: 0, tris: 0, chunkMs: [] }; this.lavoro = 0; this.turno = 0;
+    this.volo = 0; this.names = []; this.posti = new Map(); this.piano = { cart: [], scritte: [] }; this.stats = { fps: 60, calls: 0, tris: 0, chunkMs: [] }; this.lavoro = 0; this.turno = 0;
     const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info');
     this.tier = gpuTier(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''); this.rhythm = new Rhythm(); this.rhythm.hz = hz; this.regia = new Regia(); this.rate = rate; this.acceso = false;
     this.setLight('mattina'); this.setQuality(quality);
@@ -63,11 +66,11 @@ export class World {
     const r = this.renderer, c = this.canvas; if (c.width !== Math.floor(w * this.scale) || c.height !== Math.floor(h * this.scale) || r.getPixelRatio() !== this.scale) r.setDrawingBufferSize(w, h, this.scale); this.camera.aspect = w / h; this.camera.fov = w > h ? 54 : 70; this.camera.updateProjectionMatrix();
   }
   async start(route) {
-    await this.trame; const firma = [this.lightName, this.detail, route.zone.map(o => o.y)].join(); if (this.route === route && this.quote === route.H && this.firma === firma) return this.avvio; // già preparato mentre si era nel menu
-    this.clear(); this.route = route; this.quote = route.H; this.firma = firma; const e = ++this.epoch, f = route.frame, s = this.sunV;
+    if (route.zone.length) this.tribune ||= this.call('folla').then(r => { this.gente.image = r.bitmap; this.gente.needsUpdate = true; }); await this.trame; await this.tribune; const firma = [this.lightName, this.detail, route.zone.map(o => o.y)].join(); if (this.route === route && this.quote === route.H && this.firma === firma) return this.avvio; // già preparato mentre si era nel menu
+    this.clear(); this.route = route; this.piano = semina(route); this.quote = route.H; this.firma = firma; const e = ++this.epoch, f = route.frame, s = this.sunV;
     const c = a => Float64Array.from(a), R = { n: route.n, ds: route.ds, known: route.known, X: c(route.X), Z: c(route.Z), H: c(route.H), G: Float32Array.from(route.G), W: Float32Array.from(route.W), T: Uint8Array.from(route.T), F: Uint8Array.from(route.F) };
     const S = 2 * Math.PI * 6378137 / 2 ** 17; this.C = S * f.k; this.cx0 = (f.mx0 + Math.PI * 6378137) / S; this.cy0 = (Math.PI * 6378137 - f.my0) / S;
-    return (this.avvio = this.call('world', { epoch: e, lon0: f.lon0, lat0: f.lat0, route: R, sun: { dx: -s.x / Math.hypot(s.x, s.z), dz: -s.z / Math.hypot(s.x, s.z), cot: s.cot, shadow: this.shadowK.value }, detail: this.detail, quote: Object.fromEntries(route.zone.map(o => [o.key, o.y])) }));
+    return (this.avvio = this.call('world', { epoch: e, lon0: f.lon0, lat0: f.lat0, route: R, sun: { dx: -s.x / Math.hypot(s.x, s.z), dz: -s.z / Math.hypot(s.x, s.z), cot: s.cot, shadow: this.shadowK.value }, detail: this.detail, quote: Object.fromEntries(route.zone.map(o => [o.key, o.y])), tifo: this.piano.cart }));
   }
   // Mentre si sceglie nel menu: programmi grafici compilati e paesaggio della partenza già pronto. libero() dice se si può lavorare.
   async anticipa(route, luce, provini, libero) {
@@ -87,11 +90,11 @@ export class World {
   }
   visti() { for (const m of this.fresh) m.frustumCulled = true; this.fresh = []; }
   clear() {
-    for (const c of this.cells.values()) this.drop(c); for (const [, r] of this.ready) r.bitmap?.close?.(); this.cells.clear(); this.pending.clear(); this.volo = 0; this.ready.length = 0; this.fresh = []; this.names.length = 0; if (this.far) { this.scene.remove(this.far); this.far.geometry.dispose(); this.far = null; } this.farAt = null; this.farBusy = false; this.route = null; this.epoch++;
+    for (const c of this.cells.values()) this.drop(c); for (const [, r] of this.ready) r.bitmap?.close?.(); this.cells.clear(); this.pending.clear(); this.volo = 0; this.ready.length = 0; this.fresh = []; this.names.length = 0; this.posti.clear(); if (this.far) { this.scene.remove(this.far); this.far.geometry.dispose(); this.far = null; } this.farAt = null; this.farBusy = false; this.route = null; this.epoch++;
   }
   // Materiali e texture delle celle uscite di scena si riusano: crearne di nuovi costa al filo principale.
   drop(c) {
-    for (const m of c.meshes) { this.scene.remove(m); m.geometry.dispose(); if (m.material !== this.matObj) { m.material.uniforms.uMap.value = null; this.liberi[m.renderOrder === 10 ? 'suolo' : 'strada'].push(m.material); } }
+    for (const m of c.meshes) { this.scene.remove(m); m.geometry.dispose(); if (m.material !== this.matObj && m.material !== this.matFolla) { m.material.uniforms.uMap.value = null; this.liberi[m.renderOrder === 10 ? 'suolo' : 'strada'].push(m.material); } }
     const t = c.tex; if (!t) return; t.image?.close?.(); const k = c.lato, l = this.liberi.tele.get(k) || this.liberi.tele.set(k, []).get(k); if (l.length < 10) l.push(t); else t.dispose();
   }
   cellCenter(cx, cy) { return [(cx + 0.5 - this.cx0) * this.C, (cy + 0.5 - this.cy0) * this.C]; }
@@ -138,8 +141,9 @@ export class World {
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(r.ground.P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(r.ground.N, 4, true)); G.setAttribute('aTint', new THREE.BufferAttribute(r.ground.C, 4, true)); G.setIndex(new THREE.BufferAttribute(r.ground.I, 1));
     const U = this.U, ms = this.liberi.suolo.pop() || this.mk(SH.groundVert, SH.groundFrag, { uMap: U(null), uNoise: U(this.noise), uC: U(C), uOff: U(new THREE.Vector2()) }, { side: THREE.DoubleSide }); ms.uniforms.uMap.value = tex; ms.uniforms.uC.value = C; ms.uniforms.uOff.value.set(mod(r.ox), mod(r.oz)); add(G, ms, 10);
     if (r.objects) { const o = r.objects, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(o.C, 4, true)); g.setAttribute('aUv', new THREE.BufferAttribute(o.U, 2)); g.setIndex(new THREE.BufferAttribute(o.I, 1)); add(g, this.matObj, 2); }
+    if (r.folla) { const o = r.folla, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(o.C, 4, true)); g.setAttribute('aUv', new THREE.BufferAttribute(o.U, 2)); g.setIndex(new THREE.BufferAttribute(o.I, 1)); add(g, this.matFolla, 1); } // prima del resto: i seggiolini coperti dalle persone non costano
     if (r.road) { const o = r.road, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.N, 4, true)); g.setAttribute('aRoad', new THREE.BufferAttribute(o.A, 4)); g.setIndex(new THREE.BufferAttribute(o.I, 1)); const mr = this.liberi.strada.pop() || this.mk(SH.roadVert, SH.roadFrag, { uMap: U(null), uNoise: U(this.noise), uC: U(C) }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mr.uniforms.uMap.value = tex; mr.uniforms.uC.value = C; add(g, mr, 4); }
-    if (r.names) for (const s of r.names) this.names.push(s);
+    if (r.names) for (const s of r.names) this.names.push(s); if (r.posti) for (const [v, ...p] of r.posti) this.posti.set(v, p);
     this.cells.set(k, cell);
   }
   render(t) {

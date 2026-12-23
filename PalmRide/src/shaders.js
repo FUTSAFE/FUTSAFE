@@ -18,7 +18,12 @@ void main(){ vec4 m=texture(uMap,vUv); vec3 c=m.rgb*1.2; if(vT.a>0.) c=mix(c,vT.
 export const objVert = `in vec4 aCol; in vec2 aUv; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec3 vC; out vec2 vUv; flat out float vLay;
 void main(){ vLay=floor(aCol.a*255.+.5); vUv=aUv; vec4 mv=modelViewMatrix*vec4(position,1.); fog(mv.xyz); vC=aCol.rgb*light(normalize(normal))*vFog.a; gl_Position=projectionMatrix*mv; }`;
 export const objFrag = HEAD + `in vec3 vC; in highp vec2 vUv; flat in float vLay; uniform sampler2DArray uFac; uniform float uNight;
-void main(){ vec3 c=vC; if(vLay>.5){ vec4 t=texture(uFac,vec3(vUv,vLay-1.)); c*=t.rgb; if(uNight>0.){ highp vec2 q=floor(vUv); highp float h=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453); c+=vec3(1.,.72,.36)*((1.-t.a)*step(.52,h)*uNight*vFog.a); } } o=vec4(c+vFog.rgb,1.); }`;
+void main(){ vec3 c=vC; if(vLay>.5){ vec4 t=texture(uFac,vec3(vUv,vLay-1.)); c*=t.rgb; if(uNight>0.){ highp vec2 q=floor(vUv); highp float h=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453); bool faro=vLay==14.; c+=(faro?vec3(1.9,1.75,1.45):vec3(1.,.72,.36)*step(.52,h))*((1.-t.a)*uNight*vFog.a); } } o=vec4(c+vFog.rgb,1.); }`;
+
+// Pubblico degli stadi: strisce verticali con la sagoma ritagliata. aCol.a è l'angolo attorno al campo: serve a saltare a gruppi e alla ola.
+export const follaVert = `in vec4 aCol; in vec2 aUv; uniform highp float uTempo; uniform vec3 uFesta; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec3 vC; out highp vec2 vUv;
+void main(){ highp float g=aCol.a, f=fract(g*7.+position.y*.37); highp vec3 p=position; highp float o=abs(fract(g-uFesta.x+.5)-.5); p.y+=abs(sin(uTempo*4.6+f*6.283))*uFesta.z+exp(-o*o*700.)*uFesta.y; vUv=aUv; vec4 mv=modelViewMatrix*vec4(p,1.); fog(mv.xyz); vC=aCol.rgb*light(normalize(normal))*vFog.a; gl_Position=projectionMatrix*mv; }`;
+export const follaFrag = HEAD + `in vec3 vC; in highp vec2 vUv; uniform sampler2D uMap; void main(){ vec4 t=texture(uMap,vUv); if(t.a<.42) discard; o=vec4(t.rgb/t.a*vC+vFog.rgb,1.); }`;
 
 // Asfalto e segnaletica calcolati per pixel: restano nitidi a ogni distanza.
 export const roadVert = `in vec4 aRoad; uniform float uC; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec3 vA; flat out int vLook; out vec2 vUv; out vec4 vQ; out vec3 vL; out float vN;

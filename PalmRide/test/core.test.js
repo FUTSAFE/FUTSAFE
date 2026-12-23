@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readHr, readPower, readCsc, readBike, readPm5, cmdGrade, cmdWatts } from '../src/sensors.js';
-import { compile, targetAt, estimate, normalized, PRESETS } from '../src/workout.js';
+import { aggiunti, cadenze, compile, targetAt, estimate, normalized, PRESETS, soloCad, toZwo } from '../src/workout.js';
 import { Bike, speedFor, powerFor, airDensity, wattsFromHr, hrFromWatts, HrPower, draftAt, cornerLimit } from '../src/physics.js';
 import { buildRoute, setElevation, at, findClimbs, gaussian } from '../src/route.js';
 import { zoneOf, summarize, Recorder, toCsv, perBlock } from '../src/record.js';
@@ -42,7 +42,20 @@ test('allenamento: ripetute, rampe, obiettivo nel tempo', () => {
   assert.equal(c.total, 100 + 180 + 60 + 40); assert.equal(targetAt(c, 50).watts, 150); assert.equal(targetAt(c, 100).seg.name, 'Ripetuta 1 di 3'); assert.equal(targetAt(c, 165).seg.name, 'Recupero'); assert.equal(targetAt(c, 165).left, 25); assert.equal(targetAt(c, 345).watts, null); assert.equal(targetAt(c, 380), null);
   assert.equal(compile({ unit: '%', items: [{ t: 'blocco', sec: 60, w: 110 }] }, 300).segs[0].a, 330);
 });
-test('carico: un\'ora alla FTP vale 100 TSS', () => { const e = estimate(compile({ unit: '%', items: [{ t: 'blocco', sec: 3600, w: 100 }] }, 260), 260); assert.ok(Math.abs(e.tss - 100) < 0.01); assert.ok(Math.abs(normalized(Array(600).fill(200)) - 200) < 1e-9); for (const p of PRESETS()) assert.ok(compile(p, 250).total > 1800); });
+test('carico: un\'ora alla FTP vale 100 TSS', () => { const e = estimate(compile({ unit: '%', items: [{ t: 'blocco', sec: 3600, w: 100 }] }, 260), 260); assert.ok(Math.abs(e.tss - 100) < 0.01); assert.ok(Math.abs(normalized(Array(600).fill(200)) - 200) < 1e-9); for (const p of PRESETS()) assert.ok(compile(p, 250).total >= 1500, p.name); });
+test('cadenza: solo minuti e rpm, rampe, ripetute, zwo', () => {
+  const wo = { name: 'c', unit: 'W', items: [{ t: 'cadenza', sec: 60, cad: 60 }, { t: 'cadenza', sec: 120, cad: 90, cad2: 90 }, { t: 'cadenza', sec: 300, cad: 60, cad2: 110 }, { t: 'cadrip', n: 3, sec: 60, cad: 110, rsec: 30, rcad: 80 }] }, c = compile(wo, 250);
+  assert.equal(c.total, 60 + 120 + 300 + 240); assert.ok(soloCad(c)); assert.equal(targetAt(c, 10).watts, null); assert.equal(targetAt(c, 10).cad, 60); assert.equal(targetAt(c, 100).cad, 90); assert.equal(c.segs[1].cad2, null);
+  assert.equal(targetAt(c, 180).cad, 60); assert.equal(targetAt(c, 330).cad, 85); assert.equal(targetAt(c, 479).cad, 110); assert.equal(targetAt(c, 545).seg.name, 'Recupero'); assert.equal(targetAt(c, 545).cad, 80); assert.equal(targetAt(c, 675).next, null);
+  assert.deepEqual([cadenze(c).min, cadenze(c).max], [60, 110]); assert.ok(Math.abs(cadenze(c).media - (60 * 60 + 90 * 120 + 85 * 300 + 110 * 180 + 80 * 60) / 720) < 1e-9);
+  assert.ok(!soloCad(compile({ items: [{ t: 'libero', sec: 60 }] }, 250))); assert.ok(!soloCad(compile({ unit: 'W', items: [...wo.items, { t: 'blocco', sec: 60, w: 200, cad: 90 }] }, 250)));
+  const z = toZwo(wo, 250), d = [...z.matchAll(/<FreeRide Duration="(\d+)" Cadence="(\d+)"\/>/g)].map(m => [+m[1], +m[2]]); assert.equal(d.reduce((a, b) => a + b[0], 0), 720); assert.deepEqual(d[0], [60, 60]); assert.deepEqual(d.slice(-5), [[60, 110], [30, 80], [60, 110], [30, 80], [60, 110]]); assert.equal(d[2][1], 60); assert.equal(d[12][1], 110);
+  const miei = PRESETS().slice(0, 6); assert.deepEqual(aggiunti(miei, 1).map(p => p.id), ['p7', 'p8', 'p9']); assert.equal(aggiunti(PRESETS(), 1).length, 0); assert.equal(aggiunti(miei, 2).length, 0);
+});
+test('cadenza: quota di tempo entro 5 rpm', () => {
+  const r = new Recorder({ workout: { segs: compile({ unit: 'W', items: [{ t: 'cadenza', sec: 10, cad: 90 }, { t: 'cadenza', sec: 10, cad: 60, cad2: 100 }] }, 250).segs } }); for (let i = 0; i < 20; i++) r.push({ ts: i, d: i, alt: 0, v: 8, cad: i < 8 ? 86 : i < 10 ? 70 : 80, tc: i < 10 ? 90 : 60 + (i - 10) * 4, seg: i < 10 ? 0 : 1 });
+  const p = r.pack(), b = perBlock(p); assert.ok(Math.abs(b[0].dentro - 0.8) < 1e-9); assert.ok(Math.abs(b[1].dentro - 0.3) < 1e-9); assert.equal(b[1].cadT, 80); assert.equal(b[1].target, null); assert.ok(Math.abs(summarize(p, { hrMax: 190, ftp: 250 }).cadIn - 0.55) < 1e-9);
+});
 
 test('fisica: regime, salita, discesa, scia', () => {
   const b = new Bike({ kg: 75 }), e = { grade: 0, rho: airDensity(200), type: 0 }, v = speedFor(200, b, e); assert.ok(v * 3.6 > 32 && v * 3.6 < 36); assert.ok(Math.abs(powerFor(v, b, e) - 200) < 0.01);
@@ -130,4 +143,16 @@ test('regia: nitidezza e ritmo si assestano su dispositivi diversi', async () =>
   x = segui((s, t) => (t % 20 < 0.5 ? 60 : 2 + 9 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.99, JSON.stringify(x));
   x = segui(s => (60 + 160 * s * s) * (0.75 + 0.5 * caso())); assert.ok(x.goal === 30 && x.scale < 0.6, JSON.stringify(x));
   x = segui((s, t) => (t < 100 ? 2 + 11 * s * s : 4 + 20 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.7 && x.scale < 0.9 && x.fps > 55, JSON.stringify(x));
+});
+test('tifo: cartelloni e scritte lungo la strada, mai in galleria o sui cartelli dei chilometri', async () => {
+  const { semina, nomeTifo } = await import('../src/tifo.js'), n = 2501, r = { n, ds: 4, length: 10000, closed: false, F: new Uint8Array(n), G: new Float32Array(n), T: new Uint8Array(n) }; r.F.fill(2, 1000, 1200); r.G.fill(0.08, 1500, 2501);
+  const { cart, scritte } = semina(r), pari = semina(r); assert.deepEqual(cart, pari.cart); assert.ok(cart.length > 20 && scritte.length > 20, `${cart.length} ${scritte.length}`);
+  for (const c of cart) { assert.equal(c.i % 8, 4); assert.notEqual(c.i % 24, 12); assert.ok(!r.F[c.i]); const m = c.s % 1000; assert.ok(m > 26 && m < 974); assert.ok(Math.abs(c.lato) === 1); } cart.forEach((c, i) => assert.equal(c.v, i));
+  for (const s of scritte) assert.ok(s.s < 4000 || s.s > 4796); const passo = (l, a, b) => { const q = l.filter(x => x.s > a && x.s < b).map(x => x.s); return (q[q.length - 1] - q[0]) / (q.length - 1); }; assert.ok(passo(cart, 6000, 9900) < passo(cart, 0, 3900)); assert.ok(passo(scritte, 6000, 9900) < 260);
+  const giro = semina({ ...r, closed: true, length: 420, n: 281, ds: 1.5 }); assert.equal(giro.cart.length, 0); assert.equal(giro.scritte.length, 4);
+  assert.equal(nomeTifo(' davide  '), 'DAVIDE'); assert.equal(nomeTifo('Maria Grazia'), 'MARIA GRAZIA'); assert.equal(nomeTifo('Pier Alessandro'), 'PIER'); assert.equal(nomeTifo(null), '');
+});
+test('stadi: striscioni centrati sulle curve e testi richiesti', async () => {
+  const { STADI, striscia } = await import('../src/stadi.js'); assert.equal(STADI.olimpico.testo, 'URBANO CAIRO DEVI VENDERE, VATTENE!'); assert.equal(STADI.filadelfia.testo, STADI.olimpico.testo); assert.equal(STADI.allianz.testo, 'DAVIDE PALMIERI');
+  for (const S of Object.values(STADI)) for (const [lato, f, h0, h1, L] of S.teli) { const p = striscia(S, lato, f, L), d = p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0), m = p[p.length >> 1]; assert.ok(Math.abs(d - L) < 0.8, `${S.name} ${lato} ${d}`); assert.ok(h1 - h0 > 2.4); assert.ok(lato === 'W' ? m[1] < -40 && Math.abs(m[0]) < 2 : Math.abs(m[1]) < 2 && Math.sign(m[0]) === (lato === 'N' ? 1 : -1), `${lato} ${m}`); }
 });

@@ -23,20 +23,41 @@ export function grana(d) {
 }
 
 // ---- Facciate: un modulo di 3 × 3,1 m per strato, ripetuto sui muri. L'alfa segna i vetri. ----
-// Tribune: otto file da sedici posti, circa sette su dieci occupati.
-function spalti(g, sedie, maglie) {
-  let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647, pelle = ['#e3b493', '#d29d7a', '#c48f6d', '#8d5f43', '#e8c2a5'], testa = ['#2b211b', '#4a3526', '#6b4c30', '#8b8b8b', '#1d1a18', '#a5762f'];
-  g.fillStyle = '#85888c'; g.fillRect(0, 0, 128, 128); const tondo = (x, y, w, h, q, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, q); g.fill(); };
-  for (let y = 0; y < 8; y++) {
-    const b = y * 16; g.fillStyle = '#5c5f63'; g.fillRect(0, b + 13, 128, 3);
-    for (let x = 0; x < 16; x++) {
-      const a = x * 8 + (r() - 0.5); tondo(x * 8 + 1, b + 5, 6, 8.5, 1, sedie[Math.floor(r() * sedie.length)]); if (r() > 0.7) continue;
-      tondo(a + 0.6, b + 5.2, 6.8, 8.4, 2, maglie[Math.floor(r() * maglie.length)]); if (r() < 0.12) for (const q of [0.4, 6.2]) tondo(a + q, b - 0.5, 1.5, 7, 0.7, pelle[0]); // braccia alzate
-      tondo(a + 2.2, b + 0.6, 3.6, 5, 1.8, pelle[Math.floor(r() * pelle.length)]); tondo(a + 2, b + 0.2, 4, 2.3, 1.1, testa[Math.floor(r() * testa.length)]);
-    }
-  }
+// ---- Pubblico: una persona dalla cintola in su, disegnata una volta e ripetuta con vestiti, capelli e gesti diversi ----
+const PELLE = ['#e6b796', '#d6a17d', '#c69170', '#8f6244', '#ecc6a8', '#dba888'], CHIOMA = ['#2b211b', '#3d2c20', '#5b4029', '#1d1a18', '#8f8a84', '#a5762f', '#6b4c30'];
+const TIFO = {
+  granata: { maglie: ['#7f1a2b', '#7f1a2b', '#8f2033', '#6a1523', '#9a2a3c', '#23262c', '#2c3340', '#e9e4da', '#6f7682', '#3b4a63', '#a39482'], sciarpe: [['#7f1a2b', '#efe8dc'], ['#8f2033', '#d9b13c']] },
+  chiaro: { maglie: ['righe', 'righe', 'righe', 'righe', '#1b1d20', '#26292e', '#f3f4f5', '#f3f4f5', '#dfe2e5', '#3c424b', '#5a6270'], sciarpe: [['#17181b', '#f4f5f6'], ['#f4f5f6', '#17181b']] },
+};
+const scuro = (h, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+// x: centro, y: seduta, s: pixel per metro.
+function spettatore(g, x, y, s, t, r) {
+  const u = v => v * s, w = 0.92 + 0.16 * r(), h = 0.95 + 0.12 * r(), pelle = PELLE[Math.floor(r() * PELLE.length)], chioma = CHIOMA[Math.floor(r() * CHIOMA.length)], m = t.maglie[Math.floor(r() * t.maglie.length)], righe = m === 'righe', col = righe ? '#f0f1f2' : m, gesto = r(), Y = v => y - u(v * h), X = v => x + u(v * w), forma = (c, r1, ...p) => { g.fillStyle = c; g.beginPath(); g.roundRect(...p, r1); g.fill(); }, tratto = (c, l, ...p) => { g.strokeStyle = c; g.lineWidth = u(l); g.beginPath(); g.moveTo(...p[0]); for (const q of p.slice(1)) g.lineTo(...q); g.stroke(); };
+  forma('#25282e', u(0.05), X(-0.19), Y(0.22), u(0.38 * w), u(0.26)); g.lineCap = g.lineJoin = 'round';
+  g.save(); g.beginPath(); g.moveTo(X(-0.17), Y(0.12)); g.lineTo(X(-0.225), Y(0.60)); g.quadraticCurveTo(X(-0.20), Y(0.72), X(-0.07), Y(0.745)); g.lineTo(X(0.07), Y(0.745)); g.quadraticCurveTo(X(0.20), Y(0.72), X(0.225), Y(0.60)); g.lineTo(X(0.17), Y(0.12)); g.closePath(); g.fillStyle = col; g.fill(); g.clip();
+  if (righe) { g.fillStyle = '#1a1b1e'; for (let i = -2; i <= 2; i++) g.fillRect(X(i * 0.112 - 0.028), Y(0.8), u(0.056 * w), u(0.8)); } const l = g.createLinearGradient(0, Y(0.76), 0, Y(0.1)); l.addColorStop(0, 'rgba(255,255,255,.16)'); l.addColorStop(0.45, 'rgba(0,0,0,0)'); l.addColorStop(1, 'rgba(0,0,0,.36)'); g.fillStyle = l; g.fillRect(X(-0.3), Y(0.8), u(0.6 * w), u(0.8)); g.restore();
+  const br = righe ? '#26282c' : scuro(m, 0.84), sc = t.sciarpe[Math.floor(r() * 2)]; let mani = null;
+  if (gesto < 0.24) { const a = 0.24 + 0.1 * r(), b = 1.10 + 0.08 * r(); for (const e of [-1, 1]) { tratto(br, 0.085, [X(e * 0.19), Y(0.64)], [X(e * 0.29), Y(0.86)]); tratto(pelle, 0.062, [X(e * 0.29), Y(0.87)], [X(e * a), Y(b)]); } mani = null; } // braccia in alto
+  else if (gesto < 0.34) mani = sc; // sciarpa tesa sopra la testa
+  else if (gesto < 0.56) for (const e of [-1, 1]) { tratto(br, 0.085, [X(e * 0.20), Y(0.62)], [X(e * 0.25), Y(0.36)]); tratto(pelle, 0.06, [X(e * 0.25), Y(0.36)], [X(e * 0.03), Y(0.52)]); } // batte le mani
+  else for (const e of [-1, 1]) tratto(br, 0.085, [X(e * 0.205), Y(0.62)], [X(e * 0.23), Y(0.34)], [X(e * 0.11), Y(0.20)]);
+  forma(scuro(pelle, 0.8), u(0.02), X(-0.045), Y(0.80), u(0.09 * w), u(0.1)); const T = (c, a, b, dx = 0, dy = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(dx), Y(0.905 + dy), u(a), u(b), 0, 0, 7); g.fill(); }; T(chioma, 0.098, 0.122, 0, 0.014); T(pelle, 0.080, 0.100, 0, -0.012); g.save(); g.beginPath(); g.rect(X(-0.12), Y(1.04), u(0.24 * w), u(0.085)); g.clip(); if (r() < 0.14) T(sc[0], 0.100, 0.118, 0, 0.006); else T(chioma, 0.094, 0.112, 0, 0.006); g.restore();
+  if (gesto > 0.8) { forma(sc[0], u(0.03), X(-0.115), Y(0.79), u(0.23 * w), u(0.075)); forma(sc[1], 0, X(-0.03), Y(0.785), u(0.06 * w), u(0.065)); } // sciarpa al collo
+  if (mani) { const a = Y(1.13), b = u(0.095); for (let i = 0; i < 8; i++) { g.fillStyle = sc[i % 2]; g.fillRect(X(-0.32 + i * 0.08), a, u(0.082 * w), b); } for (const e of [-1, 1]) { tratto(br, 0.08, [X(e * 0.19), Y(0.64)], [X(e * 0.32), Y(0.84)]); tratto(pelle, 0.06, [X(e * 0.32), Y(0.85)], [X(e * 0.315), Y(1.08)]); } }
 }
-export const STRATI = 7;
+const dado = k => () => (k = (k * 16807) % 2147483647) / 2147483647;
+// Otto strisce da 10 metri per 1,25: le prime quattro chiare, le altre granata. Una striscia, una fila.
+export function folla() {
+  const c = new OffscreenCanvas(1024, 1024), g = c.getContext('2d'), s = 102.4, r = dado(11); for (let f = 0; f < 8; f++) { const t = f < 4 ? TIFO.chiaro : TIFO.granata, y = (f + 1) * 128; g.save(); g.beginPath(); g.rect(0, y - 127, 1024, 126); g.clip(); const posti = Array.from({ length: 20 }, (_, i) => i).filter(() => r() < 0.93); for (const i of posti.sort(() => r() - 0.5)) { const x = (i + 0.5 + (r() - 0.5) * 0.24) * 51.2, k = Math.floor(r() * 2e9); spettatore(g, x, y, s, t, dado(k + 1)); if (x < 40) spettatore(g, x + 1024, y, s, t, dado(k + 1)); if (x > 984) spettatore(g, x - 1024, y, s, t, dado(k + 1)); } g.restore(); }
+  return c.transferToImageBitmap();
+}
+// Le stesse persone viste da lontano: otto file da sedici posti in un modulo che si ripete.
+function spalti(g, t, tinte) { sedili(g, tinte); const r = dado(7); for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) if (r() < 0.86) { const k = Math.floor(r() * 2e9), X = x * 8 + 4 + (r() - 0.5) * 2; for (const d of X < 6 ? [0, 128] : X > 122 ? [0, -128] : [0]) spettatore(g, X + d, y * 16 + 10, 15.5, t, dado(k + 1)); } }
+function sedili(g, tinte) { // otto file di sedici seggiolini, ognuna sul suo gradone
+  const r = dado(5), forma = (c, q, ...p) => { g.fillStyle = c; g.beginPath(); g.roundRect(...p, q); g.fill(); }; g.fillStyle = '#a9abad'; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 8; y++) { const b = y * 16; g.fillStyle = '#c2c3c4'; g.fillRect(0, b, 128, 3.4); g.fillStyle = 'rgba(28,30,34,.55)'; g.fillRect(0, b + 13, 128, 3); for (let x = 0; x < 16; x++) { const c = tinte[Math.floor(r() * tinte.length)], a = x * 8; forma('rgba(20,22,26,.35)', 1.2, a + 0.6, b + 4.4, 7, 9.6); forma(c, 1.4, a + 0.9, b + 3, 6.2, 7.6); g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(a + 1.6, b + 3.3, 4.8, 0.9); forma(scuro(c, 0.80), 1, a + 0.7, b + 9.8, 6.6, 3.4); } }
+}
+export const STRATI = 15;
 export function facciate() {
   const S = 128, L = STRATI, Q = 2, D = S * Q, all = new Uint8Array(D * D * 4 * L), c = new OffscreenCanvas(D, D), g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); // disegno a 128, pixel doppi
   const glass = [];
@@ -61,8 +82,26 @@ export function facciate() {
       g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(120,100,80,.12)'; g.fillRect(0, S - 6, S, 6);
       g.fillStyle = '#f7f3ea'; g.fillRect(35, 24, 58, 76); g.fillStyle = 'rgba(70,60,50,.25)'; g.fillRect(35, 100, 58, 4); pane(42, 31, 44, 62, '#5b6a75', 4); g.fillStyle = '#f2eee4'; g.fillRect(62, 31, 4, 62); g.fillRect(42, 52, 44, 3);
     },
-    () => spalti(g, ['#eceef0', '#e2e5e8', '#f4f5f6'], ['#1d1f22', '#26292d', '#f2f3f4', '#ffffff', '#c9ccd0', '#3a3d42', '#f0c23a', '#7f8b99']), // seggiolini chiari
-    () => spalti(g, ['#7a1e2c', '#6d1826', '#862434'], ['#7f1a2b', '#941f33', '#6a1523', '#f1ece4', '#2a2c30', '#c9b9a6', '#4d5a6b', '#d9b13c']), // seggiolini granata
+    () => spalti(g, TIFO.chiaro, ['#eceef0', '#e2e5e8', '#f4f5f6']), () => spalti(g, TIFO.granata, ['#7a1e2c', '#6d1826', '#862434']), // pubblico da lontano
+    () => sedili(g, ['#eceef0', '#e6e8eb', '#f4f5f6', '#eceef0', '#2b2d31']), () => sedili(g, ['#7a1e2c', '#74192a', '#862434', '#7a1e2c', '#7a1e2c']),
+    () => { // sotto la copertura: pannelli, arcarecci ogni due metri, controventi sottili
+      g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); for (let y = 0; y < 4; y++) { const l = g.createLinearGradient(0, y * 32, 0, y * 32 + 32); l.addColorStop(0, 'rgba(60,72,84,.20)'); l.addColorStop(0.25, 'rgba(60,72,84,.05)'); l.addColorStop(1, 'rgba(60,72,84,0)'); g.fillStyle = l; g.fillRect(0, y * 32, S, 32); g.fillStyle = '#aeb6bd'; g.fillRect(0, y * 32, S, 2.4); g.fillStyle = '#e6eaed'; g.fillRect(0, y * 32 + 2.4, S, 0.8); }
+      g.fillStyle = 'rgba(70,82,94,.22)'; for (let x = 0; x < S; x += 32) g.fillRect(x, 0, 1, S); g.strokeStyle = 'rgba(120,130,140,.55)'; g.lineWidth = 1.1; g.beginPath(); for (const [a, b] of [[0, S], [S, 0]]) { g.moveTo(a, 0); g.lineTo(b, S); } g.stroke();
+    },
+    () => { // scale tra i settori, con il bordo giallo
+      g.fillStyle = '#b9babb'; g.fillRect(0, 0, S, S); for (let y = 0; y < 16; y++) { const b = y * 8; g.fillStyle = '#d3d4d4'; g.fillRect(0, b, S, 3.6); g.fillStyle = '#e8b400'; g.fillRect(8, b + 3.4, S - 16, 1.3); g.fillStyle = 'rgba(30,32,36,.42)'; g.fillRect(0, b + 5.8, S, 2.2); } g.fillStyle = '#8f9295'; g.fillRect(0, 0, 7, S); g.fillRect(S - 7, 0, 7, S);
+    },
+    () => { // lamiera grecata
+      g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); for (let x = 0; x < S; x += 8) { const l = g.createLinearGradient(x, 0, x + 8, 0); l.addColorStop(0, 'rgba(40,50,60,.30)'); l.addColorStop(0.25, 'rgba(40,50,60,.02)'); l.addColorStop(0.7, 'rgba(40,50,60,.02)'); l.addColorStop(1, 'rgba(40,50,60,.20)'); g.fillStyle = l; g.fillRect(x, 0, 8, S); } g.fillStyle = 'rgba(30,38,46,.34)'; g.fillRect(0, 62, S, 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, 64, S, 1);
+    },
+    () => { // pannelli di cemento
+      const r = dado(3); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(80,76,70,${0.03 * r()})`; const a = 4 + 22 * r(); g.fillRect(r() * S, r() * S, a, a * r() * 2); } g.fillStyle = 'rgba(60,58,54,.38)'; for (const x of [0, 64]) g.fillRect(x, 0, 1.6, S); g.fillRect(0, 0, S, 1.6); g.fillStyle = 'rgba(255,255,255,.7)'; for (const x of [0, 64]) g.fillRect(x + 1.6, 0, 0.8, S);
+    },
+    () => { g.fillStyle = '#3a3d42'; g.fillRect(0, 0, S, S); for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { pane(x * 64 + 5, y * 64 + 5, 54, 54, '#fffdf4', 13); g.fillStyle = 'rgba(120,124,130,.5)'; for (let i = 1; i < 4; i++) g.fillRect(x * 64 + 5 + i * 13.5, y * 64 + 5, 1.2, 54); } }, // fari
+    () => { // facciata a pilastri, un ordine alto quanto il muro
+      g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(120,104,80,.16)'; g.fillRect(22, 10, 84, S - 22); for (const [y, h] of [[16, 26], [50, 26], [84, 28]]) { pane(30, y, 68, h, '#5d6f7c', 14); g.fillStyle = '#e9e2d2'; for (const x of [46, 63, 80]) g.fillRect(x, y, 2, h); g.fillStyle = 'rgba(70,60,44,.28)'; g.fillRect(26, y + h, 76, 3); }
+      const l = g.createLinearGradient(0, 0, 22, 0); l.addColorStop(0, 'rgba(90,76,54,.30)'); l.addColorStop(0.5, 'rgba(90,76,54,0)'); g.fillStyle = l; g.fillRect(0, 0, 22, S); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(104, 0, 2, S); g.fillStyle = 'rgba(80,70,52,.30)'; g.fillRect(0, S - 9, S, 9); g.fillStyle = 'rgba(80,70,52,.22)'; g.fillRect(0, 0, S, 4);
+    },
   ];
   draw.forEach((f, l) => {
     f(); const d = g.getImageData(0, 0, D, D).data;
