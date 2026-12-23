@@ -1,0 +1,164 @@
+# PalmRide 1.8 – web app installabile
+
+In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
+
+Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmride/
+
+## Installarla sul tablet
+
+Apri il link con **Chrome** → menu **⋮** → **Installa app** (o *Aggiungi a schermata Home*). Serve Chrome: Firefox e i browser su iPad non hanno il Bluetooth per le pagine web.
+
+Sul Galaxy Tab S5e (Android 11 o precedente) la ricerca Bluetooth funziona solo con la **posizione del tablet accesa** e il permesso di posizione dato a Chrome.
+
+## Apertura e aggiornamenti
+
+PalmRide si apre dalla copia sul tablet, senza aspettare la rete. La versione nuova si scarica da sola: se l'app è appena aperta e non l'hai ancora toccata si aggiorna subito, altrimenti compare **È pronta una versione nuova** con il tasto **Aggiorna**.
+
+Mentre guardi un percorso, la partenza si costruisce da sola in sottofondo: quando tocchi **Pedala** la strada c'è già. Ad app ferma vengono messi da parte anche i percorsi pronti che non hai ancora aperto. Con la rete del telefono o il risparmio dati attivo non succede, e tutto si carica quando serve.
+
+## Grafica e fotogrammi al secondo
+
+La nitidezza si regola da sola per restare fluida. Nel menu di pausa puoi scegliere:
+
+- **Grafica**: automatica, più fluida o più dettagliata.
+- **Riquadri in orizzontale**: piccoli (due righe sottili, il resto è paesaggio) o grandi, per chi legge da lontano.
+- **Fotogrammi al secondo**: 30, 60, 144 oppure automatici. In automatico si parte dalla classe della GPU (30 per quella del Tab S5e, Adreno 615; 60 per le intermedie; 144 per le potenti). Se c'è margine, PalmRide prova i 60 per qualche secondo e li tiene solo se sono regolari. La volta dopo parte dal ritmo che ha funzionato.
+
+Un tocco sul paesaggio nasconde tutti i riquadri; un altro li riporta.
+
+Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144 equivale a 60. Con **Mostra i fotogrammi al secondo** controlli il valore reale.
+
+## Percorsi
+
+- **Torino**: Superga, Colle della Maddalena e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri e verso San Mauro.
+- **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce passando sotto le tribune (12,6 km).
+- **Circuiti**: **Monte Carlo F1**, il giro del Gran Premio (3,3 km, 39 m di dislivello).
+- **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
+- **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
+- **GPX** oppure le tue **uscite Strava** con traccia GPS.
+
+Le salite pronte seguono la strada vera, tornante per tornante: dove il calcolo sceglierebbe sentieri o scorciatoie ci sono punti di passaggio in più. Le quote vengono dai rilievi usati da BRouter, più puliti del modello del terreno; ponti e gallerie sono riconosciuti.
+
+Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi e circuiti).
+
+I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
+
+### Monte Carlo F1
+
+Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con cordoli, guard-rail e reti, griglia di partenza, semafori, tribune, yacht e i nomi delle curve. A destra del rettilineo ci sono i box, con garage aperti, meccanici e ospiti in balconata.
+
+Con te girano cinque **monoposto**. Aspettano in griglia alle tue spalle, partono quando si spegne il semaforo e poi ti doppiano ogni due minuti circa, sempre a sinistra. Quando arrivano compare **Bandiera blu** e i commissari la sventolano; sulla mappa piccola le vedi come puntini colorati. Per toglierle: menu di pausa → **Monoposto in pista**.
+
+La linea viene dalle strade di OpenStreetMap e dal tracciato libero del progetto f1-circuits; l'altimetria è ricostruita. È lungo 3295 m contro i 3337 ufficiali. Allestimento, squadre, vetture e pubblicità sono inventati, senza marchi del campionato.
+
+### Tempi sul giro
+
+Nel circuito e negli stadi conta il giro, al decimo di secondo. In alto vedi il giro in corso; sul traguardo compaiono il tempo e il distacco dal tuo migliore. Il tuo giro più veloce di sempre su quel percorso resta il tempo da battere. Nel riepilogo trovi la tabella dei giri, e nel file FIT ogni giro è un lap (negli allenamenti i lap restano i blocchi).
+
+### Le città
+
+Pianta, posizione e altezza delle case vengono dalla mappa. Facciate, negozi, portoni, cornicioni, lampioni e filari di alberi sono inventati: servono a dare l'aria della città, non a riprodurre il singolo palazzo. Lungo la strada del percorso ci sono marciapiedi con il cordolo e strisce pedonali agli incroci.
+
+### Cartelloni, tifosi e scritte con il tuo nome
+
+Lungo tutti i percorsi trovi cartelloni, bandiere, striscioni sopra la strada, gruppetti di tifosi e scritte sull'asfalto che ti incitano per nome; in salita sono più fitti. I cartelloni stanno solo dove c'è posto: niente case, acqua o altre strade. Tra i palazzi diventano transenne a filo del bordo.
+
+Tra un cartellone di tifo e l'altro c'è uno **spazio pubblicitario**: poster grandi dove c'è posto, manifesti da marciapiede o transenne in città. Gli stessi annunci si alternano sui tabelloni a bordo campo degli stadi. Testi e colori stanno in `src/pubblicita.js`.
+
+Il nome si chiede alla prima partenza e si cambia nella pagina **Ciclista**. Compare anche **sulla schiena della maglia**, sopra il numero: in **Nome sulla maglia** puoi scriverne un altro, per esempio il cognome, o lasciarlo vuoto per non averlo. Per toglierli: menu di pausa → **Cartelloni, tifosi e scritte sull'asfalto**.
+
+### Gli stadi in 3D
+
+Posizione, orientamento e ingombro di campo e tribune vengono da OpenStreetMap; tribune, coperture e colori sono semplificati, senza marchi. La pista intorno al campo è un'aggiunta del gioco. Sui maxischermi scorrono giro, tempo, velocità, watt e cadenza. Alla fine di ogni giro parte la ola. Quando spingi il pubblico salta di più e fa più rumore.
+
+Mentre pedali **si gioca una partita**: ventidue giocatori, arbitro, passaggi, parate e gol. Se segna la squadra di casa il pubblico esplode, si accendono i fumogeni e sul maxischermo compare il gol; il punteggio si alterna ai tuoi dati. A bordo campo ci sono addetti alla sicurezza e tabelloni.
+
+Un giro record, il traguardo e la fine di un allenamento fanno scendere i **coriandoli** con i colori della tua maglia.
+
+Pubblico, motori e avvisi si spengono con **Voce, segnali e rumori**, nel menu di pausa.
+
+## Sensori
+
+Pagina **Sensori** → **Collega un sensore**. Solo Bluetooth: un sensore soltanto ANT+ non si collega. Se un sensore non compare, chiudi le altre app che lo stanno usando.
+
+| Sensore | Cosa legge PalmRide |
+|---|---|
+| Fascia o bracciale cardio | frequenza cardiaca |
+| Pedali, pedivelle, mozzi con potenza | watt e, se la trasmettono, cadenza |
+| Concept2 BikeErg (monitor PM5) | watt e cadenza |
+| Rullo smart (FTMS) | watt e cadenza; riceve pendenza simulata e watt degli allenamenti (ERG) |
+| Sensore di cadenza | cadenza |
+| Sensore di velocità su un rullo non smart | watt stimati dalla curva del rullo |
+
+**BikeErg**: sul PM5 tieni lo schermo acceso, apri *Altre opzioni* e attiva il wireless, poi scegli «PM5» nella finestra di Chrome. Il BikeErg non accetta comandi di resistenza: negli allenamenti i watt li regoli tu con il damper e la cadenza, seguendo il bersaglio a schermo.
+
+**Rullo in ERG**: se la cadenza crolla il freno si alleggerisce, finché non riprendi a girare. In pausa e a fine uscita si libera.
+
+**Solo fascia cardio**: puoi pedalare lo stesso. I watt sono una **stima** e come tali vengono indicati; nel file per Strava vanno solo se lo chiedi.
+
+## Allenamenti
+
+Pagina **Allenamento** → **Nuovo**. Componi la seduta con blocchi, ripetute, rampe e tratti liberi. Per ogni parte scegli **minuti**, **watt** (assoluti o in % della FTP) e **cadenza**. In corsa vedi il bersaglio, il tempo che manca e il blocco successivo; con un rullo smart i watt vengono imposti in automatico. Gli allenamenti si importano ed esportano in formato `.zwo`.
+
+### Lavori sulla cadenza
+
+**Nuovo di cadenza** crea un lavoro fatto solo di minuti e giri al minuto, per esempio 1 minuto a 60, 2 a 90, 1 a 110. I watt restano liberi. **Minuti e cadenza** aggiunge un tratto; con **Fino a** la cadenza sale o scende un po' alla volta; **Ripetute** alterna due cadenze. Questi tratti si possono anche mescolare con i blocchi in watt.
+
+In corsa il cartello giallo mostra i giri da tenere e una lancetta: nel verde sei entro 5 rpm. Dopo 10 secondi fuori, la voce ti dice di accelerare o rallentare. Il **metronomo** batte un tocco a ogni giro di pedali: si accende sotto il lavoro o nel menu di pausa, dove puoi anche spostare tutte le cadenze di 5, 10 o 15 rpm. Nel riepilogo trovi il grafico della cadenza con l'obiettivo e, per ogni tratto, la quota di tempo in cadenza.
+
+Serve un sensore che trasmetta la cadenza (vedi sopra). Senza, PalmRide non mostra una cadenza stimata: resta il metronomo.
+
+## Strava
+
+Dal giugno 2026 Strava apre le sue API solo a chi ha un abbonamento, e ogni atleta usa una propria app personale. Si fa una volta sola:
+
+1. Apri [strava.com/settings/api](https://www.strava.com/settings/api) e crea un'app.
+2. In *Authorization Callback Domain* scrivi `futsafe.github.io`.
+3. In PalmRide, pagina **Storico** → **Collega Strava**, incolla Client ID e Client Secret. Restano solo sul tablet: non scriverli altrove.
+
+Da quel momento **ogni uscita va su Strava da sola** quando la termini. Se manca la rete resta in coda e parte appena torna. Non partono da sole le uscite sotto i 3 minuti e quelle senza sensori, con i watt impostati a mano. Per disattivare l'invio: **Storico** → **Invia da sola ogni uscita quando la termini**.
+
+### Il file da caricare a mano
+
+Funziona anche **senza abbonamento**. A fine uscita, o aprendola dallo **Storico**, tocca **File per Strava** → **Salva e apri Strava**: il file finisce nei download e si apre la pagina di caricamento, dove lo scegli. Se non sei ancora entrato in Strava con il browser, prima ti chiede l'accesso.
+
+Dentro c'è un punto al secondo con **mappa GPS, km, velocità, quota, battito, cadenza e potenza**. La finestra elenca che cosa contiene quella uscita e che cosa manca perché non c'era il sensore. I watt stimati o impostati a mano restano fuori: con **Scrivi anche i watt stimati** li aggiungi, ma su Strava sembreranno misurati.
+
+Il file è un **FIT**, che Strava riconosce da solo come uscita virtuale. Ci sono anche **TCX** e **GPX**, per altri programmi: se li carichi su Strava scegli tu il tipo virtuale, altrimenti l'uscita entra nelle classifiche dei segmenti veri. Il **CSV** si apre con Excel.
+
+Per averlo senza toccare nulla: **Storico** → **salva da solo il file FIT a fine uscita**.
+
+## Come sono calcolati i numeri
+
+- **Velocità**: modello di Martin e coll. (1998), con resistenza dell'aria, rotolamento, pendenza, inerzia e rendimento della trasmissione. Il CdA è scalato sulla superficie corporea.
+- **Watt stimati dalla FC**: % della FC di riserva ≈ % del VO₂ di riserva (Swain e Leutholtz, 1997), equazione ACSM per il cicloergometro, retta ancorata alla tua soglia (FC di soglia ↔ FTP).
+- **Watt stimati dalla velocità del rullo**: polinomi dei rulli raccolti dal progetto GoldenCheetah.
+- **Zone cardiache**: 50–60–70–80–90 % della FC massima, le stesse di PalmHR. TRIMP secondo Edwards.
+
+Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sostituiscono un misuratore di potenza.
+
+## Cosa è stato provato
+
+Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e.
+
+## Riferimenti
+
+- Martin JC, Milliken DL, Cobb JE, McFadden KL, Coggan AR. Validation of a mathematical model for road cycling power. *J Appl Biomech* 1998. PMID 28121252.
+- Swain DP, Leutholtz BC. Heart rate reserve is equivalent to %VO₂ reserve, not to %VO₂max. *Med Sci Sports Exerc* 1997. PMID 9139182.
+- Bassett DR Jr e coll. Comparing cycling world hour records, 1967–1996: modeling with empirical data. *Med Sci Sports Exerc* 1999. PMID 10589872.
+
+## Dati e licenze
+
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Circuito di Monte Carlo: OpenStreetMap e [f1-circuits](https://github.com/bacinger/f1-circuits) di Tomislav Bacinger (MIT). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+
+## Modificarla
+
+I sorgenti stanno nella cartella `PalmRide/`. Con Node 20 o successivo:
+
+```
+npm install
+npm test
+npm run build
+```
+
+Il risultato è in `dist/`, da copiare in `palmride/` sul ramo `gh-pages`.

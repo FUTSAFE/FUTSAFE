@@ -1,0 +1,216 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readHr, readPower, readCsc, readBike, readPm5, cmdGrade, cmdWatts } from '../src/sensors.js';
+import { aggiunti, cadenze, compile, targetAt, estimate, normalized, PRESETS, soloCad, toZwo } from '../src/workout.js';
+import { Bike, speedFor, powerFor, airDensity, wattsFromHr, hrFromWatts, HrPower, draftAt, cornerLimit } from '../src/physics.js';
+import { buildRoute, setElevation, at, findClimbs, gaussian } from '../src/route.js';
+import { zoneOf, summarize, Recorder, toCsv, perBlock } from '../src/record.js';
+import { decodePolyline, haversine, makeFrame, tileRect, lonLatToTile } from '../src/geo.js';
+import { dest, parseBrouter } from '../src/routing.js';
+
+const dv = a => new DataView(Uint8Array.from(a).buffer);
+
+test('fascia cardio: 8 e 16 bit, intervalli RR, contatto', () => {
+  assert.deepEqual(readHr(dv([0x16, 72, 0x00, 0x04])), { hr: 72, rr: [1000], contact: true });
+  assert.equal(readHr(dv([0x01, 0x2c, 0x01])).hr, 300);
+  assert.deepEqual(readHr(dv([0x18, 60, 1, 0, 0x00, 0x04, 0x00, 0x02])).rr, [1000, 500]);
+});
+test('potenza: watt, cadenza dai giri di pedivella, contatori che ripartono', () => {
+  const s = {}; let r = readPower(dv([0x20, 0, 0xc8, 0, 10, 0, 0, 4]), s, 0); assert.equal(r.power, 200);
+  r = readPower(dv([0x20, 0, 0xc8, 0, 11, 0, 0x55, 7]), s, 833); assert.ok(Math.abs(r.cadence - 72.03) < 0.01);
+  const w = {}; readPower(dv([0x20, 0, 100, 0, 0xff, 0xff, 0, 0xff]), w, 0); assert.equal(readPower(dv([0x20, 0, 100, 0, 0, 0, 0, 3]), w, 1000).cadence, 60);
+  assert.equal(readPower(dv([0x15, 0, 0x2c, 1, 50, 0, 0, 1, 2, 3, 4, 5, 6]), {}, 0).power, 300);
+});
+test('cadenza: torna a zero quando i giri si fermano', () => {
+  const s = {}; readCsc(dv([2, 5, 0, 0, 4]), s, 0); assert.ok(Math.abs(readCsc(dv([2, 6, 0, 0, 7]), s, 700).cadence - 80) < 0.1);
+  assert.ok(readCsc(dv([2, 6, 0, 0, 7]), s, 2000).cadence > 0); assert.equal(readCsc(dv([2, 6, 0, 0, 7]), s, 3600).cadence, 0);
+});
+test('velocità: giri ruota a 32 bit', () => { const s = {}; readCsc(dv([1, 0, 0, 0, 0, 0, 0]), s, 0); assert.ok(Math.abs(readCsc(dv([1, 5, 0, 0, 0, 0, 4]), s, 1000).wheel - 300) < 1e-9); });
+test('bici FTMS: campi opzionali saltati correttamente', () => {
+  const a = readBike(dv([0x44, 0, 0x10, 0x0e, 0xaa, 0, 0xfa, 0])); assert.equal(a.power, 250); assert.equal(a.cadence, 85); assert.ok(Math.abs(a.speed * 3.6 - 36) < 1e-9);
+  assert.equal(readBike(dv([0x71, 0, 1, 2, 3, 4, 5, 0x96, 0])).power, 150);
+});
+test('Concept2 PM5: pacchetti reali di un BikeErg', () => {
+  const on = [0x51, 0xb5, 0, 0xd9, 0x71, 0, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0x80, 0xa0], off = [...on]; off[0] = 0x5e; off[9] = 0;
+  assert.deepEqual(readPm5.general(dv(on)), { elapsed: 464.17, inWorkout: true, active: true }); assert.equal(readPm5.general(dv(off)).active, false);
+  assert.equal(readPm5.status1(dv([0, 0, 0, 0x10, 0x27, 88, 255])).cadence, 88); assert.equal(readPm5.status1(dv([0, 0, 0, 0x10, 0x27, 88, 255])).speed, 10); assert.equal(readPm5.stroke(dv([0, 0, 0, 0xf4, 1, 0, 0])).power, 500);
+});
+test('comandi al rullo: pendenza e watt', () => { const g = new DataView(cmdGrade(0.085)); assert.equal(g.getUint8(0), 0x11); assert.equal(g.getInt16(3, true), 850); assert.equal(new DataView(cmdGrade(-0.05)).getInt16(3, true), -500); const w = new DataView(cmdWatts(250)); assert.equal(w.getUint8(0), 5); assert.equal(w.getInt16(1, true), 250); });
+
+test('allenamento: ripetute, rampe, obiettivo nel tempo', () => {
+  const c = compile({ name: 'x', unit: 'W', items: [{ t: 'rampa', sec: 100, w: 100, w2: 200, cad: 80 }, { t: 'ripetute', n: 3, sec: 60, w: 300, cad: 95, rsec: 30, rw: 120, rcad: 85 }, { t: 'libero', sec: 40 }] }, 250);
+  assert.equal(c.total, 100 + 180 + 60 + 40); assert.equal(targetAt(c, 50).watts, 150); assert.equal(targetAt(c, 100).seg.name, 'Ripetuta 1 di 3'); assert.equal(targetAt(c, 165).seg.name, 'Recupero'); assert.equal(targetAt(c, 165).left, 25); assert.equal(targetAt(c, 345).watts, null); assert.equal(targetAt(c, 380), null);
+  assert.equal(compile({ unit: '%', items: [{ t: 'blocco', sec: 60, w: 110 }] }, 300).segs[0].a, 330);
+});
+test('carico: un\'ora alla FTP vale 100 TSS', () => { const e = estimate(compile({ unit: '%', items: [{ t: 'blocco', sec: 3600, w: 100 }] }, 260), 260); assert.ok(Math.abs(e.tss - 100) < 0.01); assert.ok(Math.abs(normalized(Array(600).fill(200)) - 200) < 1e-9); for (const p of PRESETS()) assert.ok(compile(p, 250).total >= 1500, p.name); });
+test('cadenza: solo minuti e rpm, rampe, ripetute, zwo', () => {
+  const wo = { name: 'c', unit: 'W', items: [{ t: 'cadenza', sec: 60, cad: 60 }, { t: 'cadenza', sec: 120, cad: 90, cad2: 90 }, { t: 'cadenza', sec: 300, cad: 60, cad2: 110 }, { t: 'cadrip', n: 3, sec: 60, cad: 110, rsec: 30, rcad: 80 }] }, c = compile(wo, 250);
+  assert.equal(c.total, 60 + 120 + 300 + 240); assert.ok(soloCad(c)); assert.equal(targetAt(c, 10).watts, null); assert.equal(targetAt(c, 10).cad, 60); assert.equal(targetAt(c, 100).cad, 90); assert.equal(c.segs[1].cad2, null);
+  assert.equal(targetAt(c, 180).cad, 60); assert.equal(targetAt(c, 330).cad, 85); assert.equal(targetAt(c, 479).cad, 110); assert.equal(targetAt(c, 545).seg.name, 'Recupero'); assert.equal(targetAt(c, 545).cad, 80); assert.equal(targetAt(c, 675).next, null);
+  assert.deepEqual([cadenze(c).min, cadenze(c).max], [60, 110]); assert.ok(Math.abs(cadenze(c).media - (60 * 60 + 90 * 120 + 85 * 300 + 110 * 180 + 80 * 60) / 720) < 1e-9);
+  assert.ok(!soloCad(compile({ items: [{ t: 'libero', sec: 60 }] }, 250))); assert.ok(!soloCad(compile({ unit: 'W', items: [...wo.items, { t: 'blocco', sec: 60, w: 200, cad: 90 }] }, 250)));
+  const z = toZwo(wo, 250), d = [...z.matchAll(/<FreeRide Duration="(\d+)" Cadence="(\d+)"\/>/g)].map(m => [+m[1], +m[2]]); assert.equal(d.reduce((a, b) => a + b[0], 0), 720); assert.deepEqual(d[0], [60, 60]); assert.deepEqual(d.slice(-5), [[60, 110], [30, 80], [60, 110], [30, 80], [60, 110]]); assert.equal(d[2][1], 60); assert.equal(d[12][1], 110);
+  const miei = PRESETS().slice(0, 6); assert.deepEqual(aggiunti(miei, 1).map(p => p.id), ['p7', 'p8', 'p9']); assert.equal(aggiunti(PRESETS(), 1).length, 0); assert.equal(aggiunti(miei, 2).length, 0);
+});
+test('cadenza: quota di tempo entro 5 rpm', () => {
+  const r = new Recorder({ workout: { segs: compile({ unit: 'W', items: [{ t: 'cadenza', sec: 10, cad: 90 }, { t: 'cadenza', sec: 10, cad: 60, cad2: 100 }] }, 250).segs } }); for (let i = 0; i < 20; i++) r.push({ ts: i, d: i, alt: 0, v: 8, cad: i < 8 ? 86 : i < 10 ? 70 : 80, tc: i < 10 ? 90 : 60 + (i - 10) * 4, seg: i < 10 ? 0 : 1 });
+  const p = r.pack(), b = perBlock(p); assert.ok(Math.abs(b[0].dentro - 0.8) < 1e-9); assert.ok(Math.abs(b[1].dentro - 0.3) < 1e-9); assert.equal(b[1].cadT, 80); assert.equal(b[1].target, null); assert.ok(Math.abs(summarize(p, { hrMax: 190, ftp: 250 }).cadIn - 0.55) < 1e-9);
+});
+
+test('fisica: regime, salita, discesa, scia', () => {
+  const b = new Bike({ kg: 75 }), e = { grade: 0, rho: airDensity(200), type: 0 }, v = speedFor(200, b, e); assert.ok(v * 3.6 > 32 && v * 3.6 < 36); assert.ok(Math.abs(powerFor(v, b, e) - 200) < 0.01);
+  for (let i = 0; i < 18000; i++) b.step(1 / 60, 200, e); assert.ok(Math.abs(b.v - v) < 0.02);
+  const c = new Bike({ kg: 75 }); c.v = 5; for (let i = 0; i < 1200; i++) c.step(1 / 60, 0, { ...e, grade: 0.08 }); assert.equal(c.v, 0); // in salita senza pedalare ci si ferma e non si torna indietro
+  assert.ok(draftAt(1, 0) > 0.25 && draftAt(10, 0) === 0);
+});
+test('watt dalla FC: ancorati alla soglia, invertibili, con anticipo della risposta', () => {
+  const p = { kg: 75, ftp: 230, hrThr: 170, hrRest: 55 }; assert.ok(Math.abs(wattsFromHr(170, p) - 230) < 1e-9); assert.equal(wattsFromHr(50, p), 0); assert.ok(Math.abs(wattsFromHr(hrFromWatts(150, p), p) - 150) < 1e-9);
+  const h = new HrPower(); let steady = 0; for (let t = 0; t < 60; t++) { h.push(t, 140); steady = h.value(p, 1); } let up = 0; for (let t = 60; t < 75; t++) { h.push(t, 140 + (t - 60) * 0.6); up = h.value(p, 1); } assert.ok(Math.abs(steady - wattsFromHr(140, p)) < 2); assert.ok(up > wattsFromHr(148.4, p) + 15);
+  for (let i = 0; i < 6; i++) up = h.value(p, 1, false); assert.ok(up < 1); // cadenza a zero: niente spinta
+});
+
+const line = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+test('percorso: lunghezza, pendenza, dislivello', () => {
+  const r = buildRoute({ points: line(101, i => [7.7, 45 + i * 100 / 111195, 200 + i * 8]), eleFrom: 'file' }); assert.ok(Math.abs(r.length - 10000) < 15, r.length); assert.ok(Math.abs(at(r, 5000).grade - 0.08) < 0.001); assert.ok(Math.abs(r.ascent - 800) < 8); assert.equal(r.closed, false);
+  assert.equal(findClimbs(r).length, 1); assert.ok(Math.abs(at(r, 5000).tz + 1) < 1e-6); // verso nord = −z
+});
+test('percorso ad anello: continuo oltre il giro completo', () => {
+  const c = [7.7, 45.07], r = buildRoute({ points: line(181, i => [...dest(c, i * 2, 500), 240]), eleFrom: 'file' }); assert.equal(r.closed, true); assert.ok(Math.abs(r.length - Math.PI * 1000) < 12, r.length); const a = at(r, 10), b = at(r, 10 + r.length); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.01);
+  const k = Math.abs(r.K[200]); assert.ok(Math.abs(1 / k - 500) < 30, String(1 / k)); assert.ok(cornerLimit(r, 100, 15) > 20);
+});
+test('quote: ponti in linea retta e pendenza entro i limiti', () => {
+  const pts = line(201, i => [7.7, 45 + i * 10 / 111195, 300]), ways = [{ to: 900, cls: 'secondary' }, { to: 1100, cls: 'secondary', bridge: true }, { to: 2100, cls: 'secondary' }], r = buildRoute({ points: pts, ways, eleFrom: 'router' }), raw = Float64Array.from(r.H, (_, i) => { const d = i * r.ds; return d > 920 && d < 1080 ? 250 : 300; }); setElevation(r, raw, 50); assert.ok(at(r, 1000).y > 296, String(at(r, 1000).y));
+  const wild = Float64Array.from(r.H, (_, i) => 300 + (i % 40 < 20 ? 0 : 60)); setElevation(r, wild, 20); assert.ok(r.G.every(g => Math.abs(g) < 0.2));
+});
+test('filtro: conserva le rette', () => { const g = gaussian(Float64Array.from({ length: 50 }, (_, i) => i * 2), 4); g.forEach((v, i) => assert.ok(Math.abs(v - i * 2) < 1e-9)); });
+test('mappe: tile e metri coincidono', () => {
+  const f = makeFrame(7.7672, 45.0808), [tx, ty] = lonLatToTile(7.7672, 45.0808, 14), r = tileRect(f, 14, Math.floor(tx), Math.floor(ty)); assert.ok(r.x <= 0 && r.x + r.size > 0 && r.z <= 0 && r.z + r.size > 0); assert.ok(Math.abs(Math.hypot(f.x(7.78), f.z(45.09)) - haversine(45.0808, 7.7672, 45.09, 7.78)) < 3);
+  assert.deepEqual(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@').map(p => p.map(v => +v.toFixed(3))), [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
+});
+test('BRouter: punti senza quota', () => { const r = parseBrouter({ features: [{ geometry: { coordinates: [[7, 45], [7.001, 45, 300], [7.002, 45], [7.003, 45, 310]] }, properties: { messages: [] } }] }); assert.deepEqual(r.points.map(p => p[2]), [300, 300, 300, 310]); });
+test('BRouter: tipi di strada, ponti, gallerie', () => { const j = { features: [{ geometry: { coordinates: [[7, 45, 1], [7.1, 45, 2]] }, properties: { messages: [['Longitude', 'Latitude', 'Elevation', 'Distance', 'WayTags'], ['1', '1', '1', '120', 'highway=tertiary surface=asphalt'], ['1', '1', '1', '80', 'highway=track surface=gravel tunnel=yes']] } }] }, r = parseBrouter(j); assert.deepEqual(r.ways[0], { to: 120, cls: 'tertiary', surface: 'asphalt', bridge: false, tunnel: false }); assert.equal(r.ways[1].to, 200); assert.equal(r.ways[1].tunnel, true); });
+
+test('analisi: zone, TRIMP, blocchi, CSV in italiano', () => {
+  assert.equal(zoneOf(95, 190), 0); assert.equal(zoneOf(171, 190), 4); assert.equal(zoneOf(80, 190), -1);
+  const rec = new Recorder({ power: 'misurata', workout: { segs: [{ name: 'Blocco', a: 200, b: 200, cad: 90, sec: 600 }] } }); for (let i = 0; i < 1800; i++) rec.push({ ts: 1.76e9 + i, d: i * 8, lat: 45, lon: 7.7, alt: 200 + i * 0.1, v: 8, hr: 140, w: 210, cad: 88, g: 0.0125, tw: 200, tc: 90, seg: i < 600 ? 0 : NaN });
+  const r = rec.pack(), s = summarize(r, { hrMax: 190, ftp: 210 }); assert.equal(s.zones[2], 1800); assert.ok(Math.abs(s.trimp - 90) < 1e-6); assert.ok(Math.abs(s.tss - 50) < 0.1); assert.ok(Math.abs(s.up - 179.9) < 2); assert.equal(Math.round(s.np), 210); assert.ok(Math.abs(s.drift) < 0.01);
+  const b = perBlock(r); assert.equal(b.length, 1); assert.equal(b[0].w, 210); assert.match(toCsv(r).split('\r\n')[1], /;28,8;1,3;140;210;88;200;90$/);
+});
+
+test('ritmo dei fotogrammi: 30, 60 e 144 su schermi diversi', async () => {
+  const { Rhythm, gpuTier, screenHz } = await import('../src/rhythm.js');
+  for (const [rate, hz, want] of [[30, 60, 30], [60, 60, 60], [144, 60, 60], [30, 120, 30], [60, 144, 60], [144, 144, 144], [144, 120, 120], [60, 90, 60], [30, 144, 30]]) {
+    const r = new Rhythm(); r.hz = hz; r.set(rate); let n = 0; for (let i = 0; i < hz * 10; i++) if (r.due(1000 + i * 1000 / hz + (i % 3) * 0.2)) n++; assert.ok(Math.abs(n / 10 - want) < want * 0.03, `${rate} su ${hz} Hz: ${n / 10}`);
+  }
+  const r = new Rhythm(); r.set(30); const at = []; for (let i = 0; i < 120; i++) if (r.due(1000 + i * 1000 / 60)) at.push(i); assert.ok(at.slice(1).every((v, i) => v - at[i] === 2), 'a 30 su 60 Hz un fotogramma sì e uno no');
+  for (const [n, t] of [['ANGLE (Qualcomm, Adreno (TM) 615, OpenGL ES 3.2)', 0], ['Adreno (TM) 660', 1], ['Adreno (TM) 740', 2], ['Mali-G72', 0], ['Mali-G78', 1], ['Mali-G715', 2], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU Direct3D11)', 2], ['ANGLE (Intel, Intel(R) UHD Graphics)', 1]]) assert.equal(gpuTier(n), t, n);
+  assert.equal(screenHz(Array(60).fill(16.7)), 60); assert.equal(screenHz(Array(60).fill(6.94)), 144); assert.equal(screenHz([...Array(35).fill(8.33), ...Array(25).fill(30)]), 120);
+});
+
+test('stadi: giri chiusi e piatti, tappe unite in una traccia sola', async () => {
+  const { STADI, giro } = await import('../src/stadi.js'), { unisci } = await import('../src/routing.js'), { buildRoute, setElevation } = await import('../src/route.js');
+  for (const k of Object.keys(STADI)) {
+    const r = buildRoute(unisci([{ points: giro(k), cls: 'stadio' }])); setElevation(r, Float64Array.from(r.X, (x, i) => 240 + Math.sin(i / 7) * 3), 55);
+    assert.ok(r.closed && r.length > 330 && r.length < 470, `${k}: ${r.length}`); assert.equal(r.zone.length, 1); assert.equal(r.zone[0].key, k); assert.ok(r.max - r.min < 0.01 && r.ascent === 0); assert.ok(r.F.every(f => f === 4));
+  }
+  const t = unisci([{ points: giro('filadelfia', { a: 'S', giri: 1.25 }), cls: 'stadio' }, { points: [[7.658263, 45.037359, 238], [7.654, 45.0389, 240], [7.650051, 45.040353, 243]], ways: [{ to: 900, cls: 'residential' }] }, { points: giro('olimpico', { da: 'S', a: 'W', giri: 1.75 }), cls: 'stadio' }]);
+  const r = buildRoute(t); setElevation(r, r.raw, 55); assert.deepEqual(r.zone.map(z => z.key), ['filadelfia', 'olimpico']); for (const z of r.zone) for (let i = z.a; i <= z.b; i++) assert.equal(r.H[i], z.y);
+  let g = 0; for (const v of r.G) g = Math.max(g, Math.abs(v)); assert.ok(g < 0.06, `pendenza ${g}`); assert.ok(t.ways.every((w, i) => !i || w.to >= t.ways[i - 1].to));
+});
+
+test('regia: nitidezza e ritmo si assestano su dispositivi diversi', async () => {
+  const { Regia } = await import('../src/rhythm.js');
+  // Dispositivo finto: la GPU impiega a + b · nitidezza² ms, il codice c ms, e lo schermo mostra solo a scatti di 1/hz.
+  const corri = ([a, b, c], opt = {}, sec = 240, hz = 60) => {
+    const r = new Regia().avvia({ rate: 'auto', tier: 0, hz, min: 0.55, max: 1, scale: 0.85, ...opt }), vs = 1000 / hz; let t = 0, cambi = 0, coda = [];
+    while (t < sec) { const costo = Math.max(a + b * r.scale ** 2, c), dt = Math.max(Math.ceil(costo / vs - 0.02), Math.round(hz / r.goal)) * vs / 1000; t += dt; if (r.passo(dt, c)) cambi++; if (t > sec - 60) coda.push(dt); }
+    const fps = coda.length / coda.reduce((x, y) => x + y); return { goal: r.goal, scale: +r.scale.toFixed(2), corta: r.corta, cambi, fps: Math.round(fps), esito: r.esito };
+  };
+  let x = corri([2, 9, 4]); assert.deepEqual([x.goal, x.scale, x.fps, x.corta], [60, 1, 60, false], JSON.stringify(x)); // con margine sale a 60 e a piena nitidezza
+  x = corri([3, 16, 4]); assert.ok(x.goal === 60 && x.scale >= 0.75 && x.scale <= 0.93 && x.fps >= 57, JSON.stringify(x)); // 60 con qualche pixel in meno
+  x = corri([5, 22, 4]); assert.deepEqual([x.goal, x.scale, x.fps], [30, 1, 30], JSON.stringify(x)); // 60 non regge: torna a 30 e tiene la nitidezza
+  x = corri([8, 45, 4]); assert.ok(x.goal === 30 && x.scale >= 0.6 && x.scale <= 0.76 && x.fps >= 29, JSON.stringify(x)); // GPU debole
+  x = corri([3, 5, 20]); assert.deepEqual([x.goal, x.scale, x.fps], [30, 1, 30], JSON.stringify(x)); assert.equal(x.esito, 0); // codice lento: nessuna prova a 60
+  x = corri([3, 5, 25], { tier: 1 }); assert.ok(x.goal === 30 && x.scale > 0.8 && x.fps === 30, JSON.stringify(x)); // il limite non è la grafica: la nitidezza torna su
+  x = corri([3, 5, 25], { rate: '60' }); assert.ok(x.goal === 60 && x.scale > 0.8 && x.corta, JSON.stringify(x)); // ritmo scelto a mano: si accorcia la vista
+  x = corri([2, 9, 4], { memo: 30, tentativi: 0 }); assert.equal(x.goal, 30); x = corri([2, 9, 4], { memo: 60 }); assert.equal(x.goal, 60);
+  x = corri([1, 2, 1], { tier: 2, max: 1.15, scale: 1.15 }, 120, 120); assert.deepEqual([x.goal, x.fps], [120, 120], JSON.stringify(x));
+  x = corri([1, 30, 1], { rate: '30', fissa: true, scale: 1, max: 1.5 }); assert.deepEqual([x.scale, x.goal], [1, 30]);
+  // Costo che cambia nel tempo: avvio lento, un intoppo ogni tanto, GPU allo stremo con misure rumorose, tablet che si scalda.
+  const segui = (f, sec = 240) => { const r = new Regia().avvia({ scale: 0.85 }); let t = 0, n = 0; while (t < sec) { const dt = Math.max(Math.ceil(f(r.scale, t) / 16.667 - 0.02), Math.round(60 / r.goal)) / 60; t += dt; if (t > sec - 30) n++; r.passo(dt, 3); } return { goal: r.goal, scale: r.scale, fps: n / 30 }; };
+  let k = 5; const caso = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  x = segui((s, t) => (t < 2.5 ? 60 : 2 + 9 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.99, JSON.stringify(x));
+  x = segui((s, t) => (t % 20 < 0.5 ? 60 : 2 + 9 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.99, JSON.stringify(x));
+  x = segui(s => (60 + 160 * s * s) * (0.75 + 0.5 * caso())); assert.ok(x.goal === 30 && x.scale < 0.6, JSON.stringify(x));
+  x = segui((s, t) => (t < 100 ? 2 + 11 * s * s : 4 + 20 * s * s)); assert.ok(x.goal === 60 && x.scale > 0.7 && x.scale < 0.9 && x.fps > 55, JSON.stringify(x));
+});
+test('tifo: cartelloni e scritte lungo la strada, mai in galleria o sui cartelli dei chilometri', async () => {
+  const { semina, nomeTifo } = await import('../src/tifo.js'), n = 2501, r = { n, ds: 4, length: 10000, closed: false, F: new Uint8Array(n), G: new Float32Array(n), T: new Uint8Array(n) }; r.F.fill(2, 1000, 1200); r.G.fill(0.08, 1500, 2501);
+  const { cart, scritte } = semina(r), pari = semina(r); assert.deepEqual(cart, pari.cart); assert.ok(cart.length > 20 && scritte.length > 20, `${cart.length} ${scritte.length}`);
+  for (const c of cart) { assert.equal(c.i % 8, 4); assert.notEqual(c.i % 24, 12); assert.ok(!r.F[c.i]); const m = c.s % 1000; assert.ok(m > 26 && m < 974); assert.ok(Math.abs(c.lato) === 1); } const tifo = cart.filter(c => c.pub === undefined), pub = cart.filter(c => c.pub !== undefined); tifo.forEach((c, i) => assert.equal(c.v, i)); assert.ok(pub.length > 12 && new Set(pub.map(c => c.pub)).size === 4); assert.equal(new Set(cart.map(c => c.v)).size, cart.length); for (const a of pub) assert.ok(tifo.every(b => Math.abs(a.s - b.s) > 50)); // un annuncio tra due cartelloni di tifo, mai addosso
+  for (const s of scritte) assert.ok(s.s < 4000 || s.s > 4796); const passo = (l, a, b) => { const q = l.filter(x => x.s > a && x.s < b).map(x => x.s); return (q[q.length - 1] - q[0]) / (q.length - 1); }; assert.ok(passo(tifo, 6000, 9900) < passo(tifo, 0, 3900)); assert.ok(passo(scritte, 6000, 9900) < 260);
+  const giro = semina({ ...r, closed: true, length: 420, n: 281, ds: 1.5 }); assert.equal(giro.cart.length, 0); assert.equal(giro.scritte.length, 4);
+  assert.equal(nomeTifo(' davide  '), 'DAVIDE'); assert.equal(nomeTifo('Maria Grazia'), 'MARIA GRAZIA'); assert.equal(nomeTifo('Pier Alessandro'), 'PIER'); assert.equal(nomeTifo(null), '');
+});
+test('percorso: gli attraversamenti brevi non cambiano il fondo, le quote di BRouter restano', async () => {
+  const { quote } = await import('../src/route.js'), pts = line(301, i => [7.7, 45 + i * 10 / 111195, 300 + i * 0.5]), ways = [{ to: 1000, cls: 'residential', surface: 'asphalt' }, { to: 1012, cls: 'cycleway', surface: 'asphalt' }, { to: 1016, cls: 'footway' }, { to: 2000, cls: 'residential', surface: 'asphalt' }, { to: 3100, cls: 'cycleway', surface: 'asphalt' }];
+  const r = buildRoute({ points: pts, ways, eleFrom: 'router' }), cambi = r.T.reduce((n, t, i) => n + (i && t !== r.T[i - 1] ? 1 : 0), 0); assert.equal(cambi, 1); assert.ok(Math.min(...r.W.slice(0, 480)) > 5.5);
+  const tanti = buildRoute({ points: line(1201, i => [7.7, 45 + i * 10 / 111195, 300]), ways: line(200, k => ({ to: (k + 1) * 60, cls: k % 2 ? 'residential' : 'cycleway' })).flatMap(w => (w.cls === 'residential' ? [w] : [{ to: w.to - 50, cls: 'cycleway' }, { to: w.to, cls: 'residential' }])), eleFrom: 'router' }); assert.equal(new Set(tanti.T).size, 1); // anche cento attraversamenti
+  quote(r, Float64Array.from(r.raw, (v, i) => v + 7 + 6 * Math.sin(i * 0.9))); assert.ok(r.G.slice(20, -20).every(g => Math.abs(g - 0.05) < 0.004)); assert.ok(Math.abs(r.H[300] - r.raw[300] - 7) < 1); // il rumore del terreno non entra, lo scarto sì
+});
+test('terreno: in pianura i palazzi spariscono, in montagna no', async () => {
+  const { spiana } = await import('../src/world/dem.js'), n = 60, casa = Float32Array.from({ length: n * n }, (_, i) => 240 + (i % n) * 0.05 + ((i % n) % 9 < 5 && Math.floor(i / n) % 9 < 5 ? 15 : 0)), a = spiana(casa, n, n); assert.ok(Math.abs(a[30 * n + 30] - 241.5) < 0.4, a[30 * n + 30]);
+  const monte = Float32Array.from({ length: n * n }, (_, i) => 900 + (i % n) * 7 + 12 * Math.sin(i / 5)), b = spiana(monte, n, n); for (let j = 10; j < 50; j++) assert.ok(Math.abs(b[j * n + 30] - monte[j * n + 30]) < 1e-3);
+});
+test('maglia: il nome scelto o quello dell\'atleta', async () => {
+  const { conNome } = await import('../src/rider.js'); assert.equal(conNome({}, { nome: 'Davide' }).nome, 'DAVIDE'); assert.equal(conNome({ nome: null }, { nome: 'Davide' }).nome, 'DAVIDE'); assert.equal(conNome({ nome: 'Palmieri' }, { nome: 'Davide' }).nome, 'PALMIERI'); assert.equal(conNome({ nome: '' }, { nome: 'Davide' }).nome, '');
+});
+test('pubblicità: i quattro annunci chiesti, in zone che non si toccano', async () => {
+  const { ANNUNCI, ZONE } = await import('../src/pubblicita.js'), t = ANNUNCI.map(a => [...a.righe, a.sotto].join(' ').trim()); assert.deepEqual(t, ['DAVIDE PALMIERI SPORT SCIENTIST IL N°1 PER LA TUA PREPARAZIONE ATLETICA', 'IL N°1 PER LA TUA PREPARAZIONE ATLETICA DAVIDE PALMIERI, SPORT SCIENTIST', 'AUTORIMESSA DUE TORRI PORTA NUOVA', 'AUTORIMESSA MONTEVIDEO']);
+  const z = Object.values(ZONE).flatMap(f => [0, 1, 2, 3].map(f)); z.forEach(([x, y, w, h], i) => { assert.ok(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 1024); z.slice(i + 1).forEach(([a, b, c, d]) => assert.ok(x + w <= a || a + c <= x || y + h <= b || b + d <= y)); });
+});
+test('stadi: striscioni centrati sulle curve e testi richiesti', async () => {
+  const { STADI, striscia } = await import('../src/stadi.js'); assert.equal(STADI.olimpico.testo, 'URBANO CAIRO DEVI VENDERE, VATTENE!'); assert.equal(STADI.filadelfia.testo, STADI.olimpico.testo); assert.equal(STADI.allianz.testo, 'DAVIDE PALMIERI');
+  for (const S of Object.values(STADI)) for (const [lato, f, h0, h1, L] of S.teli) { const p = striscia(S, lato, f, L), d = p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0), m = p[p.length >> 1]; assert.ok(Math.abs(d - L) < 0.8, `${S.name} ${lato} ${d}`); assert.ok(h1 - h0 > 2.4); assert.ok(lato === 'W' ? m[1] < -40 && Math.abs(m[0]) < 2 : Math.abs(m[1]) < 2 && Math.sign(m[0]) === (lato === 'N' ? 1 : -1), `${lato} ${m}`); }
+});
+test('circuito di Monte Carlo: chiuso, lungo come il vero, con il tunnel al suo posto', async () => {
+  const { circuito, CIRCUITI, F_PISTA, F_PIANO } = await import('../src/circuiti.js'), { quote } = await import('../src/route.js'), r = buildRoute(circuito('montecarlo')); quote(r, null); assert.ok(r.closed && r.circuito === 'montecarlo'); assert.ok(Math.abs(r.length - 3337) < 60, `${r.length}`); assert.ok(r.ascent > 34 && r.ascent < 44, `${r.ascent}`);
+  const metri = f => r.F.filter(v => v & f).length * r.ds, a = r.F.findIndex(v => v & 2) * r.ds; assert.ok(Math.abs(metri(2) - 392) < 12, `${metri(2)}`); assert.ok(Math.abs(a - CIRCUITI.montecarlo.galleria[0]) < 20); assert.equal(r.F.filter(v => v & F_PISTA).length, r.n); assert.ok(metri(F_PIANO) > 200);
+  assert.ok(Math.abs(r.H[0] - r.H[r.n - 1]) < 0.3); assert.ok(r.G.every(g => Math.abs(g) < 0.125)); const c = CIRCUITI.montecarlo.curve; assert.equal(c.length, 15); c.forEach(([s], i) => assert.ok(!i || s > c[i - 1][0])); assert.ok(c[14][0] < r.length);
+});
+test('giri: tempi al decimo, giro migliore e giri nel FIT', async () => {
+  const { giroMigliore, perGiro } = await import('../src/record.js'), { toFit } = await import('../src/fit.js'), { giroT } = await import('../src/ui/fmt.js');
+  const rec = new Recorder({ giro: 1000, power: 'misurata', name: 'Prova' }); let d = 0; for (let i = 0; i < 380; i++) { d += d < 1000 ? 8 : d < 2000 ? 12.5 : 10; rec.push({ ts: 1.8e9 + i, d, lat: 45, lon: 7, alt: 10, v: 10, hr: 150, w: 200 + (d > 1000 ? 50 : 0), cad: 90, g: 0 }); }
+  const r = rec.pack(), g = perGiro(r), m = giroMigliore(g); assert.deepEqual(g.map(x => x.intero), [true, true, true, false]); assert.ok(Math.abs(g[0].sec - 125) < 1e-6 && Math.abs(g[1].sec - 80) < 1e-6 && Math.abs(g[2].sec - 100) < 1e-6, g.map(x => x.sec).join()); assert.equal(m.n, 2); assert.equal(giroT(m.sec), '1:20,0'); assert.equal(giroT(59.96), '1:00,0'); assert.ok(Math.abs(g[0].w - 200) < 1 && Math.abs(g[2].hr - 150) < 1e-6);
+  const s = summarize(r, { hrMax: 190, ftp: 250 }); assert.ok(Math.abs(s.giro - 80) < 1e-6);
+  const b = toFit(r, s); assert.equal(perGiro({ ...r, meta: {} }).length, 0);
+  const uno = toFit({ ...r, meta: { ...r.meta, giro: null } }, s).length; assert.equal((b.length - uno) % 3, 0); assert.ok((b.length - uno) / 3 > 40, `${b.length - uno}`); // tre giri in più
+});
+test('partita: ventidue in campo, qualche gol, nessuno esce', async () => {
+  const { Partita } = await import('../src/partita.js'); let x = 7; const caso = () => (x = (x * 16807) % 2147483647) / 2147483647, m = new Partita(caso); let gol = 0;
+  for (let i = 0; i < 90 * 60 * 10; i++) { if (m.passo(0.1) === 'gol') gol++; if (i % 50 === 0) for (const g of m.G) assert.ok(Math.abs(g.u) < 52 && Math.abs(g.v) < 34 && Number.isFinite(g.dir + g.fase), `${g.u} ${g.v}`); }
+  assert.equal(m.G.length, 22); assert.equal(gol, m.gol[0] + m.gol[1]); assert.ok(gol > 2 && gol < 40, `${gol}`);
+});
+test('monoposto: giro credibile, gomme rivolte verso fuori, figure leggere', async () => {
+  const { profilo, vettura } = await import('../src/monoposto.js'), { figura } = await import('../src/gente.js'), { circuito } = await import('../src/circuiti.js'), { quote } = await import('../src/route.js'), r = buildRoute(circuito('montecarlo')); quote(r, null);
+  const V = profilo(r), sec = V.reduce((t, v) => t + r.ds / v, 0); assert.ok(sec > 75 && sec < 95, `${sec}`); assert.ok(Math.max(...V) * 3.6 < 290 && Math.min(...V) * 3.6 > 40);
+  for (const f of [vettura(), vettura(true), figura(), figura(true)]) { const n = f.P.length / 3; assert.ok(f.I.every(i => i < n) && f.I.length % 3 === 0 && f.N.length === n * 4); assert.ok(f.P.every(Number.isFinite)); }
+  assert.ok(vettura().I.length / 3 < 800 && figura().I.length / 3 < 320 && vettura(true).I.length / 3 < 200);
+  const f = vettura(); let viste = 0; for (let q = 0; q < f.S.length; q++) if (f.S[q] === 3) { const x = f.P[q * 3], y = f.P[q * 3 + 1] - 0.36, z = f.P[q * 3 + 2], c = z > 0 ? 1.70 : -1.92, fuori = Math.abs(f.N[q * 4]) < 9; if (fuori) assert.ok(f.N[q * 4 + 1] * y + f.N[q * 4 + 2] * (z - c) > 0); else assert.ok(f.N[q * 4] * x > 0); viste++; } assert.ok(viste > 200);
+});
+test('box: non toccano l\'altro tratto di pista e hanno una vettura per squadra', async () => {
+  const { circuito, CIRCUITI, F_BOX } = await import('../src/circuiti.js'), { squadra } = await import('../src/paddock.js'), { SQUADRE } = await import('../src/monoposto.js'), { quote } = await import('../src/route.js'), C = CIRCUITI.montecarlo, r = buildRoute(circuito('montecarlo')); quote(r, null);
+  const [a, b, e] = C.box, { G, F } = squadra(C); assert.equal(F.length, SQUADRE.length); for (const [s] of [...G, ...F]) assert.ok(s > a && s < b); assert.ok(r.F[Math.round((a + b) / 2 / r.ds)] & F_BOX);
+  for (let s = a; s <= b; s += 8) { const p = at(r, s), w = e * (p.width / 2 + 17), x = p.x - p.tz * w, z = p.z + p.tx * w; for (let i = 0; i < r.n - 1; i++) { const d = i * r.ds; if (d < b + 90 || d > r.length - 90) continue; assert.ok(Math.hypot(r.X[i] - x, r.Z[i] - z) > r.W[i] / 2 + 8, `${s} ${d}`); } }
+  assert.ok(C.tribune.every(t => t[2] !== e || t[1] <= a || t[0] >= b || t[0] > 3000));
+});
+test('file per Strava: TCX e GPX con tutti i dati, watt stimati solo se chiesti', async () => {
+  const { dentro, toGpx, toTcx } = await import('../src/file.js'), { toFit } = await import('../src/fit.js'), rec = new Recorder({ name: 'Colle & <prova>', power: 'misurata' }), conta = (s, q) => s.split(q).length - 1;
+  for (let i = 0; i < 100; i++) rec.push({ ts: 1.8e9 + i + (i > 49 ? 60 : 0), d: i * 8, lat: 45 + i * 1e-5, lon: 7.5, alt: 240 + i * 0.1, v: 8, hr: 140, w: 215, cad: 88, g: 0.01 }); const r = rec.pack(), s = summarize(r, { hrMax: 190, ftp: 250 });
+  const chiuso = x => { const P = []; for (const [, fine, nome, resto] of x.matchAll(/<(\/?)([\w:]+)((?:"[^"]*"|[^>"])*)>/g)) { if (fine) assert.equal(P.pop(), nome); else if (!resto.endsWith('/')) P.push(nome); } assert.equal(P.length, 0); };
+  const t = toTcx(r, s), g = toGpx(r, s); for (const x of [t, g]) { chiuso(x.replace(/^<\?.*\?>/, '')); assert.ok(x.includes('Colle &amp; &lt;prova&gt;')); }
+  assert.equal(conta(t, '<Trackpoint>'), 100); assert.equal(conta(t, '<ns3:Watts>215<'), 100); assert.equal(conta(t, '<HeartRateBpm><Value>140<'), 100); assert.equal(conta(t, '<Track>'), 2); assert.ok(t.includes('<TotalTimeSeconds>100<') && t.includes('<DistanceMeters>792.0<') && t.includes('<Cadence>88<'));
+  assert.equal(conta(g, '<trkpt '), 100); assert.equal(conta(g, '<power>215<'), 100); assert.equal(conta(g, '<gpxtpx:cad>88<'), 100); assert.equal(conta(g, '<trkseg>'), 2);
+  const e = { ...r, meta: { ...r.meta, power: 'stimata' } }; assert.equal(conta(toTcx(e, s), 'Watts'), 0); assert.equal(conta(toGpx(e, s), 'power'), 0); assert.equal(conta(toTcx(e, s, { watt: true }), '<ns3:Watts>215<'), 100); assert.ok(toFit(e, s, { watt: true }).length > toFit(e, s).length); assert.deepEqual(toFit(e, s, { watt: true }), toFit(r, s));
+  assert.deepEqual(dentro(e), { gps: true, quota: true, hr: true, cad: true, w: true, misurati: false }); const vuoto = { ...r, c: { ...r.c, lat: r.c.lat.map(() => NaN) } }; assert.throws(() => toGpx(vuoto, s), /GPS/); assert.ok(!toTcx(vuoto, s).includes('<Position>'));
+});

@@ -1,0 +1,19 @@
+{
+  "name": "PalmRide",
+  "short_name": "PalmRide",
+  "description": "In bici da casa sulle strade vere di OpenStreetMap, con fascia cardio, BikeErg Concept2, misuratori di potenza e allenamenti a blocchi.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#33363a",
+  "theme_color": "#33363a",
+  "categories": ["sports", "fitness", "games"],
+  "icons": [
+    { "src": "palmride-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "palmride-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "palmride-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

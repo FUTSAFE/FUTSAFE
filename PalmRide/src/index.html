@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>PalmRide</title>
+<meta name="description" content="PalmRide: in bici da casa sulle strade vere di OpenStreetMap, con fascia cardio, BikeErg Concept2, misuratori di potenza e allenamenti a blocchi.">
+<meta name="theme-color" content="#33363a">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="palmride-192.png">
+<link rel="apple-touch-icon" href="palmride-180.png">
+<link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
+<!--css-->
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div id="menu">
+  <header class="testa">
+    <button type="button" class="marca" id="marca" aria-label="PalmRide, informazioni e fonti"><svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><use href="#segno"/></svg><h1>PalmRide</h1></button>
+    <nav role="tablist" aria-label="Sezioni">
+      <button role="tab" data-p="percorso" aria-selected="true">Percorso</button>
+      <button role="tab" data-p="allenamento" aria-selected="false">Allenamento</button>
+      <button role="tab" data-p="ciclista" aria-selected="false">Ciclista</button>
+      <button role="tab" data-p="sensori" aria-selected="false">Sensori</button>
+      <button role="tab" data-p="storico" aria-selected="false">Storico</button>
+    </nav>
+    <button id="mini" class="mini" type="button"></button>
+  </header>
+
+  <section id="percorso" class="pagina">
+    <div id="mappa"></div>
+    <div class="palina">
+      <form id="cerca" role="search"><input type="search" id="luogo" placeholder="Cerca un luogo" aria-label="Cerca un luogo" autocomplete="off" enterkeyhint="search"><div id="trovati" hidden></div></form>
+      <div id="cartelli" class="cartelli"></div>
+    </div>
+    <div class="arnesi" id="arnesi"></div>
+    <div class="fonti"><button type="button" id="gpx" class="piatto">Apri un GPX</button><button type="button" id="daStrava" class="piatto">Dalle uscite Strava</button><input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></div>
+    <div class="plancia">
+      <div class="scheda" id="scheda"></div>
+      <div class="alti"><canvas id="alti"></canvas><div id="altiNota" class="nota" hidden></div></div>
+      <div class="avvio">
+        <div class="scelte" id="scelte"></div>
+        <button type="button" id="vai" class="via" disabled>Pedala</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="allenamento" class="pagina due" hidden><div class="lista" id="wLista"></div><div class="banco" id="wBanco"></div></section>
+  <section id="ciclista" class="pagina due" hidden><div class="vetrina" id="vetrina"><p class="suggerimento">Trascina per girare intorno alla bici</p></div><div class="banco" id="garage"></div></section>
+  <section id="sensori" class="pagina" hidden><div class="colonne"><div id="canali"></div><div id="profilo"></div></div></section>
+  <section id="storico" class="pagina" hidden><div id="uscite"></div></section>
+</div>
+
+<div id="carico" hidden><div class="dentro"><p id="caricoTitolo"></p><div class="striscia"><i id="caricoBarra"></i></div><p id="caricoNota" class="tenue"></p><button type="button" id="caricoStop" class="piatto">Annulla</button><p class="fontimini">Mappe © OpenStreetMap contributors, © OpenMapTiles, OpenFreeMap. Quote: AWS Terrain Tiles.</p></div></div>
+
+<div id="hud" hidden>
+  <div class="q corpo" id="hCorpo">
+    <div class="voce fc" id="hFc"><b>–</b><span>bpm</span><i class="zona" id="hZona"></i></div>
+    <div class="voce w" id="hW"><b>–</b><span>W</span><small id="hWn"></small></div>
+    <div class="voce" id="hCad"><b>–</b><span>rpm</span></div>
+    <div class="mano" id="hMano" hidden><button type="button" data-d="-10" aria-label="10 watt in meno">−</button><button type="button" data-d="10" aria-label="10 watt in più">+</button></div>
+  </div>
+  <div class="q strada" id="hStrada">
+    <div class="voce"><b id="hV">0,0</b><span>km/h</span></div>
+    <dl><dt>Distanza</dt><dd id="hD">0,0 km</dd><dt>Tempo</dt><dd id="hT">0:00</dd><dt id="hUn">Dislivello</dt><dd id="hU">0 m</dd></dl>
+    <canvas id="hMappa" width="300" height="300"></canvas>
+  </div>
+  <div class="q piano" id="hPiano" hidden><div class="ora"><span id="pNome"></span><b id="pW"></b><b id="pC"></b><b id="pT"></b></div><div class="ago" id="pAgo" hidden><i></i></div><canvas id="pGraf"></canvas><p id="pPoi"></p></div>
+  <div id="hAvviso" class="insegna" hidden></div>
+  <div class="basso">
+    <div class="riga"><div id="hVia" class="targa" hidden></div><div class="mezzo"><div id="hScia" class="scia" hidden>In scia</div><div id="hBlu" class="scia blu" hidden>Bandiera blu</div></div><div id="hPend" class="pendenza"></div></div>
+    <div class="striscione"><canvas id="hAlti"></canvas><div class="tasti"><button type="button" id="hCam" aria-label="Cambia visuale"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button type="button" id="hPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div></div>
+  </div>
+  <div id="hFps" hidden></div>
+</div>
+
+<dialog id="dlg"></dialog>
+<div id="foglio" hidden></div>
+<div id="avviso" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="segno" viewBox="0 0 512 512"><clipPath id="c2"><rect width="512" height="512" rx="112"/></clipPath><g clip-path="url(#c2)"><rect width="512" height="512" fill="#23262a"/><g transform="translate(46 0) skewX(-9)" fill="none"><path d="M170 432V92H300A94 94 0 0 1 300 280H214" stroke="#1478e8" stroke-width="92" stroke-linejoin="round"/><path d="M170 432V92H300A94 94 0 0 1 300 280H214" stroke="#fff" stroke-width="9" stroke-dasharray="34 24" stroke-dashoffset="-10"/></g><g transform="translate(222 414) scale(0.232 -0.232)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#23262a" stroke-width="128"><circle cx="-404" cy="70" r="312"/><circle cx="581" cy="70" r="312"/><path d="M0 0L-205 690M-142 476L394 522M0 0L420 432M0 0L-404 70L-126 424M380 566L427 411C470 270 520 130 581 70M380 566L478 596"/><circle cx="0" cy="0" r="78"/><path d="M0 0L118 -128M70 -132L168 -132"/><path stroke="#23262a" d="M-335 716L-70 700M478 596L560 596C650 592 645 462 552 452L486 450M596 584L626 640"/></g><g transform="translate(222 414) scale(0.232 -0.232)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-width="56"><circle cx="-404" cy="70" r="312"/><circle cx="581" cy="70" r="312"/><path d="M0 0L-205 690M-142 476L394 522M0 0L420 432M0 0L-404 70L-126 424M380 566L427 411C470 270 520 130 581 70M380 566L478 596"/><circle cx="0" cy="0" r="78"/><path d="M0 0L118 -128M70 -132L168 -132"/><path stroke="#ffc800" d="M-335 716L-70 700M478 596L560 596C650 592 645 462 552 452L486 450M596 584L626 640"/></g></g></symbol>
+</defs></svg>
+<!--js-->
+</body>
+</html>
