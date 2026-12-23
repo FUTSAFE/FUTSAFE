@@ -39,7 +39,7 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 })();
 </script>
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.13">
+<meta name="application-name" content="PalmHR 1.14">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -362,6 +362,27 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
   </table>
 </div>
 
+<div class="card" id="memC" hidden>
+  <div class="lbl" id="memH">Memoria della fascia</div>
+  <div id="memB"></div>
+  <details class="more method" style="margin-top:18px">
+    <summary>Come funziona la memoria</summary>
+    <ul>
+    <li>Vale per la Polar H10, che tiene una registrazione alla volta: FC ogni secondo oppure intervalli RR. ECG e accelerometro nella memoria non ci stanno.</li>
+    <li>La prima volta Android può chiedere di associare la fascia: accetta.</li>
+    <li>Avvia e scarica con lo stesso telefono: dal firmware 4.0.4 la fascia fa leggere una registrazione solo a chi l’ha avviata.</li>
+    <li>Scarica con la fascia ancora indossata: se la stacchi dall’elastico dopo 45″ chiude il collegamento.</li>
+    <li>La fascia si libera solo quando l’allenamento è già nello Storico.</li>
+    <li>I dati restano in PalmHR. Per averli anche in Polar Flow, avvia la registrazione da Flow: prima di sincronizzarla la puoi copiare qui.</li>
+    </ul>
+  </details>
+  <div id="memS">
+    <div class="lbl">Durante le sessioni</div>
+    <label class="tgl"><div><b>Movimento</b><small>Passi, impatti, carico e salti dall’accelerometro della H10, secondo per secondo accanto alla FC. Consuma di più la batteria della fascia.</small></div><input type="checkbox" class="sw" id="memMv"></label>
+    <label class="tgl"><div><b>Copia di sicurezza</b><small>Mentre registri qui, la fascia registra anche da sola: allo Stop PalmHR recupera i secondi persi se il telefono era lontano o l’app si è chiusa.</small></div><input type="checkbox" class="sw" id="memBk"></label>
+  </div>
+</div>
+
 <div class="card chartcard" id="cc-live">
   <div class="ch-h">
     <h2>Frequenza cardiaca</h2>
@@ -412,7 +433,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 <section id="p-chart" class="page" hidden>
 <div class="gbar" id="gbar">
   <div class="gnav" id="gnav" role="tablist" aria-label="Sezioni delle analisi">
-    <button type="button" role="tab" data-s="int" aria-selected="true">Intensità</button><button type="button" role="tab" data-s="load" aria-selected="false">Carico</button><button type="button" role="tab" data-s="hrv" aria-selected="false">HRV</button><button type="button" role="tab" data-s="en" aria-selected="false">Energia</button><button type="button" role="tab" data-s="cmp" aria-selected="false" id="gnavCmp">Confronto</button>
+    <button type="button" role="tab" data-s="int" aria-selected="true">Intensità</button><button type="button" role="tab" data-s="load" aria-selected="false">Carico</button><button type="button" role="tab" data-s="hrv" aria-selected="false">HRV</button><button type="button" role="tab" data-s="mov" aria-selected="false" id="gnavMv" hidden>Movimento</button><button type="button" role="tab" data-s="en" aria-selected="false">Energia</button><button type="button" role="tab" data-s="cmp" aria-selected="false" id="gnavCmp">Confronto</button>
   </div>
   <div class="gch" id="gch" hidden><span class="lbl">Analisi di</span><span class="seg" id="chSeg" role="group" aria-label="Fascia analizzata"></span><select id="chSel" class="gsel" aria-label="Fascia analizzata" hidden></select></div>
 </div>
@@ -533,6 +554,30 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <li>Durante l’esercizio la nuvola si stringe verso RR brevi: SD1 cala con l’intensità.</li>
     </ul>
   </details>
+</div>
+</div>
+
+<div class="gsec" id="gs-mov" hidden>
+<div class="card chartcard kp" id="cc-mv">
+  <div class="ch-h"><h2>Movimento e FC</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="kpis" id="k-mv"></div>
+  <canvas class="cv" id="cv-mv" role="img" aria-label="FC e carico meccanico al minuto durante la sessione, con l’attività riconosciuta dall’accelerometro"></canvas>
+  <div class="stack has" id="smS" style="margin-top:14px" aria-hidden="true"></div>
+  <div class="mvk" id="smK"></div>
+  <div class="sum" id="sum-mv"></div>
+  <details class="more method">
+    <summary>Come si legge</summary>
+    <ul>
+    <li><b>Carico meccanico.</b> Somma delle variazioni di accelerazione del busto, come il PlayerLoad (Boyd et al., 2011): cresce con passi, impatti, frenate e salti. Confrontalo con sé stesso, non con quello di altri dispositivi.</li>
+    <li><b>Esterno:interno.</b> Carico al minuto diviso per la FC di riserva media in %, per 100: quanto lavoro meccanico per ogni punto di FC. A parità di allenamento sale con la forma, e nei calciatori è il rapporto più legato ai test di resistenza (r 0,54–0,69; Schimpchen et al., 2023). Sotto l’11–13% le differenze sono rumore. Con la fatica può salire anche senza un miglioramento (Akubat et al., 2018).</li>
+    <li><b>HRex.</b> FC media degli ultimi 30″ entro i primi 4 minuti del primo tratto di corsa di almeno 3′. Se nel riscaldamento corri sempre alla stessa velocità è un test submassimale: tra due prove uguali varia di circa 1,6 punti di % FCmax (Shushan et al., 2023).</li>
+    </ul>
+  </details>
+</div>
+<div class="card" id="cc-runs" hidden>
+  <div class="lbl" id="smRn">Tratti di corsa</div>
+  <table class="mvr"><tbody id="smRt"></tbody></table>
+  <p class="note">FC finale: media degli ultimi 5″. HRR60: di quanto scende la FC nel minuto dopo lo stop riconosciuto dall’accelerometro; manca se si riprende a correre prima. Confronta tra loro solo i recuperi dello stesso tipo: in movimento la FC scende più piano che da fermi (Barak et al., 2011).</p>
 </div>
 </div>
 
@@ -690,6 +735,8 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
   <h2 style="margin:0">Nuovo test HRV</h2>
   <div class="hvrow"><label for="hvAth">Atleta</label><select id="hvAth" class="gsel"></select></div>
   <div class="hvrow"><label for="hvCh">Fascia</label><select id="hvCh" class="gsel"></select></div>
+  <div class="hvrow"><span>Test</span><span class="seg" id="hvKind" role="group" aria-label="Tipo di test"><button type="button" data-v="rest">A riposo</button><button type="button" data-v="ort">Ortostatico</button></span></div>
+  <div class="hvrow" id="hvOrtRow" hidden><span>Durata</span><span class="seg" id="hvOrtD" role="group" aria-label="Durata del test ortostatico"><button type="button" data-v="120">6′</button><button type="button" data-v="240">10′</button></span></div>
   <div class="hvrow"><span>Posizione</span><span class="seg" id="hvPos" role="group" aria-label="Posizione"><button type="button" data-v="sup">Supino</button><button type="button" data-v="sed">Seduto</button><button type="button" data-v="pie">In piedi</button></span></div>
   <div class="hvrow"><span>Durata</span><span class="seg" id="hvDur" role="group" aria-label="Durata della misura"><button type="button" data-v="60">1′</button><button type="button" data-v="120">2′</button><button type="button" data-v="180">3′</button><button type="button" data-v="300">5′</button><button type="button" data-v="600">10′</button></span></div>
   <div class="hvrow"><span>Stabilizzazione</span><span class="seg" id="hvStab" role="group" aria-label="Stabilizzazione prima della misura"><button type="button" data-v="0">0″</button><button type="button" data-v="30">30″</button><button type="button" data-v="60">1′</button><button type="button" data-v="120">2′</button></span></div>
@@ -702,6 +749,12 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
   <h2 style="margin:0" id="hvResT">Risultati</h2>
   <p class="note" id="hvResSub" style="margin-top:4px"></p>
   <div class="verdict" id="hvVerdict"></div>
+  <div id="hvOrt" hidden>
+    <table class="mvr ortt"><tbody id="hvOrtT"></tbody></table>
+    <div class="kpis" id="k-ort"></div>
+    <canvas class="cv" id="cv-hvort" role="img" aria-label="FC durante il test ortostatico, con lo zero sull’istante dell’alzata"></canvas>
+    <p class="note" id="hvOrtN"></p>
+  </div>
   <div class="kpis" id="k-hv"></div>
   <div id="hvGauges"></div>
   <div class="hvsec" id="hvSecRr"><h3>Tachogramma</h3><canvas class="cv" id="cv-hvrr" role="img" aria-label="Intervalli RR corretti del test"></canvas><div id="hvWarn"></div></div>
@@ -719,13 +772,14 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <li>Non lineari: Poincaré SD1 e SD2 (Brennan et al., 2001), ApEn e SampEn con m = 2 e r = 0,2 DS (Pincus, 1991; Richman e Moorman, 2000), DFA α1 e α2 (Peng et al., 1995).</li>
     <li>Indici di Kubios: PNS index = media dei punteggi z di RR medio, RMSSD e SD1 (in % di SD1 + SD2); SNS index = media dei punteggi z di FC media, indice di stress e SD2 (%), rispetto ai valori normali di popolazione a riposo (Nunan et al., 2010). Indice di stress = radice dell’indice di Baevsky. Sono stime che riproducono l’impostazione di Kubios: i valori possono differire leggermente dal software.</li>
     <li>Valutazione personale da lnRMSSD: media di 7 giorni e suo CV (Plews et al., 2013), fascia normale = media ± 0,5 DS delle 4 settimane precedenti (Vesterinen et al., 2016), con il primo test di ogni giorno nella stessa posizione. Indicazioni per l’allenamento, non una diagnosi.</li>
+    <li>Test ortostatico: 1′ di stabilizzazione e 2′ di misura prima da sdraiato e poi in piedi, sufficienti per l’RMSSD; per le analisi in frequenza servono 4′ di misura (Bourdillon et al., 2017). Il picco è la FC più alta su 5 battiti nel primo minuto in piedi. Il confronto è con la tua media delle 4 settimane precedenti ± 1 DS, da almeno 5 test: in 57 fondisti d’élite, nei periodi di fatica, la FC era più alta di 6 bpm da sdraiati e di 9 in piedi, con HRV più bassa (Schmitt et al., 2013). Se alzandoti hai giramenti di testa, siediti e parlane col medico.</li>
     </ul>
   </details>
 </div>
 <div class="card chartcard kp" id="cc-hvtrend">
   <div class="ch-h"><h2>Storico dei test</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
   <div class="hvrow"><label for="hvHAth">Atleta</label><select id="hvHAth" class="gsel"></select></div>
-  <div class="hvrow"><label for="hvHPos">Posizione</label><select id="hvHPos" class="gsel"><option value="sup">Supino</option><option value="sed">Seduto</option><option value="pie">In piedi</option></select></div>
+  <div class="hvrow"><label for="hvHPos">Posizione</label><select id="hvHPos" class="gsel"><option value="sup">Supino</option><option value="sed">Seduto</option><option value="pie">In piedi</option><option value="ort">Ortostatico</option></select></div>
   <div class="kpis" id="k-rest"></div>
   <div class="ch-t"><span class="seg" id="hvTrendSeg" role="group" aria-label="Indicatore"><button type="button" data-v="ln">lnRMSSD</button><button type="button" data-v="rmssd">RMSSD</button><button type="button" data-v="hr">FC</button><button type="button" data-v="pns">PNS</button><button type="button" data-v="sns">SNS</button><button type="button" data-v="stress">Stress</button></span></div>
   <canvas class="cv" id="cv-hvtrend" role="img" aria-label="Andamento dei test HRV nelle ultime 8 settimane"></canvas>
@@ -760,10 +814,40 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .ht-time{font-size:clamp(110px,calc(var(--vw)*38),190px);font-weight:700;line-height:.8;letter-spacing:-.01em;margin:8px 0}
 .ht-bar{height:10px;background:var(--s2);overflow:hidden}
 .ht-bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s linear}
+.memt{font-size:clamp(64px,calc(var(--vw)*20),100px);font-weight:700;line-height:.85;letter-spacing:-.01em;margin:12px 0 4px}
+.memx{margin:12px 0 0;font-size:17px;line-height:1.35;color:var(--ink2)}
+.memx.bad,.memr small.bad{color:var(--warn)}
+#memB .btn{width:100%;min-height:52px;margin-top:14px;font-size:20px}
+#memB .note{margin-top:10px}
+.seg.memk{display:flex;margin-top:14px}
+.memk button{flex:1}
+.memw{display:block;margin-top:6px}
+.memb{margin-top:12px}
+.memr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.memr>span{grid-column:2}
+.memr>span:first-child{grid-column:1/3}
+.memr>.lnk{grid-column:3}
+.memr b{font-size:18px}
+.memr small{display:block;font-size:15px;line-height:1.35;color:var(--ink3);margin-top:1px}
+#memS{margin-top:4px;padding-top:18px;border-top:1px solid var(--line)}
+.gnav.five,.gnav.six{grid-auto-columns:auto;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+.gnav.five::-webkit-scrollbar,.gnav.six::-webkit-scrollbar{display:none}
+.gnav.five button{font-size:clamp(15px,calc(var(--vw)*5),20px);padding:0 2px;overflow:visible}
+.gnav.six button{font-size:clamp(14px,calc(var(--vw)*4.2),18px);padding:0 2px;overflow:visible}
+#cv-mv{height:300px}
+.mvr td small{font-size:13px;font-weight:500;color:var(--ink3)}
+.mvr th:first-child{text-align:left;padding-left:0}
 .ht-vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .ht-vals b{display:block;font-size:34px;line-height:1}
 .ht-vals span{font-size:14px;color:var(--ink2)}
 .ht-tip{margin:0;color:var(--ink2);font-size:17px}
+.ht-time.w{font-size:clamp(84px,calc(var(--vw)*28),140px)}
+#hvOrt{margin-top:14px}
+.ortt td{font-size:26px;line-height:1.1;vertical-align:top}
+.ortt td:first-child{font-size:17px;font-weight:500;color:var(--ink2);padding-top:11px}
+.ortt td small{display:block;margin-top:2px}
+#k-ort{margin-top:6px}
+#cv-hvort{height:220px}
 </style>
 <div class="card hhead">
   <div class="hrow"><label class="lbl" for="hAth">Atleta</label><select id="hAth" class="hsel"></select></div>
@@ -807,7 +891,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 </div>
 <div class="card chartcard kp" id="cc-trend">
   <div class="ch-h"><h2>Indicatori nel tempo</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <div class="ch-t"><span class="seg" id="trendSeg" role="group" aria-label="Indicatore"><button type="button" data-v="hrr60" aria-pressed="true">HRR60</button><button type="button" data-v="p5" aria-pressed="false">Picco 5′</button><button type="button" data-v="hrvt1" aria-pressed="false">HRVT1</button><button type="button" data-v="pct" aria-pressed="false">Intensità</button></span></div>
+  <div class="ch-t"><span class="seg" id="trendSeg" role="group" aria-label="Indicatore"><button type="button" data-v="hrr60" aria-pressed="true">HRR60</button><button type="button" data-v="p5" aria-pressed="false">Picco 5′</button><button type="button" data-v="hrvt1" aria-pressed="false">HRVT1</button><button type="button" data-v="pct" aria-pressed="false">Intensità</button><button type="button" data-v="hrex" aria-pressed="false">HRex</button><button type="button" data-v="xi" aria-pressed="false">Est:int</button></span></div>
   <canvas class="cv" id="cv-trend" role="img" aria-label="Indicatori delle sessioni nel tempo"></canvas>
   <div class="sum" id="sum-trend"></div>
 </div>
@@ -828,7 +912,8 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <div class="ht-bar"><i id="htBar"></i></div>
     <div class="ht-vals"><div><b id="htHr">--</b><span>bpm</span></div><div><b id="htRm">--</b><span>RMSSD ms</span></div><div><b id="htN">0</b><span>battiti</span></div><div><b id="htArt">0</b><span>corretti</span></div></div>
     <canvas class="cv" id="cv-htrr" role="img" aria-label="Intervalli RR degli ultimi battiti" style="height:150px;margin-top:10px"></canvas>
-    <p class="ht-tip">Resta fermo e rilassato, respira normalmente e non parlare. Lo schermo resta acceso.</p>
+    <p class="ht-tip" id="htTip"></p>
+    <button class="btn fill" id="htUp" type="button" hidden>Sono in piedi</button>
     <button class="btn soft" id="htStop" type="button">Annulla il test</button>
   </div>
 </div>
@@ -989,7 +1074,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.13 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.14 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -1357,7 +1442,7 @@ function fmtIt(ms) { const d = new Date(ms); return two(d.getDate()) + '/' + two
 /* Sessione: campioni a 1 Hz (0 = dato assente), durata di ogni campione, RR. Stati: idle, rec, pause, stop. */
 function newSession() {
   return {state: 'idle', startWall: 0, endWall: 0, activeMs: 0, hr: chFill(() => []), dt: [], wall: [], rr: chFill(() => []), rrT: chFill(() => []), names: chFill(''), has: chFill(false),
-    recovered: false, wasState: '', rpe: chFill(null), laps: [], lapNames: [], ath: null, athName: chFill(''), same: null, type: '', prof: null, th0: null};
+    recovered: false, wasState: '', rpe: chFill(null), laps: [], lapNames: [], ath: null, athName: chFill(''), same: null, type: '', prof: null, th0: null, mv: null};
 }
 function sesStart(s, now) { Object.assign(s, newSession(), {state: 'rec', startWall: now}); }
 function sesActive(s) { return s.state === 'rec' || s.state === 'pause'; }
@@ -1706,12 +1791,13 @@ function samplesCsv(s, profs) {
   let last = 1;
   for (const c of CHS) if (s.hr[c].some(validBpm)) last = Math.max(last, c);
   const cs = CHS.slice(0, last + 1), lbs = cs.map(c => lowerBounds(profs[c] || profs[0])), cell = v => validBpm(v) ? String(v) : '', zc = (v, l) => { const z = zoneOf(v, l); return z < 0 ? '' : String(z); };
-  const out = ['tempo_s;data_ora;' + cs.map(c => 'fc_' + LET[c] + '_bpm').join(';') + ';' + cs.map(c => 'zona_' + LET[c]).join(';') + ';giro'], marks = s.laps || [];
+  const out = ['tempo_s;data_ora;' + cs.map(c => 'fc_' + LET[c] + '_bpm').join(';') + ';' + cs.map(c => 'zona_' + LET[c]).join(';') + ';giro'], marks = s.laps || [], mc = mvCols(s);
+  if (mc) out[0] += ';' + mc.head;
   let t = 0, lap = 0;
   for (let i = 0; i < s.dt.length; i++) {
     t += s.dt[i];
     while (lap < marks.length && marks[lap] <= i) lap++;
-    out.push(Math.round(t / 1000) + ';' + fmtDateTime(s.wall[i]) + ';' + cs.map(c => cell(s.hr[c][i])).join(';') + ';' + cs.map((c, k) => zc(s.hr[c][i], lbs[k])).join(';') + ';' + (lap + 1));
+    out.push(Math.round(t / 1000) + ';' + fmtDateTime(s.wall[i]) + ';' + cs.map(c => cell(s.hr[c][i])).join(';') + ';' + cs.map((c, k) => zc(s.hr[c][i], lbs[k])).join(';') + ';' + (lap + 1) + (mc ? ';' + mc.row(i) : ''));
   }
   return out.join('\n') + '\n';
 }
@@ -2069,11 +2155,11 @@ function sessionSummary(s, ch, p) {
     const th = dfaThresholds(dfaSeries(s, ch, rrClean(s.rr[ch], s.rrT[ch])));
     if (th.ok) { hrvt1 = th.hr1 > 0 ? th.hr1 : null; hrvt2 = th.hr2 > 0 ? th.hr2 : null; }
   }
-  const rpe = s.rpe ? s.rpe[ch] : null;
+  const rpe = s.rpe ? s.rpe[ch] : null, mv = mvSum(s, ch, p), ex = mv ? mvBouts(s, ch, p).find(b => b.pctEx != null) : null;
   return {athlete: p.athlete, aid: p.id || null, t: s.startWall, dur: s.activeMs, valid: st.validMs, avg: st.avg, max: st.max, pct: intensity(p, st.avg), zoneMs: st.zoneMs,
     edw: trimpEdwards(st.zoneMs), stg: trimpStagno(s, ch, p), ban: trimpBanister(s, ch, p), rpe, srpe: srpeLoad(rpe, s.activeMs),
     p1: pk(60), p5: pk(300), hi90: timeAtLeast(s, ch, 0.9 * p.hrMax), nRec: rc.length, hrr30: mean(rc, r => r.hrr30), hrr60: mean(r60, r => r.hrr60),
-    rmssd: hv.rmssd >= 0 ? hv.rmssd : null, hrvt1, hrvt2};
+    rmssd: hv.rmssd >= 0 ? hv.rmssd : null, hrvt1, hrvt2, mvSteps: mv ? Math.round(mv.steps) : null, mvLoad: mv ? mv.load : null, xi: mv ? mv.x : null, hrex: ex ? ex.pctEx : null};
 }
 /* Voci per atleta dai riepiloghi archiviati: una per atleta e sessione; con più fasce sulla stessa persona conta quella con più dati. */
 function athleteEntries(idx) {
@@ -2435,6 +2521,8 @@ function sesRestore(o) {
   s.prof = Array.isArray(o.prof) && o.prof.length >= 1 && o.prof.length <= CH && o.prof.some(z => z) && o.prof.every(z => z == null || (typeof z === 'object' && !validateProfile(z)))
     ? per(o.prof, z => z ? Object.assign({}, z) : null) : null;
   s.th0 = Array.isArray(o.th0) ? per(o.th0, v => Array.isArray(v) && v.length === 5 && v.every(x => typeof x === 'number' && isFinite(x)) && v[0] > 25 && v[0] < 43 && v[1] > 33 && v[1] < 42 ? v : null) : null;
+  s.mv = Array.isArray(o.mv) && o.mv.length <= CH ? per(o.mv, x => mvClean(x, n)) : null;
+  if (s.mv && !s.mv.some(x => x)) s.mv = null;
   s.has = CHS.map(c => s.hr[c].some(validBpm));
   if (o.state === 'rec' || o.state === 'pause') { s.endWall = o.wall[n - 1]; s.recovered = true; s.wasState = o.state; }
   s.state = 'stop';
@@ -2810,7 +2898,7 @@ function motionSecond(m, hr) {
   if (act === 1 && m.run >= 4) m.up = m.up ? motionMix(m.up, u, .1) : u;
   const zero = m.ref || m.up, lean = zero && act !== 3 ? motionAngle(u, zero) : null, flat = zero ? motionAngle(u, zero) > 50 : Math.abs(u[2]) > .77;
   // carico: da fermi resta solo il rumore del sensore e non si conta
-  const load = act === 0 && raw === 0 ? 0 : m.tv / 100;
+  const load = act === 0 && raw === 0 ? 0 : m.tv / (m.n < m.fs * 2.5 ? 200 : 100);          // il primo valore dopo l'avvio copre due secondi
   m.feet.push(m.foot); m.foot = 0;
   const step = m.feet.length > 3 ? m.feet.shift() : 0, ds = go || m.was ? step : 0;      // i passi di tre secondi fa contano se due o tre secondi dopo l'andatura è riconosciuta
   m.was = go;
@@ -2861,6 +2949,322 @@ function motionDrift(m, act) {
   return {cad: q[0] - p[0], hit: q[1] - p[1], sym: motionSym(q[3], q[4]) - motionSym(p[3], p[4]), osc: q[2] - p[2]};
 }
 /* ===== fine movimento ===== */
+
+/* ===== Memoria della fascia (Polar H10) =====
+   Protocollo pubblico di Polar (Polar BLE SDK, servizio FEEE): richieste in protobuf, divise in pacchetti numerati.
+   La fascia tiene una registrazione alla volta, di FC ogni secondo oppure di intervalli RR. Il file non contiene l'ora di inizio, quindi
+   PalmHR la scrive nel nome della registrazione. */
+const FTP_GET = 0, FTP_DEL = 3, FTP_START = 14, FTP_STOP = 15, FTP_STATUS = 16;
+const FTP_ERR = {1: 'la fascia si sta riavviando', 2: 'fascia occupata', 101: 'comando non valido', 102: 'parametro non valido', 103: 'registrazione non trovata', 105: 'c’è già una registrazione', 106: 'operazione non consentita',
+  108: 'tempo scaduto', 200: 'errore della fascia', 201: 'funzione non disponibile su questa fascia', 202: 'fascia occupata', 203: 'contenuto non valido', 204: 'controllo dei dati non riuscito', 205: 'memoria piena', 206: 'fascia non pronta',
+  207: 'memoria insufficiente', 208: 'fascia occupata', 209: 'batteria della fascia troppo scarica', 210: 'fascia da associare al telefono'};
+function pbVar(n) { const b = []; while (n > 127) { b.push(n % 128 + 128); n = Math.floor(n / 128); } b.push(n); return b; }
+const pbBlock = (f, b) => [f * 8 + 2, ...pbVar(b.length), ...b];
+const pbText = (f, t) => pbBlock(f, [...new TextEncoder().encode(t)]);
+/* Un messaggio protobuf come elenco di [campo, valore]: numeri per i varint, byte per i blocchi. */
+function pbRead(u) {
+  const out = [], bad = () => { throw new Error('dati della fascia non leggibili'); };
+  let o = 0;
+  const vr = () => { let v = 0, m = 1, b; do { if (o >= u.length || m > 1e18) bad(); b = u[o++]; v += (b & 127) * m; m *= 128; } while (b & 128); return v; };
+  while (o < u.length) {
+    const k = vr(), f = Math.floor(k / 8), w = k % 8;
+    if (w === 0) { out.push([f, vr()]); continue; }
+    const n = w === 2 ? vr() : w === 5 ? 4 : w === 1 ? 8 : -1;
+    if (n < 0 || o + n > u.length) bad();
+    out.push([f, u.subarray(o, o + n)]); o += n;
+  }
+  return out;
+}
+/* Numeri di un campo ripetuto: tutti in un blocco, oppure uno alla volta. */
+function pbNums(v, to) {
+  if (typeof v === 'number') { to.push(v); return to; }
+  for (let o = 0; o < v.length;) { let x = 0, m = 1, b; do { b = v[o++]; x += (b & 127) * m; m *= 128; } while (b & 128 && o < v.length); to.push(x); }
+  return to;
+}
+const ftpOp = (cmd, path) => { const p = [8, cmd, ...pbText(2, path)]; return [p.length & 255, p.length >> 8 & 127, ...p]; };
+const ftpQuery = (id, p) => [id & 255, id >> 8 & 127 | 128, ...(p || [])];
+/* Pacchetti: un byte di testa (bit 0 = seguito, bit 1–2 = 3 ne arrivano altri, 1 ultimo; bit 4–7 = numero progressivo) e i dati. */
+function ftpFrames(msg, size) {
+  const n = (size || 20) - 1, out = [];
+  for (let o = 0, k = 0; !k || o < msg.length; o += n, k++) out.push(Uint8Array.of((k ? 1 : 0) | (o + n >= msg.length ? 1 : 3) << 1 | (k & 15) << 4, ...msg.slice(o, o + n)));
+  return out;
+}
+/* Ricompone la risposta: null finché mancano pacchetti, poi {data} oppure {err}; err = -1 se se n'è perso uno per strada. */
+function ftpRx() {
+  const parts = [];
+  let q = 0, n = 0;
+  return {
+    got: () => n,
+    push(u) {
+      const st = u[0] >> 1 & 3;
+      if (u[0] >> 4 !== q % 16) return {err: -1, more: st === 3};
+      if (st === 0) { const e = u.length > 2 ? u[1] | u[2] << 8 : 200; return e ? {err: e} : {data: new Uint8Array(0)}; }
+      if ((u[0] & 1) !== (q ? 1 : 0) || st === 2) return {err: -1, more: st === 3};
+      parts.push(u.slice(1)); n += u.length - 1; q++;
+      if (st === 3) return null;
+      const data = new Uint8Array(n);
+      let o = 0;
+      for (const p of parts) { data.set(p, o); o += p.length; }
+      return {data};
+    }
+  };
+}
+/* Avvio di una registrazione: tipo di dato (1 = FC, 16 = RR), un campione al secondo, nome. */
+const memStartMsg = (name, rr) => ftpQuery(FTP_START, [8, rr ? 16 : 1, ...pbBlock(2, [24, 1]), ...pbText(3, name)]);
+function memStatus(u) {
+  const r = {on: false, name: ''};
+  for (const [f, v] of pbRead(u)) if (f === 1) r.on = !!v; else if (f === 2) r.name = new TextDecoder().decode(v);
+  return r;
+}
+/* Elenco di una cartella: i nomi che finiscono con / sono altre cartelle. */
+function memDir(u) {
+  const out = [];
+  for (const [f, v] of pbRead(u)) if (f === 1) {
+    const e = {name: '', size: 0};
+    for (const [g, w] of pbRead(v)) if (g === 1) e.name = new TextDecoder().decode(w); else if (g === 2) e.size = w;
+    if (e.name) out.push(e);
+  }
+  return out;
+}
+/* File SAMPLES.BPB: passo dei campioni in ms, FC e intervalli RR; dove la fascia segnala contatto assente la FC è 0. */
+function memSamples(u) {
+  const o = {dt: 1000, hr: [], rr: []}, off = [];
+  const dur = b => { let ms = 0; for (const [f, v] of pbRead(b)) ms += v * ({1: 3600000, 2: 60000, 3: 1000, 4: 1}[f] || 0); return ms; };
+  const rrs = (b, to) => { for (const [f, v] of pbRead(b)) if (f === 1) pbNums(v, to); };
+  for (const [f, v] of pbRead(u)) {
+    if (f === 1) o.dt = dur(v) || 1000;
+    else if (f === 2) pbNums(v, o.hr);
+    else if (f === 3) { let a = -1, b = -1; for (const [g, w] of pbRead(v)) if (g === 1) a = w; else if (g === 2) b = w; if (a >= 0 && b >= a) off.push([a, b]); }
+    else if (f === 28) rrs(v, o.rr);
+    else if (f === 29) {                                                   // elenchi con un passo proprio, usati da altri prodotti Polar
+      const x = {iv: 0, hr: [], rr: []};
+      for (const [g, w] of pbRead(v)) if (g === 2) x.iv = w; else if (g === 4) pbNums(w, x.hr); else if (g === 19) rrs(w, x.rr);
+      if (x.hr.length && !o.hr.length) { o.hr = x.hr; if (x.iv) o.dt = x.iv; }
+      if (x.rr.length && !o.rr.length) o.rr = x.rr;
+    }
+  }
+  for (const [a, b] of off) for (let k = a; k <= b && k < o.hr.length; k++) o.hr[k] = 0;
+  return o;
+}
+/* Nome della registrazione: sessione dello Storico a cui appartiene, ritardo di questa fascia, posto della fascia e tipo di dato. */
+const memName = (id, off, ch, rr) => 'PALMHR_' + id.toString(36).toUpperCase() + '_' + Math.max(0, Math.round(off)).toString(36).toUpperCase() + '_' + ch + (rr ? 'R' : 'S');
+/* Che cosa dice il nome: own = avviata da PalmHR. Nei nomi delle altre app si cerca una data con l'ora; start = 0 se non c'è. */
+function memInfo(name) {
+  const m = /^PALMHR_([0-9A-Z]{8,9})_([0-9A-Z]{1,7})_(\d)([SR])$/.exec(name || '');
+  if (m) {
+    const id = parseInt(m[1], 36), off = parseInt(m[2], 36);
+    if (id > 1.6e12 && id < 4.2e12 && +m[3] < CH) return {own: true, id, start: id + off, ch: +m[3], rr: m[4] === 'R'};
+  }
+  const d = /(20\d\d)\D?(\d\d)\D?(\d\d)\D{0,3}(\d\d)\D?(\d\d)\D?(\d\d)?/.exec(name || '');
+  let start = 0;
+  if (d && +d[2] >= 1 && +d[2] <= 12 && +d[3] >= 1 && +d[3] <= 31 && +d[4] < 24 && +d[5] < 60) start = new Date(+d[1], d[2] - 1, +d[3], +d[4], +d[5], Math.min(59, +(d[6] || 0))).getTime();
+  return {own: false, id: 0, start, ch: 0, rr: false};
+}
+/* Dai campioni a un valore al secondo. Con gli RR la FC di ogni secondo è la media dei battiti degli ultimi 5 s, corretti dagli artefatti;
+   rrT = ms dall'inizio alla fine di ogni battito. La coda senza dati (fascia tolta e dimenticata accesa) si taglia. */
+function memSeries(x) {
+  const hr = [], rr = [], rrT = [];
+  let tot = 0;
+  if (x.rr.length) {
+    const cl = rrCorrect(x.rr, 'auto').rr, end = [];
+    for (const v of x.rr) { tot += v; end.push(tot); }
+    for (let k = 1, a = 0, b = 0; k * 1000 <= tot + 500; k++) {
+      const T = k * 1000;
+      while (b < end.length && end[b] <= T) { if (x.rr[b] > 3000) a = b + 1; b++; }
+      while (a < b && end[a] <= T - 5000) a++;
+      let s = 0;
+      for (let j = a; j < b; j++) s += cl[j];
+      hr.push(b > a && s > 0 && !(b < end.length && x.rr[b] > 3000) ? Math.round(60000 * (b - a) / s) : 0);
+    }
+    x.rr.forEach((v, k) => { if (v >= 200 && v <= 3000) { rr.push(v); rrT.push(end[k]); } });
+  } else {
+    const st = x.dt / 1000, n = Math.round(x.hr.length * st);
+    for (let k = 0; k < n; k++) hr.push(x.hr[Math.min(x.hr.length - 1, Math.floor(k / st))]);
+    tot = n * 1000;
+  }
+  let n = hr.length;
+  while (n > 0 && !validBpm(hr[n - 1])) n--;
+  hr.length = n;
+  return {hr: hr.map(v => validBpm(v) ? v : 0), rr, rrT, ms: tot};
+}
+/* Scarto in secondi tra memoria e diretta: si prova da −5 a +5 s e vince quello in cui i due tracciati coincidono meglio, se il vantaggio è netto. */
+function memLag(a, ix, b) {
+  let best = 0, eb = Infinity, e0 = Infinity;
+  for (const lag of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) {
+    let s = 0, n = 0;
+    for (let i = 0; i < a.length; i++) { const x = a[i], y = b[ix[i] + lag]; if (validBpm(x) && validBpm(y)) { s += Math.abs(x - y); n++; } }
+    if (n < 60) continue;
+    if (!lag) e0 = s / n;
+    if (s / n < eb) { eb = s / n; best = lag; }
+  }
+  return eb < e0 * .8 ? best : 0;
+}
+/* Copia di sicurezza: riempie i secondi senza dato di una sessione registrata in diretta. I valori ricevuti dal vivo non cambiano.
+   Per difetto e non all'intero più vicino: Polar non dice se il primo campione è l'avvio o un secondo dopo, così lo scarto resta sotto 1 s
+   anche nelle sessioni troppo brevi per allineare i due tracciati. */
+function memFill(s, c, start, hr) {
+  const ix = s.wall.map(w => Math.floor((w - start) / 1000)), lag = memLag(s.hr[c], ix, hr);
+  let n = 0;
+  for (let i = 0; i < ix.length; i++) if (!validBpm(s.hr[c][i])) { const v = hr[ix[i] + lag]; if (validBpm(v)) { s.hr[c][i] = v; n++; } }
+  if (n) s.has[c] = true;
+  return {n, lag, left: s.hr[c].reduce((t, v) => t + !validBpm(v), 0)};
+}
+/* Allunga con secondi vuoti una sessione interrotta sul telefono, fino all'istante in cui la fascia si è fermata. */
+function memExtend(s, until) {
+  for (let t = s.wall[s.wall.length - 1] + 1000; t <= until && s.wall.length < 172800; t += 1000) { for (const h of s.hr) h.push(0); s.wall.push(t); s.dt.push(1000); s.activeMs += 1000; }
+  s.endWall = s.wall[s.wall.length - 1]; s.recovered = false; s.wasState = '';
+}
+/* Sessione registrata dalla sola fascia: un secondo per riga dall'ora di inizio. */
+function memSession(id) { return Object.assign(newSession(), {state: 'stop', startWall: id, endWall: id, src: 'mem'}); }
+/* Aggiunge una fascia a una sessione nata dalla memoria; se le fasce non sono partite insieme l'asse dei tempi si allunga. */
+function memAdd(s, c, start, x) {
+  const t0 = Math.round(start / 1000) * 1000, n = x.hr.length, N0 = s.wall.length;
+  if (!n) return;
+  const a = N0 ? Math.min(s.wall[0], t0) : t0, b = Math.max(N0 ? s.wall[N0 - 1] : 0, t0 + (n - 1) * 1000), N = Math.round((b - a) / 1000) + 1, at = N0 ? Math.round((s.wall[0] - a) / 1000) : 0;
+  s.hr = s.hr.map((v, k) => { const y = new Array(N).fill(0); if (k !== c) for (let i = 0; i < N0; i++) y[at + i] = v[i] || 0; return y; });
+  const o = Math.round((t0 - a) / 1000);
+  for (let i = 0; i < n; i++) s.hr[c][o + i] = x.hr[i];
+  s.wall = Array.from({length: N}, (_, i) => a + i * 1000); s.dt = new Array(N).fill(1000);
+  s.rr[c] = x.rr.slice(); s.rrT[c] = x.rrT.map(t => t0 + t);
+  s.has[c] = true; s.activeMs = N * 1000; s.endWall = b + 1000;
+}
+/* ===== fine memoria ===== */
+
+/* ===== Movimento nella sessione =====
+   I valori al secondo dell'accelerometro (H10 sul torace) accanto alla FC: una riga al secondo, le stesse della FC, in numeri interi.
+   act = attività (−1 dove manca), cad = passi/min, hit = impatto per passo in centesimi di g, sym = simmetria %, osc = oscillazione in mm,
+   pk = picco in decimi di g, load = carico al minuto in decimi, feet = passi contati, jmp = salti [riga, cm, quanti]. */
+const MV_K = ['act', 'cad', 'hit', 'sym', 'osc', 'pk', 'load', 'feet'];
+const mvNew = () => Object.assign(Object.fromEntries(MV_K.map(k => [k, []])), {jmp: []});
+/* Riga della sessione per l'istante t: −1 se cade in una pausa o prima dell'inizio, −2 se deve ancora arrivare. */
+function rowAt(s, t) {
+  const w = s.wall, n = w.length;
+  if (!n || t > w[n - 1] + 500) return -2;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const m = lo + hi + 1 >> 1; if (w[m] <= t + 500) lo = m; else hi = m - 1; }
+  return Math.abs(w[lo] - t) <= 750 ? lo : -1;
+}
+/* Mette nella sessione un secondo di movimento della fascia c; false se la sua riga non c'è ancora. I passi si riferiscono a 3 s prima. */
+function mvPut(s, c, t, w) {
+  const i = rowAt(s, t);
+  if (i === -2) return false;
+  if (!Array.isArray(s.mv)) s.mv = chFill(null);
+  const m = s.mv[c] || (s.mv[c] = mvNew()), ri = v => Math.round(v || 0);
+  const grow = n => { while (m.act.length <= n) for (const k of MV_K) m[k].push(k === 'act' ? -1 : 0); };
+  if (i >= 0) {
+    grow(i);
+    m.act[i] = w.act; m.cad[i] = ri(w.cad); m.hit[i] = ri(w.hit * 100); m.sym[i] = ri(w.sym); m.osc[i] = ri(w.osc * 10); m.pk[i] = ri(w.pk * 10); m.load[i] = ri(w.load * 10);
+  }
+  if (w.ds) { const f = rowAt(s, t - 3000); if (f >= 0) { grow(f); m.feet[f] += w.ds; } }
+  if (w.jump && w.nj) { const f = rowAt(s, t - Math.round(w.jump.ago) * 1000); if (f >= 0) m.jmp.push([f, ri(w.jump.h), w.nj]); }
+  return true;
+}
+/* Controllo di una sessione riletta: colonne dei numeri giusti e non più lunghe della sessione. */
+function mvClean(x, n) {
+  if (!x || !Array.isArray(x.act) || !x.act.length || x.act.length > n) return null;
+  const o = mvNew(), len = x.act.length, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
+  for (const k of MV_K) { if (!Array.isArray(x[k]) || x[k].length !== len) return null; o[k] = x[k].map(v => k === 'act' ? (Number.isInteger(v) && v >= -1 && v <= 4 ? v : -1) : num(v)); }
+  o.jmp = (Array.isArray(x.jmp) ? x.jmp : []).filter(j => Array.isArray(j) && j.length === 3 && j.every(v => typeof v === 'number') && j[0] >= 0 && j[0] < n);
+  return o;
+}
+const mvHas = (s, c) => !!(s.mv && s.mv[c] && s.mv[c].act.some(a => a >= 0));
+/* Riassunto. x = rapporto tra carico esterno e interno: carico al minuto diviso per la % di FC di riserva media degli stessi secondi, per 100;
+   solo con almeno 10 minuti e una FC media sopra il 30% della riserva, altrimenti il rapporto non è stabile. */
+function mvSum(s, c, p) {
+  if (!mvHas(s, c)) return null;
+  const m = s.mv[c], time = [0, 0, 0, 0, 0], R = p ? p.hrMax - p.hrRest : 0;
+  let sec = 0, steps = 0, load = 0, pk = 0, lx = 0, hx = 0, nx = 0, cr = 0, nr = 0;
+  for (let i = 0; i < m.act.length; i++) {
+    steps += m.feet[i];
+    const a = m.act[i];
+    if (a < 0) continue;
+    const l = m.load[i] / 10, h = s.hr[c][i];
+    time[a]++; sec++; load += l / 60; pk = Math.max(pk, m.pk[i] / 10);
+    if (a === 2 && m.cad[i]) { cr += m.cad[i]; nr++; }
+    if (R > 0 && validBpm(h)) { lx += l; hx += (h - p.hrRest) / R * 100; nx++; }
+  }
+  const res = nx ? hx / nx : 0;
+  return {sec, time, steps, load, lpm: load / sec * 60, pk, cadRun: nr ? cr / nr : null, jumps: m.jmp.reduce((t, j) => t + j[2], 0), best: m.jmp.reduce((t, j) => Math.max(t, j[1]), 0), res, x: nx >= 600 && res >= 30 ? lx / nx / res * 100 : null};
+}
+/* Tratti di corsa di almeno min secondi, con stacchi fino a 3 s. L'attività si riconosce con un paio di secondi di ritardo: inizio e fine si
+   rifiniscono sul carico, che cambia subito. Per ogni tratto: FC alla fine, HRex se dura almeno 3′ (media degli ultimi 30 s dei primi 4 minuti),
+   e il calo della FC a 30 e 60 s dallo stop vero, valido solo se in quel minuto non si torna a correre; rest = 0 fermo, 1 in cammino, 2 misto. */
+function mvBouts(s, c, p, min) {
+  const out = [];
+  if (!mvHas(s, c)) return out;
+  const m = s.mv[c], hr = s.hr[c], n = Math.min(m.act.length, s.dt.length), join = k => s.wall[k] - s.wall[k - 1] <= 2500;
+  const mean = (a, b) => { let t = 0, q = 0; for (let k = Math.max(0, a); k <= b && k < s.dt.length; k++) if (validBpm(hr[k])) { t += hr[k]; q++; } return q >= (b - a + 1) * .7 ? t / q : null; };
+  const avg = (key, a, b) => { let t = 0, q = 0; for (let k = a; k <= b; k++) if (m[key][k] > 0) { t += m[key][k]; q++; } return q ? t / q : null; };
+  for (let i = 0; i < n; i++) {
+    if (m.act[i] !== 2) continue;
+    let a = i, b = i;
+    for (let k = i + 1, gap = 0; k < n && gap < 4 && join(k); k++) if (m.act[k] === 2) { b = k; gap = 0; } else gap++;
+    i = b;
+    const l = m.load.slice(a, b + 1).sort((x, y) => x - y), med = l[l.length >> 1];
+    for (let k = 0; k < 6 && b > a && m.load[b] < med * .5; k++) b--;
+    for (let k = 0; k < 6 && a > 0 && m.act[a - 1] !== 2 && m.load[a - 1] >= med * .6 && join(a); k++) a--;
+    const dur = b - a + 1;
+    if (dur < (min || 20)) continue;
+    const e = Math.min(b, a + 239), q = {i: a, j: b, dur, cad: avg('cad', a, b), hit: avg('hit', a, b), sym: avg('sym', a, b), lpm: m.load.slice(a, b + 1).reduce((t, v) => t + v, 0) / dur / 10, steps: m.feet.slice(a, b + 1).reduce((t, v) => t + v, 0), hrEnd: mean(b - 4, b), hrEx: dur >= 180 ? mean(e - 29, e) : null, hrr30: null, hrr60: null, rest: null};
+    if (q.hit) q.hit /= 100;
+    let ok = q.hrEnd != null, run = 0, still = 0, walk = 0, seen = 0;
+    for (let k = b + 1; ok && k <= b + 62; k++) { if (k >= s.dt.length || !join(k)) { ok = k > b + 60; break; } const x = m.act[k]; if (k > b + 4 && k <= b + 60) { if (x === 2) run++; if (x === 0) still++; if (x === 1) walk++; if (x >= 0) seen++; } if (run > 3) ok = false; if (k === b + 32 && ok) { const h = mean(b + 28, b + 32); if (h != null) q.hrr30 = q.hrEnd - h; } }
+    if (ok) { const h = mean(b + 58, b + 62); if (h != null) { q.hrr60 = q.hrEnd - h; q.rest = seen < 30 ? null : still >= seen * .8 ? 0 : walk >= seen * .5 ? 1 : 2; } }
+    if (p && q.hrEx != null) q.pctEx = q.hrEx / p.hrMax * 100;
+    out.push(q);
+  }
+  return out;
+}
+/* Colonne del movimento nel CSV della sessione, una serie per ogni H10 che lo ha registrato. */
+function mvCols(s) {
+  const cs = CHS.filter(c => mvHas(s, c));
+  if (!cs.length) return null;
+  const z = (v, q, d) => v ? dec(v / q, d) : '';
+  return {head: cs.map(c => ['attivita', 'passi', 'cadenza', 'impatto_g', 'picco_g', 'carico_min'].map(k => k + '_' + LET[c]).join(';')).join(';'),
+    row: i => cs.map(c => { const m = s.mv[c], a = m.act[i] ?? -1; return a < 0 ? ';;;;;' : [MOVE[a], Math.round(m.feet[i]), m.cad[i] || '', z(m.hit[i], 100, 2), z(m.pk[i], 10, 1), dec(m.load[i] / 10, 1)].join(';'); }).join(';')};
+}
+/* ===== fine movimento nella sessione ===== */
+
+/* ===== Test ortostatico: da sdraiato a in piedi =====
+   rr1 = battiti della misura da sdraiato, rr2 = tutti i battiti da quando ci si alza; i primi skip secondi in piedi servono a stabilizzarsi e
+   contengono il picco. Finestre di 1 + 2 minuti per l'RMSSD, 1 + 4 per le analisi in frequenza (Bourdillon et al., 2017). */
+function ortAnalyze(rr1, rr2, skip, opts) {
+  const o = Object.assign({corr: 'auto', detrend: true}, opts || {}), a = hrvAnalyze(rr1, o);
+  if (!a || !rr2 || rr2.length < 40) return null;
+  const c = rrCorrect(rr2, o.corr).rr, t = [];
+  let s = 0, k = -1, pk = 0, pkT = 0;
+  for (let i = 0; i < rr2.length; i++) {
+    s += rr2[i]; t.push(s);
+    if (k < 0 && s > skip * 1000) k = i;
+    if (i >= 4 && s <= skip * 1000) { const v = 300000 / (c[i] + c[i - 1] + c[i - 2] + c[i - 3] + c[i - 4]); if (v > pk) { pk = v; pkT = s / 1000; } }      // media di 5 battiti
+  }
+  const b = k > 0 ? hrvAnalyze(rr2.slice(k), o) : null;
+  if (!b || !(pk > 0)) return null;
+  return {a, b, pk, pkT, dhr: b.meanHR - a.meanHR, dpk: pk - a.meanHR};
+}
+const ortSummary = r => ({hr2: r.b.meanHR, rm2: r.b.rmssd, ln2: r.b.ln, pk: r.pk, pkT: r.pkT, dhr: r.dhr, art2: r.b.pctCorr / 100});
+/* Fascia abituale di un indicatore: media e DS dei test delle 4 settimane prima, il primo di ogni giorno, con almeno 5 giorni. */
+function ortBase(tests, key, day) {
+  const by = new Map();
+  for (const t of tests) { const d = dayNum(t.t); if (d < day && d >= day - 28 && isFinite(t[key]) && !by.has(d)) by.set(d, t[key]); }
+  const v = [...by.values()], n = v.length;
+  if (n < 5) return null;
+  const m = v.reduce((x, y) => x + y, 0) / n;
+  return {n, m, sd: Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / (n - 1))};
+}
+/* Lettura del test rispetto a sé stessi. Il quadro della fatica nei fondisti d'élite (Schmitt et al., 2013): FC più alta da sdraiati e in
+   piedi, HRV più bassa in entrambe le posizioni. */
+function ortVerdict(t, tests) {
+  const day = dayNum(t.t), B = Object.fromEntries(['hr', 'hr2', 'ln', 'ln2'].map(k => [k, ortBase(tests, k, day)])), out = k => { const b = B[k]; return !b ? 0 : t[k] > b.m + b.sd ? 1 : t[k] < b.m - b.sd ? -1 : 0; };
+  if (!B.hr || !B.hr2) return {level: 'none', title: 'Fascia abituale in costruzione', base: B, lines: ['Alzandoti la FC è passata da ' + Math.round(t.hr) + ' a ' + Math.round(t.hr2) + ' bpm, con un picco di ' + Math.round(t.pk) + '.', 'Per il confronto con te stesso servono almeno 5 test ortostatici nelle 4 settimane precedenti.']};
+  const d = k => { const v = t[k] - B[k].m; return (v < 0 ? '−' : '+') + Math.abs(Math.round(v)); }, up = out('hr') + out('hr2'), dn = (B.ln ? out('ln') : 0) + (B.ln2 ? out('ln2') : 0);
+  const l = 'FC ' + d('hr') + ' bpm da sdraiato e ' + d('hr2') + ' in piedi rispetto alle ultime 4 settimane.';
+  if (out('hr') > 0 && out('hr2') > 0 && dn < 0) return {level: 'warn', title: 'Possibile affaticamento', base: B, lines: [l, 'FC più alta in entrambe le posizioni e HRV più bassa: è il quadro dei giorni di fatica nei fondisti d’élite (Schmitt et al., 2013). Valuta una seduta leggera e ripeti domani.']};
+  if (up > 0 || dn < 0) return {level: 'info', title: 'In parte fuori dalla tua fascia', base: B, lines: [l, 'Un solo indicatore spostato può dipendere da sonno, caldo, caffè o disidratazione: ripeti domani prima di cambiare programma.']};
+  if (up < 0) return {level: 'info', title: 'FC più bassa del solito', base: B, lines: [l, 'Di solito è un buon segno di recupero. Se però ti senti stanco, confronta anche HRV e sensazioni.']};
+  return {level: 'good', title: 'Nella tua fascia abituale', base: B, lines: [l, 'Risposta stabile rispetto ai test precedenti: allenamento come da programma.']};
+}
+/* ===== fine test ortostatico ===== */
 </script>
 
 <script id="native">
@@ -2947,7 +3351,7 @@ const L = i => LET[i];
 const sg = (v, d) => signed(v, d).replace('-', '−');   // segno meno tipografico, solo per l'interfaccia
 const STALE = 3000;
 const WINS = [60, 300, 600, 1800, 0];
-const K = {cfg: 'dualhr.cfg.v1', ses: 'dualhr.session.v1', dev: 'dualhr.devices.v1'};   // chiavi del nome precedente (DualHR): così i dati già salvati restano
+const K = {cfg: 'dualhr.cfg.v1', ses: 'dualhr.session.v1', dev: 'dualhr.devices.v1', mem: 'palmhr.mem.v1', run: 'palmhr.run.v1'};   // chiavi del nome precedente (DualHR): così i dati già salvati restano
 const ICON_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const ICON_EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 
@@ -3020,7 +3424,9 @@ function loadCfg() {
   out.type = typeof c.type === 'string' ? c.type.slice(0, 40) : '';
   const hp = c.hrvp && typeof c.hrvp === 'object' ? c.hrvp : {};
   out.hrvp = {pos: ['sup', 'sed', 'pie'].includes(hp.pos) ? hp.pos : 'sup', dur: [60, 120, 180, 300, 600].includes(hp.dur) ? hp.dur : 300, stab: [0, 30, 60, 120].includes(hp.stab) ? hp.stab : 60,
-    corr: hp.corr in HRV_CORR ? hp.corr : 'auto', det: hp.det !== false};
+    corr: hp.corr in HRV_CORR ? hp.corr : 'auto', det: hp.det !== false, kind: hp.kind === 'ort' ? 'ort' : 'rest', ort: hp.ort === 240 ? 240 : 120};
+  const me = c.mem && typeof c.mem === 'object' ? c.mem : {};
+  out.mem = {bk: me.bk === true, rr: me.rr === true, mv: me.mv === true};
   out.win = Number(out.win);
   if (!(Number.isInteger(out.win) && out.win >= 0 && out.win < WINS.length)) out.win = 1;
   out.view = out.view === 'tach' ? 'tach' : 'num';
@@ -3099,7 +3505,7 @@ function btIssue() {
   if (!navigator.bluetooth) return 'Questo browser non può usare il Bluetooth. Apri PalmHR con Chrome su Android: nell’anteprima dentro altre app e su iPhone il Bluetooth web non è disponibile.';
   return '';
 }
-function setSt(i, st) { sensors[i].state = st; renderCard(i); renderLegend(); renderDemoUi(); renderLayout(); }
+function setSt(i, st) { sensors[i].state = st; renderCard(i); renderLegend(); renderDemoUi(); renderLayout(); memShow(); }
 /* Fasce da mostrare: collegate ora, oppure con dati nella sessione. Con una sola fascia l'app mostra solo quella. */
 function activeChs() { return CHS.filter(i => sensors[i].wanted || (ses.state !== 'idle' && ses.has[i])); }
 const soloCh = () => { const a = activeChs(); return a.length === 1 ? a[0] : -1; };
@@ -3135,6 +3541,11 @@ function renderLayout() {
   $('gch').hidden = act.length < 2 || gSec === 'cmp';
   $('gnavCmp').hidden = act.length < 2;
   if (act.length < 2 && gSec === 'cmp') setSec('int');
+  const mvT = CHS.some(k => mvHas(ses, k) || (cfg.mem.mv && hasMove(sensors[k])));
+  $('gnavMv').hidden = !mvT;
+  $('gnav').classList.toggle('six', mvT && act.length >= 2);
+  $('gnav').classList.toggle('five', mvT && act.length < 2);
+  if (!mvT && gSec === 'mov') setSec('int');
   renderChSeg();
   renderCmp();
   renderAssign();
@@ -3173,8 +3584,8 @@ async function onSensorButton(i) {
   if (s.wanted) {
     if (s.demo) { stopDemo(i); return; }
     if (ses.state === 'rec' && s.state === 'streaming') {
-      ask('Disconnettere il sensore ' + L(i) + '?', 'La sessione è in registrazione: da ora i dati di questa fascia risulteranno mancanti.', 'Disconnetti', () => disconnect(i));
-    } else disconnect(i);
+      ask('Disconnettere il sensore ' + L(i) + '?', 'La sessione è in registrazione: da ora i dati di questa fascia risulteranno mancanti.', 'Disconnetti', () => bye(i));
+    } else bye(i);
     return;
   }
   const issue = btIssue();
@@ -3193,8 +3604,8 @@ async function onSensorButton(i) {
   choose(i);
 }
 async function choose(i) {
-  const opts = cfg.all ? {acceptAllDevices: true, optionalServices: [HR, BAT, PMD]}
-    : {filters: [{services: [HR]}, {namePrefix: 'Polar'}, {namePrefix: 'Bryton'}], optionalServices: [HR, BAT, PMD]};
+  const opts = cfg.all ? {acceptAllDevices: true, optionalServices: [HR, BAT, PMD, FTP_S, DIS]}
+    : {filters: [{services: [HR]}, {namePrefix: 'Polar'}, {namePrefix: 'Bryton'}], optionalServices: [HR, BAT, PMD, FTP_S, DIS]};
   let dev;
   try { dev = await navigator.bluetooth.requestDevice(opts); }
   catch (e) {
@@ -3226,6 +3637,7 @@ function detach(i) {
   if (s.device && s.onAdv) s.device.removeEventListener('advertisementreceived', s.onAdv);
   s.rssi = null;
   pmdStop(i);
+  memLost(i); s.mem = null; s.fw = null; s.mvOn = false;
   if (s.device) {
     if (s.onDisc) s.device.removeEventListener('gattserverdisconnected', s.onDisc);
     try { if (s.device.gatt && s.device.gatt.connected) s.device.gatt.disconnect(); } catch (e) { /* già disconnessa */ }
@@ -3253,6 +3665,7 @@ async function openGatt(i) {
       if (s.device !== dev || !s.wanted) { try { dev.gatt.disconnect(); } catch (x) { /* niente */ } }
       return;
     }
+    s.srv = server;
     setSt(i, 'setup');
     const svc = await server.getPrimaryService(HR);
     const ch = await svc.getCharacteristic(HRM);
@@ -3264,7 +3677,7 @@ async function openGatt(i) {
     await ch.startNotifications();
     if (gen !== s.gen) return;
     gq(s, () => readBattery(i, server, gen));       // una operazione Bluetooth alla volta per fascia
-    gq(s, () => pmdProbe(i, server, gen));
+    gq(s, () => pmdProbe(i, server, gen)).then(() => { if (gen === s.gen) memOn(i); });
   } catch (e) {
     if (gen !== s.gen) return;
     if (e && e.name === 'NotFoundError') {           // servizio FC assente
@@ -3297,7 +3710,7 @@ function onDisconnected(i, dev) {
   if (s.device !== dev) return;
   s.bpm = 0; s.batCh = null;
   cut(i);
-  pmdLost(i);
+  pmdLost(i); memLost(i);
   if (s.wanted) scheduleReconnect(i); else setSt(i, 'idle');
 }
 function scheduleReconnect(i) {
@@ -3314,6 +3727,7 @@ const cut = i => sensors[i].hist.push([Date.now(), 0, 0]);
 function ingest(i, r) {
   const s = sensors[i], now = performance.now(), wall = Date.now();
   s.bpm = r.bpm; s.contact = r.contact; s.rx = now; s.tries = 0;
+  if (s.demo && s.memSim && s.memSim.on) { s.memSim.on.hr.push(r.bpm); s.memSim.on.rr.push(...r.rr); }
   s.rxs.push(wall);
   if (s.rxs.length > 1400) s.rxs.splice(0, s.rxs.length - 1200);   // circa 20 minuti di arrivi per il segnale
   if (s.rxs.length % 10 === 0) s.typ = rxTyp(s.rxs);
@@ -3323,7 +3737,7 @@ function ingest(i, r) {
     s.rr = true;
     sesAddRr(ses, i, r.rr, Date.now());
     for (const v of r.rr) s.rrBuf.push([now, v]);
-    if (htest && htest.ch === i && now - htest.t0 >= htest.stab) htest.rr.push(...r.rr);
+    if (htest && htest.ch === i) htRr(r.rr, now);
   }
   while (s.rrBuf.length && s.rrBuf[0][0] < now - 125000) s.rrBuf.shift();   // 2′ per α1 in diretta
   if (s.state !== 'streaming') { setSt(i, 'streaming'); if (!s.demo) setTimeout(strapBack, 0); } else renderCard(i);
@@ -3485,6 +3899,7 @@ async function pmdProbe(i, server, gen) {
     s.pmd = p; s.pmdErr = '';
     pmdChanged(i);
     if (tab === 'lab' || lab.rec) for (const t of s.labWant.slice()) pmdStart(i, t);   // flussi attivi prima di una riconnessione
+    mvSync(); setTimeout(() => runClear(i), 0);
   } catch (e) {
     if (gen !== s.gen) return;
     s.pmdErr = e && e.name === 'SecurityError' ? 'perm' : 'no';
@@ -3553,7 +3968,7 @@ async function pmdStart(i, type) {
     if (s.labSt[type] !== st) return;
     st.fs = sel[0] || 0; st.factor = r.set[5] && r.set[5][0] ? r.set[5][0] : 1;
     labAlloc(st);
-    st.state = 'on';
+    st.state = 'on'; runNote(i, type, true);
   } catch (e) {
     if (s.labSt[type] !== st) return;
     st.state = s.pmd ? 'err' : 'lost'; st.err = (e && e.message) || String(e);
@@ -3566,7 +3981,7 @@ async function pmdHalt(i, type, keep) {
   if (!keep) s.labWant = s.labWant.filter(t => t !== type);
   delete s.labSt[type];
   renderLab();
-  if (st && st.state === 'on' && s.pmd && !s.pmd.demo) { try { await pmdCmd(i, Uint8Array.of(3, type)); } catch (e) { /* si ferma comunque allo scollegamento */ } }
+  if (st && st.state === 'on' && s.pmd && !s.pmd.demo) { try { await pmdCmd(i, Uint8Array.of(3, type)); runNote(i, type, false); } catch (e) { /* si ritenta al prossimo collegamento */ } }
 }
 function pmdData(i, dv) {
   const s = sensors[i], st = dv && dv.byteLength > 10 ? s.labSt[dv.getUint8(0) & 0x3F] : null;
@@ -3614,6 +4029,7 @@ function labPush(i, st, fr) {
   if (rec) labRecPush(rec, st, fr);
   if (st.type === PMD_ECG) labPeaks(st);
   if (mv) movePush(i, st, fr, rec);
+  if (mv && htest && htest.ort && htest.ch === i) ortAcc(fr);
 }
 /* Frequenza reale misurata sugli istanti della fascia: rende precisi gli RR. */
 const labFs = st => { const d = (st.tl - st.t0) / 1000; return d > 15 && st.t0 ? (st.n - st.c0) / d : st.fs; };
@@ -3941,6 +4357,7 @@ function movePush(i, st, fr, rec) {
     if (f) f.feet = w.ds;
     if (j) { j.nj += w.nj; if (w.jump.h > j.h) { j.h = w.jump.h; j.d = w.jump.d; } }
   }
+  if (out.length && mvWant(i)) { for (const w of out) mvQ[i].push([fr.t + st.off - (n - 1 - w.k) / st.fs * 1000, w]); mvTake(i); }
   if (out.length && tab === 'lab' && lab.i === i && moveOn()) { moveShow(); sched('cv-lacc'); }
 }
 /* CSV del movimento: una riga al secondo, passi e carico contati dall'inizio della registrazione. */
@@ -4020,18 +4437,22 @@ function moveBins(log, bin) {
   const out = [];
   for (let a = 0; a < log.length; a += bin) {
     const t = [0, 0, 0, 0, 0], e = Math.min(log.length, a + bin), q = {a, e, act: 0, load: 0, hr: 0, cad: 0, hit: 0};
-    let hn = 0, cn = 0;
-    for (let i = a; i < e; i++) { const r = log[i]; t[r[0]]++; q.load += r[1]; if (r[2]) { q.hr += r[2]; hn++; } if (r[3]) { q.cad += r[3]; q.hit += r[4]; cn++; } }
-    q.act = t.indexOf(Math.max(...t)); q.load /= e - a; if (hn) q.hr /= hn; if (cn) { q.cad /= cn; q.hit /= cn; }
+    let hn = 0, cn = 0, ln = 0;
+    for (let i = a; i < e; i++) { const r = log[i]; if (r[0] >= 0) { t[r[0]]++; q.load += r[1]; ln++; } if (r[2]) { q.hr += r[2]; hn++; } if (r[3]) { q.cad += r[3]; q.hit += r[4]; cn++; } }
+    q.act = ln ? t.indexOf(Math.max(...t)) : -1; q.load /= ln || 1; if (hn) q.hr /= hn; if (cn) { q.cad /= cn; q.hit /= cn; }
     out.push(q);
   }
   return out;
 }
 function drawMove(cv) {
-  const s = sensors[lab.i], m = s && s.mv, c = setup(cv);
+  const s = sensors[lab.i], m = s && s.mv, c = setup(cv), n = m ? m.log.length : 0;
   if (!c) return;
-  const {g, W, H, k} = c, log = m ? m.log : [], n = log.length;
   if (n < 2) { emptyMsg(c, 'Il grafico parte dopo i primi secondi'); return; }
+  movePlot(c, cv, m.log, {ch: lab.i, brk: m.brk, hr: 'FC, bpm', hrv: m.log[n - 1][2] ? String(Math.round(m.log[n - 1][2])) : '—', load: 'Carico al minuto'});
+}
+/* Disegno comune a Lab e sessione. o: ch fascia (colore della FC), brk interruzioni, hr e load titoli delle due fasce con i valori a destra. */
+function movePlot(c, cv, log, o) {
+  const {g, W, H, k} = c, n = log.length;
   const left = 38 * k, right = W - 4 * k, w = right - left, T = Math.max(60, n), bin = MBIN.find(b => T / b * 4 * k <= w) || 300, B = moveBins(log, bin), X = t => left + t / T * w;
   const hrs = B.filter(b => b.hr).map(b => b.hr), dual = hrs.length > 1, foot = H - 22 * k, t1 = 22 * k, b1 = dual ? t1 + (foot - t1) * .34 : 0, t2 = dual ? b1 + 28 * k : t1, base = foot - 9 * k;
   const head = (txt, val, y) => { g.textBaseline = 'middle'; g.font = cf(14 * k); g.fillStyle = C.ink2; g.textAlign = 'left'; g.fillText(txt, left, y); g.font = cf(16 * k, 700); g.fillStyle = C.ink; g.textAlign = 'right'; g.fillText(val, right, y); };
@@ -4040,29 +4461,104 @@ function drawMove(cv) {
   g.lineWidth = 1; g.font = cf(13 * k); g.textBaseline = 'top';
   for (let t = 0; t <= T; t += step) { const x = X(t); g.strokeStyle = C.grid; if (t) { vline(g, Math.round(x) + .5, t2, base); if (dual) vline(g, Math.round(x) + .5, t1, b1); } g.fillStyle = C.ink3; g.textAlign = t ? x > right - 16 * k ? 'right' : 'center' : 'left'; g.fillText(fmtAxis(t), x, foot + 5 * k); }
   if (dual) {
-    const lo0 = Math.min(...hrs), hi0 = Math.max(...hrs), mid = (lo0 + hi0) / 2, half = Math.max(20, (hi0 - lo0) / 2 + 4), Y = grid(mid - half, mid + half, t1, b1, 3), last = log[n - 1][2];
-    head('FC, bpm', last ? String(Math.round(last)) : '—', 9 * k);
-    g.strokeStyle = SC[lab.i]; g.lineWidth = 2 * k; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+    const lo0 = Math.min(...hrs), hi0 = Math.max(...hrs), mid = (lo0 + hi0) / 2, half = Math.max(20, (hi0 - lo0) / 2 + 4), Y = grid(mid - half, mid + half, t1, b1, 3);
+    head(o.hr, o.hrv, 9 * k);
+    g.strokeStyle = SC[o.ch]; g.lineWidth = 2 * k; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
     let pen = false; for (const b of B) { if (!b.hr) { pen = false; continue; } const x = X((b.a + b.e) / 2); if (pen) g.lineTo(x, Y(b.hr)); else g.moveTo(x, Y(b.hr)); pen = true; }
     g.stroke();
   }
   const top = Math.max(5, ...B.map(b => b.load)) * 1.06, Y = grid(0, top, t2, base, dual ? 3 : 4);
-  head('Carico al minuto', dec(B[B.length - 1].load, 1), t2 - 13 * k);
+  head(o.load, o.loadv ?? dec(B[B.length - 1].load, 1), t2 - 13 * k);
   for (const b of B) {
+    if (b.act < 0) continue;
     const x = X(b.a), bw = X(b.e) - x, gap = bw >= 3 ? 1 : 0;
     g.fillStyle = MC[b.act];
     g.fillRect(x, Y(b.load), Math.max(.6, bw - gap), base - Y(b.load));
     g.fillRect(x, base + 3 * k, bw + .3, 5 * k);                          // striscia dell'attività: si vede anche da fermi, quando il carico è zero
   }
   g.strokeStyle = C.axis; g.lineWidth = 1; hline(g, left, Math.round(base) + .5, right);
-  for (const q of m.brk) if (q > 0 && q < n) { g.strokeStyle = C.ink3; g.setLineDash([3 * k, 3 * k]); vline(g, Math.round(X(q)) + .5, t1, base); g.setLineDash([]); }
+  for (const q of o.brk) if (q > 0 && q < n) { g.strokeStyle = C.ink3; g.setLineDash([3 * k, 3 * k]); if (dual) vline(g, Math.round(X(q)) + .5, t1, b1); vline(g, Math.round(X(q)) + .5, t2, base); g.setLineDash([]); }
   const h = hov[cv.id];
   if (h && h.x > left - 10 && h.x < right + 10) {
     const b = B[Math.max(0, Math.min(B.length - 1, Math.floor((Math.min(right, Math.max(left, h.x)) - left) / w * T / bin)))], f = {g, W, H, k, left, right, top: t1, bottom: base}, x = X((b.a + b.e) / 2);
     crossLine(f, x);
-    tipBox(f, x, bin > 1 ? fmtAxis(b.a) + '–' + fmtAxis(b.e) : fmtAxis(b.a), [{v: MOVE[b.act], color: MC[b.act], kind: 'rect'}, {v: dec(b.load, 1), l: 'carico al minuto'}].concat(b.hr ? [{v: String(Math.round(b.hr)), l: 'bpm'}] : [], b.cad ? [{v: String(Math.round(b.cad)), l: 'passi/min'}, {v: dec(b.hit, 1) + ' g', l: 'per passo'}] : []));
+    tipBox(f, x, bin > 1 ? fmtAxis(b.a) + '–' + fmtAxis(b.e) : fmtAxis(b.a), (b.act < 0 ? [{v: 'Movimento non registrato'}] : [{v: MOVE[b.act], color: MC[b.act], kind: 'rect'}, {v: dec(b.load, 1), l: 'carico al minuto'}]).concat(b.hr ? [{v: String(Math.round(b.hr)), l: 'bpm'}] : [], b.cad ? [{v: String(Math.round(b.cad)), l: 'passi/min'}, {v: dec(b.hit, 1) + ' g', l: 'per passo'}] : []));
   }
 }
+/* ---- movimento nella sessione ----
+   Con «Movimento» acceso l'accelerometro della H10 parte con la sessione e si ferma con lei: una riga al secondo accanto alla FC. */
+const mvWant = i => cfg.mem.mv && sesActive(ses) && hasMove(sensors[i]);
+let mvQ = CHS.map(() => []);
+function mvSync() {
+  for (const i of CHS) {
+    const s = sensors[i], st = s.labSt[PMD_ACC];
+    if (mvWant(i)) {
+      if (!s.mvOn) { s.mvOn = true; s.mvLab = s.labWant.includes(PMD_ACC); mvQ[i] = []; }
+      if (!st || st.state === 'err' || (st.state === 'lost' && s.pmd)) pmdStart(i, PMD_ACC);
+    } else if (s.mvOn) {
+      s.mvOn = false; mvQ[i] = [];
+      if (st && !(tab === 'lab' && s.mvLab) && !(lab.rec && lab.rec.i === i)) pmdHalt(i, PMD_ACC, s.mvLab);
+    }
+  }
+}
+/* I secondi di movimento aspettano la loro riga, che la sessione aggiunge allo scoccare del secondo. */
+function mvTake(i) { const q = mvQ[i]; while (q.length && mvPut(ses, i, q[0][0], q[0][1])) q.shift(); if (q.length > 40) q.splice(0, q.length - 40); }
+/* Riga sotto l'HRV nella scheda della fascia. */
+function mvLine(i) {
+  const s = sensors[i], st = s.labSt[PMD_ACC], w = s.mv && s.mv.now;
+  if (!mvWant(i)) return '';
+  if (!st || st.state !== 'on' || !w || performance.now() - st.at > 3500) return 'Movimento · in attesa…';
+  const l = s.mv.log.slice(-10);
+  return MHERO[w.act] + (w.cad && (w.act === 1 || w.act === 2) ? ' · ' + Math.round(w.cad) + ' passi/min' : '') + ' · carico ' + dec(l.reduce((t, q) => t + q[1], 0) / (l.length || 1), 1) + '/min';
+}
+/* Flussi lasciati accesi da un'app chiusa di colpo: la fascia non si spegnerebbe più, quindi si fermano al collegamento successivo. */
+function runNote(i, type, on) {
+  const s = sensors[i], d = s.device && s.device.id;
+  if (!d) return;
+  const r = store.get(K.run, {}), o = r && typeof r === 'object' && !Array.isArray(r) ? r : {}, l = (Array.isArray(o[d]) ? o[d] : []).filter(t => t !== type);
+  if (on) l.push(type);
+  if (l.length) o[d] = l; else delete o[d];
+  store.set(K.run, o);
+}
+async function runClear(i) {
+  const s = sensors[i], d = s.device && s.device.id, l = d ? (store.get(K.run, {}) || {})[d] : null;
+  for (const t of Array.isArray(l) ? l.slice() : []) if (!s.labSt[t] && s.pmd) try { await pmdCmd(i, Uint8Array.of(3, t)); runNote(i, t, false); } catch (e) { /* al prossimo collegamento */ }
+}
+/* Scollegamento chiesto da chi usa l'app: prima si spengono i flussi, poi si chiude. */
+function bye(i) {
+  const s = sensors[i], on = s.pmd && !s.pmd.demo ? labOn(s) : [], gen = s.gen;
+  if (!on.length) { disconnect(i); return; }
+  s.mvOn = false;
+  Promise.race([Promise.all(on.map(t => pmdHalt(i, t))), wait(1500)]).then(() => { if (s.gen === gen) disconnect(i); });
+}
+/* --- analisi della sessione --- */
+const mvLog = (s, c) => { const m = s.mv[c], n = s.dt.length, out = []; for (let i = 0; i < n; i++) { const a = m.act[i] ?? -1, h = s.hr[c][i]; out.push([a, a < 0 ? 0 : m.load[i] / 10, validBpm(h) ? h : 0, a < 0 ? 0 : m.cad[i], a < 0 ? 0 : m.hit[i] / 100, a < 0 ? 0 : m.pk[i] / 10]); } return out; };
+const RESTN = ['da fermo', 'in cammino', 'misto'];
+function drawMv(cv) {
+  const c = setup(cv), p = zones(gCh), t = mvSum(ses, gCh, p), any = !!t && t.sec > 1;
+  if (!c) return;
+  const B = any ? mvBouts(ses, gCh, p) : [], ex = B.find(b => b.hrEx != null);
+  setKpis('k-mv', [{v: any ? thousands(Math.round(t.steps)) : '—', l: 'Passi'}, {v: any ? dec(t.load, t.load < 100 ? 1 : 0) : '—', l: 'Carico meccanico'}, {v: any ? dec(t.lpm, 1) : '—', l: 'Carico al minuto'},
+    {v: any && t.x != null ? dec(t.x, 1) : '—', l: 'Esterno:interno'}, {v: ex ? dec(ex.pctEx, 1) : '—', u: ex ? '% FCmax' : '', l: 'HRex'}, any && t.jumps ? {v: t.jumps, l: 'Salti, max ' + t.best + ' cm'} : {v: any && t.cadRun ? Math.round(t.cadRun) : '—', l: 'Passi/min in corsa'}]);
+  const on = any ? [2, 1, 3, 4, 0].filter(a => t.time[a] > 0) : [];
+  moveHtml('smS', on.map(a => `<i style="width:${(t.time[a] / t.sec * 100).toFixed(2)}%;background:${MC[a]}" title="${MOVE[a]}"></i>`).join(''));
+  moveHtml('smK', on.map(a => `<span><i style="background:${MC[a]}"></i>${MOVE[a]}<b>${fmtDur(t.time[a] * 1000)}</b></span>`).join(''));
+  $('cc-runs').hidden = !B.length;
+  if (B.length) {
+    const at = [0];
+    for (let i = 0; i < ses.dt.length; i++) at.push(at[i] + ses.dt[i]);
+    moveSet('smRn', 'Tratti di corsa (' + B.length + ')');
+    moveHtml('smRt', '<tr><th>Inizio</th><th>Durata</th><th>Passi/min</th><th>FC finale</th><th>HRR60</th></tr>' + B.map(b => `<tr><td>${fmtDur(at[b.i])}</td><td>${fmtDur(b.dur * 1000)}</td><td>${b.cad ? Math.round(b.cad) : '—'}</td><td>${b.hrEnd != null ? Math.round(b.hrEnd) : '—'}</td><td>${b.hrr60 != null ? Math.round(b.hrr60) + (b.rest != null ? ` <small>${RESTN[b.rest]}</small>` : '') : '—'}</td></tr>`).join(''));
+  }
+  if (!any) { emptyMsg(c, 'Accendi «Movimento» nella scheda Live, sotto Polar H10, prima di avviare una sessione.'); $('sum-mv').textContent = ''; return; }
+  const seen = CHS.filter(k => mvHas(ses, k)).length, miss = ses.dt.length - t.sec;
+  $('sum-mv').textContent = (ex ? 'HRex: ' + Math.round(ex.hrEx) + ' bpm a ' + Math.round(ex.cad) + ' passi/min, nel tratto di corsa iniziato a ' + fmtDur(ex.i * 1000) + '. ' : '') + (t.x == null ? 'Il rapporto esterno:interno compare dopo 10 minuti, con una FC media sopra il 30% della riserva. ' : 'FC di riserva media ' + Math.round(t.res) + '%. ')
+    + (miss > 5 && miss > ses.dt.length * .02 ? 'Movimento registrato in ' + fmtDur(t.sec * 1000) + ' su ' + fmtDur(ses.activeMs) + '. ' : '');
+  const brk = [];
+  for (let i = 1; i < ses.wall.length; i++) if (ses.wall[i] - ses.wall[i - 1] > 2500) brk.push(i);
+  movePlot(c, cv, mvLog(ses, gCh), {ch: gCh, brk, hr: 'FC, bpm', hrv: Math.round(chStats(ses, gCh, lowerBounds(p)).avg) + ' media', load: 'Carico al minuto', loadv: dec(t.lpm, 1) + ' media'});
+}
+
 /* ---- azioni ---- */
 function openLab(i, type) {
   lab.i = i; go('lab');
@@ -4074,7 +4570,7 @@ function openLab(i, type) {
   } else if (hasEcg(s) && !s.labWant.includes(PMD_ECG)) pmdStart(i, PMD_ECG);
 }
 function labEnter() { labPickI(); const s = lab.i >= 0 ? sensors[lab.i] : null; if (s && s.pmd) for (const t of s.labWant.slice()) if (!s.labSt[t]) pmdStart(lab.i, t); renderLab(); }
-function labLeave() { if (lab.rec) return; for (const i of CHS) for (const t of LABO) if (sensors[i].labSt[t]) pmdHalt(i, t, true); }
+function labLeave() { if (lab.rec) return; for (const i of CHS) for (const t of LABO) if (sensors[i].labSt[t] && !(t === PMD_ACC && mvWant(i))) pmdHalt(i, t, true); }
 /* ---- flussi simulati della demo: trame identiche a quelle vere, che passano dalla stessa decodifica ---- */
 let labSim = 0;
 function pmdDemoOn(i) {
@@ -4211,10 +4707,391 @@ function demoBeats(st, hr) {
 function stopDemo(only) {
   for (const i of CHS) {
     if (only !== undefined && only !== i) continue;
-    if (sensors[i].demo) { pmdStop(i); Object.assign(sensors[i], {demo: false, wanted: false, bpm: 0, battery: -1, rrBuf: []}); wantOff(i); cut(i); setSt(i, 'idle'); }
+    if (sensors[i].demo) { pmdStop(i); Object.assign(sensors[i], {demo: false, ftp: null, mem: null, memSim: null, wanted: false, bpm: 0, battery: -1, rrBuf: []}); wantOff(i); cut(i); setSt(i, 'idle'); }
   }
   if (demo && !sensors.some(x => x.demo)) { clearInterval(demo.timer); demo = null; }
   renderDemoUi();
+}
+
+/* ---------- memoria della fascia ----------
+   La Polar H10 registra anche da sola, senza telefono: PalmHR avvia, ferma, scarica nello Storico e solo dopo libera la memoria.
+   Due usi: un allenamento registrato dalla sola fascia, oppure la copia di sicurezza di una sessione in diretta, che allo Stop riempie
+   i secondi persi dal telefono. Le registrazioni di altre app non si toccano: si possono copiare, e si cancellano solo su richiesta. */
+const FTP_S = '0000feee-0000-1000-8000-00805f9b34fb', FTP_M = 'fb005c51-02e7-f387-1cad-8acd2d8df0c8', FTP_N = 'fb005c52-02e7-f387-1cad-8acd2d8df0c8';
+const DIS = 'device_information', FWR = 'firmware_revision_string';
+const isH10 = s => /polar/i.test(s.name || '') && /\bH10\b/i.test(s.name || '');
+const memChs = () => CHS.filter(i => sensors[i].wanted && isH10(sensors[i]));
+const memErr = c => Object.assign(new Error('memoria ' + c), {mem: c});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+/* Promemoria di ogni registrazione avviata da qui: fascia, atleta, tipo di allenamento; done = già nello Storico. */
+const memRecs = () => { const r = store.get(K.mem, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
+function memNote(name, v) { const r = memRecs(); if (v) r[name] = Object.assign(r[name] || {}, v); else delete r[name]; const k = Object.keys(r); if (k.length > 24) delete r[k.sort((a, b) => (r[a].t || 0) - (r[b].t || 0))[0]]; store.set(K.mem, r); }
+const memMine = (s, r) => s.demo ? r.demo === true : !!s.device && !r.demo && (r.dev === s.device.id || r.devName === s.name);
+/* --- collegamento --- */
+async function memOpen(i) {
+  const s = sensors[i];
+  if (s.ftp) return s.ftp;
+  if (s.demo) return s.ftp = memDemo(s);
+  const g = s.srv;
+  if (!g || !s.device || !s.device.gatt.connected) throw memErr('off');
+  const svc = await g.getPrimaryService(FTP_S), ch = await svc.getCharacteristic(FTP_M), no = await svc.getCharacteristic(FTP_N), f = {ch, box: [], get: null, on: null};
+  f.on = ev => { const v = ev.target.value, u = new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice(); if (u.length) { if (f.get) f.get(u); else f.box.push(u); } };
+  ch.addEventListener('characteristicvaluechanged', f.on);
+  try { await ch.startNotifications(); await no.startNotifications(); }              // la prima volta Android può chiedere di associare la fascia
+  catch (e) { ch.removeEventListener('characteristicvaluechanged', f.on); throw e; }
+  s.ftp = f;
+  if (s.fw == null) try { const v = await (await (await g.getPrimaryService(DIS)).getCharacteristic(FWR)).readValue(); s.fw = new TextDecoder().decode(v).replace(/[^\d.]/g, ''); } catch (e) { s.fw = ''; }
+  return f;
+}
+/* Fascia persa o scollegata: chi aspettava una risposta lo sa subito, così la coda Bluetooth non resta ferma. */
+function memLost(i) {
+  const s = sensors[i], f = s.ftp;
+  s.ftp = null;
+  if (f && f.ch) try { f.ch.removeEventListener('characteristicvaluechanged', f.on); } catch (e) { /* già chiusa */ }
+  if (f && f.get) f.get(memErr('off'));
+}
+/* Una richiesta e la sua risposta, che arriva a pacchetti. first = attesa del primo pacchetto: la fascia può metterci decine di secondi. */
+async function ftpCall(i, msg, o = {}) {
+  const f = await memOpen(i), rx = ftpRx();
+  if (f.call) return f.call(msg, o);
+  const next = ms => f.box.length ? Promise.resolve(f.box.shift()) : new Promise((res, rej) => {
+    const t = setTimeout(() => { f.get = null; rej(memErr('tmo')); }, ms);
+    f.get = v => { clearTimeout(t); f.get = null; if (v instanceof Error) rej(v); else res(v); };
+  });
+  const cancel = async () => { try { await f.ch.writeValueWithResponse(new Uint8Array(3)); } catch (e) { /* fascia persa */ } };
+  f.box.length = 0;
+  for (const p of ftpFrames(msg)) await (f.ch.properties && f.ch.properties.writeWithoutResponse === false ? f.ch.writeValueWithResponse(p) : f.ch.writeValueWithoutResponse(p));
+  for (let k = 0; ; k++) {
+    let u;
+    try { u = await next(k ? 10000 : o.first || 20000); } catch (e) { if (e.mem === 'tmo') await cancel(); throw e; }
+    const r = rx.push(u);
+    if (!r) { if (o.prog) o.prog(rx.got()); continue; }
+    if (r.data) return r.data;
+    if (r.more) await cancel();
+    throw memErr(r.err);
+  }
+}
+/* Lettura ripetuta se un pacchetto si perde o la fascia è occupata; se la fascia è scollegata ci si ferma subito. */
+async function ftpTry(i, msg, o) {
+  for (let k = 0; ; k++) try { return await ftpCall(i, msg, o); } catch (e) { if (k >= 2 || ![-1, 2, 202, 208, 'tmo'].includes(e.mem)) throw e; await wait(700); }
+}
+async function memFiles(i) {
+  const out = [];
+  let n = 0;
+  const walk = async p => {
+    if (++n > 40) return;
+    let d;
+    try { d = memDir(await ftpTry(i, ftpOp(FTP_GET, p))); } catch (e) { if (e.mem === 103) return; throw e; }
+    for (const e of d) if (e.name.endsWith('/')) await walk(p + e.name); else if (/^SAMPLES\.BPB$/i.test(e.name)) out.push({path: p + e.name, size: e.size, name: p.slice(1, -1)});
+  };
+  await walk('/');
+  return out;
+}
+/* Che cosa c'è nella fascia adesso. */
+async function memLook(i) {
+  const s = sensors[i], q = memStatus(await ftpTry(i, ftpQuery(FTP_STATUS)));
+  if (q.on) {
+    const name = q.name || Object.keys(memRecs()).find(n => memMine(s, memRecs()[n]) && !memRecs()[n].done) || '';
+    return {st: 'rec', name, info: memInfo(name)};
+  }
+  const l = await memFiles(i), x = l.find(e => memInfo(e.name).own) || l[0];
+  return x ? Object.assign({st: 'file', info: memInfo(x.name)}, x) : {st: 'free'};
+}
+/* Esegue un'operazione sulla memoria nella coda Bluetooth della fascia e ne mostra lo stato. */
+async function memDo(i, msg, fn) {
+  const s = sensors[i];
+  if (s.memBusy) return null;
+  s.memBusy = true; s.mem = {st: 'work', msg}; memShow();
+  try { return await gq(s, fn); }
+  catch (e) { s.mem = {st: 'err', code: e && e.mem != null ? e.mem : e && e.name === 'SecurityError' ? 'perm' : e && e.name === 'NotFoundError' ? 'no' : 'gatt', own: !e || e.own !== false}; return null; }
+  finally { s.memBusy = false; memShow(); }
+}
+function memWhy(m) {
+  const c = m.code, own = m.own;
+  if (c === 'perm') return 'Questa fascia è stata abbinata prima che PalmHR usasse la memoria: abbinala di nuovo, basta una volta.';
+  if (c === 'no') return 'Questa fascia non mette a disposizione la memoria.';
+  if (c === 'off') return 'La fascia si è scollegata. Quello che ha registrato resta nella sua memoria: ricollegala e riprova.';
+  if (c === 'tmo' || c === -1) return 'Collegamento troppo disturbato. La registrazione resta nella fascia: avvicinala al telefono, tienila indossata e riprova.';
+  if (c === 'gatt') return 'La fascia non ha accettato il collegamento alla memoria. Se Android chiede di associarla, accetta e riprova; chiudi Polar Flow e Polar Beat se sono aperti.';
+  if (c === 'arch') return 'Non sono riuscito a scrivere nello Storico. La registrazione resta nella fascia: libera spazio sul telefono e riprova.';
+  if (c === 'start') return 'La fascia non ha avviato la registrazione. Controlla che sia ben indossata e riprova.';
+  if (c === 106) return own ? 'La fascia non lascia leggere questa registrazione. Dal firmware 4.0.4 può farlo solo il telefono che l’ha avviata: se è questo, aggiorna la fascia con Polar Flow e riprova.'
+    : 'La fascia non lascia leggere questa registrazione: dal firmware 4.0.4 può farlo solo il telefono che l’ha avviata.';
+  return 'La fascia ha risposto: ' + (FTP_ERR[c] || 'errore ' + c) + '. Riprova tra poco.';
+}
+/* --- avvio --- */
+async function memBegin(i, o) {
+  const s = sensors[i];
+  let m = await memLook(i);
+  if (m.st === 'file' && (memRecs()[m.name] || {}).done) { await ftpTry(i, ftpOp(FTP_DEL, m.path)); memNote(m.name); m = {st: 'free'}; }   // già nello Storico: era rimasta solo da cancellare
+  if (m.st !== 'free') { s.mem = m; return false; }
+  const a = cardAth(i), name = memName(o.id, Date.now() - o.id, i, o.rr);
+  await ftpCall(i, memStartMsg(name, o.rr), {first: 30000});
+  const q = memStatus(await ftpTry(i, ftpQuery(FTP_STATUS)));
+  if (!q.on) throw memErr('start');
+  memNote(name, {t: Date.now(), dev: s.device ? s.device.id : '', demo: s.demo || undefined, devName: s.name, ath: a.id, athName: a.athlete, type: cfg.type, same: cfg.same, bk: !!o.bk});
+  s.mem = {st: 'rec', name, info: memInfo(name)};
+  return true;
+}
+async function memGo(list) {
+  const id = Date.now(), rr = cfg.mem.rr, r = await Promise.all(list.map(i => memDo(i, 'Avvio la registrazione…', () => memBegin(i, {id, rr}))));
+  const ok = r.filter(x => x).length;
+  if (ok) toast(ok > 1 ? 'Registrazione avviata in ' + ok + ' fasce' : 'La fascia sta registrando: puoi allontanarti');
+}
+/* Copia di sicurezza: parte con la sessione, o quando una H10 si collega a sessione iniziata. Una copia rimasta da un'altra sessione si scarica prima. */
+async function memBackup(i) {
+  const s = sensors[i];
+  for (let n = 0; s.memBusy && n < 150; n++) await wait(200);
+  if (!cfg.mem.bk || !sesActive(ses)) return;
+  const id = ses.startWall, begin = () => memDo(i, 'Avvio la copia di sicurezza…', () => memBegin(i, {id, rr: false, bk: true})), same = () => s.mem && s.mem.info && s.mem.info.own && s.mem.info.id === id;
+  let ok = await begin();
+  if (ok === false && !same() && (memRecs()[(s.mem || {}).name] || {}).bk) { await memTake([i]); if (sesActive(ses) && ses.startWall === id) ok = await begin(); }
+  if (!ok && !same()) toast('Copia di sicurezza non avviata sulla fascia ' + L(i) + (ok === false ? ': la memoria è occupata' : ''));
+}
+/* Allo Stop della sessione. */
+function memFinish(id) { const l = memChs().filter(i => { const m = sensors[i].mem || {}; return m.st === 'rec' && m.info.own && m.info.id === id && sensors[i].state === 'streaming'; }); if (l.length) memTake(l); }
+const memHere = m => !!m.info && m.info.own && sesActive(ses) && ses.startWall === m.info.id;      // copia della sessione in corso
+/* --- arrivo di una fascia: si guarda la memoria solo se c'è una registrazione da ritrovare o una copia da avviare --- */
+async function memOn(i) {
+  const s = sensors[i], recs = memRecs(), left = Object.keys(recs).some(n => memMine(s, recs[n]));
+  if (!isH10(s) || s.memBusy) return;
+  if (left || s.mem) {
+    await memDo(i, 'Leggo la memoria…', async () => { s.mem = await memLook(i); if (s.mem.st === 'free') for (const n in memRecs()) if (memMine(s, memRecs()[n])) memNote(n); });
+    const m = s.mem || {}, r = m.name && memRecs()[m.name];
+    // copia di una sessione finita mentre la fascia era lontana; se la sessione si può ancora continuare decide chi usa l'app
+    if ((m.st === 'rec' || m.st === 'file') && r && r.bk && !memHere(m) && !(canContinue() && ses.startWall === m.info.id)) await memTake([i]);
+    else if (m.st !== 'free') return;
+  }
+  if (cfg.mem.bk && sesActive(ses)) memBackup(i);
+}
+/* --- arrivo dei dati --- */
+let memLock = Promise.resolve();                                           // due fasce scaricate insieme scrivono nella stessa sessione una alla volta
+async function memFetch(i) {
+  const s = sensors[i];
+  let m = await memLook(i);
+  if (m.st === 'rec' && m.info.own) {
+    await ftpCall(i, ftpQuery(FTP_STOP), {first: 30000});
+    for (let k = 0; k < 6; k++) { m = await memLook(i); if (m.st === 'file') break; await wait(600); }       // la fascia chiude il file
+  }
+  if (m.st !== 'file') { s.mem = m; return m.st === 'free' ? {none: true} : null; }
+  const own = m.info.own;
+  s.mem = {st: 'get', got: 0, size: m.size}; memShow();
+  let raw;
+  try { raw = await ftpTry(i, ftpOp(FTP_GET, m.path), {first: 90000, prog: n => { s.mem.got = n; memBar(i); }}); }
+  catch (e) { throw Object.assign(e, {own}); }
+  return Object.assign({x: memSeries(memSamples(raw))}, m);
+}
+/* Scrive nello Storico. Una sessione registrata in diretta si completa; altrimenti se ne crea una, e le fasce avviate insieme finiscono nella stessa. */
+function memKeep(q) {
+  const job = async () => {
+    const cur = ses.state !== 'idle' && ses.startWall === q.id;
+    if (cur && ses.state === 'stop') await archiveNow();
+    let rec = null;
+    if (!cur) try { rec = await idb.get(q.id, 'ses'); } catch (e) { throw memErr('arch'); }
+    const s2 = cur ? ses : rec ? sesRestore(rec.s) : null;
+    if (s2 && s2.src !== 'mem') {
+      if (q.ext) memExtend(s2, q.start + (q.x.hr.length - 1) * 1000);
+      const r = memFill(s2, q.c, q.start, q.x.hr);
+      s2.mem = Object.assign({}, s2.mem, {[q.c]: ((s2.mem || {})[q.c] || 0) + r.n});
+      if (!cur) { if (!await archivePut(s2, rec.prof, !!rec.same)) throw memErr('arch'); }
+      else { saveSession(); sessionChanged(); if (ses.state === 'stop' && !await archiveSession(ses)) throw memErr('arch'); }
+      return {fill: r, s: s2};
+    }
+    const s3 = s2 || memSession(q.id), prof = CHS.map(k => clone(Array.isArray(s3.prof) && s3.prof[k] ? s3.prof[k] : cardAth(k)));
+    memAdd(s3, q.c, q.start, q.x);
+    s3.same = s2 ? s3.same === true && q.same : q.same;
+    prof[s3.same ? 0 : q.c] = clone(q.ath);
+    s3.ath = CHS.map(k => k === q.c || s3.same ? q.ath.id : Array.isArray(s3.ath) ? s3.ath[k] : cfg.sel[k]);
+    s3.athName = prof.map((p, k) => k === q.c || s3.same ? q.ath.athlete : p.athlete); s3.prof = prof; s3.names[q.c] = q.dev;
+    if (!s2 || !s3.type) s3.type = q.type;
+    if (cur) { saveSession(); sessionChanged(); }
+    if (!await archivePut(s3, prof, s3.same)) throw memErr('arch');
+    return {s: s3, c: q.c};
+  };
+  return memLock = memLock.catch(() => {}).then(job);
+}
+/* Sessione interrotta dalla chiusura della pagina: di quanti ms la fascia è andata avanti dopo l'ultimo secondo registrato dal telefono. */
+async function memMore(id, end) {
+  let s2 = ses.state !== 'idle' && ses.startWall === id ? ses : null;
+  if (!s2) try { s2 = (await idb.get(id, 'ses') || {}).s; } catch (e) { s2 = null; }
+  return s2 && s2.recovered && s2.wasState === 'rec' && s2.src !== 'mem' && s2.wall && s2.wall.length ? end - s2.wall[s2.wall.length - 1] : 0;
+}
+/* Una sessione dello stesso atleta che copre già gli stessi minuti: contarle entrambe raddoppierebbe il carico. */
+function memTwin(id, start, ms, ath) {
+  const end = start + ms;
+  for (const r of arch.idx) {
+    const lap = Math.min(end, r.t + r.dur) - Math.max(start, r.t);
+    if (r.id === id || lap < Math.min(ms, r.dur) / 2 || lap < 60000) continue;
+    const c = CHS.find(k => r.sum && r.sum[k] && (r.sum[k].aid === ath.id || r.sum[k].athlete === ath.athlete));
+    if (c != null) return {id: r.id, c, t: r.t};
+  }
+  return null;
+}
+/* Una domanda alla volta, anche se arrivano da più fasce; chiudere senza scegliere vale come il primo pulsante. */
+let askQ = Promise.resolve();
+const choose2 = (title, msg, no, yes) => askQ = askQ.then(() => new Promise(res => { dialog(title, msg, [{t: no, f: () => res(false)}, {t: yes, main: true, f: () => res(true)}]); $('dlg').addEventListener('close', () => setTimeout(() => res(false), 0), {once: true}); }));
+const memExt = new Map();                                                  // risposta su una sessione interrotta: vale per tutte le sue fasce
+/* Ferma, scarica, salva e libera la memoria di una o più fasce. La fascia si cancella solo quando lo Storico ha confermato. */
+async function memTake(list, copy) {
+  const out = (await Promise.all(list.map(async i => {
+    const s = sensors[i], g = await memDo(i, 'Leggo la memoria…', () => memFetch(i));
+    if (!g) return null;
+    if (g.none) { s.mem = {st: 'free'}; for (const n in memRecs()) if (memMine(s, memRecs()[n])) memNote(n); memShow(); toast('Nella fascia non ci sono registrazioni'); return null; }
+    const own = g.info.own, r = memRecs()[g.name] || {};
+    const clear = async () => { memNote(g.name, {done: true}); await memDo(i, 'Libero la memoria…', async () => { await ftpTry(i, ftpOp(FTP_DEL, g.path)); memNote(g.name); s.mem = {st: 'free'}; }); };
+    if (!g.x.hr.some(validBpm)) {
+      if (own) await clear(); else { s.mem = Object.assign({}, g, {st: 'file', x: null}); memShow(); }
+      info('Registrazione vuota', 'La fascia non ha registrato battiti: forse non era indossata o gli elettrodi erano asciutti.');
+      return null;
+    }
+    const ms = g.x.hr.length * 1000, ath = athById(r.ath) || (own ? athById(cfg.sel[cfg.same ? 0 : g.info.ch]) : null) || cardAth(i), q = {x: g.x, ath, dev: s.name.replace(/^Demo · /, ''), same: own ? r.same === true : false, type: r.type != null ? r.type : cfg.type};
+    if (own) Object.assign(q, {id: g.info.id, start: g.info.start, c: g.info.ch});
+    else {
+      const t0 = await memWhen(g.info.start || Date.now() - g.x.ms, !g.info.start, ms);
+      if (!t0) { s.mem = Object.assign({}, g, {st: 'file', x: null}); memShow(); return null; }
+      Object.assign(q, {id: t0, start: t0, c: i});
+    }
+    s.mem = {st: 'work', msg: 'Salvo nello Storico…'}; memShow();
+    const more = own && r.bk ? await memMore(q.id, q.start + ms) : 0;
+    if (more > 30000 && !memExt.has(q.id)) memExt.set(q.id, choose2('Aggiungere il resto?', 'Sul telefono la sessione si è interrotta, ma la fascia ha continuato: ha altri ' + fmtDur(more) + ', fino alle ' + hm(q.start + ms) + '.', 'No', 'Aggiungi'));
+    q.ext = more > 0 && memExt.has(q.id) ? await memExt.get(q.id) : false;
+    const tw = r.bk ? null : memTwin(q.id, q.start, ms, ath);
+    if (tw && await choose2('C’è già una sessione', 'Nello Storico c’è una sessione di ' + ath.athlete + ' delle ' + hm(tw.t) + ' che copre gli stessi minuti. Puoi completarla con i dati della fascia, oppure salvarne una seconda: in quel caso il carico conta due volte.', 'Salva a parte', 'Completa quella')) Object.assign(q, {id: tw.id, c: tw.c});
+    let k = null;
+    try { k = await memKeep(q); } catch (e) { s.mem = {st: 'err', code: 'arch', own}; memShow(); return null; }
+    if (own) await clear(); else { s.mem = Object.assign({}, g, {st: 'file', x: null, got: true}); memShow(); }
+    return {k, ath, start: q.start, secs: g.x.hr.length};
+  }))).filter(x => x);
+  if (out.length) memDone(out);
+}
+const hm = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };
+function memDone(out) {
+  const fill = out.filter(o => o.k.fill), full = out.filter(o => !o.k.fill);
+  if (tab === 'hist') renderHist();
+  if (fill.length) {
+    const n = fill.reduce((t, o) => t + o.k.fill.n, 0), left = fill.reduce((t, o) => t + o.k.fill.left, 0);
+    toast(n ? 'Recuperati dalla fascia ' + fmtDur(n * 1000) + ' di FC' + (left > 5 ? ', mancano ancora ' + fmtDur(left * 1000) : '') : 'Copia di sicurezza: nessun secondo da recuperare');
+  }
+  if (!full.length) return;
+  const l = full.map(o => { const st = chStats(o.k.s, o.k.c, lowerBounds(o.ath)); return (full.length > 1 ? o.ath.athlete + ': ' : fmtIt(o.start) + ': ') + fmtDur(o.secs * 1000) + ', FC media ' + Math.round(st.avg) + ', massima ' + st.max; });
+  dialog(full.length > 1 ? full.length + ' registrazioni scaricate' : 'Allenamento scaricato', l.join('. ') + '. ' + (full.length > 1 ? 'Sono' : 'È') + ' nello Storico.',
+    sesActive(ses) ? [{t: 'Chiudi', main: true}] : [{t: 'Chiudi'}, {t: 'Apri', main: true, f: () => openArchived(full[0].k.s.startWall)}]);
+}
+/* Registrazione di un'altra app: il file non dice quando è iniziata. */
+function memWhen(t, guess, ms) {
+  return new Promise(res => {
+    const d = new Date(t), v = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + hm(t);
+    dialog('Quando è iniziato?', 'Dura ' + fmtDur(ms) + '. ' + (guess ? 'La fascia non conserva l’ora di inizio delle registrazioni di altre app: correggila se serve.' : 'Ora letta dal nome della registrazione.'),
+      [{t: 'Annulla', f: () => res(0)}, {t: 'Salva nello Storico', main: true, f: () => { const n = new Date($('memWhen').value).getTime(); res(n > 1.6e12 ? n : t); }}]);
+    const box = document.createElement('div');
+    box.innerHTML = `<label class="dlgf"><span>Inizio</span><input type="datetime-local" id="memWhen" value="${v}"></label>`;
+    $('dlgM').appendChild(box);
+    $('dlg').addEventListener('close', () => setTimeout(() => res(0), 0), {once: true});
+  });
+}
+function memWipe(i) {
+  ask('Cancellare la registrazione?', 'È stata fatta con un’altra app: se non l’hai già sincronizzata lì, o copiata qui, va persa.', 'Cancella dalla fascia', () => memDo(i, 'Cancello la registrazione…', async () => {
+    const m = await memLook(i);
+    if (m.st === 'file') await ftpTry(i, ftpOp(FTP_DEL, m.path));
+    sensors[i].mem = await memLook(i);
+  }));
+}
+/* Le fasce abbinate prima della 1.14 non hanno il permesso per la memoria: Chrome lo dà scegliendole di nuovo dall'elenco. */
+function memPair(i) { const go2 = () => { disconnect(i); choose(i); }; if (sesActive(ses)) ask('Abbinare di nuovo la fascia?', 'Per qualche secondo la sessione non riceverà dati da questa fascia.', 'Abbina', go2); else go2(); }
+/* --- scheda in Live --- */
+const memPend = () => { const r = memRecs(), on = memChs().map(i => sensors[i]); return Object.keys(r).filter(n => !r[n].done && !r[n].demo && memInfo(n).own && !on.some(s => memMine(s, r[n]))); };
+const memSay = m => {
+  const r = m.name ? memRecs()[m.name] || {} : {}, own = m.info && m.info.own, who = r.athName ? ', per ' + r.athName : '';
+  if (m.st === 'rec') return !own ? 'Un’altra app, per esempio Polar Flow, sta registrando nella fascia: fermala da lì, poi qui potrai copiarla nello Storico.'
+    : memHere(m) ? 'Copia di sicurezza in corso dalle ' + hm(m.info.start) + ': allo Stop della sessione si scarica da sola.' : r.bk ? 'La fascia sta ancora registrando la sessione delle ' + hm(m.info.id) + ', interrotta sul telefono: continua la sessione, oppure ferma e scarica.' : 'In corso dalle ' + hm(m.info.start) + who + '. Puoi chiudere l’app e allontanarti: basta tenere la fascia indossata.';
+  if (m.st === 'file') return own ? 'Registrazione del ' + fmtIt(m.info.start) + who + ', ancora nella fascia.' : 'Nella fascia c’è una registrazione fatta con un’altra app, per esempio Polar Flow.' + (m.got ? ' Copiata nello Storico: resta nella fascia per quell’app.' : '');
+  if (m.st === 'get') return 'Scarico' + (m.size ? ' ' + Math.round(m.got / 1024) + ' di ' + Math.max(1, Math.round(m.size / 1024)) + ' KB' : '…') + '. Tieni la fascia indossata e vicina.';
+  if (m.st === 'work') return m.msg;
+  return m.st === 'err' ? memWhy(m) : '';
+};
+/* Che cosa si può fare con una fascia: [testo del pulsante, azione]. */
+const memAct = (m, s) => s.state !== 'streaming' && m.st !== 'err' ? null : !m.st || m.st === 'free' ? ['Registra', 'go'] : m.st === 'rec' ? (m.info.own && !memHere(m) ? ['Ferma e scarica', 'take'] : null)
+  : m.st === 'file' ? (m.info.own ? ['Scarica nello Storico', 'take'] : ['Copia nello Storico', 'take']) : m.st === 'err' && m.code !== 'no' && m.code !== 'off' ? (m.code === 'perm' ? ['Abbina di nuovo', 'pair'] : ['Riprova', 'look']) : null;
+const FW_OLD = f => { const v = String(f || '').split('.').map(Number); return v.length === 3 && v.every(x => x >= 0) && v[0] === 4 && v[1] < 2; };
+function memBar(i) { const m = sensors[i].mem, b = $('memBar' + i), t = $('memTx' + i); if (b && m.size) b.style.width = Math.min(100, m.got / m.size * 100).toFixed(1) + '%'; if (t) t.textContent = memSay(m); }
+function memShow() {
+  const el = $('memC'), chs = memChs(), pend = memPend(), one = chs.length === 1;
+  el.hidden = !chs.length && !pend.length;
+  if (el.hidden) return;
+  const st = i => sensors[i].mem || {}, busy = chs.some(i => sensors[i].memBusy), live = chs.filter(i => sensors[i].state === 'streaming');
+  const run = chs.map(st).filter(m => m.st === 'rec' && m.info.own), free = live.filter(i => !st(i).st || st(i).st === 'free'), take = live.filter(i => { const m = st(i); return (m.st === 'rec' || m.st === 'file') && m.info.own && !memHere(m); });
+  let h = '';
+  if (run.length) h += `<div class="memt" id="memT"></div>`;
+  const bar = i => st(i).st === 'get' ? `<div class="ht-bar memb"><i id="memBar${i}"></i></div>` : '';
+  if (one) {
+    const i = chs[0], m = st(i), a = memAct(m, sensors[i]), t = memSay(m) || (sensors[i].state === 'streaming' ? '' : 'In attesa della fascia.');
+    if (t) h += `<p class="memx${m.st === 'err' ? ' bad' : ''}" id="memTx${i}">${esc(t)}</p>` + bar(i);
+    if (a && a[1] !== 'go') h += `<button type="button" class="btn${a[1] === 'take' ? ' fill' : ''}" data-m="${a[1]}" data-i="${i}">${a[0]}</button>`;
+    if (m.st === 'file' && !m.info.own) h += `<button type="button" class="lnk memw" data-m="wipe" data-i="${i}">Cancella dalla fascia</button>`;
+  } else for (const i of chs) {
+    const m = st(i), a = memAct(m, sensors[i]), t = memSay(m) || (sensors[i].state === 'streaming' ? 'Pronta a registrare.' : 'In attesa della fascia.');
+    h += `<div class="memr"><b class="lk" style="background:${SC[i]}">${L(i)}</b><span><b>${esc(cfg.same ? sensors[i].name.replace(/^Demo · /, '') : cardAth(i).athlete)}</b><small id="memTx${i}"${m.st === 'err' ? ' class="bad"' : ''}>${esc(t)}</small>${bar(i)}</span>${a && !(a[1] === 'take' && m.info.own) ? `<button type="button" class="lnk" data-m="${a[1]}" data-i="${i}">${a[0] === 'Copia nello Storico' ? 'Copia' : a[0]}</button>` : ''}</div>`;
+  }
+  if (!one && take.length && !busy) h += `<button type="button" class="btn fill" data-m="all">${take.every(i => st(i).st === 'file') ? 'Scarica' : 'Ferma e scarica'} ${take.length > 1 ? 'da ' + take.length + ' fasce' : 'dalla fascia ' + L(take[0])}</button>`;
+  if (free.length && !busy && !take.length) {
+    const a = cfg.same || one ? cardAth(free[0]).athlete : '';
+    h += (one ? '<p class="memx">Registra senza telefono: avvia qui, allenati lontano, poi torna e scarica tutto nello Storico.</p>' : '')
+      + `<span class="seg memk" role="group" aria-label="Che cosa registrare"><button type="button" data-rr="0" aria-pressed="${!cfg.mem.rr}">FC ogni secondo</button><button type="button" data-rr="1" aria-pressed="${cfg.mem.rr}">Intervalli RR</button></span>`
+      + `<button type="button" class="btn" data-m="start">${one ? 'Registra nella fascia' : 'Registra in ' + (free.length > 1 ? free.length + ' fasce' : 'fascia ' + L(free[0]))}</button>`
+      + `<p class="note">${cfg.mem.rr ? 'Battito per battito: nello Storico anche HRV e soglie da DFA α1. ' : ''}${a ? 'Per ' + esc(a) + (cfg.type ? ', ' + esc(cfg.type) : '') + '.' : 'Ogni fascia per il suo atleta.'}</p>`;
+  }
+  for (const n of pend) { const r = memRecs()[n]; h += `<div class="memr"><span><b>${esc(r.devName || 'Polar H10')}</b><small>Registrazione del ${fmtIt(memInfo(n).start)}${r.athName ? ', per ' + esc(r.athName) : ''}. Collega questa fascia per scaricarla.</small></span><button type="button" class="lnk" data-m="drop" data-n="${esc(n)}">Dimentica</button></div>`; }
+  const f = chs.map(i => sensors[i].fw).find(FW_OLD);
+  if (f) h += `<p class="note">Firmware della fascia ${esc(f)}: con Polar Flow puoi installare il 4.2.0 o successivo, che corregge un difetto della registrazione in memoria.</p>`;
+  const b = $('memB');
+  if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; }
+  $('memS').hidden = !chs.length; $('memBk').checked = cfg.mem.bk; $('memMv').checked = cfg.mem.mv;
+  $('memH').textContent = chs.length > 1 ? 'Memoria delle fasce' : 'Memoria della fascia';
+  for (const i of chs) if (st(i).st === 'get') memBar(i);
+  memTime();
+}
+/* Tempo trascorso dall'avvio più vecchio tra le registrazioni in corso. */
+function memTime() {
+  const e = $('memT');
+  if (!e) return;
+  const t = memChs().map(i => sensors[i].mem || {}).filter(m => m.st === 'rec' && m.info.own).map(m => m.info.start);
+  if (t.length) e.textContent = fmtDur(Math.max(0, Date.now() - Math.min(...t)));
+}
+function memTap(ev) {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.rr != null) { cfg.mem.rr = b.dataset.rr === '1'; store.set(K.cfg, cfg); memShow(); return; }
+  const i = +b.dataset.i, m = b.dataset.m, st = k => sensors[k].mem || {}, live = memChs().filter(k => sensors[k].state === 'streaming');
+  if (m === 'start') memGo(live.filter(k => !st(k).st || st(k).st === 'free'));
+  if (m === 'go') memGo([i]);
+  if (m === 'take') memTake([i]);
+  if (m === 'all') memTake(live.filter(k => (st(k).st === 'rec' || st(k).st === 'file') && st(k).info.own && !memHere(st(k))));
+  if (m === 'look') memDo(i, 'Leggo la memoria…', async () => { sensors[i].mem = await memLook(i); });
+  if (m === 'pair') memPair(i);
+  if (m === 'wipe') memWipe(i);
+  if (m === 'drop') ask('Dimenticare la registrazione?', 'Resta nella fascia, ma PalmHR non te la ricorderà più.', 'Dimentica', () => { memNote(b.dataset.n); memShow(); });
+}
+/* --- fascia simulata: le stesse risposte della H10, con la FC della demo --- */
+function memDemo(s) {
+  const d = s.memSim || (s.memSim = {on: null, file: null}), out = b => Uint8Array.from(b), str = v => new TextDecoder().decode(v), nums = (f, a) => { const b = []; for (const v of a) b.push(...pbVar(v)); return pbBlock(f, b); };
+  return {async call(m, o) {
+    await wait(250);
+    const p = pbRead(out(m.slice(2)));
+    if (m[1] & 128) {
+      if (m[0] === FTP_STATUS) return out(d.on ? [8, 1, ...pbText(2, d.on.name)] : [8, 0]);
+      if (m[0] === FTP_STOP) { if (d.on) d.file = d.on; d.on = null; return out([]); }
+      if (d.on || d.file) throw memErr(106);
+      d.on = {name: str(p.find(x => x[0] === 3)[1]), rrs: p[0][1] === 16, hr: [], rr: []};
+      return out([]);
+    }
+    const cmd = p[0][1], path = str(p[1][1]), body = d.file ? d.file.rrs ? [...pbBlock(1, [24, 1]), ...pbBlock(28, nums(1, d.file.rr))] : [...pbBlock(1, [24, 1]), ...nums(2, d.file.hr)] : [];
+    if (cmd === FTP_DEL) { d.file = null; return out([]); }
+    if (path === '/') return out(d.file ? pbBlock(1, [...pbText(1, d.file.name + '/'), 16, 0]) : []);
+    if (!d.file || !path.startsWith('/' + d.file.name + '/')) throw memErr(103);
+    if (path.endsWith('/')) return out(pbBlock(1, [...pbText(1, 'SAMPLES.BPB'), 16, ...pbVar(body.length)]));
+    for (let k = 1; k <= 4; k++) { await wait(180); if (o.prog) o.prog(Math.round(body.length * k / 4)); }
+    return out(body);
+  }};
 }
 
 /* ---------- sessione ---------- */
@@ -4246,6 +5123,7 @@ function tick() {
   for (const c of CHS) live.hr[c].push(current(c, now));
   if (live.hr[0].length > 1800) for (const c of CHS) live.hr[c].shift();
   flush();
+  for (const c of CHS) if (mvQ[c].length) mvTake(c);
   warmTick();
   for (const s of sensors) {                            // batteria: rilettura ogni 5 minuti
     if (s.batCh && s.state === 'streaming' && now - s.batAt > 300000) {
@@ -4280,6 +5158,7 @@ function startIfReady(force) {
   store.del(K.ses);
   keepStart();
   sessionChanged();
+  if (cfg.mem.bk) memChs().forEach(memBackup);
 }
 /* Una sessione interrotta mentre registrava (pagina chiusa) si può continuare entro 4 ore. */
 const SES_OLD = 4 * 3600e3, sesAge = () => ses.wall.length ? Date.now() - ses.wall[ses.wall.length - 1] : 0;
@@ -4298,7 +5177,7 @@ async function strapBack() {
   }
   if (backAsk || !canContinue() || $('dlg').open) return;
   backAsk = true;
-  dialog('Continuare la sessione?', 'Si è interrotta alle ' + new Date(ses.wall[ses.wall.length - 1]).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) + ', dopo ' + fmtDur(ses.activeMs) + '. Se continui, i totali ripartono da lì e il tempo perso resta segnato come dato mancante.',
+  dialog('Continuare la sessione?', 'Si è interrotta alle ' + new Date(ses.wall[ses.wall.length - 1]).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) + ', dopo ' + fmtDur(ses.activeMs) + '. Se continui, i totali ripartono da lì e ' + (Object.keys(memRecs()).some(n => memRecs()[n].bk && !memRecs()[n].done && memInfo(n).id === ses.startWall) ? 'il tempo perso si recupera allo Stop dalla memoria della fascia.' : 'il tempo perso resta segnato come dato mancante.'),
     [{t: 'Nuova sessione', f: () => { archiveSession(ses); ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); }}, {t: 'Continua', f: continueSession, main: true}]);
 }
 function newSessionFlow() {
@@ -4317,6 +5196,7 @@ function continueSession() {
   saveSession();
   sessionChanged();
   toast(paused ? 'Sessione recuperata in pausa: tocca Riprendi' : 'Sessione ripresa: ' + fmtDur(Date.now() - last) + ' segnati come dati mancanti');
+  if (cfg.mem.bk) memChs().forEach(memBackup);
 }
 function onPrimary() {
   if (ses.state === 'rec') { flush(); ses.state = 'pause'; saveSession(); }
@@ -4329,10 +5209,10 @@ function onSecondary() {
   if (ses.state === 'stop') { if (canContinue()) newSessionFlow(); else go('zone'); return; }
   if (sesActive(ses)) ask('Terminare la sessione?', 'Potrai consultare grafici e tempi in zona ed esportare i dati.', 'Termina', () => {
     flush(); ses.state = 'stop'; ses.endWall = Date.now(); saveSession(); keepStop(); sessionChanged(); go('zone');
-    setTimeout(() => archiveSession(ses), 60);
+    setTimeout(() => { const id = ses.startWall; archiveSession(ses).then(() => memFinish(id)); }, 60);
   });
 }
-function sessionChanged() { updateWake(); keepState(); renderLayout(); renderSession(); renderZone(); renderChip(); renderDist(); renderQuick(); renderChartsNote(); sched('chart', ...CHART_IDS); }
+function sessionChanged() { updateWake(); keepState(); renderLayout(); renderSession(); mvSync(); memShow(); renderZone(); renderChip(); renderDist(); renderQuick(); renderChartsNote(); sched('chart', ...CHART_IDS); }
 
 /* ---------- registrazione a schermo spento ----------
    Una traccia audio inudibile (±1 su 16 bit, 10 s in loop) con Media Session fa trattare l'app da Android come un lettore
@@ -4506,6 +5386,7 @@ function buildSensors() {
     <div class="val"><span class="bpm" id="bpm${i}">--</span><span class="unit">bpm</span></div>
     <span class="pill zn" id="zn${i}">Zona —</span>
     <div class="hrv" id="hrv${i}"></div>
+    <div class="hrv" id="mvl${i}" hidden></div>
     <div class="zs" id="zs${i}" aria-hidden="true"><div class="zsb" id="zsb${i}"></div><i class="zsm" id="zsm${i}" hidden></i></div>
     <div class="foot"><div class="st"><i class="dot" id="sd${i}"></i><span id="st${i}">Non connesso</span></div>
     <div class="acts"><button class="lnk" id="ecg${i}" type="button" hidden>ECG</button><button class="lnk mvb" id="mov${i}" type="button" hidden>Movimento</button><button class="btn" id="act${i}" type="button">Connetti</button></div></div>
@@ -4550,6 +5431,8 @@ function renderCard(i) {
   const hv = liveRmssd(i);
   const a1 = hv >= 0 ? liveA1(i) : null;
   $('hrv' + i).innerHTML = hv >= 0 ? 'HRV · RMSSD ' + hv + ' ms' + (a1 != null ? ` · <i class="dot" style="background:${dfaCol(a1)};width:8px;height:8px"></i> α1 ${dec(a1, 2)}` : '') : (s.rr && s.state === 'streaming' ? 'HRV · raccolta RR…' : '');
+  const ml = mvLine(i);
+  $('mvl' + i).hidden = !ml; $('mvl' + i).textContent = ml;
   let text, color, label;
   switch (s.state) {
     case 'connecting': text = 'Connessione…'; color = C.warn; label = 'Annulla'; break;
@@ -4640,7 +5523,7 @@ function renderCmp() {
 function setSec(sec) {
   gSec = sec;
   document.querySelectorAll('#gnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.s === sec)));
-  for (const x of ['int', 'load', 'hrv', 'en', 'cmp']) $('gs-' + x).hidden = x !== sec;
+  for (const x of ['int', 'load', 'hrv', 'mov', 'en', 'cmp']) $('gs-' + x).hidden = x !== sec;
   $('gch').hidden = sec === 'cmp' || activeChs().length < 2;
   for (const id in hov) delete hov[id];
   if (tab === 'chart') { window.scrollTo(0, 0); sched(...CHART_IDS); }
@@ -4703,6 +5586,7 @@ function renderAssign() {
   const done = ses.state === 'stop' && ses.dt.length > 0;
   $('aDone').hidden = !done; $('aNext').hidden = !done;
   if (done) $('aDoneT').textContent = (ses.recovered ? 'Sessione interrotta' : 'Sessione terminata') + ' · ' + sesWho() + ' · ' + typeName(ses.type);
+  memShow();
 }
 /* Nomi degli atleti della sessione mostrata. */
 function sesWho() {
@@ -4811,6 +5695,7 @@ const DIFF = '#338CED';
 function canDraw(cv) {
   if (document.visibilityState !== 'visible') return false;
   if (isFs(cv)) return true;
+  if (cv.id === 'cv-htrr') return !!htest;
   const page = cv.closest('.page'), sec = cv.closest('.gsec'), card = cv.closest('.chartcard');
   return !!page && !page.hidden && !(sec && sec.hidden) && !(card && card.hidden) && !document.fullscreenElement && !document.querySelector('.chartcard.max');
 }
@@ -6077,16 +6962,22 @@ async function archLoad() {
   renderHist();
 }
 /* Riepilogo di una sessione per lo Storico (una voce per fascia, col profilo usato per quella fascia). */
-const idxOf = (id, s, same, prof) => ({id, t: id, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, type: s.type || '', sum: CHS.map(ch => s.has[ch] ? sessionSummary(s, ch, prof[same ? 0 : ch] || prof[0]) : null)});
+const idxOf = (id, s, same, prof) => ({id, t: id, same, dur: s.activeMs, names: s.names.slice(), laps: (s.laps || []).length, type: s.type || '', sum: mvShare(CHS.map(ch => s.has[ch] ? sessionSummary(s, ch, prof[same ? 0 : ch] || prof[0]) : null), same)});
+function mvShare(l, same) { const q = same && l.find(x => x && x.mvSteps != null); if (q) for (const x of l) if (x && x.mvSteps == null) for (const k of ['mvSteps', 'mvLoad', 'xi', 'hrex']) x[k] = q[k]; return l; }
 async function archiveSession(s) {
-  if (!s || !s.dt || !s.dt.length || !s.startWall || arch.err) return;
-  const prof = CHS.map(i => clone(zones(i))), same = sesSame();
+  if (!s || !s.dt || !s.dt.length || !s.startWall) return false;
+  return archivePut(s, CHS.map(i => clone(zones(i))), sesSame());
+}
+/* Scrive una sessione nello Storico col suo riepilogo; true se è andata. */
+async function archivePut(s, prof, same) {
+  if (arch.err) return false;
   const rec = {v: 1, id: s.startWall, t: s.startWall, same, prof, s: clone(sesPack(s))};
   const ix = idxOf(rec.id, s, same, prof);
   try { await idb.set(rec.id, rec, 'ses'); await idb.set(rec.id, ix, 'idx'); }
-  catch (e) { toast('Archivio non disponibile su questo browser: esporta i dati dalla scheda Zone'); return; }
+  catch (e) { toast('Archivio non disponibile su questo browser: esporta i dati dalla scheda Zone'); return false; }
   arch.idx = arch.idx.filter(r => r.id !== ix.id).concat([ix]);
   if (tab === 'hist') renderHist();
+  return true;
 }
 function archiveSoon() { clearTimeout(archT); archT = setTimeout(() => { archT = 0; archiveSession(ses); }, 1500); }
 async function archiveNow() { if (archT) { clearTimeout(archT); archT = 0; await archiveSession(ses); } }
@@ -6162,6 +7053,108 @@ function importAthletes(o) {
   return n;
 }
 
+/* ---- test ortostatico ----
+   1 minuto di stabilizzazione e 2 o 4 di misura da sdraiato, poi un suono: ci si alza e si resta in piedi per lo stesso tempo. Con la H10
+   l'accelerometro dice quando ci si è alzati davvero, da quanto ruota la gravità rispetto a prima: non serve sapere come è orientata la
+   fascia. Con le altre fasce si conferma con un tocco, o passano 10 secondi. */
+const ORT_TURN = 45, ORT_MOVE = 30;                                          // gradi: oltre 45 ci si è alzati, oltre 30 da sdraiati si è cambiata posizione
+let beeper = null;
+function beep(notes) {
+  try { if (navigator.vibrate) navigator.vibrate(notes.map(() => 260).flatMap(v => [v, 120])); } catch (e) { /* senza vibrazione */ }
+  if (!beeper) return;
+  notes.forEach((f, k) => { const t = beeper.currentTime + .05 + k * .32, o = beeper.createOscillator(), a = beeper.createGain(); o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.5, t + .02); a.gain.setValueAtTime(.5, t + .2); a.gain.linearRampToValueAtTime(0, t + .27); o.connect(a); a.connect(beeper.destination); o.start(t); o.stop(t + .3); });
+}
+function ortStart(h) {
+  const s = sensors[h.ch], acc = hasMove(s) && !s.demo;
+  h.ort = {d: cfg.hrvp.ort, st: 'lie0', t: h.t0, acc, u: null, ref: null, zt: 0, upT: 0, off: 0, U: [], rr2: [], moved: 0, again: false, mine: false};
+  try { beeper = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { beeper = null; }
+  if (acc && !(s.labSt[PMD_ACC] && s.labSt[PMD_ACC].state === 'on')) { h.ort.mine = !s.labWant.includes(PMD_ACC); pmdStart(h.ch, PMD_ACC); }
+}
+function ortEnd(h) {
+  if (beeper) { const b = beeper; beeper = null; setTimeout(() => b.close().catch(() => {}), 1500); }
+  if (h.ort.acc && !mvWant(h.ch)) pmdHalt(h.ch, PMD_ACC, !h.ort.mine);
+}
+/* Accelerometro durante il test: direzione della gravità, e se in piedi ci si muove. */
+function ortAcc(fr) {
+  const o = htest.ort, n = fr.rows.length, m = [0, 0, 0];
+  let q = 0, q2 = 0;
+  for (const r of fr.rows) { m[0] += r[0]; m[1] += r[1]; m[2] += r[2]; const v = Math.hypot(r[0], r[1], r[2]) / 1000; q += v; q2 += v * v; }
+  const g = Math.hypot(m[0], m[1], m[2]) || 1;
+  o.u = m.map(v => v / g); o.zt = performance.now();
+  if (!o.ref) o.ref = o.u;
+  if (o.st === 'st1' && Math.sqrt(Math.max(0, q2 / n - (q / n) ** 2)) > .08) o.moved += n / ((sensors[htest.ch].labSt[PMD_ACC] || {}).fs || 100);
+}
+/* Battiti in arrivo: ognuno nella sua fase; tra il segnale e l'alzata si tengono con l'ora di arrivo. */
+function htRr(rr, now) {
+  const h = htest, o = h.ort;
+  if (!o) { if (now - h.t0 >= h.stab) h.rr.push(...rr); return; }
+  if (o.st === 'lie1') h.rr.push(...rr);
+  else if (o.st === 'up') for (const v of rr) o.U.push([now, v]);
+  else if (o.st !== 'lie0') o.rr2.push(...rr);
+}
+function ortGo(st, t) { const o = htest.ort; o.st = st; o.t = t; o.upT = 0; o.off = 0; }
+/* In piedi dall'istante t: i battiti arrivati dopo contano già come in piedi. */
+function ortUp(t) { const o = htest.ort; o.rr2 = o.U.filter(x => x[0] >= t).map(x => x[1]); o.U = o.U.filter(x => x[0] < t); ortGo('st0', t); beep([660]); }
+const ORT_TXT = {lie0: ['Sdraiato, stabilizzazione', 'Sdraiati a pancia in su e resta fermo, respira normalmente: se cambi posizione il minuto riparte. Un suono ti dirà quando alzarti.'], lie1: ['Sdraiato, misura', 'Resta fermo, senza parlare. Un suono ti dirà quando alzarti.'], up: ['Adesso', 'Alzati con calma e resta in piedi, fermo, senza appoggiarti.'],
+  st0: ['In piedi, stabilizzazione', 'Resta in piedi e fermo, con le braccia lungo i fianchi.'], st1: ['In piedi, misura', 'Ancora fermo: un suono segna la fine.']};
+function ortTick() {
+  const h = htest, o = h.ort, now = performance.now(), D = o.d * 1000, S = 60000, ok = o.acc && !!o.u && now - o.zt < 4000, turn = ok ? motionAngle(o.u, o.ref) : 0;
+  if (o.st === 'lie0') {
+    if (turn > ORT_MOVE) { o.ref = o.u; o.t = now; }                         // ci si sta ancora sistemando: il minuto riparte
+    if (now - o.t >= S) ortGo('lie1', o.t + S);
+  } else if (o.st === 'lie1') {
+    if (turn > ORT_TURN) { if (!o.off) o.off = now; if (now - o.off > 3000) { h.rr = []; o.again = true; o.ref = o.u; ortGo('lie0', now); } } else o.off = 0;
+    if (o.st === 'lie1' && now - o.t >= D) { ortGo('up', now); beep([880, 880, 1175]); }
+  } else if (o.st === 'up') {
+    if (turn > ORT_TURN) { if (!o.upT) o.upT = now; if (now - o.upT >= 1500) ortUp(o.upT); } else o.upT = 0;
+    if (o.st === 'up' && !ok && now - o.t >= 10000) ortUp(now);               // senza accelerometro
+    if (o.st === 'up' && now - o.t > 90000) { cancelTest('Test annullato: non ti sei alzato'); return; }
+  } else if (o.st === 'st0' && now - o.t >= S) ortGo('st1', o.t + S);
+  else if (o.st === 'st1' && now - o.t >= D) { beep([880, 660]); finishHrvTest(); return; }
+  if (!htest) return;
+  const len = {lie0: S, lie1: D, up: 0, st0: S, st1: D}, before = {lie0: 0, lie1: S, up: S + D, st0: S + D, st1: 2 * S + D}[o.st], el = Math.min(len[o.st], now - o.t), up = o.st === 'up', v = current(h.ch), w = o.st === 'st1' || o.st === 'st0' ? o.rr2 : h.rr;
+  $('htPhase').textContent = ORT_TXT[o.st][0];
+  $('htTime').textContent = up ? 'Alzati' : fmtDur(Math.max(0, Math.ceil((len[o.st] - el) / 1000) * 1000)); $('htTime').classList.toggle('w', up);
+  $('htBar').style.width = ((before + el) / (2 * (S + D)) * 100).toFixed(1) + '%';
+  $('htTip').textContent = o.st === 'lie0' && o.again ? 'Ti sei alzato prima del segnale: sdraiati di nuovo, si riparte da capo.' : ORT_TXT[o.st][1];
+  $('htHr').textContent = v > 0 ? v : '--'; $('htN').textContent = w.length;
+  const r = w.length >= 20 ? restHrv(w.slice(-150)) : null;
+  $('htRm').textContent = r && isFinite(r.rmssd) ? Math.round(r.rmssd) : '--'; $('htArt').textContent = w.length >= 5 ? rrCorrect(w, h.corr).n : 0;
+  $('htUp').hidden = !up;
+  $('htStop').textContent = o.st === 'st1' && now - o.t >= 60000 ? 'Termina ora e analizza' : 'Annulla il test';
+  sched('cv-htrr');
+}
+function cancelTest(msg) { htEnd(); htest = null; toast(msg || 'Test annullato'); renderHrv(); }
+/* --- risultati --- */
+function renderOrt(t, a) {
+  const on = t.pos === 'ort';
+  $('hvOrt').hidden = !on;
+  if (!on) return null;
+  const tests = hvTestsOf(t.aid, 'ort'), v = ortVerdict(t, tests), B = v.base, f = (x, d) => isFinite(x) ? dec(x, d) : '—', usual = (k, d) => B[k] ? `<small>di solito ${dec(B[k].m, d)} ± ${dec(B[k].sd, d)}</small>` : '';
+  $('hvOrtT').innerHTML = '<tr><th></th><th>Sdraiato</th><th>In piedi</th></tr>' + [['FC media, bpm', 'hr', 'hr2', 0], ['RMSSD, ms', 'rmssd', 'rm2', 0], ['lnRMSSD', 'ln', 'ln2', 2]].map(([n, x, y, d]) => `<tr><td>${n}</td><td>${f(t[x], d)}${usual(x, d)}</td><td>${f(t[y], d)}${usual(y, d)}</td></tr>`).join('');
+  setKpis('k-ort', [{v: (t.dhr >= 0 ? '+' : '−') + Math.abs(Math.round(t.dhr)), u: 'bpm', l: 'In piedi rispetto a sdraiato'}, {v: Math.round(t.pk), u: 'bpm', l: 'Picco, dopo ' + Math.round(t.pkT) + '″'}]);
+  $('hvOrtN').textContent = (t.acc ? 'Alzata riconosciuta dall’accelerometro.' : 'Alzata confermata a mano o a tempo.') + (t.moved > 10 ? ' In piedi ti sei mosso per ' + Math.round(t.moved) + '″: la FC in piedi può essere più alta del vero.' : '') + ' Sotto, le analisi della parte da sdraiato.';
+  sched('cv-hvort');
+  return v;
+}
+/* FC durante il test, con lo zero sull'istante dell'alzata. */
+function drawOrt(cv) {
+  const c = setup(cv), t = arch.tests.find(x => x.id === hvx.sel);
+  if (!c || !t || t.pos !== 'ort' || !t.rr2) return;
+  const all = t.rr.concat(t.rrU || [], t.rr2), cl = rrCorrect(all, t.corr === 'none' ? 'auto' : t.corr).rr, n1 = t.rr.length + (t.rrU || []).length, p = [];
+  let s = 0;
+  for (let i = 0; i < n1; i++) s -= all[i];
+  for (let i = 0; i < all.length; i++) { s += all[i]; if (i >= 2 && i < all.length - 2) p.push({t: s / 1000, v: 300000 / (cl[i - 2] + cl[i - 1] + cl[i] + cl[i + 1] + cl[i + 2])}); }
+  const v = p.map(q => q.v), x0 = p[0].t, x1 = p[p.length - 1].t, lo = Math.min(...v), hi = Math.max(...v), f = frame(c, {x0, x1, y0: Math.floor(lo - 4), y1: Math.ceil(hi + 5), xTicks: Array.from({length: 13}, (_, k) => (k - 5) * 60).filter(m => m >= x0 && m <= x1).map(m => [m, m ? (m < 0 ? '−' : '') + Math.abs(m / 60) + '′' : 'alzata']), xGrid: true, unit: 'FC, bpm'});
+  if (!f) return;
+  const {g, k} = f, X0 = Math.round(f.X(0)) + .5, st = f.X(60);
+  g.fillStyle = rgba(C.ink, .06); g.fillRect(f.X(x0), f.top, f.X(-(t.rrU || []).reduce((a, b) => a + b, 0) / 1000) - f.X(x0), f.bottom - f.top); g.fillRect(st, f.top, f.right - st, f.bottom - f.top);
+  g.strokeStyle = C.ink; g.lineWidth = 1.5 * k; vline(g, X0, f.top, f.bottom);
+  drawLine(f, p.map(q => ({x: f.X(q.t), v: q.v})), SC[0], 2.2 * k, false);
+  const hx = hovX(f);
+  if (hx != null) { const q = p.reduce((a, b) => Math.abs(b.t - hx) < Math.abs(a.t - hx) ? b : a); crossLine(f, f.X(q.t)); tipBox(f, f.X(q.t), (q.t < 0 ? Math.round(-q.t) + '″ prima dell’alzata' : Math.round(q.t) + '″ dopo l’alzata'), [{v: Math.round(q.v) + ' bpm', l: 'FC', color: SC[0]}]); }
+}
+
 /* ---------- test HRV a riposo ---------- */
 let htest = null, htWake = null;
 /* ---------- scheda HRV: test in stile Kubios, risultati, valutazione e storico ---------- */
@@ -6184,8 +7177,13 @@ function renderHrv() {
   const p = hvP();
   for (const [id, v] of [['hvPos', p.pos], ['hvDur', String(p.dur)], ['hvStab', String(p.stab)]]) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   $('hvCorr').value = p.corr; $('hvDet').checked = p.det;
+  const ort = p.kind === 'ort';
+  for (const [id, v] of [['hvKind', p.kind], ['hvOrtD', String(p.ort)]]) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  $('hvOrtRow').hidden = !ort;
+  for (const id of ['hvPos', 'hvDur', 'hvStab']) $(id).closest('.hvrow').hidden = ort;
   $('hvStart').disabled = !chs.length || !!htest;
-  $('hvNote').textContent = chs.length ? 'Al risveglio, prima di caffè e allenamento, sempre nella stessa posizione: resta fermo, respira normalmente e non parlare.'
+  $('hvNote').textContent = chs.length && ort ? 'Metà del tempo da sdraiato e metà in piedi, sempre col primo minuto di stabilizzazione. Un suono ti dice quando alzarti: tieni alto il volume.' + (hasMove(sensors[+$('hvCh').value]) ? ' La H10 riconosce da sola quando ti alzi.' : ' Conferma tu quando sei in piedi.') + ' Al risveglio, prima di caffè e allenamento.' + (p.ort === 240 ? ' Dura 10′: servono per le analisi in frequenza.' : '')
+    : chs.length ? 'Al risveglio, prima di caffè e allenamento, sempre nella stessa posizione: resta fermo, respira normalmente e non parlare.'
     : 'Collega e indossa una fascia che trasmette gli intervalli RR battito per battito (es. Polar H10): sulla scheda Live compare «Connesso · RR». Con la demo puoi provare il test.';
   hvx.pos = $('hvHPos').value || 'sup';
   renderHvHist();
@@ -6196,10 +7194,13 @@ function renderHvHist() {
     {v: rd.cv7 != null ? dec(rd.cv7, 1) : '—', u: '%', l: 'CV 7 giorni'}, {v: rd.status === 'sotto' ? 'Sotto' : rd.status === 'sopra' ? 'Sopra' : rd.status === 'norma' ? 'Nella norma' : '—', l: 'Rispetto alla norma'}]);
   $('sum-rest').textContent = tests.length ? tests.length + (tests.length === 1 ? ' test ' : ' test ') + POS_NAME[hvx.pos] + ' di ' + (a ? a.athlete : '') + '. ' + readinessText(rd)
     : 'Nessun test ' + POS_NAME[hvx.pos] + ' di ' + (a ? a.athlete : 'questo atleta') + '.';
+  const seg = TREND_SEG[hvx.pos === 'ort' ? 'ort' : 'rest'], segH = seg.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('');
+  if (!seg.some(x => x[0] === hvx.metric)) hvx.metric = seg[0][0];
+  if ($('hvTrendSeg').dataset.h !== segH) { $('hvTrendSeg').innerHTML = segH; $('hvTrendSeg').dataset.h = segH; }
   $('hvTrendSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hvx.metric)));
   const list = tests.slice().reverse();
   $('hvList').innerHTML = !list.length ? '' : list.slice(0, hvx.all ? 999 : 12).map(t => `<div class="hi${t.id === hvx.sel ? ' cur' : ''}"><div class="hit"><b>${esc(fmtIt(t.t))}</b>
-    <span class="tp">lnRMSSD ${dec(t.ln, 2)} · RMSSD ${Math.round(t.rmssd)} ms · FC ${Math.round(t.hr)}${isFinite(t.pns) ? ' · PNS ' + sg(t.pns, 1) + ' · SNS ' + sg(t.sns, 1) : ''}</span>
+    <span class="tp">${t.pos === 'ort' ? `FC ${Math.round(t.hr)} sdraiato, ${Math.round(t.hr2)} in piedi · lnRMSSD ${dec(t.ln, 2)} e ${dec(t.ln2, 2)}` : `lnRMSSD ${dec(t.ln, 2)} · RMSSD ${Math.round(t.rmssd)} ms · FC ${Math.round(t.hr)}${isFinite(t.pns) ? ' · PNS ' + sg(t.pns, 1) + ' · SNS ' + sg(t.sns, 1) : ''}`}</span>
     <span>${t.rr ? fmtDur((t.durA || t.dur) * 1000) + ' · ' + (t.dev || 'fascia') : 'test della versione precedente (solo RMSSD, SDNN e FC)'}</span></div>
     <div class="hib"><button type="button" class="btn soft" data-hvo="${t.id}">Apri</button><button type="button" class="btn" data-hvd="${t.id}">Elimina</button></div></div>`).join('')
     + (list.length > 12 && !hvx.all ? `<button type="button" class="btn soft" id="hvMore" style="width:100%;margin-top:10px">Mostra tutti (${list.length})</button>` : '');
@@ -6218,6 +7219,7 @@ function renderHvRes() {
   $('hvResT').textContent = 'Test del ' + fmtIt(t.t);
   $('hvResSub').textContent = (a ? a.athlete : t.athlete) + ' · ' + POS_NAME[t.pos] + (t.rr ? ' · ' + fmtDur(r.dur * 1000) + ' registrati · ' + (t.dev || 'fascia') + ' · correzione ' + CORR_NAME[t.corr] + (t.det ? ' · detrending λ = 500' : ' · senza detrending') : '');
   const rd = readiness(hvTestsOf(t.aid, t.pos), dayNum(t.t));
+  $('hvOrt').hidden = true;
   if (!r) {
     $('hvVerdict').className = 'verdict'; $('hvVerdict').innerHTML = '<b>Test della versione precedente</b><p>Salvato prima della 1.5: ci sono solo RMSSD ' + Math.round(t.rmssd) + ' ms, lnRMSSD ' + dec(t.ln, 2) + ', SDNN ' + Math.round(t.sdnn) + ' ms e FC ' + Math.round(t.hr) + ' bpm.</p><p>' + esc(readinessText(rd)) + '</p>';
     for (const id of ['k-hv', 'hvGauges', 'hvTime', 'hvFreq', 'hvNl', 'hvWarn']) $(id).innerHTML = '';
@@ -6225,7 +7227,7 @@ function renderHvRes() {
     return;
   }
   for (const id of ['hvSecRr', 'hvSecF', 'hvSecN', 'hvRrX', 'hvResX', 'hvRe']) $(id).hidden = false;
-  const v = hrvVerdict(r, rd);
+  const v = renderOrt(t, a) || hrvVerdict(r, rd);
   $('hvVerdict').className = 'verdict ' + v.level;
   $('hvVerdict').innerHTML = '<b>' + esc(v.title) + '</b>' + v.lines.map(x => '<p>' + esc(x) + '</p>').join('');
   setKpis('k-hv', [{v: Math.round(r.rmssd), u: 'ms', l: 'RMSSD'}, {v: dec(r.ln, 2), l: 'lnRMSSD'}, {v: Math.round(r.meanHR), u: 'bpm', l: 'FC media'}, {v: Math.round(r.sdnn), u: 'ms', l: 'SDNN'}]);
@@ -6265,8 +7267,12 @@ function startHrvTest() {
   const ch = +$('hvCh').value, p = hvP();
   if (!rrChs().includes(ch)) { info('Serve una fascia con gli intervalli RR', 'Collega e indossa una fascia che trasmette gli RR battito per battito (es. Polar H10), aspetta che compaia «Connesso · RR» sulla scheda Live e riprova.'); return; }
   const a = athById(hvx.aid) || zones(ch);
-  htest = {ch, t0: performance.now(), stab: p.stab * 1000, dur: p.dur * 1000, rr: [], pos: p.pos, athlete: a.athlete, aid: a.id, corr: p.corr, det: p.det, dev: sensors[ch].name.replace(/^Demo · /, ''), timer: 0};
-  $('htWho').textContent = a.athlete + ' · fascia ' + L(ch) + ' · ' + POS_NAME[p.pos] + ' · ' + fmtDur(p.dur * 1000) + ' di misura';
+  const ort = p.kind === 'ort';
+  htest = {ch, t0: performance.now(), stab: ort ? 60000 : p.stab * 1000, dur: (ort ? p.ort : p.dur) * 1000, rr: [], pos: ort ? 'ort' : p.pos, athlete: a.athlete, aid: a.id, corr: p.corr, det: p.det, dev: sensors[ch].name.replace(/^Demo · /, ''), timer: 0};
+  $('htWho').textContent = a.athlete + ' · fascia ' + L(ch) + (ort ? ' · ortostatico · ' + (p.ort === 240 ? 10 : 6) + ' minuti' : ' · ' + POS_NAME[p.pos] + ' · ' + fmtDur(p.dur * 1000) + ' di misura');
+  $('htTip').textContent = 'Resta fermo e rilassato, respira normalmente e non parlare. Lo schermo resta acceso.';
+  $('htUp').hidden = true; $('htTime').classList.remove('w');
+  if (ort) ortStart(htest);
   $('hrvTest').hidden = false; document.body.classList.add('noscroll');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { htWake = w; }).catch(() => {});
   htest.timer = setInterval(htTick, 250);
@@ -6274,13 +7280,14 @@ function startHrvTest() {
   htTick(); renderHrv();
 }
 function htEnd() {
-  if (htest) clearInterval(htest.timer);
+  if (htest) { clearInterval(htest.timer); if (htest.ort) ortEnd(htest); }
   $('hrvTest').hidden = true; document.body.classList.remove('noscroll');
   if (htWake) { htWake.release().catch(() => {}); htWake = null; }
   if (NAT) setTimeout(keepState, 0);
 }
 function htTick() {
   if (!htest) return;
+  if (htest.ort) { ortTick(); return; }
   const el = performance.now() - htest.t0, meas = el >= htest.stab, tot = htest.stab + htest.dur, rem = meas ? tot - el : htest.stab - el;
   $('htPhase').textContent = meas ? 'Misura in corso' : 'Stabilizzazione';
   $('htTime').textContent = fmtDur(Math.max(0, Math.ceil(rem / 1000) * 1000));
@@ -6298,21 +7305,23 @@ function htTick() {
 async function finishHrvTest() {
   const t = htest;
   htEnd(); htest = null;
-  const r = hrvAnalyze(t.rr, {corr: t.corr, detrend: t.det});
+  const q = t.ort ? ortAnalyze(t.rr, t.ort.rr2, 60, {corr: t.corr, detrend: t.det}) : null, r = t.ort ? q && q.a : hrvAnalyze(t.rr, {corr: t.corr, detrend: t.det});
+  if (t.ort && (!q || q.b.dur < 55 || q.b.pctCorr > 20)) { info('Test da ripetere', 'In piedi sono arrivati troppo pochi battiti validi: servono almeno 1′ di misura e non oltre il 20% di battiti corretti. Inumidisci gli elettrodi, resta fermo e ripeti.'); renderHrv(); return; }
   if (!r || r.dur < 55 || r.pctCorr > 20) {
     info('Test da ripetere', (r ? 'Registrati ' + Math.round(r.dur) + '″ con il ' + dec(r.pctCorr, 1) + '% di battiti corretti' : 'Troppo pochi battiti registrati') + ': servono almeno 1′ di misura e non oltre il 20% di battiti corretti. Inumidisci gli elettrodi, resta fermo e ripeti.');
     renderHrv(); return;
   }
-  const now = Date.now(), rec = Object.assign({id: now, t: now, athlete: t.athlete, aid: t.aid, pos: t.pos, dur: t.dur / 1000, stab: t.stab / 1000, ch: t.ch, dev: t.dev, corr: t.corr, det: t.det, rr: t.rr.slice()}, hrvSummary(r));
+  const now = Date.now(), rec = Object.assign({id: now, t: now, athlete: t.athlete, aid: t.aid, pos: t.pos, dur: t.dur / 1000, stab: t.stab / 1000, ch: t.ch, dev: t.dev, corr: t.corr, det: t.det, rr: t.rr.slice()}, hrvSummary(r), q ? Object.assign({rrU: t.ort.U.map(x => x[1]), rr2: t.ort.rr2.slice(), acc: t.ort.acc, moved: t.ort.moved}, ortSummary(q)) : {});
   try { await idb.set(rec.id, rec, 'hrv'); } catch (e) { toast('Test non salvato: archivio non disponibile'); }
   arch.tests.push(rec);
   hvx.aid = t.aid; hvx.sel = rec.id; $('hvHPos').value = t.pos; hAth = 'id:' + t.aid;
   if (tab !== 'hrv') go('hrv'); else renderHrv();
-  toast('Test salvato: RMSSD ' + Math.round(r.rmssd) + ' ms, lnRMSSD ' + dec(r.ln, 2));
+  toast(q ? 'Test salvato: FC ' + Math.round(rec.hr) + ' sdraiato, ' + Math.round(rec.hr2) + ' in piedi' : 'Test salvato: RMSSD ' + Math.round(r.rmssd) + ' ms, lnRMSSD ' + dec(r.ln, 2));
   setTimeout(() => { const el = $('hvRes'); if (el && !el.hidden) el.scrollIntoView({block: 'start'}); }, 80);
 }
 function stopOrFinishTest() {
   if (!htest) return;
+  if (htest.ort) { if (htest.ort.st === 'st1' && performance.now() - htest.ort.t >= 60000) finishHrvTest(); else cancelTest(); return; }
   if (performance.now() - htest.t0 - htest.stab >= 60000) finishHrvTest();
   else { htEnd(); htest = null; toast('Test annullato'); renderHrv(); }
 }
@@ -6324,7 +7333,8 @@ function reanalyzeTest() {
     {k: 'det', l: 'Detrending (smoothness priors, λ = 500)', o: [['1', 'Sì'], ['0', 'No']], v: t.det ? '1' : '0'}], 'Rianalizza', async v => {
     const r = hrvAnalyze(t.rr, {corr: v.corr, detrend: v.det === '1'});
     if (!r) return;
-    Object.assign(t, {corr: v.corr, det: v.det === '1'}, hrvSummary(r));
+    const q = t.pos === 'ort' && t.rr2 ? ortAnalyze(t.rr, t.rr2, 60, {corr: v.corr, detrend: v.det === '1'}) : null;
+    Object.assign(t, {corr: v.corr, det: v.det === '1'}, hrvSummary(r), q ? ortSummary(q) : {});
     try { await idb.set(t.id, t, 'hrv'); } catch (e) { toast('Modifica non salvata: archivio non disponibile'); }
     renderHrv(); toast('Test rianalizzato');
   });
@@ -6342,7 +7352,8 @@ function deleteTest(id) {
 const fileStem = (n, t) => 'PalmHR_' + (n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + stamp(t);
 function exportTestRr() {
   const t = arch.tests.find(x => x.id === hvx.sel);
-  if (t && t.rr) download(fileStem(t.athlete, t.t) + '_HRV_RR.txt', t.rr.map(v => Math.round(v)).join('\n') + '\n', 'text/plain');
+  if (t && t.rr2) download(fileStem(t.athlete, t.t) + '_HRV_in_piedi_RR.txt', t.rr2.map(v => Math.round(v)).join('\n') + '\n', 'text/plain');
+  if (t && t.rr) download(fileStem(t.athlete, t.t) + (t.rr2 ? '_HRV_sdraiato_RR.txt' : '_HRV_RR.txt'), t.rr.map(v => Math.round(v)).join('\n') + '\n', 'text/plain');
 }
 function exportTestRes() {
   const t = arch.tests.find(x => x.id === hvx.sel), r = hvx.res;
@@ -6355,21 +7366,22 @@ function exportTestRes() {
     ['Picco VLF', n(r.vlfPk, 3), 'Hz'], ['Picco LF', n(r.lfPk, 3), 'Hz'], ['Picco HF', n(r.hfPk, 3), 'Hz'], ['Potenza VLF', n(r.vlf, 1), 'ms²'], ['Potenza LF', n(r.lf, 1), 'ms²'], ['Potenza HF', n(r.hf, 1), 'ms²'],
     ['Potenza totale', n(r.tot, 1), 'ms²'], ['LF n.u.', n(r.lfnu, 2), ''], ['HF n.u.', n(r.hfnu, 2), ''], ['LF/HF', n(r.lfhf, 3), ''], ['Respirazione stimata', n(r.resp, 1), 'atti/min'],
     ['SD1', n(r.sd1, 1), 'ms'], ['SD2', n(r.sd2, 1), 'ms'], ['SD2/SD1', n(r.sd21, 3), ''], ['ApEn', n(r.apen, 3), ''], ['SampEn', n(r.sampen, 3), ''], ['DFA α1', n(r.a1, 3), ''], ['DFA α2', n(r.a2, 3), ''],
-    ['Indice di stress', n(r.stress, 2), ''], ['PNS index', n(r.pns, 2), ''], ['SNS index', n(r.sns, 2), '']];
+    ['Indice di stress', n(r.stress, 2), ''], ['PNS index', n(r.pns, 2), ''], ['SNS index', n(r.sns, 2), '']]
+    .concat(t.pos === 'ort' ? [['FC media in piedi', n(t.hr2, 1), 'bpm'], ['RMSSD in piedi', n(t.rm2, 1), 'ms'], ['lnRMSSD in piedi', n(t.ln2, 3), ''], ['FC di picco alzandosi', n(t.pk, 1), 'bpm'], ['Tempo al picco', n(t.pkT, 0), 's'], ['Differenza di FC in piedi - sdraiato', n(t.dhr, 1), 'bpm']] : []);
   download(fileStem(t.athlete, t.t) + '_HRV.csv', 'parametro;valore;unita\n' + rows.map(x => x.join(';')).join('\n') + '\n');
 }
 function exportAllTests() {
   const tests = hvTestsOf(hvx.aid, hvx.pos);
   if (!tests.length) return;
   const n = (x, d) => isFinite(x) ? dec(x, d) : '';
-  download(fileStem((athById(hvx.aid) || {}).athlete, Date.now()) + '_test_HRV.csv', 'data_ora;posizione;durata_s;rmssd_ms;ln_rmssd;fc_bpm;sdnn_ms;pns;sns;stress;hf_ms2;lf_ms2;battiti_corretti_pct\n'
-    + tests.map(t => [fmtDateTime(t.t), POS_NAME[t.pos], n(t.durA || t.dur, 0), n(t.rmssd, 1), n(t.ln, 3), n(t.hr, 1), n(t.sdnn, 1), n(t.pns, 2), n(t.sns, 2), n(t.stress, 2), n(t.hf, 1), n(t.lf, 1), n((t.art || 0) * 100, 1)].join(';')).join('\n') + '\n');
+  download(fileStem((athById(hvx.aid) || {}).athlete, Date.now()) + '_test_HRV.csv', 'data_ora;posizione;durata_s;rmssd_ms;ln_rmssd;fc_bpm;sdnn_ms;pns;sns;stress;hf_ms2;lf_ms2;battiti_corretti_pct' + (hvx.pos === 'ort' ? ';fc_in_piedi_bpm;rmssd_in_piedi_ms;ln_rmssd_in_piedi;fc_picco_bpm;tempo_picco_s;differenza_fc_bpm' : '') + '\n'
+    + tests.map(t => [fmtDateTime(t.t), POS_NAME[t.pos], n(t.durA || t.dur, 0), n(t.rmssd, 1), n(t.ln, 3), n(t.hr, 1), n(t.sdnn, 1), n(t.pns, 2), n(t.sns, 2), n(t.stress, 2), n(t.hf, 1), n(t.lf, 1), n((t.art || 0) * 100, 1)].concat(t.pos === 'ort' ? [n(t.hr2, 1), n(t.rm2, 1), n(t.ln2, 3), n(t.pk, 1), n(t.pkT, 0), n(t.dhr, 1)] : []).join(';')).join('\n') + '\n');
 }
 /* Grafici dei risultati: tachogramma, spettro di Welch con le bande, Poincaré con l'ellisse SD1/SD2. */
 function drawHvRr(cv) {
   const c = setup(cv), live = cv.id === 'cv-htrr', r = live ? null : hvx.res;
   if (!c) return;
-  const rr = live ? (htest ? htest.rr.slice(-120) : []) : r ? r.rrC : [], bad = live ? (rr.length >= 5 ? rrCorrect(rr, htest.corr).bad : []) : r ? r.bad : [];
+  const rr = live ? (htest ? (htest.ort && htest.ort.rr2.length ? htest.ort.rr2 : htest.rr).slice(-120) : []) : r ? r.rrC : [], bad = live ? (rr.length >= 5 ? rrCorrect(rr, htest.corr).bad : []) : r ? r.bad : [];
   if (rr.length < 3) { emptyMsg(c, live ? 'In attesa degli intervalli RR…' : 'Nessun dato'); return; }
   const lo = Math.min(...rr), hi = Math.max(...rr), pad = Math.max(20, (hi - lo) * 0.12);
   const f = frame(c, {x0: 0, x1: rr.length - 1, y0: lo - pad, y1: hi + pad, xStep: niceStep(rr.length, 5), xFmt: v => String(Math.round(v)), unit: live ? 'RR (ms) · ultimi battiti' : 'RR corretti (ms) per battito'});
@@ -6439,13 +7451,15 @@ function drawHvTrend(cv) {
       {v: mv && mv.v != null ? dec(mv.v, M[2]) : '—', l: 'media 7 giorni', color: SC[0]}].concat(b ? [{v: b.lo != null ? dec(b.lo, 2) + '–' + dec(b.hi, 2) : '—', l: 'fascia normale'}] : []));
   }
 }
-const HV_METRIC = {ln: ['lnRMSSD', 'ln', 2, 0.1], rmssd: ['RMSSD (ms)', 'rmssd', 0, 3], hr: ['FC a riposo (bpm)', 'hr', 0, 2], pns: ['PNS index', 'pns', 2, 0.3], sns: ['SNS index', 'sns', 2, 0.3], stress: ['Indice di stress', 'stress', 1, 1]};
+const HV_METRIC = {ln: ['lnRMSSD', 'ln', 2, 0.1], rmssd: ['RMSSD (ms)', 'rmssd', 0, 3], hr: ['FC a riposo (bpm)', 'hr', 0, 2], pns: ['PNS index', 'pns', 2, 0.3], sns: ['SNS index', 'sns', 2, 0.3], stress: ['Indice di stress', 'stress', 1, 1],
+  ln2: ['lnRMSSD in piedi', 'ln2', 2, 0.1], hr2: ['FC in piedi (bpm)', 'hr2', 0, 2], dhr: ['Aumento della FC alzandosi (bpm)', 'dhr', 0, 2]};
+const TREND_SEG = {rest: [['ln', 'lnRMSSD'], ['rmssd', 'RMSSD'], ['hr', 'FC'], ['pns', 'PNS'], ['sns', 'SNS'], ['stress', 'Stress']], ort: [['hr', 'FC sdraiato'], ['hr2', 'FC in piedi'], ['dhr', 'Differenza'], ['ln', 'lnRMSSD sdraiato'], ['ln2', 'lnRMSSD in piedi']]};
 
 /* ---------- scheda Storico ---------- */
 const HIST_IDS = ['cv-day', 'cv-acwr', 'cv-pmc', 'cv-week', 'cv-trend'];
-const HRV_IDS = ['cv-hvtrend', 'cv-hvrr', 'cv-hvpsd', 'cv-hvpoin', 'cv-htrr'];
+const HRV_IDS = ['cv-hvtrend', 'cv-hvrr', 'cv-hvpsd', 'cv-hvpoin', 'cv-htrr', 'cv-hvort'];
 const LOAD_NAME = {edw: 'TRIMP di Edwards', stg: 'TRIMP di Stagno', ban: 'TRIMP di Banister', srpe: 'sRPE'};
-const POS_NAME = {sup: 'supino', sed: 'seduto', pie: 'in piedi'};
+const POS_NAME = {sup: 'supino', sed: 'seduto', pie: 'in piedi', ort: 'ortostatico'};
 /* Atleti dello Storico: quelli dell'elenco e, per i dati vecchi o di atleti eliminati, i nomi salvati nell'archivio. */
 function histAthletes() {
   const list = cfg.athletes.map(a => ({key: 'id:' + a.id, id: a.id, name: a.athlete}));
@@ -6504,7 +7518,7 @@ function renderHist() {
   $('hList').innerHTML = !list.length ? '<p class="note">Nessuna sessione archiviata.</p>' : shown.map(e => {
     const a = e.sum, laps = (arch.idx.find(r => r.id === e.id) || {}).laps || 0;
     return `<div class="hi${e.id === ses.startWall ? ' cur' : ''}"><div class="hit"><b>${esc(fmtIt(e.t))}</b><span class="tp">${esc(typeName(e.type))} · ${fmtDur(a.dur)}${laps ? ' · ' + (laps + 1) + ' giri' : ''}</span>
-      <span>FC media ${a.avg} · Edwards ${Math.round(a.edw)} · Stagno ${Math.round(a.stg)}${a.srpe != null ? ' · sRPE ' + Math.round(a.srpe) : ''}</span></div>
+      <span>FC media ${a.avg} · Edwards ${Math.round(a.edw)} · Stagno ${Math.round(a.stg)}${a.srpe != null ? ' · sRPE ' + Math.round(a.srpe) : ''}</span>${a.mvSteps != null ? `<span>${thousands(a.mvSteps)} passi · carico meccanico ${Math.round(a.mvLoad)}${a.xi != null ? ' · est:int ' + dec(a.xi, 1) : ''}</span>` : ''}</div>
       <div class="hib"><button type="button" class="btn soft" data-open="${e.id}">Apri</button><button type="button" class="btn soft" data-edit="${e.id}">Modifica</button><button type="button" class="btn" data-del="${e.id}" aria-label="Elimina la sessione del ${esc(fmtIt(e.t))}">Elimina</button></div></div>`;
   }).join('') + (list.length > shown.length ? `<button type="button" class="btn soft" id="hMore" style="width:100%;margin-top:10px">Mostra tutte (${list.length})</button>` : '');
   // prontezza
@@ -6678,14 +7692,15 @@ function drawWeek(cv) {
   const lastFull = weeks.filter(w => !w.part && w.mono != null).pop();
   $('sum-week').textContent = (lastFull ? 'Ultima settimana completa: monotonia ' + dec(lastFull.mono, 2) + ', strain ' + Math.round(lastFull.strain) + '. ' : '') + 'Monotonia = media ÷ DS dei 7 carichi giornalieri; strain = carico × monotonia (Foster, 1998). Barra chiara: settimana in corso.';
 }
-const TREND = {hrr60: ['HRR60 medio', 'bpm', 0], p5: ['Picco 5′', 'bpm', 0], hrvt1: ['HRVT1 da DFA α1', 'bpm', 0], pct: ['Intensità media', '%', 0]};
+const TREND = {hrr60: ['HRR60 medio', 'bpm', 0], p5: ['Picco 5′', 'bpm', 0], hrvt1: ['HRVT1 da DFA α1', 'bpm', 0], pct: ['Intensità media', '%', 0],
+  hrex: ['HRex, primo tratto di corsa di 3′', '% FCmax', 1, ' Tra due prove uguali varia di circa 1,6 punti (Shushan et al., 2023).'], xi: ['Rapporto esterno:interno', '', 1, ' Sotto l’11–13% le differenze sono rumore (Schimpchen et al., 2023).']};
 function drawTrend(cv) {
   const c = setup(cv);
   if (!c || !hv) return;
-  const [nm, un] = TREND[trendKey], pts = hv.fents.filter(e => e.sum[trendKey] != null).map(e => ({x: e.t / DAY, y: e.sum[trendKey], e}));
+  const [nm, un, , more] = TREND[trendKey], pts = hv.fents.filter(e => e.sum[trendKey] != null).map(e => ({x: e.t / DAY, y: e.sum[trendKey], e}));
   if (pts.length < 2) { histEmptyMsg(c, pts.length ? 'Serve almeno un’altra sessione con questo indicatore.' : 'Nessuna sessione con questo indicatore per ' + (hv.sa.legacy || hv.sa.name) + (hTypeF === '*' ? '' : ' (' + typeName(hTypeF) + ')') + '.'); $('sum-trend').textContent = ''; return; }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(2, (hi - lo) * 0.2);
-  const f = frame(c, {x0, x1, y0: Math.floor(lo - pad), y1: Math.ceil(hi + pad), xTicks: dayTicks(x0, x1), xGrid: true, unit: nm + ' (' + un + ')'});
+  const f = frame(c, {x0, x1, y0: Math.floor(lo - pad), y1: Math.ceil(hi + pad), xTicks: dayTicks(x0, x1), xGrid: true, unit: nm + (un ? ' (' + un + ')' : '')});
   if (!f) return;
   const {g, k} = f, fit = linFit(xs, ys);
   drawLine(f, pts.map(p => ({x: f.X(p.x), v: p.y})), rgba(C.ink, 0.5), 1.5 * k, false);
@@ -6701,14 +7716,14 @@ function drawTrend(cv) {
     if (b) { g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(f.X(b.x), f.Y(b.y), 7 * k, 0, 7); g.stroke(); tipBox(f, f.X(b.x), fmtIt(b.e.t), [{v: dec(b.y, un === '%' ? 0 : 1) + ' ' + un, l: nm, color: SC[0]}, {v: fmtDur(b.e.sum.dur), l: 'durata'}]); }
   }
   $('sum-trend').textContent = (fit && pts.length >= 3 ? 'Tendenza ' + sg(fit.b * 28, 1) + ' ' + un + ' ogni 4 settimane su ' + pts.length + ' sessioni (r ' + dec(fit.r, 2) + ').' : pts.length + ' sessioni.')
-    + (hTypeF === '*' ? ' Filtra per tipo di allenamento per confrontare sessioni simili.' : ' Solo ' + typeName(hTypeF) + '.');
+    + (hTypeF === '*' ? ' Filtra per tipo di allenamento per confrontare sessioni simili.' : ' Solo ' + typeName(hTypeF) + '.') + (more || '');
 }
 /* ---------- programmazione dei disegni ---------- */
-const CHART_IDS = ['cv-peak', 'cv-laps', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba'];
-const DRAW = {'chart': drawChart, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
+const CHART_IDS = ['cv-peak', 'cv-laps', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba', 'cv-mv'];
+const DRAW = {'cv-mv': drawMv, 'chart': drawChart, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
   'cv-trimp2': drawTrimp, 'cv-hrv': drawHrv, 'cv-dfa': drawDfa, 'cv-poin': drawPoin, 'cv-sub': drawSub, 'cv-diff': drawDiff, 'cv-ba': drawBA, 'cv-laps': drawLaps,
   'cv-sig': drawSig, 'cv-day': drawDay, 'cv-acwr': drawAcwr, 'cv-pmc': drawPmc, 'cv-week': drawWeek, 'cv-trend': drawTrend,
-  'cv-hvtrend': drawHvTrend, 'cv-hvrr': drawHvRr, 'cv-htrr': drawHvRr, 'cv-hvpsd': drawHvPsd, 'cv-hvpoin': drawHvPoin};
+  'cv-hvtrend': drawHvTrend, 'cv-hvrr': drawHvRr, 'cv-htrr': drawHvRr, 'cv-hvpsd': drawHvPsd, 'cv-hvpoin': drawHvPoin, 'cv-hvort': drawOrt};
 const pend = new Set();
 let raf = 0;
 function sched(...ids) {
@@ -7112,7 +8127,10 @@ function tachLayer(f, name, key, paint) {
 function tachFree() { for (const id of Object.keys(tachLay)) if (!/^(tc|lvg)/.test(id)) delete tachLay[id]; }
 /* In secondo piano Android può svuotare la memoria grafica: al rientro si ridisegna tutto da capo. */
 function tachRenew() { tachGen++; for (const id of Object.keys(tachLay)) delete tachLay[id]; Dial.reset(); tachTick(); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tachRenew(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') tachRenew();
+  if (tab === 'lab' && !lab.rec) { if (document.visibilityState === 'hidden') labLeave(); else labEnter(); }      // app in secondo piano: la fascia non resta a trasmettere
+});
 function drawTach(cv, i) {
   const t = tach[i], st = sensors[i], zz = t.zone, many = activeChs().length > 1;
   const txt = zz >= 0 ? zoneName(zz) + '  ' + intensity(zones(i), t.val) + '%' : !st.wanted ? 'Non connessa' : st.state !== 'streaming' || stale(i) ? 'In attesa' : 'Senza contatto';
@@ -7464,7 +8482,8 @@ function renderZone() {
   let infoText;
   if (ses.state === 'idle') infoText = 'Nessuna sessione registrata. Avviala dalla scheda Live: i tempi in zona compariranno qui.';
   else infoText = 'Iniziata il ' + fmtIt(ses.startWall) + ' · ' + (ses.type ? ses.type + ' · ' : '') + ({rec: 'in registrazione', pause: 'in pausa'}[ses.state]
-    || (ses.recovered ? 'interrotta dalla chiusura della pagina' + (canContinue() ? ': puoi continuarla dalla scheda Live' : '') : 'terminata'));
+    || (ses.recovered ? 'interrotta dalla chiusura della pagina' + (canContinue() ? ': puoi continuarla dalla scheda Live' : '') : ses.src === 'mem' ? 'registrata nella memoria della fascia' : 'terminata')
+    + (ses.mem && Object.values(ses.mem).some(n => n > 0) ? ' · recuperati dalla fascia ' + CHS.filter(k => ses.mem[k] > 0).map(k => (Object.keys(ses.mem).length > 1 ? L(k) + ' ' : '') + fmtDur(ses.mem[k] * 1000)).join(', ') : ''));
   $('zInfo').textContent = infoText;
   const hasData = ses.dt.length > 0, hasRr = ses.rr.some(r => r.length > 0);
   $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData; $('xTcx').disabled = !hasData;
@@ -7905,7 +8924,7 @@ function renderAll() {
   renderWarn(); renderDemoUi(); renderLayout();
   sensors.forEach((s, i) => renderCard(i));
   renderLegend(); renderSession(); renderChip(); renderDist(); renderQuick(); renderZone(); renderWins(); renderChartsNote();
-  renderView(); tachTick(); renderLab();
+  renderView(); tachTick(); renderLab(); memShow();
   redrawAll();
 }
 function onTickUi() {
@@ -7917,7 +8936,7 @@ function onTickUi() {
   if (sesActive(ses)) { renderChip(); renderQuick(); }
   const fs = document.querySelector('.chartcard.max') || document.fullscreenElement;
   if (fs) { if (fs.id === 'disp') renderDisplay(); else { const cv = fs.querySelector('canvas'); if (cv) sched(cv.id); } return; }
-  if (tab === 'live') { sched('chart', 'cv-sig'); renderDist(); if ($('cc-sig').hidden === !!sigRows().length) renderLayout(); }
+  if (tab === 'live') { memTime(); sched('chart', 'cv-sig'); renderDist(); if ($('cc-sig').hidden === !!sigRows().length) renderLayout(); }
   if (tab === 'chart') { renderChartsNote(); sched(...CHART_IDS); }
   if (tab === 'zone') renderZone();
   if (tab === 'hrv' && !htest && sensors.some(x => x.wanted)) { const k = rrChs().join(','); if (hvx.chk !== k) { hvx.chk = k; renderHrv(); } }
@@ -7978,7 +8997,14 @@ $('mvRuns').addEventListener('toggle', moveShow);
 bindHover('cv-lacc');
 segBind('accFs', v => { lab.accFs = +v; labSave(); const i = lab.i; if (lab.rec) { toast('Ferma la registrazione per cambiare la frequenza'); renderLab(); return; } if (i >= 0) pmdHalt(i, PMD_ACC, true).then(() => pmdStart(i, PMD_ACC)); });
 segBind('labCh', v => { if (lab.rec) { toast('Ferma la registrazione per cambiare fascia'); $('labCh').dataset.h = ''; renderLab(); return; } labLeave(); lab.i = +v; labEnter(); });
-$('labKeys').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || lab.i < 0) return; const t = +b.dataset.t, st = sensors[lab.i].labSt[t]; if (st && st.state !== 'err') pmdHalt(lab.i, t); else pmdStart(lab.i, t); });
+$('labKeys').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || lab.i < 0) return; const t = +b.dataset.t, st = sensors[lab.i].labSt[t]; if (st && st.state !== 'err') { if (t === PMD_ACC && mvWant(lab.i)) toast('L’accelerometro serve alla sessione in corso'); else pmdHalt(lab.i, t); } else pmdStart(lab.i, t); });
+$('memB').addEventListener('click', memTap);
+$('memMv').addEventListener('change', e => { cfg.mem.mv = e.target.checked; store.set(K.cfg, cfg); mvSync(); renderLayout(); });
+$('memBk').addEventListener('change', e => {
+  cfg.mem.bk = e.target.checked; store.set(K.cfg, cfg);
+  if (!cfg.mem.bk) return;
+  for (const i of memChs()) if (sesActive(ses)) memBackup(i); else if (!sensors[i].mem) memDo(i, 'Leggo la memoria…', async () => { sensors[i].mem = await memLook(i); });      // permessi e associazione si risolvono adesso, non a metà allenamento
+});
 $('lrGo').addEventListener('click', () => { if (lab.rec) labRecStop(); else if (lab.done) ask('Nuova registrazione?', 'Quella in memoria viene sostituita: esportala prima, se ti serve.', 'Nuova', labRecStart); else labRecStart(); });
 $('lrOut').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) labExport(b.dataset.x); });
 $('dView').addEventListener('click', () => setView(tachOn() ? 'num' : 'tach'));
@@ -8036,6 +9062,9 @@ segBind('trendSeg', v => { trendKey = v; delete hov['cv-trend']; sched('cv-trend
 // test HRV
 const setHv = (k, v) => { cfg.hrvp[k] = v; store.set(K.cfg, cfg); renderHrv(); };
 segBind('hvPos', v => setHv('pos', v));
+segBind('hvKind', v => setHv('kind', v));
+segBind('hvOrtD', v => setHv('ort', +v));
+$('htUp').addEventListener('click', () => { if (htest && htest.ort && htest.ort.st === 'up') ortUp(performance.now()); });
 segBind('hvDur', v => setHv('dur', +v));
 segBind('hvStab', v => setHv('stab', +v));
 $('hvCorr').addEventListener('change', e => setHv('corr', e.target.value));

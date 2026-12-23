@@ -1,6 +1,6 @@
-# PalmHR 1.13 – web app installabile
+# PalmHR 1.14 – web app installabile
 
-Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta: attività, cadenza, impatti, simmetria, carico e salti. Funziona con Chrome su Android.
+Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmhr/
 
@@ -44,6 +44,32 @@ Glicogeno, grassi e carboidrati richiedono peso ed età: se manca un dato, un pu
 
 A tutto schermo, se c'è spazio, i riquadri con FC media e massima, TRIMP di Edwards, tempo in Z4–Z5, kcal (RMSSD se nel profilo mancano peso o età) e batteria della fascia. Con due o più fasce si apre il quadrante toccato: un altro tocco le mostra tutte.
 
+## Memoria della H10
+
+La Polar H10 può registrare da sola, senza telefono vicino. Quando ne colleghi una, in **Live** sotto la sessione compare la scheda **Memoria della fascia**.
+
+**Allenarsi senza telefono.** Scegli atleta e tipo di allenamento, poi tocca **Registra nella fascia**: da quel momento puoi chiudere l'app e allontanarti. Al ritorno ricollega la fascia e tocca **Ferma e scarica**: l'allenamento entra nello Storico con zone, carico e tutte le analisi. Puoi scegliere tra:
+
+- **FC ogni secondo**: gli stessi valori che vedi in diretta.
+- **Intervalli RR**: battito per battito, quindi anche HRV e soglie da DFA α1. La FC di ogni secondo è la media dei battiti degli ultimi 5 s.
+
+Con più H10 un solo pulsante le avvia e le scarica tutte, ognuna per il suo atleta. Le fasce avviate insieme finiscono nella stessa sessione, anche se le scarichi in momenti diversi.
+
+**Copia di sicurezza.** Con l'interruttore acceso, ogni sessione avviata dal telefono viene registrata anche dalla fascia. Allo Stop PalmHR la scarica e riempie i secondi persi perché il telefono era lontano, il segnale disturbato o Android aveva chiuso l'app. I valori ricevuti in diretta non cambiano. Se allo Stop la fascia non è collegata, il recupero parte da solo appena torna; se la sessione si era interrotta sul telefono, PalmHR chiede se aggiungere anche quello che la fascia ha registrato dopo.
+
+**Polar Flow.** Polar non permette ad altre app di inviare allenamenti a Flow, quindi quelli scaricati qui restano in PalmHR. Per averli in entrambe le app avvia e ferma la registrazione da Flow; prima di sincronizzarla tocca **Controlla la memoria** e poi **Copia nello Storico**. PalmHR non cancella mai una registrazione fatta con un'altra app, salvo che tu lo chieda e confermi.
+
+Da sapere:
+
+- La fascia tiene una registrazione alla volta. ECG e accelerometro nella memoria non ci stanno.
+- La prima volta Android può chiedere di associare la fascia: accetta. Se l'avevi abbinata prima della versione 1.14, PalmHR ti propone **Abbina di nuovo**: Chrome deve autorizzare anche la memoria.
+- Avvia e scarica con lo stesso telefono: dal firmware 4.0.4 la H10 fa leggere una registrazione solo a chi l'ha avviata. Il firmware 4.2.0 corregge un difetto della registrazione in memoria: se la tua fascia ne ha uno tra 4.0.4 e 4.2.0 la scheda ti consiglia di aggiornarla con Polar Flow.
+- Scarica con la fascia ancora indossata: staccata dall'elastico chiude il collegamento dopo 45 s. Un'ora di FC pesa circa 5 KB.
+- La memoria della fascia si libera solo quando lo Storico ha confermato di aver salvato. Se il collegamento cade a metà la registrazione resta lì e si riprova.
+- Se nello Storico c'è già una sessione dello stesso atleta negli stessi minuti, PalmHR chiede se completare quella o salvarne una seconda, così il carico non conta due volte.
+
+I comandi seguono la documentazione pubblica di Polar (Polar BLE SDK) e i messaggi sono stati confrontati byte per byte con le sue definizioni ufficiali. Per ora la funzione è stata provata su una fascia simulata: la prima volta fai una prova di qualche minuto prima di affidarle un allenamento.
+
 ## Polar Lab: ECG e altri sensori
 
 Con una fascia Polar che trasmette i dati grezzi compaiono la scheda **Lab** e, sulla fascia in Live, i pulsanti **ECG** (o **Sensori**) e, con la H10, **Movimento**. Con le altre marche non compaiono.
@@ -79,6 +105,22 @@ Quando l'atleta si ferma restano a video le medie dell'ultimo tratto di corsa o 
 
 Le soglie sono state scelte su quelle stesse registrazioni, quindi su altre persone il riconoscimento può essere un po' meno preciso. Quel sensore satura poco sopra i 2 g per asse: impatti, carico, oscillazione e altezza dei salti sono stati controllati solo su segnali simulati a risposta nota, e vanno presi come stime. Non c'è ancora una verifica con una H10 contro strumenti di laboratorio. Il respiro da fermo non c'è perché sulle stesse registrazioni la stima non era affidabile. La fascia deve essere ben stretta.
 
+### Movimento nella sessione
+
+Accendi **Live › Durante le sessioni › Movimento**: l'accelerometro della H10 parte con la sessione e si ferma con lei, e ogni secondo di FC ha accanto attività, passi, cadenza, impatti e carico. La scheda della fascia mostra in diretta che cosa fa l'atleta. In **Grafici › Movimento** trovi FC e carico sullo stesso tempo, i minuti di corsa, cammino e sosta, e:
+
+| Valore | Che cos'è |
+|---|---|
+| Carico meccanico | somma del carico di tutta la sessione, come nel Lab; *al minuto* permette di confrontare sedute di durata diversa |
+| Esterno:interno | carico al minuto diviso per la % media di FC di riserva, per 100. Nei calciatori il rapporto tra PlayerLoad e % media di FC di riserva è quello più legato ai test di resistenza (r 0,54–0,69), ma sotto l'11–13% le differenze sono rumore (Schimpchen et al., 2023) e con la fatica può salire senza un miglioramento (Akubat et al., 2018). Compare dopo 10 minuti, con una FC media sopra il 30% della riserva |
+| HRex | FC media degli ultimi 30 s entro i primi 4 minuti del primo tratto di corsa di almeno 3 minuti, in % della FCmax. Con la stessa corsa a velocità fissa nel riscaldamento è un test submassimale: tra due prove uguali varia di circa 1,6 punti (Shushan et al., 2023) |
+| Tratti di corsa | ogni ripetuta di almeno 20 s con durata, cadenza e FC finale |
+| HRR60 | di quanto scende la FC nel minuto dopo lo stop vero, riconosciuto dall'accelerometro e non dal picco di FC. C'è scritto se il recupero è stato da fermo o in cammino, perché in movimento la FC scende più piano (Barak et al., 2011): confronta solo quelli dello stesso tipo |
+
+Passi, carico, HRex ed Esterno:interno entrano anche nello Storico, negli **Indicatori nel tempo** e nel CSV della sessione. Sui 20 tratti di corsa delle registrazioni mHealth la fine riconosciuta cade entro 2,3 s dallo stop visibile nel segnale grezzo in 19 casi e a 5,3 s nell'altro, l'inizio entro 1,1 s.
+
+L'accelerometro consuma di più la batteria della fascia. Se Android chiude l'app durante una sessione la fascia continua a trasmettere: al collegamento successivo PalmHR la spegne da sola.
+
 ### Registrare ed esportare
 
 **Registra** salva i dati grezzi di tutti i sensori accesi, anche se cambi scheda; poi **Esporta CSV** crea un file per sensore con ora del telefono, tempo in ms e valori grezzi, un campione per riga. Con la H10 e l'accelerometro acceso c'è anche il file **Movimento**, una riga al secondo con attività, cadenza, passi, carico, impatti dei due lati, simmetria, oscillazione, inclinazione, salti e FC; l'attività è quella mostrata in quel momento, quindi segue il movimento di 2–4 s, mentre passi e salti sono nel secondo in cui avvengono. La registrazione resta in memoria finché non ne avvii un'altra o chiudi l'app. Se la fascia esce di portata i flussi ripartono da soli e i campioni persi sono indicati. I flussi si fermano quando esci dal Lab, salvo durante una registrazione, perché consumano la batteria della fascia.
@@ -87,7 +129,7 @@ Se la fascia era stata abbinata prima della versione 1.4, la prima volta scolleg
 
 Serve a controllare la qualità del segnale, gli artefatti e gli RR. Non è un dispositivo medico e non va usato per diagnosi.
 
-I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG e accelerometro di una H10 (un giro di 60 s: fermo, cammino, corsa, cammino, tre salti) e i sensori di una Verity Sense.
+I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG, accelerometro e memoria di una H10 (un giro di 60 s: fermo, cammino, corsa, cammino, tre salti) e i sensori di una Verity Sense.
 
 ## Atleti e tipi di allenamento
 
@@ -141,23 +183,25 @@ Con **Impostazioni › Registra anche a schermo spento** (attiva di serie), dura
 
 Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR compare come **Interrotta**. Entro 4 ore, appena la fascia torna, PalmHR chiede se continuarla o iniziarne una nuova (o tocca **Continua sessione**): i secondi tra la chiusura e la ripresa restano segnati come dati mancanti. Una sessione di più di 4 ore prima resta visibile finché non colleghi una fascia: a quel punto va nello **Storico** e la scheda Live riparte da zero.
 
+- Con una Polar H10 accendi la **Copia di sicurezza** (vedi *Memoria della H10*): la fascia registra per conto suo e i secondi persi si recuperano allo Stop.
 - Per la massima affidabilità: Impostazioni di Android › App › Chrome › Batteria › «Senza restrizioni».
 - Se avvii musica, video o una chiamata da un'altra app, Android interrompe la traccia e a schermo spento possono mancare dati. In quel caso tieni lo schermo acceso.
 
 ## Schede
 
-- **Live**: atleti e tipo di allenamento della sessione; le fasce collegate con FC, zona, % FCmax o % FCR, batteria, segnale e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido per fascia con FC media, massima, TRIMP e tempo in Z4–Z5; segnale delle fasce negli ultimi 10′; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori).
+- **Live**: atleti e tipo di allenamento della sessione; le fasce collegate con FC, zona, % FCmax o % FCR, batteria, segnale e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido per fascia con FC media, massima, TRIMP e tempo in Z4–Z5; segnale delle fasce negli ultimi 10′; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori). Con una Polar H10 anche la memoria della fascia e gli interruttori **Movimento** e **Copia di sicurezza**.
 - **Grafici**, divisa in sezioni; con più fasce scegli in alto quale analizzare (pulsanti fino a 3 fasce, menu a tendina da 4 a 7):
   - **Intensità**: curva dei picchi di FC, giri ed esercizi (carico, FC media e % FCmax di ciascuno; tocca il nome per rinominarlo), zone minuto per minuto, distribuzione della FC a classi di 5 bpm, recupero della FC dopo i picchi (curve sovrapposte o andamento nella sessione).
   - **Carico**: carico interno cumulativo diviso per zona, con il metodo scelto toccando i riquadri (Edwards, Stagno, Banister), e RPE della sessione per il carico sRPE.
   - **HRV**: intervalli RR battito per battito colorati per zona oppure RMSSD su 60″, DFA α1 nel tempo e in funzione della FC con le soglie HRVT1 e HRVT2, diagramma di Poincaré con SD1 e SD2.
+  - **Movimento** (con una H10): FC e carico meccanico sullo stesso tempo, tratti di corsa con il recupero dallo stop vero, HRex e rapporto esterno:interno.
   - **Energia**: substrati energetici.
   - **Confronto** (con più fasce): curve dei picchi, carico cumulativo e distribuzioni di tutte le fasce (con più di due fasce, a linee); con due fasce sulla stessa persona anche la differenza nel tempo e Bland–Altman con bias, limiti di concordanza, CCC di Lin, MAPE, errore tipico e bias proporzionale. Con più coppie possibili scegli quale confrontare: la prima fascia della coppia è il riferimento.
 
   Ogni grafico ha in alto i suoi indicatori principali. Tieni premuto e scorri su un grafico per leggere i valori.
-- **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Esporta CSV** (con il giro di ogni secondo), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
+- **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Esporta CSV** (con il giro di ogni secondo e, se registrato, il movimento), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
 - **Storico**: per ogni atleta, sessioni archiviate (si salvano da sole con Stop) da riaprire, modificare o eliminare, filtro per tipo di allenamento, carico nel tempo e per tipo; esportazione e importazione dell'archivio in un file .json.
-- **HRV**: test HRV in stile Kubios con parametri, risultati, valutazione e storico (vedi *Test HRV in stile Kubios*).
+- **HRV**: test HRV in stile Kubios, a riposo o ortostatico, con parametri, risultati, valutazione e storico (vedi *Test HRV in stile Kubios*).
 - **Impostazioni** (icona ⚙ in alto a destra): FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, età, peso, altezza e VO2max (per le stime, le calorie, i substrati e il TRIMP di Banister), FATmax e crossover point da test (facoltativi), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
 
 ## Substrati energetici (stima)
@@ -232,7 +276,7 @@ Ogni sessione terminata finisce nello **Storico** con i suoi indicatori, l'atlet
 - **Forma e fatica**: fitness e fatica come medie esponenziali a 42 e 7 giorni, forma = fitness − fatica del giorno prima.
 - **Settimane**: carico, monotonia (media ÷ DS dei 7 carichi giornalieri) e strain (carico × monotonia) secondo Foster (1998).
 - **Carico per tipo di allenamento**: numero di sessioni, carico e quota del totale di ogni tipo nelle ultime 4 settimane.
-- **Indicatori nel tempo**: HRR60 medio, picco su 5′, HRVT1 da DFA α1 e intensità media di ogni sessione, con la tendenza.
+- **Indicatori nel tempo**: HRR60 medio, picco su 5′, HRVT1 da DFA α1, intensità media e, con il movimento, HRex e rapporto esterno:interno di ogni sessione, con la tendenza.
 
 **Modifica** su una sessione cambia l'atleta di ogni fascia e il tipo di allenamento. Se cambi atleta, zone e carico si ricalcolano con il profilo del nuovo atleta; se cambi solo il tipo, resta il profilo salvato con la sessione.
 
@@ -247,6 +291,15 @@ Scheda **HRV**. Con una fascia che trasmette gli intervalli RR (es. Polar H10; s
 3. **Risultati**: valutazione, RMSSD, lnRMSSD, FC media, SDNN; scale di PNS index, SNS index e indice di stress con le fasce normali; tachogramma con i battiti corretti; misure nel tempo (RR medio, SDNN, FC media, DS, minima e massima, RMSSD, NN50, pNN50, indice triangolare, TINN), in frequenza (spettro di Welch con picchi e potenze VLF, LF, HF in ms² e %, ln, unità normalizzate, LF/HF, potenza totale, respirazione stimata dal picco HF) e non lineari (Poincaré con SD1, SD2 e SD2/SD1, ApEn, SampEn, DFA α1 e α2). Avvisi sulla qualità: durata breve, oltre il 5% di battiti corretti, FC non stabile.
 4. **Valutazione**: lnRMSSD rispetto alla tua linea di base (media di 7 giorni e suo CV; fascia normale = media ± 0,5 DS delle 4 settimane precedenti, con il primo test di ogni giorno nella stessa posizione) e PNS e SNS index rispetto ai valori normali di popolazione. Sono indicazioni per l'allenamento, non una diagnosi.
 5. **Storico dei test**: per atleta e posizione, con media di 7 giorni, CV e stato rispetto alla norma; andamento di lnRMSSD (con fascia normale), RMSSD, FC, PNS, SNS e indice di stress; ogni test si riapre, si **Rianalizza** con altri parametri (gli RR registrati restano), si elimina. **Esporta RR (Kubios)** salva gli intervalli in un file di testo da aprire con Kubios HRV, **Esporta risultati** tutti i parametri in CSV, **Esporta tutti i test** lo storico in CSV.
+
+### Test ortostatico
+
+Scegli **Test › Ortostatico**. Un minuto di stabilizzazione e due di misura da sdraiato, poi un suono: ti alzi e resti in piedi per lo stesso tempo. Con la H10 l'accelerometro riconosce l'alzata e da lì partono i tempi in piedi; se ti alzi prima del segnale il test ricomincia. Con le altre fasce tocchi **Sono in piedi**, oppure passano 10 s.
+
+- **6′** (1 + 2 per posizione) bastano per FC e RMSSD, **10′** (1 + 4) servono per le analisi in frequenza (Bourdillon et al., 2017).
+- **Risultati**: FC, RMSSD e lnRMSSD nelle due posizioni, picco della FC nel primo minuto in piedi (media di 5 battiti), differenza tra le due FC e grafico della FC con lo zero sull'alzata. Sotto restano tutte le analisi in stile Kubios della parte da sdraiato.
+- **Lettura**: confronto con la tua media delle 4 settimane precedenti ± 1 DS, da almeno 5 test. In 57 fondisti d'élite seguiti per 4 anni, nei periodi di fatica la FC era più alta di 6 bpm da sdraiati e di 9 in piedi, con HRV più bassa in entrambe le posizioni (Schmitt et al., 2013): quando i quattro indicatori si spostano così PalmHR segnala un possibile affaticamento. Non è una diagnosi. Se alzandoti hai giramenti di testa, siediti e parlane col medico.
+- L'alzata si riconosce da quanto ruota la gravità rispetto a prima (oltre 45°): nei 10 volontari mHealth da sdraiati a in piedi la rotazione era di 80–98°, e da sdraiati la direzione non cambiava di più di 5°.
 
 Metodi: correzione e detrending come in Kubios (Tarvainen et al., 2002); misure nel tempo e bande di frequenza secondo la Task Force (1996), spettro di Welch su RR interpolati a 4 Hz con spline cubica (finestre di 300″ sovrapposte al 50%, Hann); Poincaré secondo Brennan et al. (2001); ApEn e SampEn con m = 2 e r = 0,2 DS (Pincus, 1991; Richman e Moorman, 2000); DFA secondo Peng et al. (1995). PNS index = media dei punteggi z di RR medio, RMSSD e SD1 (in % di SD1 + SD2); SNS index = media dei punteggi z di FC media, indice di stress e SD2 (%), rispetto ai valori normali di popolazione a riposo (Nunan et al., 2010); indice di stress = radice dell'indice di Baevsky. Riproducono l'impostazione di Kubios: i valori possono differire leggermente dal software. Prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014). I test fatti con le versioni precedenti restano nello storico con i soli RMSSD, SDNN e FC.
 
@@ -286,4 +339,4 @@ La cartella funziona su qualsiasi hosting statico in https, per esempio GitHub P
 
 CSV a 1 Hz: `tempo_s;data_ora;fc_A_bpm;fc_B_bpm;…;zona_A;zona_B;…;giro`, una colonna di FC e una di zona per fascia, dalla A fino all'ultima fascia con dati (almeno A e B; cella vuota = dato assente; zona 0 = sotto Z1). CSV RR: `sensore;data_ora;rr_ms`. TCX: FC al secondo, un giro per esercizio, un file per atleta.
 
-Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); VO2max da peso, altezza ed età secondo de Souza e Silva et al. (2018) e, tra 12 e 17 anni, Blanchard et al. (2018, con la correzione del 2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000).
+Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); VO2max da peso, altezza ed età secondo de Souza e Silva et al. (2018) e, tra 12 e 17 anni, Blanchard et al. (2018, con la correzione del 2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000); movimento nella sessione secondo Schimpchen et al. (2023, [10.5114/biolsport.2023.124850](https://doi.org/10.5114/biolsport.2023.124850)), Akubat et al. (2018, [10.3390/sports6020044](https://doi.org/10.3390/sports6020044)), Shushan et al. (2023, [10.1186/s40798-023-00564-w](https://doi.org/10.1186/s40798-023-00564-w)) e Barak et al. (2011, *J Sports Sci Med* 10(2):369–375); test ortostatico secondo Bourdillon et al. (2017, [10.3389/fnins.2017.00456](https://doi.org/10.3389/fnins.2017.00456)) e Schmitt et al. (2013, [10.1371/journal.pone.0071588](https://doi.org/10.1371/journal.pone.0071588)).
