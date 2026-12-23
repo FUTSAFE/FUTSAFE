@@ -369,7 +369,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <summary>Come funziona la memoria</summary>
     <ul>
     <li>Vale per la Polar H10, che tiene una registrazione alla volta: FC ogni secondo oppure intervalli RR. ECG e accelerometro nella memoria non ci stanno.</li>
-    <li>La prima volta Android può chiedere di associare la fascia: accetta.</li>
+    <li>La prima volta Android può chiedere di associare la fascia: accetta. Se il collegamento non riesce, dal firmware 4.3.2 puoi spegnere «Modalità sicura» in Polar Flow › Dispositivi.</li>
     <li>Avvia e scarica con lo stesso telefono: dal firmware 4.0.4 la fascia fa leggere una registrazione solo a chi l’ha avviata.</li>
     <li>Scarica con la fascia ancora indossata: se la stacchi dall’elastico dopo 45″ chiude il collegamento.</li>
     <li>La fascia si libera solo quando l’allenamento è già nello Storico.</li>
@@ -987,6 +987,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 <div class="card" id="labTop">
   <div class="hvrow" style="margin-top:0"><h2>Polar Lab</h2><span class="seg" id="labCh" role="group" aria-label="Fascia Polar" hidden></span></div>
   <p class="note" id="labInfo"></p>
+  <button class="btn" id="labTry" type="button" style="width:100%;margin-top:14px" hidden>Riprova</button>
   <div class="labk" id="labKeys" role="group" aria-label="Sensori della fascia" hidden></div>
 </div>
 <div id="labCards"></div>
@@ -2950,6 +2951,20 @@ function motionDrift(m, act) {
 }
 /* ===== fine movimento ===== */
 
+/* ===== Perché una richiesta Bluetooth non è andata =====
+   Nomi e messaggi sono quelli di Chrome. pair = la fascia vuole essere associata al telefono prima di dare i dati protetti (la «Modalità sicura»
+   di Polar), perm = Chrome non ha il permesso per quel servizio, no = servizio assente, off = fascia scollegata, busy = un'altra richiesta in corso,
+   gatt = rifiutata senza dire perché. */
+function btWhy(e) {
+  const n = (e && e.name) || '', m = String((e && e.message) || '');
+  if (/not authorized|not paired|authenticat|insufficient|encrypt/i.test(m)) return 'pair';
+  if (n === 'SecurityError') return 'perm';
+  if (n === 'NotFoundError') return 'no';
+  if (/disconnected|not connected|no longer in range/i.test(m)) return 'off';
+  if (/in progress/i.test(m)) return 'busy';
+  return 'gatt';
+}
+/* ===== fine richieste Bluetooth ===== */
 /* ===== Memoria della fascia (Polar H10) =====
    Protocollo pubblico di Polar (Polar BLE SDK, servizio FEEE): richieste in protobuf, divise in pacchetti numerati.
    La fascia tiene una registrazione alla volta, di FC ogni secondo oppure di intervalli RR. Il file non contiene l'ora di inizio, quindi
@@ -3666,6 +3681,8 @@ async function openGatt(i) {
       return;
     }
     s.srv = server;
+    Object.assign(s, {pmdN: 0, pmdNext: performance.now() + 5000, pmdBusy: false, mvN: 0, mvNext: 0});
+    s.setAt = performance.now();
     setSt(i, 'setup');
     const svc = await server.getPrimaryService(HR);
     const ch = await svc.getCharacteristic(HRM);
@@ -3674,7 +3691,8 @@ async function openGatt(i) {
     s.ch = ch;
     s.onHr = ev => { if (gen === s.gen) { const r = parseHr(ev.target.value); if (r) ingest(i, r); } };
     ch.addEventListener('characteristicvaluechanged', s.onHr);
-    await ch.startNotifications();
+    for (let k = 0; ; k++) try { await ch.startNotifications(); break; }
+    catch (e) { if (k > 1 || gen !== s.gen || !dev.gatt.connected || !['pair', 'gatt'].includes(btWhy(e))) throw e; await wait(2500); if (gen !== s.gen) return; }
     if (gen !== s.gen) return;
     gq(s, () => readBattery(i, server, gen));       // una operazione Bluetooth alla volta per fascia
     gq(s, () => pmdProbe(i, server, gen)).then(() => { if (gen === s.gen) memOn(i); });
@@ -3884,25 +3902,30 @@ const labSensors = () => CHS.filter(i => sensors[i].wanted && isPolar(sensors[i]
 async function pmdProbe(i, server, gen) {
   const s = sensors[i];
   if (!isPolar(s)) return;
+  let p = null;
+  const drop = () => { if (p) { p.cp.removeEventListener('characteristicvaluechanged', p.onCp); p.dt.removeEventListener('characteristicvaluechanged', p.onDt); } };
   try {
     const svc = await server.getPrimaryService(PMD), cp = await svc.getCharacteristic(PMD_CP), dt = await svc.getCharacteristic(PMD_DT);
     const feat = pmdFeatures(await cp.readValue());
     if (gen !== s.gen) return;
-    const p = {cp, dt, feat, wait: null, demo: false};
-    p.onCp = ev => { const r = pmdResponse(ev.target.value); if (r && p.wait) p.wait(r); };
+    p = {cp, dt, feat, wait: null, demo: false, ok: false};
+    p.onCp = ev => { const r = pmdResponse(ev.target.value); if (r) p.ok = true; if (r && p.wait) p.wait(r); };
     p.onDt = ev => pmdData(i, ev.target.value);
     cp.addEventListener('characteristicvaluechanged', p.onCp);
     dt.addEventListener('characteristicvaluechanged', p.onDt);
     await cp.startNotifications();
     await dt.startNotifications();
-    if (gen !== s.gen) return;
+    if (gen !== s.gen) { drop(); return; }
     s.pmd = p; s.pmdErr = '';
     pmdChanged(i);
     if (tab === 'lab' || lab.rec) for (const t of s.labWant.slice()) pmdStart(i, t);   // flussi attivi prima di una riconnessione
     mvSync(); setTimeout(() => runClear(i), 0);
   } catch (e) {
+    drop();
     if (gen !== s.gen) return;
-    s.pmdErr = e && e.name === 'SecurityError' ? 'perm' : 'no';
+    const w = btWhy(e);
+    if (w === 'off') return;                                  // si riprova al prossimo collegamento
+    s.pmdErr = w === 'perm' || w === 'no' ? w : 'pair';
     pmdChanged(i);
   }
 }
@@ -3912,6 +3935,58 @@ function pmdUnhook(s) {
   if (!p) return;
   if (!p.demo) { try { p.cp.removeEventListener('characteristicvaluechanged', p.onCp); p.dt.removeEventListener('characteristicvaluechanged', p.onDt); } catch (e) { /* già chiuse */ } }
   s.pmd = null;
+}
+/* ---- dati protetti della fascia ----
+   Con «Modalità sicura» accesa, come esce dalla fabbrica, la Polar H10 dà ECG, accelerometro e memoria solo a un telefono associato. Al primo comando
+   Android chiede di associarla e, finché non si accetta, la fascia rifiuta: PalmHR aspetta, riprova da sola e dice che cosa fare. */
+const PAIR_TIP = 'Se Android chiede di associarla, accetta e tocca Riprova. Se non basta, chiudi Polar Flow e Polar Beat; dal firmware 4.3.2 puoi anche spegnere «Modalità sicura» in Polar Flow › Dispositivi.';
+const btSay = e => !e || !e.name || e.name === 'Error' ? (e && e.message) || String(e) : {pair: 'la fascia vuole essere associata al telefono, accetta la richiesta di Android', off: 'la fascia si è scollegata', busy: 'il Bluetooth è occupato', perm: 'Chrome non ha il permesso per questi dati'}[btWhy(e)] || 'la fascia ha rifiutato il comando';
+/* Riprova ad aprire ECG e accelerometro. */
+function pmdRetry(i) {
+  const s = sensors[i], gen = s.gen;
+  if (s.pmdBusy || s.pmd || !s.srv || s.state !== 'streaming') return;
+  s.pmdBusy = true; s.pmdN++; renderLab();
+  gq(s, () => pmdProbe(i, s.srv, gen)).catch(() => {}).then(() => { s.pmdBusy = false; s.pmdNext = performance.now() + 10000; renderLab(); });
+}
+/* La fascia ha accettato il comando ma i dati non arrivano: si ferma e si riavvia il flusso, al massimo tre volte di fila. */
+async function pmdAgain(i, type, st) {
+  const s = sensors[i];
+  let bad = '';
+  st.fix = true; st.mute = 0; st.re = (st.re || 0) + 1; st.reAt = performance.now();
+  if (st.re > 3) bad = 'la fascia ha accettato il comando ma non trasmette, staccala dall’elastico per qualche secondo';
+  else try {
+    await pmdCmd(i, Uint8Array.of(3, type));
+    const r = await pmdCmd(i, st.cmd);
+    if (r.err && r.err !== 6) bad = PMD_ERR[r.err] || 'errore ' + r.err;
+  } catch (e) { bad = btSay(e); }
+  st.fix = false; st.at = performance.now();
+  if (!bad || s.labSt[type] !== st || st.state !== 'on') return;
+  st.state = 'err'; st.err = bad;
+  renderLab();
+}
+/* Ogni secondo: sensori non ancora aperti, flussi muti e accelerometro che la sessione aspetta. */
+function pmdWatch(now) {
+  let wait = false;
+  for (const i of CHS) {
+    const s = sensors[i];
+    if (s.demo || s.state !== 'streaming') continue;
+    if (!s.pmd) {
+      const need = tab === 'lab' || !!lab.rec || (cfg.mem.mv && sesActive(ses) && isH10(s));
+      if (s.pmdErr === 'pair' && now > s.pmdNext && s.pmdN < (need ? 3 : 1)) pmdRetry(i);
+      continue;
+    }
+    for (const t of LABO) {
+      const st = s.labSt[t];
+      if (st && st.state === 'start') wait = true;
+      if (!st || st.state !== 'on') continue;
+      if (now - st.at < (t === PMD_PPI ? 45000 : 5000)) { st.mute = 0; if (st.re && now - st.reAt > 20000) st.re = 0; continue; }
+      st.mute = (st.mute || 0) + 1;
+      if (st.mute > 1 && !st.fix) pmdAgain(i, t, st);          // due controlli di fila: non è il telefono in ritardo con i messaggi
+    }
+    const a = s.labSt[PMD_ACC];
+    if (mvWant(i) && (!a || a.state === 'err') && now > s.mvNext && s.mvN < (a && a.why === 'pair' ? 2 : 6)) { s.mvNext = now + 15000; s.mvN++; pmdStart(i, PMD_ACC); }
+  }
+  if (wait && tab === 'lab') renderLab();
 }
 /* Fascia persa per un momento: i flussi ripartono da soli alla riconnessione. */
 function pmdLost(i) {
@@ -3934,7 +4009,7 @@ function pmdCmd(i, bytes) {
   return gq(s, () => new Promise((res, rej) => {
     const p = s.pmd;
     if (!p) { rej(new Error('fascia scollegata')); return; }
-    const end = (f, v) => { clearTimeout(to); p.wait = null; f(v); }, to = setTimeout(() => end(rej, new Error('la fascia non risponde')), 6000);
+    const end = (f, v) => { clearTimeout(to); p.wait = null; f(v); }, to = setTimeout(() => end(rej, new Error('la fascia non risponde')), p.ok ? 6000 : 40000);
     p.wait = r => { if (r.op === bytes[0] && r.type === bytes[1]) end(res, r); };
     (p.cp.writeValueWithResponse ? p.cp.writeValueWithResponse(bytes) : p.cp.writeValue(bytes)).catch(e => end(rej, e));
   }));
@@ -3946,8 +4021,9 @@ function labAlloc(st) {
   st.buf = Array.from({length: ch}, () => new Float32Array(st.N).fill(NaN));
   st.f = st.type === PMD_ECG || st.type === PMD_PPG ? st.buf.map(() => new Float32Array(st.N).fill(NaN)) : [];
 }
-async function pmdStart(i, type) {
+async function pmdStart(i, type, again = 0) {
   const s = sensors[i], st = labStream(type);
+  if (again && s.labSt[type]) st.at = s.labSt[type].at;
   if (!s.labWant.includes(type)) s.labWant.push(type);
   s.labSt[type] = st;
   renderLab();
@@ -3961,17 +4037,19 @@ async function pmdStart(i, type) {
       st.sets = r.set;
       sel = pmdPick(r.set, type === PMD_ACC ? lab.accFs : LABT[type].fs || 0);
     }
-    const cmd = pmdStartCmd(type, sel);
+    const cmd = st.cmd = pmdStartCmd(type, sel);
     r = await pmdCmd(i, cmd);
     if (r.err === 6) { await pmdCmd(i, Uint8Array.of(3, type)); r = await pmdCmd(i, cmd); }   // rimasta attiva da prima: si riavvia
     if (r.err) throw new Error(PMD_ERR[r.err] || 'errore ' + r.err);
     if (s.labSt[type] !== st) return;
     st.fs = sel[0] || 0; st.factor = r.set[5] && r.set[5][0] ? r.set[5][0] : 1;
     labAlloc(st);
-    st.state = 'on'; runNote(i, type, true);
+    st.state = 'on'; st.at = performance.now(); runNote(i, type, true);
   } catch (e) {
     if (s.labSt[type] !== st) return;
-    st.state = s.pmd ? 'err' : 'lost'; st.err = (e && e.message) || String(e);
+    const w = e && e.name && e.name !== 'Error' ? btWhy(e) : '';
+    if (s.pmd && (w === 'pair' && again < 1 || (w === 'gatt' || w === 'busy') && again < 3)) { setTimeout(() => { if (s.labSt[type] === st) pmdStart(i, type, again + 1); }, 2500); return; }
+    st.state = s.pmd ? 'err' : 'lost'; st.err = btSay(e); st.why = w;
   }
   renderLab(); labRun();
 }
@@ -4148,16 +4226,18 @@ function renderLab() {
   if ($('labCh').dataset.h !== seg) { $('labCh').innerHTML = seg; $('labCh').dataset.h = seg; }
   $('labInfo').textContent = !s ? 'Collega una fascia Polar dalla scheda Live: qui vedi i suoi dati grezzi in diretta. L’ECG c’è solo con la Polar H10; Verity Sense e OH1 danno accelerometro, PPG e PPI.'
     : s.pmdErr === 'perm' ? 'Questa fascia è stata abbinata prima che PalmHR leggesse i dati grezzi. In Live tocca «Disconnetti», poi «Connetti» e scegli «Cerca un’altra»: basta una volta.'
+    : s.pmdErr === 'pair' ? (s.pmdBusy ? 'Provo ad aprire i sensori della fascia. Se Android chiede di associarla, accetta.' : 'La fascia non ha ancora aperto i suoi sensori. ' + PAIR_TIP)
     : s.pmdErr === 'no' || (s.pmd && !feat.length) ? s.name + ' trasmette solo la frequenza cardiaca: ECG e altri sensori non sono disponibili.'
     : !s.pmd ? s.name + ': in attesa del collegamento…'
     : s.name.replace(/^Demo · /, '') + (hasEcg(s) ? '' : ' non trasmette l’ECG: serve una Polar H10') + '. Scegli i sensori da vedere; i flussi attivi consumano la batteria della fascia più in fretta e si fermano quando esci da qui, salvo durante una registrazione.';
+  $('labTry').hidden = !s || s.pmdErr !== 'pair'; $('labTry').disabled = !!s && !!s.pmdBusy;
   const keys = feat.map(t => { const st = s.labSt[t], on = !!st && st.state !== 'err'; return `<button type="button" data-t="${t}" aria-pressed="${on}"><span>${LABT[t].n}</span><small>${!st ? (t === PMD_ACC && isChest(s) ? 'passi, impatti, carico, salti' : LABT[t].d) : st.state === 'on' ? (st.fs ? st.fs + ' Hz' : 'attivo') : st.state === 'err' ? 'errore' : 'avvio…'}</small></button>`; }).join('');
   if ($('labKeys').dataset.h !== keys) { $('labKeys').innerHTML = keys; $('labKeys').dataset.h = keys; }
   $('labKeys').hidden = !feat.length;
   for (const t of LABO) {
     const st = s && s.labSt[t], cc = $('cc-l' + LABT[t].id);
     cc.hidden = !st;
-    if (st) $('sum-l' + LABT[t].id).textContent = st.state === 'err' ? 'Non è partito: ' + st.err + '. Tocca di nuovo il sensore per riprovare.' : st.state === 'lost' ? 'Segnale perso: riparte da solo appena la fascia torna in portata.' : labNote(st);
+    if (st) $('sum-l' + LABT[t].id).textContent = st.state === 'err' ? 'Non è partito: ' + st.err + '. Tocca di nuovo il sensore per riprovare.' : st.state === 'lost' ? 'Segnale perso: riparte da solo appena la fascia torna in portata.' : st.state === 'start' && performance.now() - st.at > 2500 ? 'In attesa della fascia. Se Android chiede di associarla, accetta.' : labNote(st);
   }
   const acc = s && s.labSt[PMD_ACC], rates = acc && acc.sets[0] && acc.sets[0].length > 1 ? acc.sets[0].slice().sort((a, b) => a - b) : [];
   const rh = rates.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === acc.fs}">${v} Hz</button>`).join('');
@@ -4506,7 +4586,9 @@ function mvTake(i) { const q = mvQ[i]; while (q.length && mvPut(ses, i, q[0][0],
 /* Riga sotto l'HRV nella scheda della fascia. */
 function mvLine(i) {
   const s = sensors[i], st = s.labSt[PMD_ACC], w = s.mv && s.mv.now;
+  if (cfg.mem.mv && sesActive(ses) && s.state === 'streaming' && !s.pmd && isH10(s) && (s.pmdErr === 'perm' || s.pmdErr === 'pair')) return 'Movimento · ' + (s.pmdErr === 'perm' ? 'abbina di nuovo la fascia' : 'apri Lab per associare la fascia');
   if (!mvWant(i)) return '';
+  if (st && st.state === 'err') return 'Movimento · ' + (st.why === 'pair' ? 'accetta l’associazione chiesta da Android' : s.mvN < 6 ? 'non parte, riprovo…' : 'non parte, controlla in Lab');
   if (!st || st.state !== 'on' || !w || performance.now() - st.at > 3500) return 'Movimento · in attesa…';
   const l = s.mv.log.slice(-10);
   return MHERO[w.act] + (w.cad && (w.act === 1 || w.act === 2) ? ' · ' + Math.round(w.cad) + ' passi/min' : '') + ' · carico ' + dec(l.reduce((t, q) => t + q[1], 0) / (l.length || 1), 1) + '/min';
@@ -4737,8 +4819,12 @@ async function memOpen(i) {
   const svc = await g.getPrimaryService(FTP_S), ch = await svc.getCharacteristic(FTP_M), no = await svc.getCharacteristic(FTP_N), f = {ch, box: [], get: null, on: null};
   f.on = ev => { const v = ev.target.value, u = new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice(); if (u.length) { if (f.get) f.get(u); else f.box.push(u); } };
   ch.addEventListener('characteristicvaluechanged', f.on);
-  try { await ch.startNotifications(); await no.startNotifications(); }              // la prima volta Android può chiedere di associare la fascia
-  catch (e) { ch.removeEventListener('characteristicvaluechanged', f.on); throw e; }
+  for (let k = 0; ; k++) try { await ch.startNotifications(); await no.startNotifications(); break; }              // la prima volta Android può chiedere di associare la fascia
+  catch (e) {
+    if (k > 1 || !['pair', 'gatt', 'busy'].includes(btWhy(e)) || !s.device || !s.device.gatt.connected) { ch.removeEventListener('characteristicvaluechanged', f.on); throw e; }
+    s.mem = {st: 'work', msg: 'In attesa della fascia. Se Android chiede di associarla, accetta.'}; memShow();
+    await wait(2500);
+  }
   s.ftp = f;
   if (s.fw == null) try { const v = await (await (await g.getPrimaryService(DIS)).getCharacteristic(FWR)).readValue(); s.fw = new TextDecoder().decode(v).replace(/[^\d.]/g, ''); } catch (e) { s.fw = ''; }
   return f;
@@ -4803,7 +4889,7 @@ async function memDo(i, msg, fn) {
   if (s.memBusy) return null;
   s.memBusy = true; s.mem = {st: 'work', msg}; memShow();
   try { return await gq(s, fn); }
-  catch (e) { s.mem = {st: 'err', code: e && e.mem != null ? e.mem : e && e.name === 'SecurityError' ? 'perm' : e && e.name === 'NotFoundError' ? 'no' : 'gatt', own: !e || e.own !== false}; return null; }
+  catch (e) { s.mem = {st: 'err', code: e && e.mem != null ? e.mem : btWhy(e), own: !e || e.own !== false}; return null; }
   finally { s.memBusy = false; memShow(); }
 }
 function memWhy(m) {
@@ -4812,7 +4898,8 @@ function memWhy(m) {
   if (c === 'no') return 'Questa fascia non mette a disposizione la memoria.';
   if (c === 'off') return 'La fascia si è scollegata. Quello che ha registrato resta nella sua memoria: ricollegala e riprova.';
   if (c === 'tmo' || c === -1) return 'Collegamento troppo disturbato. La registrazione resta nella fascia: avvicinala al telefono, tienila indossata e riprova.';
-  if (c === 'gatt') return 'La fascia non ha accettato il collegamento alla memoria. Se Android chiede di associarla, accetta e riprova; chiudi Polar Flow e Polar Beat se sono aperti.';
+  if (c === 'gatt' || c === 'pair') return 'La fascia non ha aperto la memoria. ' + PAIR_TIP;
+  if (c === 'busy') return 'Il Bluetooth è occupato: riprova tra qualche secondo.';
   if (c === 'arch') return 'Non sono riuscito a scrivere nello Storico. La registrazione resta nella fascia: libera spazio sul telefono e riprova.';
   if (c === 'start') return 'La fascia non ha avviato la registrazione. Controlla che sia ben indossata e riprova.';
   if (c === 106) return own ? 'La fascia non lascia leggere questa registrazione. Dal firmware 4.0.4 può farlo solo il telefono che l’ha avviata: se è questo, aggiorna la fascia con Polar Flow e riprova.'
@@ -4837,6 +4924,11 @@ async function memGo(list) {
   const id = Date.now(), rr = cfg.mem.rr, r = await Promise.all(list.map(i => memDo(i, 'Avvio la registrazione…', () => memBegin(i, {id, rr}))));
   const ok = r.filter(x => x).length;
   if (ok) toast(ok > 1 ? 'Registrazione avviata in ' + ok + ' fasce' : 'La fascia sta registrando: puoi allontanarti');
+}
+/* Guarda se c'è già una registrazione, per esempio avviata da Polar Flow. */
+async function memPeek(list) {
+  await Promise.all(list.map(i => memDo(i, 'Leggo la memoria…', async () => { sensors[i].mem = await memLook(i); })));
+  if (list.length && list.every(i => (sensors[i].mem || {}).st === 'free')) toast(list.length > 1 ? 'Nelle fasce non ci sono registrazioni' : 'Nella fascia non ci sono registrazioni');
 }
 /* Copia di sicurezza: parte con la sessione, o quando una H10 si collega a sessione iniziata. Una copia rimasta da un'altra sessione si scarica prima. */
 async function memBackup(i) {
@@ -5033,12 +5125,14 @@ function memShow() {
     h += `<div class="memr"><b class="lk" style="background:${SC[i]}">${L(i)}</b><span><b>${esc(cfg.same ? sensors[i].name.replace(/^Demo · /, '') : cardAth(i).athlete)}</b><small id="memTx${i}"${m.st === 'err' ? ' class="bad"' : ''}>${esc(t)}</small>${bar(i)}</span>${a && !(a[1] === 'take' && m.info.own) ? `<button type="button" class="lnk" data-m="${a[1]}" data-i="${i}">${a[0] === 'Copia nello Storico' ? 'Copia' : a[0]}</button>` : ''}</div>`;
   }
   if (!one && take.length && !busy) h += `<button type="button" class="btn fill" data-m="all">${take.every(i => st(i).st === 'file') ? 'Scarica' : 'Ferma e scarica'} ${take.length > 1 ? 'da ' + take.length + ' fasce' : 'dalla fascia ' + L(take[0])}</button>`;
-  if (free.length && !busy && !take.length) {
+  if (free.length && !busy && !take.length && sesActive(ses)) {          // a sessione avviata nella fascia si tiene la copia, non un secondo allenamento
+    h += cfg.mem.bk ? '<p class="memx">La copia di sicurezza di questa sessione non è in corso.</p><button type="button" class="btn" data-m="bk">Avvia la copia</button>' : '<p class="memx">Per tenere nella fascia anche la sessione in corso accendi «Copia di sicurezza», qui sotto.</p>';
+  } else if (free.length && !busy && !take.length) {
     const a = cfg.same || one ? cardAth(free[0]).athlete : '';
     h += (one ? '<p class="memx">Registra senza telefono: avvia qui, allenati lontano, poi torna e scarica tutto nello Storico.</p>' : '')
       + `<span class="seg memk" role="group" aria-label="Che cosa registrare"><button type="button" data-rr="0" aria-pressed="${!cfg.mem.rr}">FC ogni secondo</button><button type="button" data-rr="1" aria-pressed="${cfg.mem.rr}">Intervalli RR</button></span>`
       + `<button type="button" class="btn" data-m="start">${one ? 'Registra nella fascia' : 'Registra in ' + (free.length > 1 ? free.length + ' fasce' : 'fascia ' + L(free[0]))}</button>`
-      + `<p class="note">${cfg.mem.rr ? 'Battito per battito: nello Storico anche HRV e soglie da DFA α1. ' : ''}${a ? 'Per ' + esc(a) + (cfg.type ? ', ' + esc(cfg.type) : '') + '.' : 'Ogni fascia per il suo atleta.'}</p>`;
+      + `<p class="note">${cfg.mem.rr ? 'Battito per battito: nello Storico anche HRV e soglie da DFA α1. ' : ''}${a ? 'Per ' + esc(a) + (cfg.type ? ', ' + esc(cfg.type) : '') + '.' : 'Ogni fascia per il suo atleta.'}</p><button type="button" class="lnk memw" data-m="peek">Controlla la memoria</button>`;
   }
   for (const n of pend) { const r = memRecs()[n]; h += `<div class="memr"><span><b>${esc(r.devName || 'Polar H10')}</b><small>Registrazione del ${fmtIt(memInfo(n).start)}${r.athName ? ', per ' + esc(r.athName) : ''}. Collega questa fascia per scaricarla.</small></span><button type="button" class="lnk" data-m="drop" data-n="${esc(n)}">Dimentica</button></div>`; }
   const f = chs.map(i => sensors[i].fw).find(FW_OLD);
@@ -5064,6 +5158,8 @@ function memTap(ev) {
   const i = +b.dataset.i, m = b.dataset.m, st = k => sensors[k].mem || {}, live = memChs().filter(k => sensors[k].state === 'streaming');
   if (m === 'start') memGo(live.filter(k => !st(k).st || st(k).st === 'free'));
   if (m === 'go') memGo([i]);
+  if (m === 'bk') live.forEach(memBackup);
+  if (m === 'peek') memPeek(live.filter(k => !st(k).st || st(k).st === 'free'));
   if (m === 'take') memTake([i]);
   if (m === 'all') memTake(live.filter(k => (st(k).st === 'rec' || st(k).st === 'file') && st(k).info.own && !memHere(st(k))));
   if (m === 'look') memDo(i, 'Leggo la memoria…', async () => { sensors[i].mem = await memLook(i); });
@@ -5124,7 +5220,7 @@ function tick() {
   if (live.hr[0].length > 1800) for (const c of CHS) live.hr[c].shift();
   flush();
   for (const c of CHS) if (mvQ[c].length) mvTake(c);
-  warmTick();
+  warmTick(); pmdWatch(now);
   for (const s of sensors) {                            // batteria: rilettura ogni 5 minuti
     if (s.batCh && s.state === 'streaming' && now - s.batAt > 300000) {
       s.batAt = now;
@@ -5436,7 +5532,7 @@ function renderCard(i) {
   let text, color, label;
   switch (s.state) {
     case 'connecting': text = 'Connessione…'; color = C.warn; label = 'Annulla'; break;
-    case 'setup': text = 'Connesso, in attesa dei dati…'; color = C.warn; label = 'Disconnetti'; break;
+    case 'setup': text = isPolar(s) && performance.now() - s.setAt > 4000 ? 'Se Android chiede di associare la fascia, accetta' : 'Connesso, in attesa dei dati…'; color = C.warn; label = 'Disconnetti'; break;
     case 'reconnecting': text = 'Segnale perso, riconnessione…'; color = C.warn; label = 'Disconnetti'; break;
     case 'streaming':
       if (stale(i)) { text = 'Nessun dato ricevuto'; color = C.warn; }
@@ -5456,7 +5552,7 @@ function renderCard(i) {
   const connect = label === 'Connetti';
   act.className = connect ? 'btn fill' : 'lnk';
   const eb = $('ecg' + i);                                    // solo fasce Polar con dati grezzi
-  eb.hidden = !(s.state === 'streaming' && isPolar(s) && (s.pmd ? s.pmd.feat.length : s.pmdErr === 'perm'));
+  eb.hidden = !(s.state === 'streaming' && isPolar(s) && (s.pmd ? s.pmd.feat.length : s.pmdErr === 'perm' || s.pmdErr === 'pair'));
   eb.textContent = s.pmd && !hasEcg(s) ? 'Sensori' : 'ECG';
   $('mov' + i).hidden = !(s.state === 'streaming' && hasMove(s));
   $('sc' + i).setAttribute('aria-label', 'Fascia ' + L(i) + ', ' + hd.textContent + ': ' + (v > 0 ? v + ' battiti al minuto' : 'nessun dato') + ', ' + text + (bars >= 0 ? ', segnale ' + sigText(i, q) : ''));
@@ -8997,6 +9093,7 @@ $('mvRuns').addEventListener('toggle', moveShow);
 bindHover('cv-lacc');
 segBind('accFs', v => { lab.accFs = +v; labSave(); const i = lab.i; if (lab.rec) { toast('Ferma la registrazione per cambiare la frequenza'); renderLab(); return; } if (i >= 0) pmdHalt(i, PMD_ACC, true).then(() => pmdStart(i, PMD_ACC)); });
 segBind('labCh', v => { if (lab.rec) { toast('Ferma la registrazione per cambiare fascia'); $('labCh').dataset.h = ''; renderLab(); return; } labLeave(); lab.i = +v; labEnter(); });
+$('labTry').addEventListener('click', () => { if (lab.i >= 0) pmdRetry(lab.i); });
 $('labKeys').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || lab.i < 0) return; const t = +b.dataset.t, st = sensors[lab.i].labSt[t]; if (st && st.state !== 'err') { if (t === PMD_ACC && mvWant(lab.i)) toast('L’accelerometro serve alla sessione in corso'); else pmdHalt(lab.i, t); } else pmdStart(lab.i, t); });
 $('memB').addEventListener('click', memTap);
 $('memMv').addEventListener('change', e => { cfg.mem.mv = e.target.checked; store.set(K.cfg, cfg); mvSync(); renderLayout(); });

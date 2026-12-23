@@ -62,7 +62,8 @@ Con più H10 un solo pulsante le avvia e le scarica tutte, ognuna per il suo atl
 Da sapere:
 
 - La fascia tiene una registrazione alla volta. ECG e accelerometro nella memoria non ci stanno.
-- La prima volta Android può chiedere di associare la fascia: accetta. Se l'avevi abbinata prima della versione 1.14, PalmHR ti propone **Abbina di nuovo**: Chrome deve autorizzare anche la memoria.
+- La prima volta Android può chiedere di associare la fascia: accetta, PalmHR prosegue da sola. Se l'avevi abbinata prima della versione 1.14, PalmHR ti propone **Abbina di nuovo**: Chrome deve autorizzare anche la memoria.
+- Se il collegamento alla memoria non riesce, vedi *Se la fascia non apre ECG, accelerometro o memoria*.
 - Avvia e scarica con lo stesso telefono: dal firmware 4.0.4 la H10 fa leggere una registrazione solo a chi l'ha avviata. Il firmware 4.2.0 corregge un difetto della registrazione in memoria: se la tua fascia ne ha uno tra 4.0.4 e 4.2.0 la scheda ti consiglia di aggiornarla con Polar Flow.
 - Scarica con la fascia ancora indossata: staccata dall'elastico chiude il collegamento dopo 45 s. Un'ora di FC pesa circa 5 KB.
 - La memoria della fascia si libera solo quando lo Storico ha confermato di aver salvato. Se il collegamento cade a metà la registrazione resta lì e si riprova.
@@ -78,6 +79,16 @@ Con una fascia Polar che trasmette i dati grezzi compaiono la scheda **Lab** e, 
 - **Verity Sense e OH1**: accelerometro, PPG e intervalli PPI; la Verity Sense anche giroscopio e magnetometro. Niente ECG.
 
 L'ECG scorre su una griglia come la carta standard (quadrato grande = 0,2 s), con finestra di 3, 6 o 10″, segnale **Filtrato** (0,5–40 Hz) o **Grezzo**, picchi R riconosciuti, intervalli RR in ms, FC, RMSSD su 60″ e ampiezza dell'onda R.
+
+### Se la fascia non apre ECG, accelerometro o memoria
+
+Con i firmware recenti la H10 ha la **Modalità sicura** accesa di serie: dà i dati protetti solo a un telefono associato.
+
+1. Quando Android chiede di associare la fascia, accetta. PalmHR aspetta fino a 40 s e poi riprova da sola qualche volta; nel Lab e nella scheda della memoria c'è anche **Riprova**.
+2. Chiudi Polar Flow e Polar Beat se sono aperti.
+3. Dal firmware 4.3.2 puoi spegnerla: **Polar Flow › Dispositivi › Polar H10 › Modalità sicura**. Da spenta la connessione non è crittografata.
+
+Se la fascia accetta il comando ma non manda dati, PalmHR riavvia il flusso fino a tre volte e poi te lo dice.
 
 ### Movimento: l'accelerometro tradotto in diretta
 
