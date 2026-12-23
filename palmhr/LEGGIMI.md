@@ -1,4 +1,4 @@
-# PalmHR 1.16 – web app installabile
+# PalmHR 1.17 – web app installabile
 
 Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
 
@@ -28,21 +28,34 @@ Con la demo, **+ Aggiungi una fascia simulata** arriva fino a 7 fasce: A e B sim
 
 ## Contagiri
 
-In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri mostra la FC come lo strumento di un'auto: ghiera in metallo, quadrante retroilluminato, lancetta con la sua ombra. **Tocca il quadrante per averlo a tutto schermo**, in verticale o in orizzontale; **Ruota** gira lo schermo anche con la rotazione automatica del telefono disattivata. Il disegno usa tutti i pixel dello schermo, quindi resta nitido a ogni grandezza.
+In **Live**, sopra le fasce, scegli **Cifre** o **Contagiri**. Il contagiri mostra la FC come lo strumento di un'auto, in sei stili tra cui scegliere. **Tocca il quadrante per averlo a tutto schermo**, in verticale o in orizzontale; **Ruota** gira lo schermo anche con la rotazione automatica del telefono disattivata. Il disegno usa tutti i pixel dello schermo, quindi resta nitido a ogni grandezza.
 
 - I numeri da 1 a 5 sono le zone, non le migliaia di giri: ogni numero sta all'inizio della sua zona, quindi con la lancetta oltre il 5 sei in Z5, dove comincia la linea rossa.
 - La scala interna riporta i bpm a cui inizia ogni zona; ai due estremi ci sono la FC a riposo (il minimo) e la FCmax (il fondo scala), presi dal profilo dell'atleta.
-- Le zone occupano archi uguali, anche con soglie personalizzate di ampiezza diversa. Il bordo si accende fino alla lancetta, ogni tratto con il colore della sua zona.
+- Le zone occupano archi uguali, anche con soglie personalizzate di ampiezza diversa. Il bordo si accende fino alla lancetta, ogni tratto con il colore della sua zona (nel Classico i colori sono fissi, in Ambra la luce è una sola).
 - Nel display ci sono i bpm, la zona e la percentuale della FCmax (o della FC di riserva, se le zone usano Karvonen).
-- La lancetta gialla sul bordo segna la FC massima della sessione. Il cuore rosso si accende in Z5, la batteria gialla quando la fascia è al 15% o meno.
+- Il piccolo indice sul bordo segna la FC massima della sessione. Il cuore rosso si accende in Z5, la batteria gialla quando la fascia è al 15% o meno.
 
-Con una fascia sola, sotto o accanto al contagiri ci sono cinque strumenti, in Live e a tutto schermo. Sul telefono il contagiri occupa tutta la larghezza e gli strumenti si vedono grandi, **due alla volta**: turbo con grassi e carboidrati, VO2 con temperatura muscolare, % FCmax con VO2. Per cambiarli scorri con il dito a destra o a sinistra, oppure tocca le frecce; PalmHR ricorda gli ultimi scelti. Su tablet e computer, se lo schermo è abbastanza grande, si vedono tutti insieme.
+### Stili
 
-- **Turbo del glicogeno**: la lancetta segna quanto glicogeno muscolare stai usando, in g/min; il display il totale in grammi; la tacca gialla il massimo raggiunto. Sotto, lo stesso consumo in cifre. Il totale avanza sempre: prima dell'avvio conta da quando la fascia è collegata, con la sessione riparte da zero, in pausa si ferma. A sessione finita il display mostra il consumo del momento (*g/min ora*) e il totale della sessione passa sotto. La spia del turbo si accende quando i carboidrati superano i grassi (oltre il crossover). Il rosso comincia dall'uso che corrisponde all'inizio di Z5.
-- **Grassi e carboidrati**: due lancette, gialla per i grassi e blu per i carboidrati, sulla stessa scala di kcal/min. Quando si sovrappongono sei al **crossover point**; il triangolo giallo sul bordo è la massima ossidazione di grassi. Nel display la FC a **FATmax** e quella al crossover: la riga FATmax si illumina quando sei entro il 10% dal massimo, la riga crossover quando l'hai superato. Sotto, i grammi al minuto di grassi (in giallo) e di carboidrati (in blu).
-- **Temperatura muscolare**: quadricipite a 3–4 cm di profondità, da 35 a 41 °C. Nei primi 4 minuti di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico (*Aerobico 62%*), poi torna *Temp. muscolo*. Arco blu sotto 37,5 °C (muscolo ancora freddo), rosso da 40 °C. Continua a muoversi in pausa e a sessione finita, così vedi il muscolo che si raffredda, e se ti sei scaldato con la fascia collegata prima di avviare la sessione parte già da lì.
+Tocca **Stile** (in Live sopra le fasce, a tutto schermo tra i pulsanti): si apre una striscia di miniature e il quadrante cambia appena ne tocchi una. Cambiano tutti gli strumenti insieme, con qualunque numero di fasce, e la scelta resta per le volte dopo. Numeri, scale e formule sono gli stessi in tutti gli stili.
+
+| Stile | Com'è |
+|---|---|
+| Sport | ghiera in metallo, fondo nero, lancetta rossa illuminata; quello di partenza |
+| Classico | strumento da gran turismo anni Sessanta: ghiera cromata, scala avorio, bpm su rulli come un contachilometri |
+| Corsa | cruscotto da gara: carbonio, tacche gialle, corona di LED che si accende fino alla lancetta, cifre a segmenti |
+| Digitale | niente lancetta: barre che si riempiono nel colore della zona e bpm grandi al centro, i più facili da leggere da lontano |
+| Ambra | retroilluminazione arancio degli anni Ottanta: un colore solo e poca luce, adatto al buio |
+| Bianco | fondo chiaro e display a cristalli liquidi: il più leggibile sotto il sole |
+
+Con una fascia sola, sotto o accanto al contagiri ci sono cinque strumenti, in Live e a tutto schermo. Sul telefono il contagiri occupa tutta la larghezza e gli strumenti si vedono grandi, **due alla volta**: VO2max con turbo del glicogeno, grassi e carboidrati con temperatura muscolare, % FCmax con VO2max. Per cambiarli scorri con il dito a destra o a sinistra, oppure tocca le frecce; PalmHR ricorda gli ultimi scelti. Su tablet e computer, se lo schermo è abbastanza grande, si vedono tutti insieme.
+
+- **Turbo del glicogeno**: la lancetta segna quanto glicogeno muscolare stai usando, in g/min; il display il totale in grammi; l'indice sul bordo il massimo raggiunto. Sotto, lo stesso consumo in cifre. Il totale avanza sempre: prima dell'avvio conta da quando la fascia è collegata, con la sessione riparte da zero, in pausa si ferma. A sessione finita il display mostra il consumo del momento (*g/min ora*) e il totale della sessione passa sotto. La spia del turbo si accende quando i carboidrati superano i grassi (oltre il crossover). Il rosso comincia dall'uso che corrisponde all'inizio di Z5.
+- **Grassi e carboidrati**: due lancette, una per i grassi e una per i carboidrati (gialla e blu nello stile Sport), sulla stessa scala di kcal/min. Quando si sovrappongono sei al **crossover point**; il triangolo sul bordo è la massima ossidazione di grassi. Nel display la FC a **FATmax** e quella al crossover: la riga FATmax si illumina quando sei entro il 10% dal massimo, la riga crossover quando l'hai superato. Sotto, i grammi al minuto di grassi e di carboidrati, nei colori delle due lancette.
+- **Temperatura muscolare**: quadricipite a 3–4 cm di profondità, da 35 a 41 °C. Nei primi 4 minuti di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico (*Aerobico 62%*), poi torna *Temp. muscolo*. Il primo arco, fino a 37,5 °C, è il muscolo ancora freddo; il rosso parte da 40 °C. Continua a muoversi in pausa e a sessione finita, così vedi il muscolo che si raffredda, e se ti sei scaldato con la fascia collegata prima di avviare la sessione parte già da lì.
 - **% FCmax**: la FC in percentuale della FCmax dell'atleta, con la fascia rossa dall'inizio di Z5. La scritta dice se la FCmax è stimata.
-- **VO2**: il consumo di ossigeno del momento in ml/kg/min, stimato dalla FC con %FCR = %VO2R (Swain e Leutholtz, 1997): sale e scende con la FC. La zona rossa comincia al **VO2max**, scritto sotto, misurato oppure stimato da peso, altezza, età e sesso (vedi *VO2max misurato o stimato*). Il VO2max è il tetto dell'atleta e non cambia durante l'allenamento. La relazione vale a ritmo costante: all'inizio e nei cambi di ritmo la FC è in ritardo, quindi anche il VO2.
+- **VO2max**: il numero grande è il VO2 del momento in ml/kg/min, stimato dalla FC con %FCR = %VO2R (Swain e Leutholtz, 1997): sale e scende con la FC e arriva al massimo insieme alla FCmax. Accanto, *max* è il VO2max dell'atleta, dove comincia la zona rossa: misurato, oppure stimato da FC a riposo, peso, altezza, età, sesso e attività (vedi *VO2max misurato o stimato*). Il massimo non cambia mentre ti alleni, cambia quando cambiano i dati del profilo, per esempio la FC a riposo. Sotto, la percentuale del VO2max. La relazione vale a ritmo costante: all'inizio e nei cambi di ritmo la FC è in ritardo, quindi anche il VO2.
 
 Glicogeno, grassi e carboidrati richiedono peso ed età: se manca un dato, un pulsante porta al campo da compilare. Come sono calcolati è spiegato in *Substrati energetici* e *Temperatura muscolare*.
 
@@ -168,17 +181,30 @@ Nel profilo, **FC massima** può essere **Misurata** (la inserisci tu) o **Stima
 
 ### VO2max misurato o stimato
 
-Nel profilo, **VO2max** può essere **Misurato** (da un test) o **Stimato**. La stima predefinita usa **peso, altezza, età e sesso**:
+Nel profilo, **VO2max** può essere **Misurato** (da un test) o **Stimato**. La stima predefinita, dai 18 anni, usa **FC a riposo, peso, altezza, età, sesso e attività aerobica**. È il modello della NASA in Jurca et al. (2005, [10.1016/j.amepre.2005.06.004](https://doi.org/10.1016/j.amepre.2005.06.004)):
 
-| Età | Formula | Note |
+VO2max = 3,5 × (18,07 + 2,77 se uomo − 0,10 × età − 0,17 × BMI − 0,03 × FC a riposo + attività)
+
+| Attività aerobica nel profilo | Valore |
+|---|---|
+| Quasi nessuna | 0 |
+| Leggera, 5 giorni o più a settimana | 0,32 |
+| 20–60 minuti a settimana | 1,06 |
+| 1–3 ore a settimana | 1,76 |
+| Oltre 3 ore a settimana (di partenza) | 3,03 |
+
+È stato ricavato su persone tra 20 e 70 anni con un test massimale; l'errore standard è di 1,45 MET, circa 5 ml/kg/min. Dieci battiti in meno a riposo valgono circa 1 ml/kg/min in più: conta di più quanto ti alleni. Misura la FC a riposo da sdraiato, appena sveglio; dopo un test HRV a riposo PalmHR propone di usare quella appena misurata.
+
+Le altre formule, da scegliere in **Stima da**:
+
+| Dati | Formula | Note |
 |---|---|---|
-| dai 18 anni | 45,2 − 0,35 × età − 10,9 × sesso (1 uomo, 2 donna) − 0,15 × peso in libbre + 0,68 × altezza in pollici − 0,46 | registro FRIEND, sul nastro (de Souza e Silva et al., 2018): 10.881 persone sane tra 20 e 85 anni, R² = 0,62, errore standard 6,6 ml/kg/min |
-| 12–17 anni, maschi | (−0,297 × altezza² + 105,9 × altezza + 36,6 × peso − 8660) ÷ peso | cm e kg; cicloergometro, ragazzi sani non agonisti (Blanchard et al., 2018) |
+| Peso, altezza, età, sesso, dai 18 anni | 45,2 − 0,35 × età − 10,9 × sesso (1 uomo, 2 donna) − 0,15 × peso in libbre + 0,68 × altezza in pollici − 0,46 | registro FRIEND, sul nastro (de Souza e Silva et al., 2018): 10.881 persone sane tra 20 e 85 anni, R² = 0,62, errore standard 6,6 ml/kg/min |
+| 12–17 anni, maschi | (−0,297 × altezza² + 105,9 × altezza + 36,6 × peso − 8660) ÷ peso | cm e kg; cicloergometro, ragazzi sani non agonisti (Blanchard et al., 2018). Sotto i 18 anni prende il posto delle due formule per adulti |
 | 12–17 anni, femmine | (−0,244 × altezza² + 86,8 × altezza + 14,7 × peso − 6424) ÷ peso | come sopra |
+| FCmax e FC a riposo | 15,3 × FCmax ÷ FC a riposo, 14,5 nelle donne | Uth et al. (2004); ha senso solo con una FC a riposo misurata bene |
 
-Sotto i 12 anni non c'è una stima da questi dati. In alternativa puoi scegliere **FCmax e FC a riposo** (Uth et al., 2004: 15,3 × FCmax ÷ FC a riposo, 14,5 nelle donne), che ha senso solo con una FC a riposo misurata bene.
-
-Le formule da peso, altezza ed età danno il valore medio di persone sane non agoniste: chi si allena molto di solito sta più in alto, e sul singolo l'errore è di circa 7 ml/kg/min. Appena hai un VO2max misurato, usa quello. Il valore del profilo serve anche per i substrati energetici; se per la stima scelta manca un dato, lì si usa quella di Uth.
+Sotto i 12 anni non c'è una stima da peso e altezza. Sono valori medi di gruppi: sul singolo atleta l'errore è di 5–7 ml/kg/min e chi è molto allenato può stare più in alto. Appena hai un VO2max misurato, usa quello. Il valore del profilo serve anche per i substrati energetici; se per la stima scelta manca un dato, lì si usa quella di Uth.
 
 Durante la registrazione le due scelte valgono per la sessione in corso, quindi puoi correggerle senza fermarla. Prima dell'avvio e dopo **Stop** valgono per la prossima sessione: quella appena terminata compare sopra, con **Modifica** per cambiarne atleta o tipo.
 
@@ -303,7 +329,7 @@ Scheda **HRV**. Con una fascia che trasmette gli intervalli RR (es. Polar H10; s
 
 1. **Parametri**: atleta, fascia, posizione (supino, seduto, in piedi), durata (1′, 2′, 3′, 5′, 10′), stabilizzazione prima della misura (0″–2′), correzione degli artefatti (automatica, oppure a soglia da molto bassa 450 ms a molto forte 50 ms, come in Kubios, o nessuna) e detrending (smoothness priors, λ = 500). Le scelte restano per i test successivi.
 2. **Test**: schermo acceso, tempo, FC, RMSSD in diretta, battiti registrati e corretti, tachogramma degli ultimi battiti. Dopo almeno 1′ di misura puoi terminare prima.
-3. **Risultati**: valutazione, RMSSD, lnRMSSD, FC media, SDNN; scale di PNS index, SNS index e indice di stress con le fasce normali; tachogramma con i battiti corretti; misure nel tempo (RR medio, SDNN, FC media, DS, minima e massima, RMSSD, NN50, pNN50, indice triangolare, TINN), in frequenza (spettro di Welch con picchi e potenze VLF, LF, HF in ms² e %, ln, unità normalizzate, LF/HF, potenza totale, respirazione stimata dal picco HF) e non lineari (Poincaré con SD1, SD2 e SD2/SD1, ApEn, SampEn, DFA α1 e α2). Avvisi sulla qualità: durata breve, oltre il 5% di battiti corretti, FC non stabile.
+3. **Risultati**: valutazione, RMSSD, lnRMSSD, FC media, SDNN; scale di PNS index, SNS index e indice di stress con le fasce normali; tachogramma con i battiti corretti; misure nel tempo (RR medio, SDNN, FC media, DS, minima e massima, RMSSD, NN50, pNN50, indice triangolare, TINN), in frequenza (spettro di Welch con picchi e potenze VLF, LF, HF in ms² e %, ln, unità normalizzate, LF/HF, potenza totale, respirazione stimata dal picco HF) e non lineari (Poincaré con SD1, SD2 e SD2/SD1, ApEn, SampEn, DFA α1 e α2). Avvisi sulla qualità: durata breve, oltre il 5% di battiti corretti, FC non stabile. Se la FC media è diversa dalla FC a riposo del profilo, un tocco la aggiorna, e con lei il VO2max stimato, le zone Karvonen e il TRIMP di Banister. Con i sensori che ricavano gli RR dalla media, senza misurare ogni battito, il test non si salva e PalmHR lo dice.
 4. **Valutazione**: lnRMSSD rispetto alla tua linea di base (media di 7 giorni e suo CV; fascia normale = media ± 0,5 DS delle 4 settimane precedenti, con il primo test di ogni giorno nella stessa posizione) e PNS e SNS index rispetto ai valori normali di popolazione. Sono indicazioni per l'allenamento, non una diagnosi.
 5. **Storico dei test**: per atleta e posizione, con media di 7 giorni, CV e stato rispetto alla norma; andamento di lnRMSSD (con fascia normale), RMSSD, FC, PNS, SNS e indice di stress; ogni test si riapre, si **Rianalizza** con altri parametri (gli RR registrati restano), si elimina. **Esporta RR (Kubios)** salva gli intervalli in un file di testo da aprire con Kubios HRV, **Esporta risultati** tutti i parametri in CSV, **Esporta tutti i test** lo storico in CSV.
 
@@ -361,4 +387,4 @@ La cartella funziona su qualsiasi hosting statico in https, per esempio GitHub P
 
 CSV a 1 Hz: `tempo_s;data_ora;fc_A_bpm;fc_B_bpm;…;zona_A;zona_B;…;giro`, una colonna di FC e una di zona per fascia, dalla A fino all'ultima fascia con dati (almeno A e B; cella vuota = dato assente; zona 0 = sotto Z1). CSV RR: `sensore;data_ora;rr_ms`. TCX: FC al secondo, un giro per esercizio, un file per atleta.
 
-Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); VO2max da peso, altezza ed età secondo de Souza e Silva et al. (2018) e, tra 12 e 17 anni, Blanchard et al. (2018, con la correzione del 2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000); movimento nella sessione secondo Schimpchen et al. (2023, [10.5114/biolsport.2023.124850](https://doi.org/10.5114/biolsport.2023.124850)), Akubat et al. (2018, [10.3390/sports6020044](https://doi.org/10.3390/sports6020044)), Shushan et al. (2023, [10.1186/s40798-023-00564-w](https://doi.org/10.1186/s40798-023-00564-w)) e Barak et al. (2011, *J Sports Sci Med* 10(2):369–375); test ortostatico secondo Bourdillon et al. (2017, [10.3389/fnins.2017.00456](https://doi.org/10.3389/fnins.2017.00456)) e Schmitt et al. (2013, [10.1371/journal.pone.0071588](https://doi.org/10.1371/journal.pone.0071588)).
+Riferimenti degli indicatori: FCmax dall'età secondo Tanaka et al. (2001), Gellish et al. (2007), Gulati et al. (2010), Nes et al. (2013) e, sotto i 18 anni, Cicone et al. (2019); VO2max da FC a riposo, peso, altezza, età, sesso e attività secondo Jurca et al. (2005), da peso, altezza ed età secondo de Souza e Silva et al. (2018) e, tra 12 e 17 anni, Blanchard et al. (2018, con la correzione del 2019); TRIMP di Edwards (1993), Banister (1991) e Stagno et al. (2007); sRPE di Foster et al. (2001); spesa energetica dalla FC secondo Keytel et al. (2005), stima indicativa; RMSSD con esclusione di RR fuori 300–2000 ms e variazioni tra battiti oltre il 20%; recupero della FC secondo Imai et al. (1994); DFA α1 secondo Peng et al. (1995) e Rogers et al. (2021); Poincaré secondo Brennan et al. (2001); carico nel tempo secondo Williams et al. (2017), Gabbett (2016), Impellizzeri et al. (2020) e Foster (1998); prontezza secondo Plews et al. (2013), Vesterinen et al. (2016) ed Esco e Flatt (2014); concordanza secondo Bland e Altman (1986), Lin (1989), McBride (2005) e Hopkins (2000); movimento nella sessione secondo Schimpchen et al. (2023, [10.5114/biolsport.2023.124850](https://doi.org/10.5114/biolsport.2023.124850)), Akubat et al. (2018, [10.3390/sports6020044](https://doi.org/10.3390/sports6020044)), Shushan et al. (2023, [10.1186/s40798-023-00564-w](https://doi.org/10.1186/s40798-023-00564-w)) e Barak et al. (2011, *J Sports Sci Med* 10(2):369–375); test ortostatico secondo Bourdillon et al. (2017, [10.3389/fnins.2017.00456](https://doi.org/10.3389/fnins.2017.00456)) e Schmitt et al. (2013, [10.1371/journal.pone.0071588](https://doi.org/10.1371/journal.pone.0071588)).

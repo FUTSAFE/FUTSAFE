@@ -39,8 +39,8 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 })();
 </script>
 <title>PalmHR – monitor FC</title>
-<meta name="application-name" content="PalmHR 1.16">
-<meta name="version" content="1.16.0">
+<meta name="application-name" content="PalmHR 1.17">
+<meta name="version" content="1.17.0">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -326,17 +326,18 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .dist .more{float:right}
 </style>
 
-<div class="vbar"><span class="n" id="vN"></span><span class="seg" id="viewSeg" role="group" aria-label="Vista della frequenza cardiaca"><button type="button" data-v="num" aria-pressed="true">Cifre</button><button type="button" data-v="tach" aria-pressed="false">Contagiri</button></span></div>
+<div class="vbar"><span class="n" id="vN"></span><button class="lnk" id="styB" type="button" aria-haspopup="dialog" hidden>Stile: <span id="styN">Sport</span></button><span class="seg" id="viewSeg" role="group" aria-label="Vista della frequenza cardiaca"><button type="button" data-v="num" aria-pressed="true">Cifre</button><button type="button" data-v="tach" aria-pressed="false">Contagiri</button></span></div>
 <div class="sensors" id="sensors"></div>
 <div class="lmini" id="lmini" hidden><figure class="gz gz3" id="lvf3" role="img"><canvas id="lvg3" aria-hidden="true"></canvas><figcaption id="lvc3" aria-hidden="true"></figcaption></figure><figure class="gz gz4" id="lvf4" role="img"><canvas id="lvg4" aria-hidden="true"></canvas><figcaption id="lvc4" aria-hidden="true"></figcaption></figure><figure class="gz gz0" id="lvf0" role="img"><canvas id="lvg0" aria-hidden="true"></canvas><figcaption id="lvc0" aria-hidden="true"></figcaption></figure><figure class="gz gz2" id="lvf2" role="img"><canvas id="lvg2" aria-hidden="true"></canvas><figcaption id="lvc2" aria-hidden="true"></figcaption></figure><figure class="gz gz1" id="lvf1" role="img"><canvas id="lvg1" aria-hidden="true"></canvas><figcaption id="lvc1" aria-hidden="true"></figcaption></figure><div class="dnav" id="lNav"><button type="button" id="lPrev" aria-label="Strumenti precedenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><button type="button" id="lNext" aria-label="Strumenti successivi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="lnk" id="lvAdd" type="button" hidden></button><details class="more method" id="lvHow"><summary>Come leggere gli strumenti piccoli</summary><ul>
+<li><b>Stile.</b> Sei quadranti tra cui scegliere, qui e a tutto schermo. Cambiano disegno e colori, non i numeri.</li>
 <li>Sul telefono ne vedi due alla volta: scorri con il dito, o tocca le frecce, per passare agli altri. PalmHR ricorda gli ultimi che hai scelto.</li>
-<li><b>Turbo, glicogeno.</b> La lancetta segna i grammi di glicogeno muscolare che stai usando al minuto, il display il totale, la tacca gialla il massimo. Il totale conta da quando la fascia è collegata e riparte da zero quando avvii la sessione; a sessione finita il display passa al consumo del momento e il totale resta scritto sotto. La spia del turbo si accende quando i carboidrati superano i grassi; il rosso parte da Z5.</li>
-<li><b>Grassi e carboidrati.</b> Due lancette sulla stessa scala di kcal/min: quando si sovrappongono sei al crossover point. Il triangolo giallo è la massima ossidazione di grassi. Nel display la FC a FATmax e al crossover: la riga si illumina quando sei nella zona FATmax (entro il 10% dal massimo) o oltre il crossover.</li>
-<li><b>VO2.</b> Il consumo di ossigeno di questo momento in ml/kg/min, stimato dalla FC: sale e scende con lei. La zona rossa comincia al VO2max, scritto sotto: è il tuo tetto, preso da un test o stimato da peso, altezza ed età, e durante l’allenamento non cambia. Nei cambi di ritmo la FC arriva in ritardo, quindi anche il VO2.</li>
-<li><b>Temperatura muscolare.</b> Quadricipite a 3–4 cm. Nei primi 4′ di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico: finché non è completo il muscolo produce meno calore. Blu sotto 37,5 °C: muscolo ancora freddo. Rosso da 40 °C.</li>
+<li><b>Turbo, glicogeno.</b> La lancetta segna i grammi di glicogeno muscolare che stai usando al minuto, il display il totale, l’indice sul bordo il massimo. Il totale conta da quando la fascia è collegata e riparte da zero quando avvii la sessione; a sessione finita il display passa al consumo del momento e il totale resta scritto sotto. La spia del turbo si accende quando i carboidrati superano i grassi; il rosso parte da Z5.</li>
+<li><b>Grassi e carboidrati.</b> Due lancette sulla stessa scala di kcal/min: quando si sovrappongono sei al crossover point. Il triangolo sul bordo è la massima ossidazione di grassi. Nel display la FC a FATmax e al crossover: la riga si illumina quando sei nella zona FATmax (entro il 10% dal massimo) o oltre il crossover.</li>
+<li><b>VO2max.</b> Il numero grande è il VO2 di adesso in ml/kg/min, stimato dalla FC: sale e scende con lei e arriva al massimo insieme alla FCmax. Accanto c’è il VO2max dell’atleta, da un test o stimato da FC a riposo, peso, altezza, età, sesso e attività: la zona rossa comincia lì. Se cambia la FC a riposo cambia anche la stima. Nei cambi di ritmo la FC arriva in ritardo, quindi anche il VO2.</li>
+<li><b>Temperatura muscolare.</b> Quadricipite a 3–4 cm. Nei primi 4′ di esercizio la didascalia mostra quanto è attivo il metabolismo aerobico: finché non è completo il muscolo produce meno calore. Il primo arco, fino a 37,5 °C, è il muscolo ancora freddo; il rosso parte da 40 °C.</li>
 <li>Sono stime dalla FC, non misure. FATmax e crossover sono medie di gruppo: se li hai da un test, inseriscili in Impostazioni. La temperatura non conosce clima e abbigliamento; sui valori misurati negli studi l’errore è di circa 0,2 °C in media, fino a 0,4. Formule e fonti in Grafici › Energia e nelle Impostazioni.</li>
 </ul></details></div>
-<p class="tnote">Tocca il contagiri per vederlo a tutto schermo. I numeri sono le zone, il fondo scala è la FCmax. Lancetta gialla: massima della sessione. Cuore acceso: Z5.</p>
+<p class="tnote">Tocca il contagiri per vederlo a tutto schermo. I numeri sono le zone, il fondo scala è la FCmax. L’indice sul bordo è la massima della sessione, il cuore si accende in Z5.</p>
 <button class="btn soft addsens" id="addSens" type="button" hidden>+ Collega la seconda fascia</button>
 
 <div class="card ses">
@@ -598,7 +599,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <summary>Come viene stimato</summary>
     <ul>
     <li>Energia dalla FC con le equazioni di Keytel et al. (2005); con un VO2max misurato si usa la versione che lo comprende.</li>
-    <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza un VO2max misurato si usa quello stimato nel profilo: da peso, altezza, età e sesso (de Souza e Silva et al., 2018; tra 12 e 17 anni Blanchard et al., 2018) o dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
+    <li>Intensità: la % di FC di riserva corrisponde alla % di VO2 di riserva (Swain e Leutholtz, 1997). Senza un VO2max misurato si usa quello stimato nel profilo: da FC a riposo, peso, altezza, età, sesso e attività (Jurca et al., 2005), senza FC (de Souza e Silva et al., 2018; tra 12 e 17 anni Blanchard et al., 2018) o dal rapporto FCmax/FC a riposo (Uth et al., 2004).</li>
     <li>Quota di grassi e carboidrati: dipende dall’intensità con una curva che ha un massimo (FATmax), calibrata sui valori normativi dei test FATmax (Maunder et al., 2018), e si azzera intorno all’86% del VO2max (Achten e Jeukendrup, 2003). Durata, sesso, età, VO2max e alimentazione la spostano con i coefficienti del modello II di Rothschild et al. (2022). RER convertito in quote di energia secondo Gan et al. (2025).</li>
     <li>FATmax è la FC a cui bruci più grassi in g/min; il crossover point è la FC oltre la quale i carboidrati danno più energia dei grassi. Dopo i primi 10′ si spostano verso l’alto con la durata. Se li hai misurati, inseriscili in Impostazioni.</li>
     <li>Glicogeno muscolare: circa il 76% dei carboidrati ossidati dal 44% del VO2max in su (van Loon et al., 2001), meno sotto; il resto è glucosio del sangue. Non conta la parte trasformata in lattato: negli sprint e oltre la seconda soglia l’uso vero è più alto.</li>
@@ -752,6 +753,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
   <h2 style="margin:0" id="hvResT">Risultati</h2>
   <p class="note" id="hvResSub" style="margin-top:4px"></p>
   <div class="verdict" id="hvVerdict"></div>
+  <button class="lnk hvrest" id="hvRest" type="button" hidden></button>
   <div id="hvOrt" hidden>
     <table class="mvr ortt"><tbody id="hvOrtT"></tbody></table>
     <div class="kpis" id="k-ort"></div>
@@ -1078,7 +1080,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.16 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.17 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -1121,8 +1123,8 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .gz figcaption{font-size:17px;line-height:23px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gz figcaption.w{color:var(--warn);font-weight:700}
 .gz figcaption b{color:var(--ink)}
-.gz figcaption .fa{color:#F5A81C}
-.gz figcaption .ca{color:#5BAAFB}
+.gz figcaption .fa{color:var(--fa,#F5A81C)}
+.gz figcaption .ca{color:var(--ca,#5BAAFB)}
 .lmini .gz{grid-column:span 2}
 .lmini .gz3,.lmini .gz4{grid-column:span 3}
 @media (max-width:699px),(max-height:699px){
@@ -1224,7 +1226,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 }
 @media (prefers-reduced-motion:no-preference){.disp.tach .xt,.disp.tach .gz canvas{animation:ign .6s ease-out}}
 @keyframes ign{0%{opacity:0}30%{opacity:.25}100%{opacity:1}}
-@media (orientation:landscape) and (max-width:840px){.disp.tach.one #dView{display:none}.disp.tach.one .dtime{font-size:34px}}
+@media (orientation:landscape) and (max-width:840px){.disp.tach.one .dtime{font-size:34px}}
 .disp.tach .dgrid.many .xt{width:var(--ds);height:var(--ds)!important;flex:none;contain:none}
 @media (orientation:landscape) and (min-height:600px){.disp.tach.one .gz0,.disp.tach.one .gz1,.disp.tach.one .gz2,.disp.tach.one .trips{margin-bottom:calc(var(--vh)*9)}}
 /* telefono: contagiri a tutta larghezza e due strumenti grandi alla volta */
@@ -1275,6 +1277,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
     <span class="dtime" id="dTime">00:00</span>
     <span class="dbtn"><button class="btn soft" id="dLap" type="button" aria-label="Nuovo giro" hidden>⚑<span> Giro</span></button>
     <button class="btn soft" id="dView" type="button">Contagiri</button>
+    <button class="btn soft" id="dSty" type="button" aria-haspopup="dialog" hidden>Stile</button>
     <button class="btn soft" id="dRot" type="button">Ruota</button></span>
     <span class="dwho"><b id="dsA"></b><span id="dsB"></span></span>
     <button class="fsb" type="button" aria-label="Esci dallo schermo intero"></button>
@@ -1302,6 +1305,50 @@ dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margi
 #toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--on);padding:11px 15px;font-size:17px;font-weight:700;line-height:1.25;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(calc(var(--vw)*100) - 32px);width:max-content;z-index:60}
 #toast.on{opacity:1}
 </style>
+<style>
+/* stili dei contagiri: striscia di miniature sotto il quadrante */
+.vbar .lnk{font-size:17px;white-space:nowrap}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#000;border-top:3px solid var(--ink);padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+.sheet .shh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.sheet h3{margin:0;font-size:21px;line-height:1.1}
+.sheet .shh .btn{min-height:44px}
+.sheet .shl{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+.sheet .shl::-webkit-scrollbar{display:none}
+.sheet .shl button{flex:none;width:clamp(96px,calc(var(--vw)*27),132px);background:none;border:1px solid var(--line);color:var(--ink2);padding:8px 6px 7px;font-weight:700;font-size:17px;line-height:1.1}
+.sheet .shl button[aria-pressed=true]{background:var(--ink);color:var(--on);border-color:var(--ink)}
+.sheet .shl button:focus-visible{outline-offset:-4px}
+.sheet .shl canvas{display:block;width:100%;height:auto!important;min-height:0!important;flex:none;aspect-ratio:1;margin-bottom:6px}
+@media (orientation:landscape) and (max-height:560px){
+  .sheet{display:flex;align-items:center;gap:14px;padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+  .sheet .shh{flex-direction:column;align-items:flex-start;margin:0;flex:none;width:92px}
+  .sheet h3{font-size:18px}
+  .sheet .shl{margin:0;padding:0}
+  .sheet .shl button{width:96px;font-size:15px;padding:6px 5px}
+}
+/* il tasto Stile nel display: in orizzontale i tasti stanno in una riga accanto al quadrante, e se manca posto escono prima «Cifre» poi la parola «Giro» */
+.disp.tach .dbtn{gap:8px}
+.disp.tach .dbtn .btn{padding-left:8px;padding-right:8px}
+.disp.tach.one.noname .dwho b{display:none}
+@media (orientation:landscape){
+  .disp.tach.one .dbtn{gap:6px}
+  .disp.tach.one .dbtn .btn{min-width:50px;padding:0 5px}
+  .disp.tach.one.b4 #dView,.disp.tach.one.b3 #dLap span{display:none}
+  .disp.tach.one.b3 #dLap{min-width:42px}
+  .disp.tach.two #dSty{position:absolute;top:40px;left:50%;transform:translateX(-50%);min-height:40px}
+}
+@media (orientation:landscape) and (min-width:1000px){.disp.tach.one .dbtn{gap:10px}.disp.tach.one .dbtn .btn{min-width:78px}}
+@media (orientation:landscape) and (max-width:780px){.disp.tach.two .dtop{gap:8px}.disp.tach.two .dtime{font-size:30px}}
+.disp.tach.one.zoom .gz{margin-bottom:0}          /* i due strumenti alla stessa altezza anche sui tablet */
+/* scheda Sessione: lo stato sta accanto al titolo, così dopo la prima ora non copre i secondi */
+.ses .top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px}
+.ses .top>div{display:contents}
+.ses .top .lbl{grid-area:1/1}
+.ses .top .pill{grid-area:1/2}
+.ses .top .timer{grid-area:2/1;white-space:nowrap}
+.ses .top .fsb{grid-area:2/2;justify-self:end;align-self:end}
+.hvrest{margin-top:12px}
+</style>
+<div class="sheet" id="stySheet" role="dialog" aria-label="Stile dei contagiri" hidden><div class="shh"><h3>Stile dei contagiri</h3><button class="btn soft" id="styX" type="button">Fatto</button></div><div class="shl" id="styL" role="group" aria-label="Stili"></div></div>
 <nav role="tablist" aria-label="Schede">
   <button type="button" role="tab" id="t-live" aria-selected="true">Live</button>
   <button type="button" role="tab" id="t-chart" aria-selected="false">Grafici</button>
@@ -1334,7 +1381,7 @@ function hrMaxEst(age, form) { const f = HRMAX_F[form] || HRMAX_F.tanaka; return
 
 function defaultProfile(name) {
   return {athlete: name || 'Atleta', model: 0, hrMax: 190, hrRest: 60, pct: [50, 60, 70, 80, 90], bpm: [95, 114, 133, 152, 171], sex: 'M', weight: null, height: null, age: null, hrSrc: 'mis', hrForm: 'tanaka',
-    vo2max: null, voForm: 'ant', fatHr: null, crossHr: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
+    vo2max: null, voForm: 'fc', act: 4, fatHr: null, crossHr: null, choDay: 5, fatDay: 1.2, choPre: 0, choDuring: 0};
 }
 function validBpm(v) { return v >= MIN_BPM && v <= MAX_BPM; }
 /* Limite inferiore (incluso) di Z1..Z5. Modelli: 0 = % FCmax, 1 = % FC di riserva (Karvonen), 2 = bpm. */
@@ -1539,14 +1586,22 @@ function vo2maxAnt(p) {
   if (age >= 18) return 45.2 - 0.35 * age - 10.9 * (f ? 2 : 1) - 0.15 * w * 2.20462 + 0.68 * h / 2.54 - 0.46;
   return (f ? -0.244 * h * h + 86.8 * h + 14.7 * w - 6424 : -0.297 * h * h + 105.9 * h + 36.6 * w - 8660) / w;
 }
+/* VO2max senza test da FC a riposo, peso, altezza, età, sesso e attività aerobica settimanale (act 0–4): modello NASA di Jurca et al. (2005; adulti tra
+   20 e 70 anni, VO2max misurato con un test massimale, errore standard 1,45 MET, cioè 5,1 ml/kg/min). Sotto i 18 anni la formula per ragazzi. */
+const VO_ACT = [0, 0.32, 1.06, 1.76, 3.03];
+function vo2maxFc(p) {
+  const {age, weight: w, height: h} = p;
+  if (!(w > 0) || !(h > 0) || !(age >= 18)) return vo2maxAnt(p);
+  return 3.5 * (18.07 + (p.sex === 'F' ? 0 : 2.77) - 0.1 * age - 0.17 * w / (h / 100) ** 2 - 0.03 * p.hrRest + VO_ACT[p.act ?? 4]);
+}
 /* Dati che mancano per la stima da peso, altezza ed età (vuoto se non servono). */
 function vo2Miss(p) { return p.vo2max != null || p.voForm === 'uth' ? [] : ['weight', 'height', 'age'].filter(k => p[k] == null); }
 /* VO2max da usare: misurato, altrimenti stimato con la formula scelta; se per quella mancano dati, dal rapporto tra FCmax e FC a riposo.
    miss = true: la stima chiesta non si può ancora fare. */
 function vo2Info(p) {
   if (p.vo2max != null) return {v: p.vo2max, src: 'mis', miss: false};
-  const a = p.voForm === 'uth' ? null : vo2maxAnt(p);
-  return a !== null ? {v: a, src: p.age >= 18 ? 'friend' : 'blanchard', miss: false} : {v: vo2maxEst(p), src: 'uth', miss: p.voForm !== 'uth'};
+  const fc = p.voForm === 'fc', a = p.voForm === 'uth' ? null : fc ? vo2maxFc(p) : vo2maxAnt(p);
+  return a !== null ? {v: Math.max(12, a), src: p.age < 18 ? 'blanchard' : fc ? 'jurca' : 'friend', miss: false} : {v: vo2maxEst(p), src: 'uth', miss: p.voForm !== 'uth'};
 }
 function vo2maxOf(p) { return vo2Info(p).v; }
 function pctVo2max(p, hr) {
@@ -1573,7 +1628,7 @@ const FUEL_STD = {a: 0, b: 1, rest: FAT_CURVE.rest, min: FAT_CURVE.min, n: FAT_C
 let fuelMemo = {k: '', v: null};
 function fuelCal(p) {
   if (p.fatHr == null && p.crossHr == null) return FUEL_STD;
-  const key = [p.hrMax, p.hrRest, p.sex, p.age, p.weight, p.height, p.vo2max, p.voForm, p.choDay, p.fatDay, p.choPre, p.fatHr, p.crossHr].join('|');
+  const key = [p.hrMax, p.hrRest, p.sex, p.age, p.weight, p.height, p.vo2max, p.voForm, p.act, p.choDay, p.fatDay, p.choPre, p.fatHr, p.crossHr].join('|');
   if (fuelMemo.k === key) return fuelMemo.v;
   const own = Object.assign({}, p, {fatHr: null, crossHr: null, choDuring: 0}), e = hr => Math.max(0.1, kcalMin(p, hr));
   const est = fuelPoints(own, 0) || {fat: Math.round((p.hrRest + p.hrMax) / 2)};
@@ -2455,6 +2510,12 @@ function pnsSns(r) {
   return {pns: (z(r.meanRR, KUBIOS_N.rr) + z(r.rmssd, KUBIOS_N.rmssd) + z(s1, KUBIOS_N.sd1)) / 3, sns: (z(r.meanHR, KUBIOS_N.hr) + z(r.stress, KUBIOS_N.si) + z(s2, KUBIOS_N.sd2)) / 3};
 }
 /* Analisi completa di un test: rr0 = intervalli RR registrati (ms); opts = {corr, detrend}. */
+/* Alcuni sensori non misurano ogni battito: ricavano gli RR dalla media e ne mandano quasi tutti uguali al precedente. Con gli RR veri succede di rado. */
+function rrFlat(rr) {
+  let n = 0;
+  for (let i = 1; i < rr.length; i++) if (Math.abs(rr[i] - rr[i - 1]) < 1) n++;
+  return rr.length > 30 && n > 0.6 * (rr.length - 1);
+}
 function hrvAnalyze(rr0, opts) {
   const o = Object.assign({corr: 'auto', detrend: true}, opts || {});
   if (!rr0 || rr0.length < 30) return null;
@@ -3470,7 +3531,8 @@ function cleanProfile(saved, name) {
   p.weight = typeof p.weight === 'number' && isFinite(p.weight) ? Math.round(p.weight * 10) / 10 : null;
   p.age = Number.isInteger(p.age) ? p.age : null;
   p.height = typeof p.height === 'number' && p.height >= 100 && p.height <= 230 ? Math.round(p.height * 10) / 10 : null;
-  p.voForm = p.voForm === 'uth' ? 'uth' : 'ant';
+  p.voForm = ['fc', 'ant', 'uth'].includes(p.voForm) ? p.voForm : 'fc';
+  p.act = [0, 1, 2, 3, 4].includes(p.act) ? p.act : def.act;
   if (!(p.hrForm in HRMAX_F)) p.hrForm = 'tanaka';
   p.hrSrc = p.hrSrc === 'est' && ageOk(p.age) ? 'est' : 'mis';
   if (p.hrSrc === 'est') p.hrMax = hrMaxEst(p.age, p.hrForm);
@@ -3490,7 +3552,8 @@ function loadCfg() {
   // atleti: dall'elenco salvato o, dalle versioni precedenti, dai due profili A e B
   const src = Array.isArray(c.athletes) && c.athletes.length ? c.athletes : [Object.assign({id: 'a1'}, (c.prof || [])[0] || {athlete: 'Atleta'}), Object.assign({id: 'a2'}, (c.prof || [])[1] || {athlete: 'Atleta 2'})];
   const seen = new Set();
-  out.athletes = src.slice(0, 60).map((a, k) => { const p = cleanProfile(a, 'Atleta ' + (k + 1)); if (!p.id || seen.has(p.id)) p.id = newAthId() + k; seen.add(p.id); return p; });
+  out.athletes = src.slice(0, 60).map((a, k) => { const p = cleanProfile(a, 'Atleta ' + (k + 1)); if (p.voForm === 'ant' && !(a && a.act != null)) p.voForm = 'fc';      // fino alla 1.16 la stima predefinita non usava la FC
+    if (!p.id || seen.has(p.id)) p.id = newAthId() + k; seen.add(p.id); return p; });
   // nomi unici: nello Storico le sessioni salvate prima della 1.3 si riconoscono dal nome
   const names = new Set();
   for (const a of out.athletes) { let n = a.athlete, k = 2; while (names.has(n.toLowerCase())) n = a.athlete.slice(0, 34) + ' (' + k++ + ')'; a.athlete = n; names.add(n.toLowerCase()); }
@@ -3506,6 +3569,7 @@ function loadCfg() {
   out.win = Number(out.win);
   if (!(Number.isInteger(out.win) && out.win >= 0 && out.win < WINS.length)) out.win = 1;
   out.view = out.view === 'tach' ? 'tach' : 'num';
+  out.dial = typeof out.dial === 'string' ? out.dial.slice(0, 20) : 'sport';      // gli stili si controllano in setStyle
   out.same = out.same !== false; out.awake = out.awake !== false; out.all = out.all === true; out.bg = out.bg !== false;
   return out;
 }
@@ -7420,6 +7484,14 @@ function renderHvHist() {
   renderHvRes();
   sched('cv-hvtrend');
 }
+/* La FC del test diventa la FC a riposo dell'atleta: cambiano VO2max stimato, zone Karvonen e TRIMP di Banister. */
+function useRest(a, v) {
+  const q = Object.assign({}, a, {hrRest: v}), err = validateProfile(q);
+  if (err) { info('FC a riposo non aggiornata', err); return; }
+  a.hrRest = v; store.set(K.cfg, cfg); renderAll(); renderHrv();
+  const o = vo2Info(a);
+  toast('FC a riposo di ' + a.athlete + ': ' + v + ' bpm' + (o.src !== 'mis' && !o.miss ? '. VO2max stimato ' + dec(o.v, 1) : ''));
+}
 /* Risultati del test scelto: ricalcolati dai RR salvati con i parametri del test. */
 function renderHvRes() {
   const t = arch.tests.find(x => x.id === hvx.sel);
@@ -7430,7 +7502,7 @@ function renderHvRes() {
   $('hvResT').textContent = 'Test del ' + fmtIt(t.t);
   $('hvResSub').textContent = (a ? a.athlete : t.athlete) + ' · ' + POS_NAME[t.pos] + (t.rr ? ' · ' + fmtDur(r.dur * 1000) + ' registrati · ' + (t.dev || 'fascia') + ' · correzione ' + CORR_NAME[t.corr] + (t.det ? ' · detrending λ = 500' : ' · senza detrending') : '');
   const rd = readiness(hvTestsOf(t.aid, t.pos), dayNum(t.t));
-  $('hvOrt').hidden = true;
+  $('hvOrt').hidden = true; $('hvRest').hidden = true;
   if (!r) {
     $('hvVerdict').className = 'verdict'; $('hvVerdict').innerHTML = '<b>Test della versione precedente</b><p>Salvato prima della 1.5: ci sono solo RMSSD ' + Math.round(t.rmssd) + ' ms, lnRMSSD ' + dec(t.ln, 2) + ', SDNN ' + Math.round(t.sdnn) + ' ms e FC ' + Math.round(t.hr) + ' bpm.</p><p>' + esc(readinessText(rd)) + '</p>';
     for (const id of ['k-hv', 'hvGauges', 'hvTime', 'hvFreq', 'hvNl', 'hvWarn']) $(id).innerHTML = '';
@@ -7441,6 +7513,8 @@ function renderHvRes() {
   const v = renderOrt(t, a) || hrvVerdict(r, rd);
   $('hvVerdict').className = 'verdict ' + v.level;
   $('hvVerdict').innerHTML = '<b>' + esc(v.title) + '</b>' + v.lines.map(x => '<p>' + esc(x) + '</p>').join('');
+  const hr0 = Math.round(r.meanHR), fresh = a && ['sup', 'sed'].includes(t.pos) && hvTestsOf(t.aid, t.pos).every(x => x.t <= t.t) && Date.now() - t.t < 14 * DAY && hr0 !== a.hrRest && hr0 >= 30 && hr0 <= Math.min(100, a.hrMax - 40);
+  $('hvRest').hidden = !fresh; if (fresh) { $('hvRest').textContent = 'Usa ' + hr0 + ' bpm come FC a riposo di ' + a.athlete + ' (ora ' + a.hrRest + ')'; $('hvRest').onclick = () => useRest(a, hr0); }
   setKpis('k-hv', [{v: Math.round(r.rmssd), u: 'ms', l: 'RMSSD'}, {v: dec(r.ln, 2), l: 'lnRMSSD'}, {v: Math.round(r.meanHR), u: 'bpm', l: 'FC media'}, {v: Math.round(r.sdnn), u: 'ms', l: 'SDNN'}]);
   const gauge = (lab, val, lo, hi, n1, n2, fmt, note) => {
     const pos = x => (Math.min(hi, Math.max(lo, x)) - lo) / (hi - lo) * 100;
@@ -7516,6 +7590,7 @@ function htTick() {
 async function finishHrvTest() {
   const t = htest;
   htEnd(); htest = null;
+  if (rrFlat(t.rr)) { info('HRV non misurabile con questo sensore', 'Gli intervalli RR arrivano quasi tutti uguali al precedente: il sensore non li misura battito per battito, li ricava dalla media. Serve una fascia che rileva ogni battito, come la Polar H10.'); renderHrv(); return; }
   const q = t.ort ? ortAnalyze(t.rr, t.ort.rr2, 60, {corr: t.corr, detrend: t.det}) : null, r = t.ort ? q && q.a : hrvAnalyze(t.rr, {corr: t.corr, detrend: t.det});
   if (t.ort && (!q || q.b.dur < 55 || q.b.pctCorr > 20)) { info('Test da ripetere', 'In piedi sono arrivati troppo pochi battiti validi: servono almeno 1′ di misura e non oltre il 20% di battiti corretti. Inumidisci gli elettrodi, resta fermo e ripeti.'); renderHrv(); return; }
   if (!r || r.dur < 55 || r.pctCorr > 20) {
@@ -7965,7 +8040,9 @@ const redrawAll = () => sched('chart', ...CHART_IDS);
 
 /* ---------- quadranti da auto ----------
    Strumenti disegnati in vettoriale, in millesimi di raggio: restano nitidi a ogni grandezza e alla densità piena dello schermo. La luce arriva
-   da in alto a sinistra. Quadrante, cifre e vetro sono strati fissi in memoria; a ogni fotogramma si ridisegnano solo binario acceso e lancetta. */
+   da in alto a sinistra. Quadrante, cifre e vetro sono strati fissi in memoria; a ogni fotogramma si ridisegnano solo binario acceso e lancetta.
+   Ogni stile disegna gli stessi sei strumenti con materiali, scale, display e lancette suoi: tach (contagiri), mini (mezzalune), boost (turbo), e per
+   ognuno base = fondo e scala, info = display, move = ciò che si muove, top = mozzo e vetro, box = la zona da ridisegnare tra due posizioni. */
 const Dial = (() => {
   const TAU = Math.PI * 2, LIGHT = -Math.PI * .75, W = '#FBF9F2', R = '#FF3A22';        // bianco e rosso retroilluminati
   const METAL = [[0, '#FAFAF8'], [.05, '#D3D4D4'], [.12, '#77797C'], [.2, '#2F3033'], [.29, '#4C4E51'], [.38, '#A3A5A7'], [.46, '#DADBDB'], [.5, '#EDEDEC'], [.56, '#9C9EA0'], [.64, '#3A3B3E'], [.75, '#1D1E20'], [.86, '#55575A'], [.94, '#C4C5C6'], [1, '#FAFAF8']];
@@ -8124,7 +8201,8 @@ const Dial = (() => {
     g.restore();
   }
   /* Mozzo lucido e vetro; con più fasce porta la lettera e il colore della sua. */
-  function top(g, px, r, col, let_) {
+  function top(g, px, r, col, let_) { cap(g, px, r, col, let_); glassFlat(g); }
+  function cap(g, px, r, col, let_) {
     glow(g, px, 60, 'rgba(0,0,0,.95)'); g.shadowOffsetX = 16 * px; g.shadowOffsetY = 26 * px; disc(g, r); g.fillStyle = '#0B0B0C'; g.fill(); dark(g); g.shadowOffsetX = g.shadowOffsetY = 0;
     ring(g, r * .9, r); g.fillStyle = metal(g, r); g.fill();
     if (col) { ring(g, r * .75, r * .87); g.fillStyle = col; g.fill(); }
@@ -8133,6 +8211,8 @@ const Dial = (() => {
     g.save(); disc(g, q - 4); g.clip(); g.beginPath(); g.ellipse(0, -q * .52, q * .78, q * .46, 0, 0, TAU);
     g.fillStyle = grad(g.createLinearGradient(0, -q, 0, q * .15), [[0, 'rgba(255,255,255,.42)'], [1, 'rgba(255,255,255,0)']]); g.fill(); g.restore();
     if (let_) { g.fillStyle = W; text(g, let_, 0, 0, r * 1.02); }
+  }
+  function glassFlat(g) {
     g.save(); disc(g, 908); g.clip();                         // riflesso del vetro
     g.beginPath(); g.moveTo(-1000, -1000); g.lineTo(560, -1000); g.quadraticCurveTo(60, -160, -1000, 330); g.closePath();
     g.fillStyle = grad(g.createLinearGradient(-520, -900, 200, 240), [[0, 'rgba(255,255,255,.14)'], [.45, 'rgba(255,255,255,.03)'], [.72, 'rgba(255,255,255,0)']]); g.fill(); g.restore();
@@ -8176,10 +8256,11 @@ const Dial = (() => {
     lcd(g, -430, 256, 860, 470, 44);
     g.fillStyle = '#A9A69B'; text(g, 'kcal/min', 0, 804, 108, {b: 500});
   }
-  function miniInfo(g, px, num) {
+  function miniInfo(g, px, num, side) {
     const on = num !== '—';
     g.fillStyle = on ? W : '#5C5A54'; if (on) glow(g, px, 34, 'rgba(255,250,235,.38)');
-    text(g, num, 0, 494, 350); dark(g);
+    text(g, num, side ? -126 : 0, 494, side ? 330 : 350); dark(g);
+    if (side) { g.fillStyle = '#A9A69B'; text(g, side.l, 236, 388, 118, {b: 500}); g.fillStyle = W; text(g, side.v, 236, 562, 206); }
   }
   /* Display della doppia lancetta: due righe, accese quando si è in quella condizione. rows = [{l, v, on, c}] */
   function duoInfo(g, px, rows) {
@@ -8227,8 +8308,543 @@ const Dial = (() => {
   function boostTrack(g, t, red) {
     for (const [a, b, c] of [[0, red, BLUE.b], [red, 1.03, R]]) lit(g, 878, sweep(a), sweep(b), sweep(t), [60, 44, 26, 8], c);
   }
-  const reset = () => { tile = null; for (const k of Object.keys(spr)) delete spr[k]; };
-  return {base, info, track, needle, top, mini, miniInfo, duoInfo, half, boost, boostInfo, boostTrack, sweep, reset, AMBER, BLUE};
+  const reset = () => { tile = null; for (const o of [spr, tex]) for (const k of Object.keys(o)) delete o[k]; };
+
+  /* ---- Sport: il quadrante originale ---- */
+  const sport = {
+    n: 'Sport',
+    tach: {base, info, top: (g, px, fine, col, let_) => top(g, px, fine ? 148 : 176, col, let_),
+      move(g, px, fine, x) { track(g, x); needle(g, px, tachAng(x), 838, fine ? 1 : 1.35); },
+      box(was, x, fine) { if (Math.abs(was - x) > .45) return null; const q = fine ? 1 : 1.35, b = boxNew(), a0 = tachAng(was), a = tachAng(x); boxNeedle(b, a0, 838, q); boxNeedle(b, a, 838, q); boxArc(b, 846, 912, a0, a); return b; }},
+    mini: {base: mini, info: (g, px, m) => m.duo ? duoInfo(g, px, m.rows) : miniInfo(g, px, m.num, m.side), top: (g, px) => top(g, px, 190, '', ''),
+      move(g, px, m, x, y) { if (m.duo) { needle(g, px, half(y), 800, 2.1, BLUE); needle(g, px, half(x), 800, 1.5, AMBER); } else needle(g, px, half(x), 800, 1.9); },
+      box: miniBox(800, 0)},
+    boost: {base: boost, info: boostInfo, top: (g, px) => top(g, px, 168, '', ''),
+      move(g, px, m, x) { boostTrack(g, x, m.red); needle(g, px, sweep(x), 806, 1.7); },
+      box(m, was, x) { if (Math.abs(was - x) > .074) return null; const b = boxNew(), a0 = sweep(was), a = sweep(x); boxNeedle(b, a0, 806, 1.7); boxNeedle(b, a, 806, 1.7); boxArc(b, 842, 912, a0, a); return b; }}
+  };
+  /* Zona mossa dalle lancette di una mezzaluna; tail = coda oltre il centro. */
+  function miniBox(L, tail) {
+    return (m, was, x, y) => {
+      if (Math.abs(was[0] - x) > .11 || (m.duo && Math.abs(was[1] - y) > .11)) return null;
+      const b = boxNew(), q = m.duo ? 1.5 : 1.9; boxNeedle(b, half(was[0]), L, Math.max(q, 1.9), tail); boxNeedle(b, half(x), L, Math.max(q, 1.9), tail);
+      if (m.duo) { boxNeedle(b, half(was[1]), L, 2.1, tail); boxNeedle(b, half(y), L, 2.1, tail); }
+      return b;
+    };
+  }
+
+  /* ---- pezzi comuni agli altri stili ---- */
+  const lin = (g, x0, y0, x1, y1, s) => grad(g.createLinearGradient(x0, y0, x1, y1), s), rad = (g, x0, y0, r0, x1, y1, r1, s) => grad(g.createRadialGradient(x0, y0, r0, x1, y1, r1), s);
+  const con = (g, s) => g.createConicGradient ? grad(g.createConicGradient(LIGHT, 0, 0), s) : lin(g, -700, -700, 700, 700, s.filter(q => q[0] <= .5).map(q => [q[0] * 2, q[1]]));
+  const rrec = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  const noise = (g, r, a) => { g.save(); disc(g, r); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.fillStyle = g.createPattern(grain(), 'repeat'); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); };
+  const lume = (T, g, px, blur, red, a) => { if (T.gl) glow(g, px, blur * T.gl, 'rgba(' + (red ? T.gRed : T.gInk) + ',' + a + ')'); };
+  const tex = {}, mix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round((p >> s & 255) * (1 - t) + (q >> s & 255) * t); return '#' + (1 << 24 | f(16) << 16 | f(8) << 8 | f(0)).toString(16).slice(1); };
+  /* Lancetta di uno stile: sagoma, ombra, alone facoltativo e rifinitura. */
+  function hand(g, px, T, a, L, q, pal) {
+    const N = T.hand, tail = N.tail, make = kind => {
+      const key = ['h', T.n, kind, Math.round(px * 1e4), L, q, pal.b].join('|');
+      if (spr[key]) return spr[key];
+      const ks = Object.keys(spr); if (ks.length > 60) for (const k of ks) delete spr[k];
+      const pad = 90, w = L + tail + 2 * pad, h = 68 * q + 2 * pad, c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = Math.max(1, Math.ceil(w * px)); c.height = Math.max(1, Math.ceil(h * px)); x.scale(px, px); x.translate(pad + tail, h / 2);
+      glow(x, px, kind ? 44 : 26, kind ? pal.g : 'rgba(0,0,0,' + (N.sh || .95) + ')'); x.fillStyle = kind ? pal.b : 'rgba(0,0,0,' + (N.sh ? N.sh * .7 : .6) + ')'; N.path(x, L, q); x.fill();
+      return spr[key] = {c, x: -pad - tail, y: -h / 2, w: c.width / px, h: c.height / px};
+    };
+    const s = make(0), up = Math.cos(a) > Math.sin(a);
+    g.save(); g.translate(16, 26); g.rotate(a); g.drawImage(s.c, s.x, s.y, s.w, s.h); g.restore();
+    g.save(); g.rotate(a); if (pal.g) { const h = make(1); g.drawImage(h.c, h.x, h.y, h.w, h.h); }
+    N.path(g, L, q); g.fillStyle = pal.b; g.fill(); N.trim(g, L, q, pal, up); g.restore();
+  }
+  const boxHand = (T, b, a, L, q) => boxNeedle(b, a, L, q * 1.14, T.hand.tail);
+  /* Cifre su rulli, come il contachilometri. */
+  function drums(g, s, cx, cy, h, T, on = true) {
+    const cell = c => (c === ',' ? .2 : .64) * h, w = [...s].reduce((t, c) => t + cell(c), 0), y = cy - h / 2; let x = cx - w / 2;
+    rrec(g, x - 20, y - 20, w + 40, h + 40, 22); g.fillStyle = lin(g, 0, y - 20, 0, y + h + 20, [[0, '#040404'], [.5, '#24221F'], [1, '#97907E']]); g.fill();
+    rrec(g, x - 11, y - 11, w + 22, h + 22, 14); g.fillStyle = '#000'; g.fill();
+    for (const c of s) {
+      const k = cell(c), o = {b: 500, w: 1.14};
+      g.save(); g.beginPath(); g.rect(x + 2.5, y, k - 5, h); g.clip();
+      g.fillStyle = lin(g, 0, y, 0, y + h, [[0, '#060605'], [.2, '#1B1A17'], [.5, '#34312B'], [.8, '#1B1A17'], [1, '#060605']]); g.fillRect(x, y, k, h);
+      g.fillStyle = on ? T.ink : '#6B6557';
+      if (/\d/.test(c)) { text(g, c, x + k / 2, cy, h * .94, o); g.globalAlpha = .55; text(g, String((+c + 1) % 10), x + k / 2, cy + h * .77, h * .94, o); text(g, String((+c + 9) % 10), x + k / 2, cy - h * .77, h * .94, o); g.globalAlpha = 1; }
+      else text(g, c, x + k / 2, cy + (c === ',' ? h * .02 : 0), h * .8, o);
+      g.fillStyle = lin(g, 0, y, 0, y + h, [[0, 'rgba(0,0,0,.94)'], [.22, 'rgba(0,0,0,.2)'], [.42, 'rgba(255,255,255,.07)'], [.56, 'rgba(255,255,255,0)'], [.78, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,.94)']]); g.fillRect(x, y, k, h);
+      g.restore(); x += k;
+    }
+    return w;
+  }
+  /* Cifre a sette segmenti, con i segmenti spenti appena visibili. */
+  const SEG = {0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': ''};
+  function seg7(g, px, s, cx, cy, h, c, off, al = 0) {
+    const w = h * .53, t = h * .125, step = w + h * .17, list = []; let x = 0;
+    for (const q of s) { if (q === ',') { if (list.length) list[list.length - 1].dot = true; x += h * .07; } else { list.push({c: q, x}); x += step; } }
+    const W = x - h * .17, x0 = al < 0 ? cx : al > 0 ? cx - W : cx - W / 2;
+    const H = (p, y) => { const a = t * .56, b = w - t * .56; p.moveTo(a, y); p.lineTo(a + t / 2, y - t / 2); p.lineTo(b - t / 2, y - t / 2); p.lineTo(b, y); p.lineTo(b - t / 2, y + t / 2); p.lineTo(a + t / 2, y + t / 2); p.closePath(); };
+    const V = (p, z, y0, y1) => { const a = y0 + t * .06, b = y1 - t * .06; p.moveTo(z, a); p.lineTo(z + t / 2, a + t / 2); p.lineTo(z + t / 2, b - t / 2); p.lineTo(z, b); p.lineTo(z - t / 2, b - t / 2); p.lineTo(z - t / 2, a + t / 2); p.closePath(); };
+    const m = h / 2, P = {a: p => H(p, t / 2), g: p => H(p, m), d: p => H(p, h - t / 2), f: p => V(p, t / 2, t / 2, m), b: p => V(p, w - t / 2, t / 2, m), e: p => V(p, t / 2, m, h - t / 2), c: p => V(p, w - t / 2, m, h - t / 2)};
+    g.save(); g.translate(x0, cy - h / 2); g.transform(1, 0, -.09, 1, h * .045, 0);
+    for (const lit of [0, 1]) {
+      g.fillStyle = lit ? c : off; if (lit) glow(g, px, 26, c.startsWith('#') ? rgba(c, .5) : c);
+      for (const d of list) { const p = new Path2D(); for (const k of 'abcdefg') if (SEG[d.c] !== undefined && SEG[d.c].includes(k) === !!lit) P[k](p); g.save(); g.translate(d.x, 0); g.fill(p); if (d.dot && lit) g.fillRect(w + h * .025, h - t * .95, t * .95, t * .95); g.restore(); }
+      dark(g);
+    }
+    g.restore();
+    return W;
+  }
+  /* Cifre a matrice di punti 5 × 7. */
+  const D57 = {0: '01110 10001 10001 10001 10001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00110 01000 10000 11111', 3: '01110 10001 00001 00110 00001 10001 01110',
+    4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110', 6: '00110 01000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000',
+    8: '01110 10001 10001 01110 10001 10001 01110', 9: '01110 10001 10001 01111 00001 00010 01100', '-': '00000 00000 00000 01110 00000 00000 00000', ',': '00 00 00 00 00 11 01', '%': '11000 11001 00010 00100 01000 10011 00011', '°': '0110 1001 1001 0110 0000 0000 0000'};
+  function dots(g, px, s, cx, cy, h, c, off) {
+    const u = h / 7, m = [...s].map(q => (D57[q] || D57['-']).split(' ')), n = m.reduce((t, q) => t + q[0].length + 1, -1), a = new Path2D(), b = new Path2D(), d = u * .84; let x = cx - n * u / 2;
+    for (const q of m) { q.forEach((r, j) => [...r].forEach((v, k) => (v === '1' ? a : b).rect(x + k * u + (u - d) / 2, cy - h / 2 + j * u + (u - d) / 2, d, d))); x += (q[0].length + 1) * u; }
+    g.fillStyle = off; g.fill(b); glow(g, px, 30, rgba(c, .75)); g.fillStyle = c; g.fill(a); dark(g);
+    return n * u;
+  }
+  const words = s => /[a-z]{3}/i.test(s);                      // «In attesa», «Non connessa»: testo, non cifre
+
+  /* Contagiri, mezzaluna e turbo con la stessa struttura e i materiali dello stile T. */
+  function kit(T) {
+    const lampT = (g, px, x, y, p, c, on) => T.lamp ? T.lamp(g, px, x, y, p, c, on) : lamp(g, px, x, y, p, c, on);
+    const tq = (fine, k) => k % 10 === 0 ? T.tk.big : k % 10 === 5 ? T.tk.mid : T.tk.fine, colour = (k, red) => red ? T.redTick || T.red : k % 10 === 0 ? T.big || T.ink : k % 10 === 5 ? T.ink1 : T.ink2;
+    const tach = {
+      base(g, px, fine, e) {
+        T.face(g, px, fine, fine ? 478 : 0);
+        T.band(g, px, fine);
+        if (T.under) T.under(g, px, tachAng(0), tachAng(5), tachAng(6));
+        for (let k = 0; k <= 60; k++) {
+          const big = k % 10 === 0, mid = k % 10 === 5, red = k >= 50, q = tq(fine, k);
+          if (!big && !mid && !fine && k % 2) continue;
+          lume(T, g, px, big ? 26 : 12, red, big ? .75 : .45); tick(g, tachAng(k / 10), q[0], q[1], q[2] * (fine || big || mid ? 1 : 1.4), colour(k, red)); dark(g);
+        }
+        for (let z = 1; z <= 5; z++) {
+          const a = tachAng(z), r = T.num.r + (z % 2 ? 6 : 0);
+          lume(T, g, px, 34, z === 5, .5); g.fillStyle = z === 5 ? T.redNum || T.red : T.ink;
+          text(g, String(z), Math.cos(a) * r, Math.sin(a) * r, (fine ? 250 : 290) * T.num.s, T.num); dark(g);
+        }
+        if (!fine) { T.win(g, px, -330, 250, 660, 560, 40, 't'); return; }
+        for (let k = 0; k <= 6; k++) {
+          const a = tachAng(k), end = k === 0 || k === 6, r = end ? T.end || 640 : T.sub || 392;
+          g.fillStyle = k >= 5 ? T.redNum || T.red : T.soft; text(g, String(e[k]), Math.cos(a) * r, Math.sin(a) * r, end ? 84 : 70, {b: T.num.b});
+          if (!end && T.subTick) tick(g, a, T.subTick[0], T.subTick[1], 8, k >= 5 ? T.red : T.dim);
+        }
+        g.fillStyle = T.dim; text(g, 'zona FC', 0, -262, 60, {b: 500}); text(g, 'PalmHR', 0, T.sign || 826, 66, {b: T.num.b});
+        T.win(g, px, -304, 262, 608, 490, 34, 't');
+      },
+      info(g, px, fine, s) {
+        const z = s.zone, on = s.val > 0;
+        if (s.peak !== null) {
+          g.save(); g.rotate(tachAng(s.peak)); if (T.gl) glow(g, px, 12, 'rgba(0,0,0,.95)'); g.fillStyle = T.peak || '#FFD23E'; const [a, b] = T.mark || [860, 724];
+          g.beginPath(); g.moveTo(a, 0); g.lineTo(a - 56, -16); g.lineTo(b, -3.5); g.lineTo(b, 3.5); g.lineTo(a - 56, 16); g.closePath(); g.fill(); g.restore(); dark(g);
+        }
+        T.show(g, px, fine, on ? String(s.val) : '--', on, s.txt, z);
+        if (fine) { lampT(g, px, -512, 262, HEART, T.red, z === 5); lampT(g, px, 512, 262, CELL, '#FFB000', s.low); }
+      },
+      move(g, px, fine, x) { if (T.track) T.track(g, px, fine, x); hand(g, px, T, tachAng(x), T.hand.L, (fine ? 1 : 1.35) * T.hand.q, T.pal); },
+      top(g, px, fine, col, let_) { T.hub(g, px, fine ? 148 : 176, col, let_); if (T.glass) T.glass(g); },
+      box(was, x, fine) {
+        if (Math.abs(was - x) > .45) return null;
+        const q = (fine ? 1 : 1.35) * T.hand.q, b = boxNew(); boxHand(T, b, tachAng(was), T.hand.L, q); boxHand(T, b, tachAng(x), T.hand.L, q);
+        if (T.track) T.trackBox(b, was, x, fine);
+        return b;
+      }
+    };
+    const min = {
+      base(g, px, m) {
+        const n = m.lab.length - 1, sub = m.duo ? 5 : 4, N = n * sub, q = T.tm;
+        T.face(g, px, false, 0);
+        if (m.red) T.sector(g, px, half(m.red[0]), half(m.red[1]), true); if (m.cold) T.sector(g, px, half(m.cold[0]), half(m.cold[1]), false);
+        if (T.rings) T.rings(g, half(0), half(1), true);
+        for (let k = 0; k <= N; k++) {
+          const t = k / N, big = k % sub === 0, red = m.red && t >= m.red[0] && t <= m.red[1];
+          lume(T, g, px, 26, red, .6);
+          tick(g, half(t), big ? q.big : !m.duo && k % 2 === 0 ? q.mid : q.fine, q.r1, big ? q.w : m.duo ? q.w * .4 : q.w * .48, red ? T.red : big ? T.big || T.ink : T.ink2); dark(g);
+        }
+        lume(T, g, px, 34, false, .4); g.fillStyle = T.ink;
+        m.lab.forEach((s, k) => { const a = half(k / n), r = (m.duo ? 520 : 500) + (T.num.mr || 0); text(g, s, Math.cos(a) * r, Math.sin(a) * r + (Math.abs(Math.sin(a)) < .1 ? 24 : 0), (m.duo ? 200 : s.length > 2 ? 212 : 240) * (T.num.ms || 1), {b: T.num.b, w: T.num.mw || 1}); }); dark(g);
+        if (m.sym === 'vo2') { g.fillStyle = T.lab; text(g, 'VO2', 0, m.lab.length % 2 ? -296 : -416, m.lab.length % 2 ? 124 : 158, {b: 500}); }
+        else if (m.sym) sym(g, m.sym, 0, -416, m.sym === 'temp' ? 1.75 : 1.5, T.lab);
+        if (!m.duo) { T.win(g, px, -400, 292, 800, 404, 44, 'm'); return; }
+        if (m.peak !== null) {
+          g.save(); g.rotate(half(m.peak)); if (T.gl) glow(g, px, 26, T.fat.g || 'rgba(0,0,0,.6)'); g.fillStyle = T.fat.b; const e = T.tri || 906;
+          g.beginPath(); g.moveTo(e - 60, 0); g.lineTo(e, -40); g.lineTo(e, 40); g.closePath(); g.fill(); g.restore(); dark(g);
+        }
+        g.fillStyle = T.fat.b; text(g, 'grassi', -500, 172, 140, {b: T.num.b}); g.fillStyle = T.carb.b; text(g, 'carbo', 500, 172, 140, {b: T.num.b});
+        T.win(g, px, -430, 256, 860, 470, 44, 'd'); g.fillStyle = T.lab; text(g, 'kcal/min', 0, 804, 108, {b: 500});
+      },
+      info(g, px, m) {
+        if (!m.duo) { T.showMini(g, px, m.num, m.side, m.num !== '—'); return; }
+        m.rows.forEach((q, k) => {
+          const y = k ? 604 : 376, p = q.c ? T.carb : T.fat;
+          g.fillStyle = q.on ? p.b : T.rowDim || T.lab; if (q.on && T.gl) glow(g, px, 30, p.g); text(g, q.l, -390, y + 14, 132, {b: 500, al: 'left'});
+          g.fillStyle = q.v === '—' ? T.off : q.on ? p.b : T.disp || T.ink; text(g, q.v, 392, y, 212, {al: 'right', b: T.num.b === 500 ? 500 : 700}); dark(g);
+        });
+      },
+      move(g, px, m, x, y) { const q = T.hand.q, L = T.hand.l; if (m.duo) { hand(g, px, T, half(y), L, 2.1 * q, T.carb); hand(g, px, T, half(x), L, 1.5 * q, T.fat); } else hand(g, px, T, half(x), L, 1.9 * q, T.pal); },
+      top(g, px) { T.hub(g, px, 190, '', ''); if (T.glass) T.glass(g); },
+      box(m, was, x, y) {
+        if (Math.abs(was[0] - x) > .11 || (m.duo && Math.abs(was[1] - y) > .11)) return null;
+        const b = boxNew(), L = T.hand.l, q = T.hand.q; for (const t of [was[0], x]) boxHand(T, b, half(t), L, 1.9 * q); if (m.duo) for (const t of [was[1], y]) boxHand(T, b, half(t), L, 2.1 * q);
+        return b;
+      }
+    };
+    const bst = {
+      base(g, px, m) {
+        const sub = 4, N = m.full * sub, q = T.tm;
+        T.face(g, px, false, T.boostSub || 0);
+        T.band2(g, px, m.red); if (T.rings) T.rings(g, sweep(0), sweep(1), true);
+        for (let k = 0; k <= N; k++) {
+          const t = k / N, big = k % sub === 0, mid = k % sub === 2, red = t >= m.red - 1e-9;
+          lume(T, g, px, big ? 26 : 12, red, big ? .75 : .45);
+          tick(g, sweep(t), big ? q.big : mid ? q.mid : q.fine, q.r1, big ? q.w * .86 : mid ? q.w * .5 : q.w * .34, red ? T.red : big ? T.big || T.ink : T.ink2); dark(g);
+        }
+        for (let k = 0; k <= m.full; k++) { const a = sweep(k / m.full), end = k === 0 || k === m.full, r = (end ? 604 : 552) + (T.num.mr || 0), red = k / m.full >= m.red - 1e-9; lume(T, g, px, 34, red, .5); g.fillStyle = red ? T.redNum || T.red : T.ink; text(g, String(k), Math.cos(a) * r, Math.sin(a) * r, (end ? 190 : 236) * (T.num.ms || 1), {w: T.num.w, k: T.num.k, b: T.num.b}); dark(g); }
+        T.win(g, px, -322, 256, 644, 484, 40, 'b'); g.fillStyle = T.lab; text(g, 'g/min', 0, 804, 104, {b: 500});
+      },
+      info(g, px, s) {
+        if (s.peak !== null) {
+          g.save(); g.rotate(sweep(s.peak)); if (T.gl) glow(g, px, 12, 'rgba(0,0,0,.95)'); g.fillStyle = T.peak || '#FFD23E'; const [a] = T.mark || [860];
+          g.beginPath(); g.moveTo(a, 0); g.lineTo(a - 68, -25); g.lineTo(a - 170, -6); g.lineTo(a - 170, 6); g.lineTo(a - 68, 25); g.closePath(); g.fill(); g.restore(); dark(g);
+        }
+        T.showBoost(g, px, s, s.num !== '—');
+      },
+      move(g, px, m, x) { if (T.track2) T.track2(g, px, m.red, x); hand(g, px, T, sweep(x), T.hand.l, 1.7 * T.hand.q, T.pal); },
+      top: min.top,
+      box(m, was, x) { if (Math.abs(was - x) > .074) return null; const b = boxNew(), q = 1.7 * T.hand.q; boxHand(T, b, sweep(was), T.hand.l, q); boxHand(T, b, sweep(x), T.hand.l, q); if (T.track2) T.trackBox2(b, was, x); return b; }
+    };
+    return {n: T.n, tach, mini: min, boost: bst, T};
+  }
+  /* Display del turbo: simbolo, grammi, seconda riga. put(testo, x, y, altezza) scrive il numero e ne rende la larghezza. */
+  function boostRows(g, px, s, on, T, put, y = 396, y2 = 626) {
+    const u = on && s.unit ? 96 : 0, x = on ? (132 - u) / 2 : 0, w = put(s.num, x, y);
+    if (on) { const c = T.turbo || BLUE.b; g.save(); g.translate(x - w / 2 - 92, y + 8); if (s.on && (T.gl || T.led)) glow(g, px, 40, c); g.fillStyle = s.on ? c : T.lampOff || 'rgba(0,0,0,.16)'; g.fill(new Path2D(TURBO), 'evenodd'); g.restore(); }
+    if (u) { g.fillStyle = T.rowDim || T.lab; text(g, s.unit, x + w / 2 + 22, y + 48, 130, {b: 500, al: 'left'}); }
+    g.fillStyle = T.rowDim || T.lab; text(g, s.lab, 0, y2, 140, {b: 500});
+  }
+
+  /* ---- Classico: gran turismo anni Sessanta. Ghiera cromata, avorio su nero, scala a binario, cifre su rulli, nessuna luce ---- */
+  const CHROME = [[0, '#FFFFFF'], [.05, '#EEF0F1'], [.1, '#A2A7AB'], [.135, '#2C2E31'], [.17, '#0D0E0F'], [.205, '#4E5256'], [.27, '#C3C7CA'], [.34, '#F6F7F7'], [.41, '#B4B8BB'], [.5, '#83888C'], [.58, '#ECEEEF'], [.635, '#5C6064'], [.68, '#101112'], [.735, '#36393C'], [.82, '#B9BDC0'], [.92, '#F2F3F4'], [1, '#FFFFFF']];
+  const ENAMEL = ['#57534A', '#AFA893', '#3B70A8', '#2A836B', '#C98F1C', '#B93A2B'];
+  const rimC = g => { disc(g, 926); g.fillStyle = rad(g, 40, 54, 660, 40, 54, 1000, [[0, 'rgba(0,0,0,0)'], [.6, 'rgba(0,0,0,.14)'], [1, 'rgba(0,0,0,.8)']]); g.fill(); };
+  const classico = kit({
+    n: 'Classico', ink: '#F0E5C7', ink1: '#E2D7B8', ink2: '#B4AA8E', soft: '#CDC2A4', dim: '#9A9077', lab: '#B0A68B', off: '#5F5A4D', red: '#E0452F', gl: 0, peak: '#E3AE3F', mark: [870, 742], turbo: '#7FB4E8', lampOff: 'rgba(240,229,199,.16)',
+    num: {r: 608, s: .86, w: 1.34, k: 0, b: 500, mw: 1.2, ms: .92, mr: 8}, sub: 430, end: 632, sign: 812,
+    tk: {big: [736, 874, 20], mid: [776, 874, 10], fine: [812, 874, 5]}, tm: {r1: 866, big: 706, mid: 768, fine: 800, w: 34},
+    pal: {b: '#F6EDD8', sh: 'rgba(70,52,24,.42)', line: 'rgba(255,255,255,.65)'}, fat: {b: '#E2A93B', sh: 'rgba(80,45,0,.42)', line: 'rgba(255,245,215,.6)'}, carb: {b: '#7FB4E8', sh: 'rgba(0,30,70,.42)', line: 'rgba(230,243,255,.6)'},
+    hand: {L: 852, l: 812, q: 1, tail: 172, path(g, L, q) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 70, -4.6 * q); g.lineTo(0, -12.5 * q); g.lineTo(-172, -18 * q); g.lineTo(-172, 18 * q); g.lineTo(0, 12.5 * q); g.lineTo(L - 70, 4.6 * q); g.closePath(); },
+      trim(g, L, q, p, up) { const m = up ? 1 : -1; g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 70, 4.6 * q * m); g.lineTo(0, 12.5 * q * m); g.lineTo(-172, 18 * q * m); g.lineTo(-172, 0); g.closePath(); g.fillStyle = p.sh; g.fill(); g.beginPath(); g.moveTo(L - 40, 0); g.lineTo(-160, 0); g.lineWidth = 2.6; g.strokeStyle = p.line; g.stroke(); }},
+    face(g, px, fine) {
+      ring(g, 940, 998); g.fillStyle = con(g, CHROME); g.fill();
+      ring(g, 940, 998); g.fillStyle = rad(g, 0, 0, 940, 0, 0, 998, [[0, 'rgba(0,0,0,.82)'], [.22, 'rgba(0,0,0,.05)'], [.42, 'rgba(255,255,255,.42)'], [.62, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.72)']]); g.fill();
+      arc(g, 997, 0, TAU, 4, '#060606'); ring(g, 926, 942); g.fillStyle = lin(g, -660, -660, 660, 660, [[0, '#000'], [.6, '#141311'], [1, '#6E6A60']]); g.fill();
+      disc(g, 927); g.fillStyle = rad(g, -140, -380, 30, 0, 0, 940, [[0, '#2B2824'], [.42, '#171513'], [.8, '#0C0B0A'], [1, '#060505']]); g.fill();
+      disc(g, 927); g.fillStyle = rad(g, 0, 0, 560, 0, 0, 927, [[0, 'rgba(255,176,84,0)'], [1, 'rgba(255,176,84,.10)']]); g.fill();
+      noise(g, 927, .3); rimC(g);
+    },
+    band(g) { for (let z = 0; z <= 5; z++) arc(g, 900, ...gap(z), 17, ENAMEL[z]); },
+    under(g, px, a0, a5, a6) { for (const [r, w] of [[874, 4.5], [812, 3.2]]) { arc(g, r, a0 - .004, a5, w, '#E2D7B8'); arc(g, r, a5, a6 + .004, w * 1.5, '#E0452F'); } },
+    rings(g, a0, a1) { arc(g, 866, a0 - .008, a1 + .008, 6, '#E2D7B8'); },
+    sector(g, px, a0, a1, red) { arc(g, 898, a0, a1, 24, red ? ENAMEL[5] : ENAMEL[2]); },
+    band2(g, px, red) { arc(g, 898, sweep(0), sweep(red) - .012, 22, ENAMEL[2]); arc(g, 898, sweep(red) + .012, sweep(1), 22, ENAMEL[5]); },
+    win(g, px, x, y, w, h, r, kind) { if (kind !== 'd') return; rrec(g, x - 8, y - 8, w + 16, h + 16, 30); g.fillStyle = lin(g, 0, y - 8, 0, y + h + 8, [[0, '#040404'], [.5, '#24221F'], [1, '#857E6E']]); g.fill(); rrec(g, x, y, w, h, 24); g.fillStyle = '#0A0908'; g.fill(); },
+    show(g, px, fine, num, on, txt, z) {
+      const h = fine ? 276 : 334, y = fine ? 414 : 414, w = drums(g, on ? num.padStart(3, ' ') : '   ', 0, y, h, this, on);
+      if (fine) { g.fillStyle = this.dim; text(g, 'bpm', w / 2 + 30, y + 106, 56, {b: 500, al: 'left'}); }
+      const s = (txt.length > 9 ? .8 : 1) * (fine ? 112 : 136), y2 = fine ? 660 : 706; g.fillStyle = z >= 0 ? this.ink : this.dim; text(g, txt, 0, y2, s, {b: 500, w: 1.1});
+      if (z >= 0) { g.font = cf(s, 500); const t = g.measureText(txt).width * 1.1; rrec(g, -t / 2, y2 + s * .5, t, fine ? 13 : 17, 3); g.fillStyle = ENAMEL[z]; g.fill(); }
+    },
+    showMini(g, px, num, side, on) {
+      const m = /^([\d,]+)(\D*)$/.exec(num), d = on && m ? m[1] : '  ', u = on && m ? m[2] : '', x = side ? -140 : u ? -46 : 0, w = drums(g, d, x, 486, side ? 262 : 272, this, on);
+      g.fillStyle = this.soft; if (u) text(g, u, x + w / 2 + 38, 500, 190, {b: 500, al: 'left'});
+      if (side) { text(g, side.l, 246, 402, 116, {b: 500}); g.fillStyle = this.ink; text(g, side.v, 246, 566, 190, {b: 500, w: 1.1}); }
+    },
+    showBoost(g, px, s, on) { boostRows(g, px, s, on, this, (t, x, y) => drums(g, on ? t : '   ', x, y - 6, 206, this, on), 396, 640); },
+    lamp(g, px, x, y, p, c, on) {                               // spia a gemma con cornice cromata
+      g.save(); g.translate(x, y); disc(g, 40); g.fillStyle = lin(g, -30, -30, 30, 30, [[0, '#F2F3F4'], [.5, '#6A6E72'], [1, '#D5D8DA']]); g.fill(); disc(g, 31); g.fillStyle = '#050505'; g.fill();
+      if (on) glow(g, px, 46, c); disc(g, 28); g.fillStyle = rad(g, -9, -11, 2, 0, 0, 30, on ? [[0, '#FFF3E6'], [.35, c], [1, c]] : [[0, rgba(c, .5)], [.5, rgba(c, .2)], [1, rgba(c, .1)]]); g.fill(); g.restore(); dark(g);
+    },
+    hub(g, px, r, col, let_) {
+      glow(g, px, 46, 'rgba(0,0,0,.95)'); g.shadowOffsetX = 14 * px; g.shadowOffsetY = 22 * px; disc(g, r * .8); g.fillStyle = '#0B0A09'; g.fill(); dark(g); g.shadowOffsetX = g.shadowOffsetY = 0;
+      ring(g, r * .74, r * .8); g.fillStyle = con(g, CHROME); g.fill(); if (col) { ring(g, r * .6, r * .72); g.fillStyle = col; g.fill(); }
+      const q = r * (let_ ? .58 : .56); disc(g, q); g.fillStyle = let_ ? '#12110F' : rad(g, -q * .35, -q * .42, q * .05, 0, 0, q, [[0, '#FFFFFF'], [.22, '#DADDDF'], [.55, '#8B9094'], [.82, '#404346'], [1, '#151617']]); g.fill();
+      if (let_) { g.fillStyle = this.ink; text(g, let_, 0, 0, r * .84, {b: 500, w: 1.15}); } else { g.save(); g.rotate(.62); g.fillStyle = '#1B1C1E'; g.fillRect(-q * .72, -q * .1, q * 1.44, q * .2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(-q * .72, q * .1, q * 1.44, q * .035); g.restore(); }
+    },
+    glass(g) {                                                  // vetro bombato: una finestra di luce in alto, un filo in basso a destra
+      g.save(); disc(g, 926); g.clip(); g.beginPath(); g.ellipse(-150, -520, 720, 430, -.24, 0, TAU); g.fillStyle = lin(g, -300, -960, 40, -120, [[0, 'rgba(255,255,255,.17)'], [.55, 'rgba(255,255,255,.045)'], [1, 'rgba(255,255,255,0)']]); g.fill();
+      arc(g, 888, .25, 1.35, 20, lin(g, 860, 220, 200, 868, [[0, 'rgba(255,255,255,0)'], [.5, 'rgba(255,255,255,.13)'], [1, 'rgba(255,255,255,0)']])); g.restore();
+    }
+  });
+
+  /* ---- Corsa: cruscotto da gara. Carbonio, alluminio anodizzato con viti, tacche gialle, corona di LED di cambiata, cifre a segmenti ---- */
+  function carbon(px) {                                         // tessuto 2/2 a spina, un quadretto ogni 34 millesimi
+    const c = Math.max(3, Math.round(34 * px)), key = 'c' + c;
+    if (tex[key]) return tex[key];
+    const t = document.createElement('canvas'), g = t.getContext('2d'); t.width = t.height = c * 4;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const warp = (i + j) % 4 < 2, x = j * c, y = i * c;
+      g.fillStyle = warp ? lin(g, x, 0, x + c, 0, [[0, '#141517'], [.5, '#2B2D30'], [1, '#121315']]) : lin(g, 0, y, 0, y + c, [[0, '#0C0D0E'], [.5, '#191A1C'], [1, '#0A0B0C']]); g.fillRect(x, y, c, c);
+      if (c > 9) { g.fillStyle = 'rgba(255,255,255,.035)'; for (let k = 2; k < c; k += 4) if (warp) g.fillRect(x + k, y, 1, c); else g.fillRect(x, y + k, c, 1); }
+      g.fillStyle = 'rgba(0,0,0,.45)'; if (warp) g.fillRect(x, y, 1, c); else g.fillRect(x, y, c, 1);
+    }
+    return tex[key] = t;
+  }
+  const ledGeo = fine => fine ? {n: 30, w: 30, r: 890} : {n: 18, w: 40, r: 890};
+  function led(g, px, a, r, len, w, c, on) {
+    const key = ['l', Math.round(px * 1e4), len | 0, w, c, on].join('|'); let s = spr[key];
+    if (!s) {
+      const pad = on ? 58 : 6, k = document.createElement('canvas'), q = k.getContext('2d'), W = w + 2 * pad, H = len + 2 * pad; k.width = Math.max(1, Math.ceil(W * px)); k.height = Math.max(1, Math.ceil(H * px)); q.scale(px, px); q.translate(W / 2, H / 2);
+      if (on) glow(q, px, 44, c); rrec(q, -w / 2, -len / 2, w, len, w * .3); q.fillStyle = on ? c : rgba(c, .2); q.fill(); dark(q);
+      rrec(q, -w / 2 + 4, -len / 2 + 4, w - 8, len - 8, w * .22); q.fillStyle = on ? lin(q, 0, -len / 2, 0, len / 2, [[0, 'rgba(255,255,255,.12)'], [.5, 'rgba(255,255,255,.78)'], [1, 'rgba(255,255,255,.12)']]) : 'rgba(0,0,0,.42)'; q.fill();
+      s = spr[key] = {c: k, x: -W / 2, y: -H / 2, w: k.width / px, h: k.height / px};
+    }
+    g.save(); g.rotate(a); g.translate(r, 0); g.drawImage(s.c, s.x, s.y, s.w, s.h); g.restore();
+  }
+  const LEDC = ['#A9A69C', '#E8E6DE', '#3D9BFA', '#12D39B', '#FFC21A', '#FF3422'];
+  const corsa = kit({
+    n: 'Corsa', led: true, ink: '#FFFFFF', ink1: '#F2F3F4', ink2: '#AEB2B6', soft: '#D3D6D9', dim: '#8D9195', lab: '#A3A7AB', off: '#34373A', red: '#FF2E1B', redTick: '#1A0906', redNum: '#FF3B28', big: '#FFD21F', gl: 0, peak: '#FFFFFF', mark: [848, 690], turbo: '#3D9BFA', lampOff: 'rgba(255,255,255,.12)', disp: '#FFE04A',
+    num: {r: 578, s: 1.1, w: 1.3, k: .2, b: 700, mw: 1.14, ms: .98, mr: -8}, sub: 398, end: 620,
+    tk: {big: [690, 844, 38], mid: [762, 844, 18], fine: [798, 844, 8.5]}, tm: {r1: 846, big: 662, mid: 740, fine: 780, w: 48},
+    pal: {b: '#FF5A0A', g: 'rgba(255,90,10,.55)', lit: 'rgba(255,205,150,.5)', sh: 'rgba(110,26,0,.5)'}, fat: {b: '#FFB21A', g: 'rgba(255,178,26,.5)', lit: 'rgba(255,236,180,.5)', sh: 'rgba(110,60,0,.42)'}, carb: {b: '#3D9BFA', g: 'rgba(61,155,250,.55)', lit: 'rgba(196,228,255,.5)', sh: 'rgba(0,30,110,.45)'},
+    hand: {L: 836, l: 800, q: 1, tail: 128, path(g, L, q) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 74, -11 * q); g.lineTo(0, -25 * q); g.lineTo(-128, -20 * q); g.lineTo(-128, 20 * q); g.lineTo(0, 25 * q); g.lineTo(L - 74, 11 * q); g.closePath(); },
+      trim(g, L, q, p, up) { for (const m of [-1, 1]) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 74, 11 * q * m); g.lineTo(0, 25 * q * m); g.lineTo(-128, 20 * q * m); g.lineTo(-128, 0); g.closePath(); g.fillStyle = (m < 0) === up ? p.lit : p.sh; g.fill(); }
+        g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 74, -11 * q); g.lineTo(L - 150, -13 * q); g.lineTo(L - 150, 13 * q); g.lineTo(L - 74, 11 * q); g.closePath(); g.fillStyle = '#FFFFFF'; g.fill(); }},
+    face(g, px, fine) {
+      ring(g, 934, 998); g.fillStyle = con(g, [[0, '#7A7E82'], [.07, '#34373A'], [.18, '#0D0E0F'], [.34, '#17181A'], [.48, '#54585B'], [.56, '#2A2C2F'], [.7, '#08090A'], [.88, '#24262A'], [1, '#7A7E82']]); g.fill();
+      arc(g, 996, 0, TAU, 5, '#030303'); arc(g, 987, 0, TAU, 3, lin(g, -700, -700, 700, 700, [[0, 'rgba(255,255,255,.6)'], [.5, 'rgba(255,255,255,.05)'], [1, 'rgba(255,255,255,.3)']])); arc(g, 937, 0, TAU, 7, '#FFC400');
+      for (let k = 0; k < 6; k++) {                             // viti a brugola
+        g.save(); g.rotate(k * TAU / 6 + TAU / 12); g.translate(965, 0); disc(g, 19); g.fillStyle = lin(g, -14, -14, 14, 14, [[0, '#050505'], [1, '#6B6F73']]); g.fill(); disc(g, 15.5); g.fillStyle = '#1E2022'; g.fill();
+        g.beginPath(); for (let j = 0; j < 6; j++) g.lineTo(Math.cos(j * TAU / 6) * 8.5, Math.sin(j * TAU / 6) * 8.5); g.closePath(); g.fillStyle = '#000'; g.fill(); g.restore();
+      }
+      g.save(); disc(g, 933); g.clip(); const c = carbon(px); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(c, 'repeat'); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
+      disc(g, 933); g.fillStyle = lin(g, -760, -820, 700, 760, [[0, 'rgba(255,255,255,.2)'], [.3, 'rgba(255,255,255,.05)'], [.46, 'rgba(255,255,255,.1)'], [.56, 'rgba(0,0,0,.05)'], [1, 'rgba(0,0,0,.5)']]); g.fill(); g.restore();
+      disc(g, 933); g.fillStyle = rad(g, 40, 56, 600, 40, 56, 1010, [[0, 'rgba(0,0,0,.12)'], [.6, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,.92)']]); g.fill();
+    },
+    band(g, px, fine) { const q = ledGeo(fine), l = 1.5 * Math.PI * q.r / q.n * .74; arc(g, q.r, tachAng(0) - .02, tachAng(6) + .02, q.w + 26, '#050505'); for (let k = 0; k < q.n; k++) led(g, px, tachAng((k + .5) * 6 / q.n), q.r, l, q.w, LEDC[Math.floor(k * 6 / q.n)], false); },
+    under(g, px, a0, a5, a6) { arc(g, 767, a5 - .014, a6 + .022, 154, lin(g, 760, 0, 540, 540, [[0, '#F0230F'], [1, '#B81406']])); },
+    sector(g, px, a0, a1, red) { arc(g, 882, a0, a1, 40, red ? '#F0230F' : '#2F86E0'); },
+    band2(g, px, red) { arc(g, 890, sweep(0) - .02, sweep(1) + .02, 66, '#050505'); const n = 24, l = 1.5 * Math.PI * 890 / n * .72; for (let k = 0; k < n; k++) led(g, px, sweep((k + .5) / n), 890, l, 40, (k + .5) / n < red ? '#3D9BFA' : '#FF3422', false); },
+    track(g, px, fine, x) { const q = ledGeo(fine), l = 1.5 * Math.PI * q.r / q.n * .74; for (let k = 0; k < q.n && k * 6 / q.n < x - 1e-6; k++) led(g, px, tachAng((k + .5) * 6 / q.n), q.r, l, q.w, LEDC[Math.floor(k * 6 / q.n)], true); },
+    trackBox(b, was, x, fine) { const s = 6 / ledGeo(fine).n, a = Math.floor(Math.min(was, x) / s) - 1, z = Math.ceil(Math.max(was, x) / s) + 1; boxArc(b, 800, 978, tachAng(a * s), tachAng(z * s)); },
+    track2(g, px, red, x) { const n = 24, l = 1.5 * Math.PI * 890 / n * .72; for (let k = 0; k < n && k / n < x - 1e-6; k++) led(g, px, sweep((k + .5) / n), 890, l, 40, (k + .5) / n < red ? '#3D9BFA' : '#FF3422', true); },
+    trackBox2(b, was, x) { const a = Math.floor(Math.min(was, x) * 24) - 1, z = Math.ceil(Math.max(was, x) * 24) + 1; boxArc(b, 800, 978, sweep(a / 24), sweep(z / 24)); },
+    win(g, px, x, y, w, h) { rrec(g, x - 11, y - 11, w + 22, h + 22, 16); g.fillStyle = lin(g, 0, y - 11, 0, y + h + 11, [[0, '#050505'], [.5, '#2B2D2F'], [1, '#7D8185']]); g.fill(); rrec(g, x - 3, y - 3, w + 6, h + 6, 9); g.fillStyle = '#040504'; g.fill(); },
+    show(g, px, fine, num, on, txt, z) {
+      const h = fine ? 250 : 296, y = fine ? 410 : 418, off = 'rgba(255,224,74,.075)', x = fine ? 172 : 276; seg7(g, px, '888', x, y, h, off, off, 1); seg7(g, px, on ? num : '--', x, y, h, on ? '#FFE04A' : 'rgba(255,224,74,.3)', off, 1);
+      g.fillStyle = this.dim; if (fine) text(g, 'bpm', 198, 510, 60, {b: 500, al: 'left'});
+      g.fillStyle = z >= 0 ? LEDC[z] : this.dim; text(g, txt, 0, fine ? 652 : 696, txt.length > 9 ? (fine ? 108 : 122) : fine ? 132 : 150, {w: 1.06, k: .14});
+    },
+    showMini(g, px, num, side, on) {
+      const m = /^([\d,]+)(\D*)$/.exec(num), u = on && m ? m[2] : '', d = on && m ? m[1] : '--', x = side ? -168 : u ? -58 : 0, w = seg7(g, px, d, x, 492, side ? 206 : 232, on ? '#FFE04A' : 'rgba(255,224,74,.3)', 'rgba(255,224,74,.07)');
+      g.fillStyle = this.lab; if (u) text(g, u, x + w / 2 + 44, 506, 180, {b: 500, al: 'left'}); if (side) { text(g, side.l, 240, 396, 116, {b: 500}); g.fillStyle = '#FFE04A'; text(g, side.v, 240, 564, 200); }
+    },
+    showBoost(g, px, s, on) { boostRows(g, px, s, on, this, (t, x, y) => seg7(g, px, on ? t : '--', x, y, 160, on ? '#FFE04A' : 'rgba(255,224,74,.3)', 'rgba(255,224,74,.07)')); },
+    lamp(g, px, x, y, p, c, on) { lamp(g, px, x, y, p, c, on); },
+    hub(g, px, r, col, let_) {
+      glow(g, px, 50, 'rgba(0,0,0,.95)'); g.shadowOffsetX = 14 * px; g.shadowOffsetY = 24 * px; disc(g, r * .92); g.fillStyle = '#0B0C0D'; g.fill(); dark(g); g.shadowOffsetX = g.shadowOffsetY = 0;
+      disc(g, r * .92); g.fillStyle = con(g, [[0, '#85898D'], [.12, '#2B2D30'], [.3, '#111214'], [.5, '#6A6E72'], [.62, '#1B1C1E'], [.85, '#101113'], [1, '#85898D']]); g.fill(); disc(g, r * .8); g.fillStyle = '#131416'; g.fill();
+      if (col) { ring(g, r * .64, r * .78); g.fillStyle = col; g.fill(); g.fillStyle = '#FFF'; text(g, let_, 0, 0, r * .82); return; }
+      arc(g, r * .62, 0, TAU, r * .03, 'rgba(255,196,0,.9)'); g.beginPath(); for (let j = 0; j < 6; j++) g.lineTo(Math.cos(j * TAU / 6 + .3) * r * .34, Math.sin(j * TAU / 6 + .3) * r * .34); g.closePath(); g.fillStyle = '#000'; g.fill(); g.lineWidth = r * .03; g.strokeStyle = 'rgba(255,255,255,.28)'; g.stroke();
+    }
+  });
+
+  /* Tubo di luce tagliato all'altezza della lancetta: nucleo pieno e alone che sfuma ai lati. */
+  function neon(g, r, a0, a1, end, w, c) {
+    if (end <= a0) return;
+    g.save(); if (end < a1) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 960, a0 - .02, end); g.closePath(); g.clip(); }
+    arc(g, r, a0, a1, 92, rad(g, 0, 0, r - 46, 0, 0, r + 46, [[0, rgba(c, 0)], [.28, rgba(c, .1)], [.5, rgba(c, .5)], [.72, rgba(c, .1)], [1, rgba(c, 0)]])); arc(g, r, a0, a1, w, rad(g, 0, 0, r - w / 2, 0, 0, r + w / 2, [[0, c], [.5, mix(c, '#FFFFFF', .42)], [1, c]])); g.restore();
+  }
+
+  /* ---- Ambra: retroilluminazione arancio delle berline anni Ottanta e Novanta. Un colore solo, poca luce: riposa gli occhi al buio ---- */
+  const AMB = '#FF9A2E';
+  const ambra = kit({
+    n: 'Ambra', ink: AMB, ink1: AMB, ink2: '#E0801F', soft: '#E58F2E', dim: '#B06C20', lab: '#C97E2A', off: '#5A3410', red: '#FF3A1A', gl: 1, gInk: '255,120,20', gRed: '255,40,10', peak: '#FFE2B0', mark: [846, 716], turbo: AMB, lampOff: 'rgba(255,150,60,.13)', rowDim: '#C97E2A', disp: AMB, tri: 902,
+    num: {r: 602, s: .94, w: 1.16, k: 0, b: 500, mw: 1.08, ms: .96}, sub: 420, end: 640,
+    tk: {big: [738, 846, 17], mid: [782, 846, 10], fine: [814, 846, 5]}, tm: {r1: 856, big: 716, mid: 774, fine: 802, w: 32},
+    pal: {b: '#FF6A1F', g: 'rgba(255,84,16,.9)', c: 'rgba(255,226,190,.9)'}, fat: {b: '#FF9A2E', g: 'rgba(255,140,30,.8)', c: 'rgba(255,240,210,.9)'}, carb: {b: '#FFE4BE', g: 'rgba(255,214,160,.7)', c: 'rgba(255,255,255,.9)'},
+    hand: {L: 836, l: 800, q: 1, tail: 0, path(g, L, q) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 26, -6 * q); g.lineTo(60, -10.5 * q); g.lineTo(60, 10.5 * q); g.lineTo(L - 26, 6 * q); g.closePath(); },
+      trim(g, L, q, p) { g.beginPath(); g.moveTo(L - 20, 0); g.lineTo(80, 0); g.lineWidth = 4 * q; g.strokeStyle = p.c; g.stroke(); }},
+    face(g) {
+      disc(g, 998); g.fillStyle = '#0A0705'; g.fill(); arc(g, 994, 0, TAU, 6, lin(g, -700, -700, 700, 700, [[0, 'rgba(255,170,90,.5)'], [.5, 'rgba(255,140,60,.08)'], [1, 'rgba(255,170,90,.26)']]));
+      ring(g, 944, 982); g.fillStyle = lin(g, -660, -660, 660, 660, [[0, '#000'], [1, '#1C130C']]); g.fill();
+      disc(g, 944); g.fillStyle = rad(g, 0, 60, 40, 0, 0, 944, [[0, '#1B0E06'], [.55, '#0B0603'], [1, '#040201']]); g.fill();
+    },
+    band(g) { arc(g, 902, tachAng(0), tachAng(5) - .009, 20, 'rgba(255,140,40,.15)'); arc(g, 902, tachAng(5) + .009, tachAng(6), 20, 'rgba(255,50,20,.3)'); },
+    under(g, px, a0, a5, a6) { glow(g, px, 18, 'rgba(255,120,20,.6)'); arc(g, 848, a0 - .009, a5, 5, AMB); glow(g, px, 18, 'rgba(255,40,10,.6)'); arc(g, 848, a5, a6 + .009, 9, '#FF3A1A'); dark(g); },
+    rings(g, a0, a1) { arc(g, 859, a0 - .017, a1 + .017, 7, AMB); },
+    sector(g, px, a0, a1, red) { arc(g, 902, a0, a1, 26, red ? '#FF3A1A' : '#8C4D14'); },
+    band2(g, px, red) { arc(g, 902, sweep(0), sweep(red) - .012, 26, 'rgba(255,140,40,.15)'); arc(g, 902, sweep(red) + .012, sweep(1), 26, 'rgba(255,50,20,.34)'); },
+    track(g, px, fine, x) { neon(g, 902, tachAng(0), tachAng(5) - .009, tachAng(x), 20, AMB); if (x > 5) neon(g, 902, tachAng(5) + .009, tachAng(6.08), tachAng(x), 20, '#FF3A1A'); },
+    trackBox(b, was, x) { boxArc(b, 850, 954, tachAng(was), tachAng(x)); },
+    track2(g, px, red, x) { for (const [a, b, c] of [[0, red - .003, AMB], [red + .003, 1.03, '#FF3A1A']]) neon(g, 902, sweep(a), sweep(b), sweep(x), 26, c); },
+    trackBox2(b, was, x) { boxArc(b, 850, 954, sweep(was), sweep(x)); },
+    win(g, px, x, y, w, h) { rrec(g, x, y, w, h, 10); g.fillStyle = '#060301'; g.fill(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,150,60,.26)'; g.stroke(); },
+    show(g, px, fine, num, on, txt, z) {
+      const h = fine ? 214 : 258, y = fine ? 398 : 404; if (on) dots(g, px, num, 0, y, h, AMB, 'rgba(255,150,50,.075)'); else dots(g, px, '---', 0, y, h, '#6A3D12', 'rgba(255,150,50,.05)');
+      if (fine) { g.fillStyle = this.dim; text(g, 'bpm', 0, 556, 62, {b: 500}); }
+      const c = z === 5 ? this.red : z >= 0 ? AMB : this.dim; g.fillStyle = c; if (z >= 0) glow(g, px, 26, rgba(c, .6)); text(g, txt, 0, fine ? 664 : 696, txt.length > 9 ? (fine ? 108 : 122) : fine ? 128 : 150, {b: 500, w: 1.1}); dark(g);
+    },
+    showMini(g, px, num, side, on) {
+      const wide = num.length > 3 ? 172 : 224; if (on) dots(g, px, num, side ? -168 : 0, 492, side ? 208 : wide, AMB, 'rgba(255,150,50,.07)'); else dots(g, px, '--', side ? -168 : 0, 492, 208, '#6A3D12', 'rgba(255,150,50,.05)');
+      if (side) { g.fillStyle = this.lab; text(g, side.l, 240, 396, 116, {b: 500}); g.fillStyle = AMB; glow(g, px, 24, 'rgba(255,120,20,.5)'); text(g, side.v, 240, 566, 200, {b: 500, w: 1.1}); dark(g); }
+    },
+    showBoost(g, px, s, on) { boostRows(g, px, s, on, this, (t, x, y) => dots(g, px, on ? t : '--', x, y, 148, on ? AMB : '#6A3D12', 'rgba(255,150,50,.07)')); },
+    lamp(g, px, x, y, p, c, on) { g.save(); g.translate(x, y); if (on) glow(g, px, 44, c); g.fillStyle = on ? c : 'rgba(255,150,60,.12)'; g.fill(new Path2D(p), 'evenodd'); g.restore(); dark(g); },
+    hub(g, px, r, col, let_) {
+      glow(g, px, 50, 'rgba(0,0,0,1)'); disc(g, r * 1.12); g.fillStyle = rad(g, -r * .3, -r * .45, r * .1, 0, 0, r * 1.12, [[0, '#2A1C13'], [.5, '#120B07'], [1, '#050302']]); g.fill(); dark(g);
+      arc(g, r * 1.1, 0, TAU, r * .035, lin(g, 0, -r, 0, r, [[0, 'rgba(255,170,90,.55)'], [.5, 'rgba(255,150,60,.08)'], [1, 'rgba(255,170,90,.2)']]));
+      if (col) { ring(g, r * .78, r * .92); g.fillStyle = col; g.fill(); g.fillStyle = AMB; text(g, let_, 0, 0, r * 1.0, {b: 500}); }
+    }
+  });
+
+  /* ---- Bianco: fondo chiaro da sportiva anni Novanta, scala nera e display a cristalli liquidi. Il più leggibile sotto il sole ---- */
+  const pale = c => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v * .42 + 222 * .58); return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; };
+  const LCDI = '#12160F', WZ = ['#8E8B80', '#8E8B80', '#2F86E6', '#009E80', '#F2A600', '#E5381F'];
+  const bianco = kit({
+    n: 'Bianco', ink: '#141519', ink1: '#25272B', ink2: '#5C5F64', soft: '#33363B', dim: '#6E7176', lab: '#5A5D62', off: '#9FA396', red: '#D11F0B', gl: 0, peak: '#141519', mark: [852, 716], turbo: '#1560BD', rowDim: '#4C5147', disp: LCDI,
+    num: {r: 598, s: 1, w: 1.16, k: .1, b: 700}, subTick: [446, 468],
+    tk: {big: [722, 846, 25], mid: [774, 846, 13], fine: [802, 846, 6.5]}, tm: {r1: 856, big: 684, mid: 746, fine: 786, w: 42},
+    pal: {b: '#E32B12', lit: 'rgba(255,255,255,.3)', sh: 'rgba(90,0,0,.32)'}, fat: {b: '#B66A00', lit: 'rgba(255,255,255,.3)', sh: 'rgba(70,30,0,.3)'}, carb: {b: '#1663C2', lit: 'rgba(255,255,255,.3)', sh: 'rgba(0,10,60,.3)'},
+    hand: {L: 838, l: 800, q: 1, tail: 0, sh: .5, path: blade, trim(g, L, q, p, up) { for (const m of [-1, 1]) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L - 46, 7 * q * m); g.lineTo(60, 27 * q * m); g.lineTo(60, 0); g.closePath(); g.fillStyle = (m < 0) === up ? p.lit : p.sh; g.fill(); } }},
+    face(g, px, fine, sub) {
+      ring(g, 940, 998); g.fillStyle = con(g, [[0, '#A3A7AB'], [.1, '#5C6064'], [.22, '#1D1F21'], [.36, '#4A4D51'], [.5, '#8F9397'], [.62, '#3A3D40'], [.76, '#131415'], [.9, '#5E6266'], [1, '#A3A7AB']]); g.fill();
+      arc(g, 996, 0, TAU, 5, '#050505'); arc(g, 988, 0, TAU, 3, lin(g, -700, -700, 700, 700, [[0, 'rgba(255,255,255,.9)'], [.5, 'rgba(255,255,255,.1)'], [1, 'rgba(255,255,255,.4)']]));
+      ring(g, 914, 942); g.fillStyle = lin(g, -660, -660, 660, 660, [[0, '#050505'], [.55, '#1E2022'], [1, '#8C9094']]); g.fill();
+      disc(g, 915); g.fillStyle = rad(g, -160, -320, 60, 0, 0, 930, [[0, '#F7F5EF'], [.5, '#ECE9E1'], [1, '#CFCBC1']]); g.fill();
+      if (sub) {
+        disc(g, sub); g.fillStyle = '#DEDBD2'; g.fill(); const step = Math.max(7, 2.8 / px); for (let q = sub - 5; q > 120; q -= step) arc(g, q, 0, TAU, step * .4, 'rgba(0,0,0,.05)');
+        if (g.createConicGradient) { disc(g, sub - 3); g.fillStyle = con(g, [[0, 'rgba(255,255,255,.6)'], [.09, 'rgba(255,255,255,.1)'], [.2, 'rgba(0,0,0,.05)'], [.4, 'rgba(255,255,255,0)'], [.5, 'rgba(255,255,255,.42)'], [.6, 'rgba(255,255,255,0)'], [.8, 'rgba(0,0,0,.05)'], [1, 'rgba(255,255,255,.6)']]); g.fill(); }
+        arc(g, sub, 0, TAU, 4, 'rgba(0,0,0,.28)'); arc(g, sub + 4, 0, TAU, 3, 'rgba(255,255,255,.8)');
+      }
+      noise(g, 915, .1); disc(g, 915); g.fillStyle = rad(g, 46, 62, 660, 46, 62, 985, [[0, 'rgba(0,0,0,0)'], [.62, 'rgba(0,0,0,.05)'], [1, 'rgba(0,0,0,.5)']]); g.fill();
+    },
+    band(g) { for (let z = 0; z <= 5; z++) arc(g, 883, ...gap(z), 26, pale(WZ[z])); },
+    sector(g, px, a0, a1, red) { arc(g, 886, a0, a1, 30, red ? '#D11F0B' : '#2F86E6'); },
+    band2(g, px, red) { arc(g, 884, sweep(0), sweep(red) - .012, 30, pale('#2F86E6')); arc(g, 884, sweep(red) + .012, sweep(1), 30, pale('#D11F0B')); },
+    track(g, px, fine, x) { for (let k = 0; k <= 5 && k < x; k++) flat(g, 883, ...gap(k), tachAng(x), 26, WZ[k]); },
+    trackBox(b, was, x) { boxArc(b, 866, 900, tachAng(was), tachAng(x)); },
+    track2(g, px, red, x) { flat(g, 884, sweep(0), sweep(red) - .012, sweep(x), 30, '#2F86E6'); if (x > red) flat(g, 884, sweep(red) + .012, sweep(1.03), sweep(x), 30, '#D11F0B'); },
+    trackBox2(b, was, x) { boxArc(b, 864, 904, sweep(was), sweep(x)); },
+    win(g, px, x, y, w, h) {
+      rrec(g, x - 10, y - 10, w + 20, h + 20, 22); g.fillStyle = lin(g, 0, y - 10, 0, y + h + 10, [[0, '#6C6F72'], [.5, '#A9A79F'], [1, '#FFFFFF']]); g.fill(); rrec(g, x - 3, y - 3, w + 6, h + 6, 15); g.fillStyle = '#2A2D2A'; g.fill();
+      rrec(g, x, y, w, h, 12); g.fillStyle = lin(g, 0, y, 0, y + h, [[0, '#AEB6A4'], [.12, '#C3CAB9'], [1, '#CDD3C3']]); g.fill();
+    },
+    show(g, px, fine, num, on, txt, z) {
+      const size = fine ? 352 : 410, y = fine ? 414 : 420; let x = 0;
+      if (fine) { g.font = cf(size, 700); const w = g.measureText('188').width; g.font = cf(66, 500); const u = g.measureText('bpm').width; x = -(14 + u) / 2; g.fillStyle = '#4C5147'; text(g, 'bpm', x + w / 2 + 14, 508, 66, {b: 500, al: 'left'}); }
+      if (on) { g.fillStyle = 'rgba(18,22,15,.16)'; text(g, num, x + 9, y + 11, size); } g.fillStyle = on ? LCDI : '#8E9686'; text(g, num, x, y, size);
+      const s = txt.length > 9 ? (fine ? 100 : 116) : fine ? 122 : 140, y2 = fine ? 654 : 698; g.font = cf(s, 700); const t = g.measureText(txt).width;
+      if (z >= 0) { rrec(g, -t / 2 - 34, y2 - s * .56, t + 68, s * 1.12, 12); g.fillStyle = WZ[z]; g.fill(); } g.fillStyle = z >= 0 ? (z === 5 || z === 2 ? '#FFFFFF' : '#0D0F0B') : '#4C5147'; text(g, txt, 0, y2, s);
+    },
+    showMini(g, px, num, side, on) {
+      const x = side ? -140 : 0, s = side ? 316 : 336; if (on) { g.fillStyle = 'rgba(18,22,15,.16)'; text(g, num, x + 9, 505, s); } g.fillStyle = on ? LCDI : '#8E9686'; text(g, num, x, 494, s);
+      if (side) { g.fillStyle = '#4C5147'; text(g, side.l, 232, 392, 116, {b: 500}); g.fillStyle = LCDI; text(g, side.v, 232, 562, 204); }
+    },
+    showBoost(g, px, s, on) { boostRows(g, px, s, on, this, (t, x, y) => { const k = t.length > 3 ? 230 : 256; g.fillStyle = on ? LCDI : '#8E9686'; text(g, t, x, y, k); g.font = cf(k, 700); return g.measureText(t).width; }); },
+    lamp(g, px, x, y, p, c, on) { g.save(); g.translate(x, y); g.fillStyle = on ? (c === '#FFB000' ? '#C77F00' : c) : 'rgba(0,0,0,.09)'; g.fill(new Path2D(p), 'evenodd'); g.restore(); },
+    hub(g, px, r, col, let_) { cap(g, px, r, col, let_); }
+  });
+  /* Tratto di binario pieno, senza luce, tagliato all'altezza della lancetta. */
+  function flat(g, r, a0, a1, end, w, c) { if (end <= a0) return; g.save(); if (end < a1) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 960, a0 - .02, end); g.closePath(); g.clip(); } arc(g, r, a0, a1, w, c); g.restore(); }
+
+  /* ---- Digitale: schermo al posto del quadrante. Barre che si riempiono, cifre grandi al centro, un cursore di luce al posto della lancetta ---- */
+  const ICE = '#8FE4FF', DZ = ['#8A93A0', '#C3CAD4', '#3D9BFA', '#12C795', '#FFB515', '#FF453A'];
+  const digi = (() => {
+    const INK = '#F4F8FC', DIM = '#8593A3', OFF = 'rgba(165,195,225,.11)', C2 = '#3D9BFA', F2 = '#FFB21A';
+    const face = g => {
+      disc(g, 998); g.fillStyle = rad(g, 0, -160, 40, 0, 0, 998, [[0, '#111A24'], [.6, '#080D13'], [1, '#04070A']]); g.fill();
+      arc(g, 988, 0, TAU, 5, con(g, [[0, 'rgba(143,228,255,.95)'], [.16, 'rgba(100,170,255,.35)'], [.38, 'rgba(90,150,230,.12)'], [.5, 'rgba(143,228,255,.6)'], [.64, 'rgba(90,150,230,.12)'], [.86, 'rgba(100,170,255,.35)'], [1, 'rgba(143,228,255,.95)']]));
+      arc(g, 966, 0, TAU, 2.5, 'rgba(150,190,230,.16)');
+    };
+    /* Barre: arco da a0 ad a1 diviso in n parti con un piccolo spazio; fino a quella raggiunta da end. */
+    const bars = (g, r, w, a0, a1, n, c, k = n) => { if (k <= 0) return; const s = (a1 - a0) / n; g.save(); g.setLineDash([s * r * .8, s * r * .2]); g.lineDashOffset = -s * r * .1; arc(g, r, a0, a0 + s * k, w, c); g.restore(); };
+    const cursor = (g, px, a, r0, r1, w, c) => { g.save(); g.rotate(a); glow(g, px, 40, c); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(r0, 0); g.lineTo(r0 + 40, -w / 2); g.lineTo(r1, -w / 2); g.lineTo(r1, w / 2); g.lineTo(r0 + 40, w / 2); g.closePath(); g.fill(); dark(g); g.restore(); };
+    const trail = (g, a, r0, r1, c, len) => { if (!g.createConicGradient) return; g.save(); g.beginPath(); g.arc(0, 0, r1, a - len, a); g.arc(0, 0, r0, a, a - len, true); g.closePath(); const q = g.createConicGradient(a - len, 0, 0), k = Math.min(.999, len / TAU); q.addColorStop(0, rgba(c, 0)); q.addColorStop(k, rgba(c, .3)); q.addColorStop(Math.min(1, k + .001), rgba(c, 0)); g.fillStyle = q; g.fill(); g.restore(); };
+    const depth = (g, r, w, c) => rad(g, 0, 0, r - w / 2, 0, 0, r + w / 2, [[0, mix(c, '#04070A', .5)], [.55, c], [1, mix(c, '#FFFFFF', .25)]]);
+    const icon = (g, px, x, y, p, c, on, k = 1) => { if (on) lamp(g, px, x, y, p, c, true, k); };
+    const zn = fine => fine ? 10 : 6, step = fine => 1 / zn(fine);
+    const tach = {
+      base(g, px, fine, e) {
+        face(g); for (let z = 0; z <= 5; z++) bars(g, 880, 112, tachAng(z), tachAng(z + 1), zn(fine), z === 5 ? 'rgba(255,69,58,.26)' : OFF);
+        for (let z = 0; z <= 6; z++) tick(g, tachAng(z), 788, 812, 9, z >= 5 ? '#FF453A' : '#C9D3DE');
+        for (let z = 1; z <= 5; z++) { const a = tachAng(z), r = fine ? 700 : 684; g.fillStyle = z === 5 ? '#FF5A4F' : INK; text(g, String(z), Math.cos(a) * r, Math.sin(a) * r, fine ? 148 : 190, {b: 500, w: 1.1}); if (fine) { g.fillStyle = z === 5 ? '#FF5A4F' : DIM; text(g, String(e[z]), Math.cos(a) * 588, Math.sin(a) * 588, 62, {b: 500}); } }
+        if (fine) { for (const k of [0, 6]) { const a = tachAng(k); g.fillStyle = k ? '#FF5A4F' : DIM; text(g, String(e[k]), Math.cos(a) * 690, Math.sin(a) * 690, 70, {b: 500}); } g.fillStyle = DIM; text(g, 'PalmHR', 0, 842, 60, {b: 500}); }
+      },
+      info(g, px, fine, s) {
+        const z = s.zone, on = s.val > 0, c = z >= 0 ? DZ[z] : DIM;
+        if (s.peak !== null) { g.save(); g.rotate(tachAng(s.peak)); g.fillStyle = '#FFE27A'; g.beginPath(); g.moveTo(946, 0); g.lineTo(980, -17); g.lineTo(980, 17); g.closePath(); g.fill(); g.restore(); }
+        g.fillStyle = on ? INK : '#3A4652'; if (on) glow(g, px, 30, 'rgba(190,225,255,.35)'); text(g, on ? String(s.val) : '--', 0, fine ? -40 : -30, fine ? 560 : 610, {w: 1.02}); dark(g);
+        if (fine) { g.fillStyle = DIM; text(g, 'bpm', 0, 232, 84, {b: 500}); }
+        const y = fine ? 392 : 380, t = s.txt.length > 9 ? (fine ? 118 : 132) : fine ? 156 : 190; g.fillStyle = c; if (z >= 0) glow(g, px, 26, rgba(c, .55)); text(g, s.txt, 0, y, t); dark(g);
+        icon(g, px, -104, -398, HEART, '#FF453A', z === 5, .95); icon(g, px, z === 5 ? 104 : 0, -398, CELL, '#FFB000', s.low, .95);
+      },
+      move(g, px, fine, x) {
+        if (x <= TACH_PEG + .001) return; const n = zn(fine), q = Math.max(0, x); if (x > .02) trail(g, tachAng(x), 540, 776, DZ[Math.max(0, Math.min(5, Math.floor(x)))], .62);
+        for (let z = 0; z <= 5 && z < q; z++) { const k = Math.min(n, Math.ceil((q - z) * n - 1e-6)); arc(g, 880, tachAng(z) + .004, tachAng(z + k / n) - .004, 150, rgba(DZ[z], .13)); bars(g, 880, 112, tachAng(z), tachAng(z + 1), n, depth(g, 880, 112, DZ[z]), k); }
+        cursor(g, px, tachAng(x), 716, 956, fine ? 15 : 22, ICE);
+      },
+      top(g, px, fine, col, let_) { if (!col) return; const s = fine ? 74 : 92, y = fine ? 610 : 640; rrec(g, -s, y - s, 2 * s, 2 * s, 14); g.fillStyle = col; g.fill(); g.fillStyle = '#05080B'; text(g, let_, 0, y, s * 1.7); },
+      box(was, x, fine) { if (Math.abs(was - x) > .45) return null; const b = boxNew(), s = step(fine), lo = Math.floor(Math.min(was, x) / s) * s, hi = Math.ceil(Math.max(was, x) / s) * s; boxArc(b, 530, 975, tachAng(Math.min(was, x)) - .7, tachAng(Math.max(was, x)) + .08); boxArc(b, 780, 975, tachAng(lo) - .03, tachAng(hi) + .03); return b; }
+    };
+    const LABEL = {heart: '% FCmax', vo2: 'ml/kg/min', temp: '°C, muscolo'};
+    const mini = {
+      base(g, px, m) {
+        const n = m.lab.length - 1; face(g);
+        if (m.duo) { bars(g, 896, 78, half(0), half(1), 20, OFF); bars(g, 800, 78, half(0), half(1), 20, OFF); if (m.peak !== null) { g.save(); g.rotate(half(m.peak)); g.fillStyle = F2; g.beginPath(); g.moveTo(752, 0); g.lineTo(700, -28); g.lineTo(700, 28); g.closePath(); g.fill(); g.restore(); } }
+        else { const N = 24; for (let k = 0; k < N; k++) { const t = (k + .5) / N, c = m.red && t >= m.red[0] ? 'rgba(255,69,58,.3)' : m.cold && t <= m.cold[1] ? 'rgba(61,155,250,.26)' : OFF; bars(g, 868, 124, half(k / N), half((k + 1) / N), 1, c); } }
+        g.fillStyle = DIM; m.lab.forEach((s, k) => { const a = half(k / n), r = m.duo ? 610 : 640; text(g, s, Math.cos(a) * r, Math.sin(a) * r + (Math.abs(Math.sin(a)) < .1 ? 34 : 0), m.duo ? 150 : 176, {b: 500}); });
+        if (m.duo) { g.fillStyle = F2; text(g, 'grassi', -560, 176, 138, {b: 500}); g.fillStyle = C2; text(g, 'carbo', 560, 176, 138, {b: 500}); g.fillStyle = DIM; text(g, 'kcal/min', 0, -140, 118, {b: 500}); }
+        else if (m.sym === 'vo2') { g.fillStyle = DIM; text(g, 'VO2', 0, m.lab.length % 2 ? -350 : -400, 150, {b: 500}); } else if (m.sym) sym(g, m.sym, 0, -400, 1.35, DIM);
+      },
+      info(g, px, m) {
+        if (m.duo) { m.rows.forEach((q, k) => { const y = k ? 596 : 372, c = q.c ? C2 : F2; g.fillStyle = q.on ? c : DIM; text(g, q.l, -400, y + 12, 134, {b: 500, al: 'left'}); g.fillStyle = q.v === '—' ? '#3A4652' : q.on ? c : INK; if (q.on) glow(g, px, 26, rgba(c, .55)); text(g, q.v, 402, y, 226, {al: 'right'}); dark(g); }); return; }
+        const on = m.num !== '—'; g.fillStyle = on ? INK : '#3A4652'; if (on) glow(g, px, 28, 'rgba(190,225,255,.35)'); text(g, on ? m.num : '--', m.side ? -150 : 0, 150, m.side ? 430 : 470); dark(g);
+        if (m.side) { g.fillStyle = DIM; text(g, m.side.l, 300, 30, 128, {b: 500}); g.fillStyle = INK; text(g, m.side.v, 300, 212, 226, {b: 500}); }
+        g.fillStyle = DIM; text(g, LABEL[m.sym] || '', 0, 500, 138, {b: 500});
+      },
+      move(g, px, m, x, y) {
+        if (m.duo) { for (const [t, r, c] of [[y, 896, C2], [x, 800, F2]]) { bars(g, r, 78, half(0), half(1), 20, depth(g, r, 78, c), Math.ceil(Math.min(1, t) * 20 - 1e-6)); cursor(g, px, half(t), r - 46, r + 46, 22, c); } return; }
+        const N = 24, k = Math.ceil(Math.min(1, x) * N - 1e-6), zc = t => m.red && t >= m.red[0] ? '#FF453A' : m.cold && t <= m.cold[1] ? C2 : ICE; if (x > .01) trail(g, half(x), 560, 782, zc(x), .5);
+        for (let j = 0; j < k; j++) bars(g, 868, 124, half(j / N), half((j + 1) / N), 1, zc((j + .5) / N)); cursor(g, px, half(x), 730, 950, 26, ICE);
+      },
+      top() {},
+      box(m, was, x, y) {
+        if (Math.abs(was[0] - x) > .11 || (m.duo && Math.abs(was[1] - y) > .11)) return null;
+        const b = boxNew(), one = (p, q, n, r0, r1, back) => { const lo = Math.floor(Math.min(p, q) * n) / n, hi = Math.ceil(Math.max(p, q) * n) / n; boxArc(b, r0, r1, half(Math.min(lo, p, q)) - .06 - back, half(Math.max(hi, p, q)) + .06); };
+        if (m.duo) { one(was[1], y, 20, 800, 990, 0); one(was[0], x, 20, 705, 895, 0); } else one(was[0], x, 24, 550, 990, .55);
+        return b;
+      }
+    };
+    const boost = {
+      base(g, px, m) {
+        face(g); const N = 36; for (let k = 0; k < N; k++) bars(g, 872, 124, sweep(k / N), sweep((k + 1) / N), 1, (k + .5) / N >= m.red ? 'rgba(255,69,58,.3)' : 'rgba(61,155,250,.2)');
+        for (let k = 0; k <= m.full; k++) { const a = sweep(k / m.full), r = 672; g.fillStyle = k / m.full >= m.red - 1e-9 ? '#FF5A4F' : DIM; text(g, String(k), Math.cos(a) * r, Math.sin(a) * r, 176, {b: 500}); }
+        g.fillStyle = DIM; text(g, 'g/min', 0, 742, 116, {b: 500});
+      },
+      info(g, px, s) {
+        if (s.peak !== null) { g.save(); g.rotate(sweep(s.peak)); g.fillStyle = '#FFE27A'; g.beginPath(); g.moveTo(944, 0); g.lineTo(984, -24); g.lineTo(984, 24); g.closePath(); g.fill(); g.restore(); }
+        const on = s.num !== '—', big = s.num.length > 3 ? 390 : 430; g.font = cf(big, 700); const w = g.measureText(s.num).width, u = on && s.unit ? 96 : 0;
+        lamp(g, px, 0, -330, TURBO, C2, on && s.on, 1.5); g.fillStyle = on ? INK : '#3A4652'; if (on) glow(g, px, 28, 'rgba(190,225,255,.35)'); text(g, on ? s.num : '--', -u / 2, 20, big); dark(g);
+        if (u) { g.fillStyle = DIM; text(g, s.unit, w / 2 - u / 2 + 24, 104, 150, {b: 500, al: 'left'}); } g.fillStyle = DIM; text(g, s.lab, 0, 318, 150, {b: 500});
+      },
+      move(g, px, m, x) { const N = 36, k = Math.ceil(Math.min(1, x) * N - 1e-6), c = t => t >= m.red ? '#FF453A' : C2; if (x > .01) trail(g, sweep(x), 600, 790, c(x), .5); for (let j = 0; j < k; j++) bars(g, 872, 124, sweep(j / N), sweep((j + 1) / N), 1, c((j + .5) / N)); cursor(g, px, sweep(x), 740, 956, 24, ICE); },
+      top() {},
+      box(m, was, x) { if (Math.abs(was - x) > .074) return null; const b = boxNew(), lo = Math.floor(Math.min(was, x) * 36) / 36, hi = Math.ceil(Math.max(was, x) * 36) / 36; boxArc(b, 590, 990, sweep(lo) - .56, sweep(hi) + .06); return b; }
+    };
+    return {n: 'Digitale', tach, mini, boost};
+  })();
+
+  const SET = {sport, classico, corsa, digitale: digi, ambra, bianco};
+  let id = 'sport', cur = sport;
+  const part = p => Object.fromEntries(['base', 'info', 'move', 'top', 'box'].map(k => [k, (...a) => cur[p][k](...a)]));
+  const use = x => { id = SET[x] ? x : 'sport'; cur = SET[id]; return id; };
+  /* Quadrante completo in un colpo solo, per le miniature: stile x, scala e, posizione p. */
+  function still(cv, x, e, s, p) {
+    const was = id, n = Math.min(cv.width, cv.height), px = (n / 2 - 1) / 1000, g = cv.getContext('2d'), fine = false; use(x);
+    try { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(px, 0, 0, px, cv.width / 2, cv.height / 2); cur.tach.base(g, px, fine, e); cur.tach.info(g, px, fine, s); cur.tach.move(g, px, fine, p); cur.tach.top(g, px, fine, '', ''); }
+    finally { use(was); }
+  }
+  return {tach: part('tach'), mini: part('mini'), boost: part('boost'), half, sweep, reset, use, still, AMBER, BLUE, ids: Object.keys(SET), name: x => SET[x].n, get id() { return id; }};
 })();
 /* ---------- contagiri ----------
    La FC letta come il contagiri di un'auto. I numeri da 1 a 5 non sono migliaia di giri ma le zone: ogni numero sta all'inizio della sua
@@ -8370,9 +8986,9 @@ function tachPaint(f, key, pos, below, mid, top, box) {
 const boxNew = () => [1e9, 1e9, -1e9, -1e9];
 function boxAdd(b, x, y) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
 /* Lancetta lunga L e spessa q con il suo alone, più l'ombra spostata in basso a destra. */
-function boxNeedle(b, a, L, q) {
+function boxNeedle(b, a, L, q, tail = 0) {
   const c = Math.cos(a), s = Math.sin(a), h = 30 * q + 94;
-  for (const u of [-94, L + 94]) for (const v of [-h, h]) { const x = u * c - v * s, y = u * s + v * c; boxAdd(b, x, y); boxAdd(b, x + 16, y + 26); }
+  for (const u of [-94 - tail, L + 94]) for (const v of [-h, h]) { const x = u * c - v * s, y = u * s + v * c; boxAdd(b, x, y); boxAdd(b, x + 16, y + 26); }
 }
 /* Tratto di anello tra due angoli. */
 function boxArc(b, r0, r1, a0, a1) {
@@ -8408,11 +9024,9 @@ function drawTach(cv, i) {
   const f = tachFit(cv);
   if (!f) return;
   cv.sig = sig;
-  const fine = f.S >= 250, hub = fine ? 148 : 176;
-  const q = fine ? 1 : 1.35, kb = [fine, t.s.k].join(), ki = [fine, t.val, zz, txt, peak, low].join(), kt = many ? i : '-', a = tachAng(t.x);
-  tachPaint(f, [kb, ki, kt].join('|'), t.x, [tachLayer(f, 'b', kb, g => Dial.base(g, f.px, fine, t.s.e)), tachLayer(f, 'i', ki, g => Dial.info(g, f.px, fine, {val: t.val, zone: zz, txt, peak, low}))],
-    g => { Dial.track(g, t.x); Dial.needle(g, f.px, a, 838, q); }, tachLayer(f, 't', kt, g => Dial.top(g, f.px, hub, many ? SC[i] : '', many ? L(i) : '')),
-    was => { if (Math.abs(was - t.x) > .45) return null; const b = boxNew(), a0 = tachAng(was); boxNeedle(b, a0, 838, q); boxNeedle(b, a, 838, q); boxArc(b, 846, 912, a0, a); return b; });
+  const fine = f.S >= 250, D = Dial.tach, kb = [Dial.id, fine, t.s.k].join(), ki = [Dial.id, fine, t.val, zz, txt, peak, low].join(), kt = [Dial.id, fine, many ? i : '-'].join();
+  tachPaint(f, [kb, ki, kt].join('|'), t.x, [tachLayer(f, 'b', kb, g => D.base(g, f.px, fine, t.s.e)), tachLayer(f, 'i', ki, g => D.info(g, f.px, fine, {val: t.val, zone: zz, txt, peak, low}))],
+    g => D.move(g, f.px, fine, t.x), tachLayer(f, 't', kt, g => D.top(g, f.px, fine, many ? SC[i] : '', many ? L(i) : '')), was => D.box(was, t.x, fine));
 }
 const warm = CHS.map(() => ({who: '', ses: 0, sig: '', run: null, st: null, at: 0}));
 /* Temperatura muscolare, una volta al secondo: in registrazione segue i campioni della sessione, anche quelli recuperati a schermo spento;
@@ -8479,14 +9093,15 @@ function sideSet(i) {
   const z = zones(i), v = current(i), on = v > 0, q = vo2Info(z), vo = q.miss ? 0 : q.v, at = (x, a, b) => Math.max(0, Math.min(1.03, (x - a) / (b - a)));
   const pc = on ? 100 * v / z.hrMax : 0, w = warm[i].st, tm = w && (on || ses.has[i]) ? w.tm : 0, aer = tm && w.ex >= .5 ? warmAer(w) : 100;
   const f = fuelNow(i, z, v), p = f && f.p, s = f ? f.step : 5, more = on && f && f.cho > f.fat, zone = on && p && f.fat >= .9 * p.kcal, est = z.hrSrc === 'est' ? ' stimata' : '';
-  const pv = on && vo ? pctVo2max(z, v) : 0, o2 = pv / 100 * vo, top = vo * 1.12 <= 60 ? 60 : vo * 1.12 <= 80 ? 80 : 100, st = top > 80 ? 25 : 20, vm = Math.round(vo) + (q.src !== 'mis' ? ' stim.' : '');
+  const pv = on && vo ? pctVo2max(z, v) : 0, o2 = pv / 100 * vo, top = vo * 1.12 <= 60 ? 60 : vo * 1.12 <= 80 ? 80 : 100, st = top > 80 ? 25 : 20;
   const end = ses.state === 'stop', gr = x => x < 99.95 ? dec(x, 1) : String(Math.round(x));      // a sessione finita il display segue il momento
   sideS = {
     pos: [at(pc, 40, 100), at(o2, 0, top), tm ? at(tm, 35, 41) : 0, f ? at(f.gly, 0, f.full) : 0, f ? at(f.fat, 0, 4 * s) : 0, f ? at(f.cho, 0, 4 * s) : 0],
     m: [
       {lab: ['40', '60', '80', '100'], red: [at(100 * lowerBounds(z)[4] / z.hrMax, 40, 100), 1], sym: 'heart', num: on ? Math.round(pc) + '%' : '—', cap: '% FCmax' + est, say: on ? Math.round(pc) + '% della FCmax' + est : '% FCmax'},
-      {lab: Array.from({length: top / st + 1}, (_, k) => String(k * st)), red: vo ? [vo / top, 1] : null, sym: 'vo2', num: pv ? String(Math.round(o2)) : '—', cap: vo ? 'VO2 · max ' + vm : 'VO2: mancano dati',
-        say: !vo ? 'VO2: mancano peso, altezza o età' : (pv ? 'VO2 stimato ' + Math.round(o2) + ' ml/kg/min, ' + Math.round(pv) + '% del massimo. ' : '') + 'VO2max ' + (q.src !== 'mis' ? 'stimato ' : '') + Math.round(vo) + ' ml/kg/min'},
+      {lab: Array.from({length: top / st + 1}, (_, k) => String(k * st)), red: vo ? [vo / top, 1] : null, sym: 'vo2', num: pv ? String(Math.round(o2)) : '—', side: vo ? {l: 'max', v: String(Math.round(vo))} : null,
+        cap: !vo ? 'VO2max: mancano dati' : q.src === 'mis' ? (pv ? '<b>' + Math.round(pv) + '%</b> del ' : '') + 'VO2max' : pv ? '<b>' + Math.round(pv) + '%</b> VO2max stim.' : 'VO2max stimato',
+        say: !vo ? 'VO2max: mancano peso, altezza o età' : (pv ? 'VO2 di adesso ' + Math.round(o2) + ' ml/kg/min, ' + Math.round(pv) + '% del massimo. ' : '') + 'VO2max ' + (q.src !== 'mis' ? 'stimato ' : '') + Math.round(vo) + ' ml/kg/min'},
       {lab: ['35', '37', '39', '41'], red: [5 / 6, 1], cold: [0, 2.5 / 6], sym: 'temp', num: tm ? dec(tm, 1) + '°' : '—', cap: aer < 100 ? 'Aerobico ' + aer + '%' : 'Temp. muscolo', warn: aer < 100,
         say: tm ? 'Temperatura muscolare stimata ' + dec(tm, 1) + ' gradi' + (aer < 100 ? ', metabolismo aerobico attivo al ' + aer + '%' : '') : 'Temperatura muscolare'},
       {full: f ? f.full : 4, red: f ? f.red : .8, num: !f ? '—' : end && on ? dec(f.gly, 1) : gr(f.tot), unit: end && on ? '' : 'g', lab: end && on ? 'g/min ora' : 'glicogeno', peak: f && f.peak > 0 ? Math.min(1, f.peak / f.full) : null, on: !!more,
@@ -8512,22 +9127,9 @@ function drawSide(cv, k) {
   const f = tachFit(cv);
   if (!f) return;
   cv.sig = sig;
-  const top = tachLayer(f, 't', '', c => Dial.top(c, f.px, k === 3 ? 168 : 190, '', ''));
-  if (k === 3) {
-    const kb = [m.full, m.red].join(), ki = [m.num, m.lab, m.unit, m.peak, m.on].join(), a = Dial.sweep(x);
-    tachPaint(f, kb + '|' + ki, x, [tachLayer(f, 'b', kb, c => Dial.boost(c, f.px, m)), tachLayer(f, 'i', ki, c => Dial.boostInfo(c, f.px, m))], g => { Dial.boostTrack(g, x, m.red); Dial.needle(g, f.px, a, 806, 1.7); }, top,
-      was => { if (Math.abs(was - x) > .074) return null; const q = boxNew(), a0 = Dial.sweep(was); boxNeedle(q, a0, 806, 1.7); boxNeedle(q, a, 806, 1.7); boxArc(q, 842, 912, a0, a); return q; });
-    return;
-  }
-  const duo = k === 4, kb = [m.lab, m.red, m.cold, m.sym, m.peak].join(), ki = duo ? JSON.stringify(m.rows) : m.num, a = Dial.half(x), a5 = Dial.half(x5);
-  tachPaint(f, kb + '|' + ki, [x, x5], [tachLayer(f, 'b', kb, c => Dial.mini(c, f.px, m)), tachLayer(f, 'i', ki, c => duo ? Dial.duoInfo(c, f.px, m.rows) : Dial.miniInfo(c, f.px, m.num))],
-    g => { if (duo) { Dial.needle(g, f.px, a5, 800, 2.1, Dial.BLUE); Dial.needle(g, f.px, a, 800, 1.5, Dial.AMBER); } else Dial.needle(g, f.px, a, 800, 1.9); }, top,
-    was => {
-      if (Math.abs(was[0] - x) > .11 || (duo && Math.abs(was[1] - x5) > .11)) return null;
-      const q = boxNew(); boxNeedle(q, Dial.half(was[0]), 800, 1.9); boxNeedle(q, a, 800, 1.9);
-      if (duo) { boxNeedle(q, Dial.half(was[1]), 800, 2.1); boxNeedle(q, a5, 800, 2.1); }
-      return q;
-    });
+  const D = k === 3 ? Dial.boost : Dial.mini, top = tachLayer(f, 't', Dial.id, c => D.top(c, f.px, m));
+  const kb = Dial.id + '|' + (k === 3 ? [m.full, m.red] : [m.lab, m.red, m.cold, m.sym, m.peak]).join(), ki = Dial.id + '|' + (k === 3 ? [m.num, m.lab, m.unit, m.peak, m.on].join() : JSON.stringify([m.num, m.rows, m.side]));
+  tachPaint(f, kb + '|' + ki, k === 3 ? x : [x, x5], [tachLayer(f, 'b', kb, c => D.base(c, f.px, m)), tachLayer(f, 'i', ki, c => D.info(c, f.px, m))], g => D.move(g, f.px, m, x, x5), top, was => D.box(m, was, x, x5));
 }
 /* Fascia a cui si riferiscono gli strumenti piccoli: quella mostrata da sola, a schermo intero o in Live; -1 con più fasce in vista. */
 let dispOne = -1;
@@ -8540,6 +9142,8 @@ function setView(v) {
 function renderView() {
   $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === cfg.view)));
   $('dView').textContent = tachOn() ? 'Cifre' : 'Contagiri';
+  $('styB').hidden = !tachOn(); $('vN').hidden = tachOn();
+  if (!tachOn()) styClose();
 }
 /* Nome breve della fascia, senza il codice seriale finale. */
 const dispName = i => (sensors[i].wanted ? sensors[i].name : ses.names[i] || 'Fascia ' + L(i)).replace(/^Demo · /, '').replace(/\s+[0-9A-F]{4,}$/i, '');
@@ -8557,7 +9161,7 @@ async function dispRotate() {
 }
 /* Sul telefono il contagiri occupa tutta la larghezza e gli strumenti si vedono grandi, due alla volta, in Live e a tutto schermo. Si cambia coppia scorrendo
    con il dito o con le frecce; dopo l'ultima si ricomincia. La coppia scelta resta per la volta dopo. */
-const PAIRS = [[3, 4], [1, 2], [0, 1]], PAIR_K = 'palmhr.pair';
+const PAIRS = [[1, 3], [4, 2], [0, 1]], PAIR_K = 'palmhr.pair';
 let pair = 0;
 try { pair = PAIRS[+localStorage.getItem(PAIR_K)] ? +localStorage.getItem(PAIR_K) : 0; } catch (e) { /* preferenza non disponibile */ }
 function pairShow(step) {
@@ -8634,8 +9238,54 @@ function dispFit(n) {
   let p = zoom ? null : all();
   if (!p) { if (!zoom) { d.tight = key; d.classList.add('zoom'); } p = two(); }
   const set = (k, v) => d.style.setProperty(k, fit(v));
+  const [W, H] = room(), edge = land ? W / 2 - 12 - Math.sqrt(Math.max(0, (p.D / 2) ** 2 - Math.max(0, H / 2 - 54) ** 2)) : 1e3;      // spazio per i tasti accanto al quadrante
+  d.classList.toggle('b4', edge < 276); d.classList.toggle('b3', edge < 222); d.classList.toggle('noname', p.who < 96);
   set('--who', p.who < 96 ? 0 : p.who); set('--dial', p.D); set('--big', p.B); set('--small', p.S); set('--cap', p.CAP);
   d.classList.toggle('nodata', !p.rows); d.classList.toggle('rows2', p.rows > 1); d.classList.toggle('nomini', p.D < 130 || p.B < 80);
+}
+/* ---------- stili dei contagiri ----------
+   Si scelgono da una striscia di miniature che lascia in vista il quadrante: il tocco cambia subito tutti gli strumenti, con la corsa delle lancette
+   come all'accensione. A schermo intero la striscia si apre dentro il display. */
+const STY_CAP = {classico: ['#E2A93B', '#7FB4E8'], ambra: ['#FF9A2E', '#FFE4BE']};      // didascalie di grassi e carboidrati nei colori delle lancette
+function setStyle(id, show) {
+  const c = STY_CAP[cfg.dial = Dial.use(id)] || ['#F5A81C', '#5BAAFB'], r = document.documentElement.style;
+  r.setProperty('--fa', c[0]); r.setProperty('--ca', c[1]);
+  $('styN').textContent = Dial.name(cfg.dial);
+  $('styL').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === cfg.dial)));
+  if (show) { store.set(K.cfg, cfg); tachRenew(); tachTick(true); }
+}
+/* Miniature una per fotogramma, con la scala dell'atleta e la lancetta a metà di Z3. */
+function styThumbs(k = 0) {
+  const b = $('styL').children[k];
+  if (!b || $('stySheet').hidden) return;
+  const cv = b.firstElementChild, i = shownChs()[0] || 0, e = tachScale(i).e, v = Math.round(e[3] + .55 * (e[4] - e[3])), n = Math.round(cv.clientWidth * Math.min(3, devicePixelRatio || 1));
+  if (n > 0) { cv.width = cv.height = n; try { Dial.still(cv, b.dataset.s, e, {val: v, zone: 3, txt: 'Z3  ' + intensity(zones(i), v) + '%', peak: null, low: false}, tachPos(e, v)); } catch (x) { console.error(x); } }
+  requestAnimationFrame(() => styThumbs(k + 1));
+}
+function styOpen() {
+  const s = $('stySheet');
+  if (!tachOn()) setView('tach');
+  (dispOn() ? $('disp') : document.body).append(s);
+  s.hidden = false;
+  if (!dispOn()) { const h = document.querySelector('header'); window.scrollTo(0, Math.max(0, $('sensors').getBoundingClientRect().top + scrollY - (h ? h.getBoundingClientRect().height : 0))); }
+  const on = $('styL').querySelector('[aria-pressed=true]');
+  if (on) { on.scrollIntoView({block: 'nearest', inline: 'center'}); on.focus({preventScroll: true}); }
+  styThumbs();
+}
+function styClose() {
+  const s = $('stySheet'), back = s.contains(document.activeElement);
+  if (s.hidden) return;
+  s.hidden = true;
+  for (const c of $('styL').querySelectorAll('canvas')) c.width = c.height = 1;                       // le miniature non restano in memoria
+  if (back) $(dispOn() ? 'dSty' : 'styB').focus({preventScroll: true});
+}
+function buildStyles() {
+  $('styL').innerHTML = Dial.ids.map(id => `<button type="button" data-s="${id}" aria-pressed="false"><canvas width="1" height="1" aria-hidden="true"></canvas>${Dial.name(id)}</button>`).join('');
+  $('styL').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setStyle(b.dataset.s, true); b.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: calm.matches ? 'auto' : 'smooth'}); } });
+  for (const id of ['styB', 'dSty']) $(id).addEventListener('click', () => $('stySheet').hidden ? styOpen() : styClose());
+  $('styX').addEventListener('click', styClose);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('stySheet').hidden) { styClose(); e.stopPropagation(); } }, true);
+  setStyle(cfg.dial, false);
 }
 /* ---------- schermo intero ---------- */
 function setFsIcon(card, on) {
@@ -8670,6 +9320,7 @@ function exitFs(card) {
   afterFs();
 }
 function afterFs() {
+  styClose();
   document.querySelectorAll('.chartcard').forEach(card => {
     const on = fsOn(card);
     setFsIcon(card, on);
@@ -8692,6 +9343,7 @@ function renderDisplay() {
   const act = activeChs(), solo = act.length > 1 && act.includes(dispSolo), shown = solo ? [dispSolo] : act.length ? act : [0, 1], n = shown.length, many = n > 2, land = innerWidth > innerHeight, gauge = tachOn();
   const box = $('disp').classList;
   box.toggle('one', n === 1); box.toggle('two', n === 2); box.toggle('many', many);
+  $('dSty').hidden = !gauge;
   $('dRot').hidden = !gauge || !(NAT || (screen.orientation && screen.orientation.lock));
   dispOne = n === 1 ? shown[0] : -1;
   const cols = !many ? 1 : land ? Math.ceil(n / 2) : 2, rows = !many ? n : Math.ceil(n / cols), grid = document.querySelector('.dgrid');
@@ -8865,10 +9517,11 @@ function buildProfile(i) {
     <div class="f"><label for="mx${i}">FCmax</label><input type="number" id="mx${i}" inputmode="numeric" min="100" max="240"><span>bpm</span></div>
     <div class="help" id="hh${i}"></div>
     <div class="f"><label for="rs${i}">FC a riposo</label><input type="number" id="rs${i}" inputmode="numeric" min="30" max="200"><span>bpm</span></div>
-    <div class="help">Usata dal modello Karvonen e dal TRIMP di Banister.</div>
+    <div class="help">Misurala da sdraiato, appena sveglio, o con il test HRV. La usano il VO2max stimato, le zone Karvonen e il TRIMP di Banister.</div>
     <div class="sub2" id="vl${i}">VO2max</div>
     <span class="seg" id="vs${i}" role="group" aria-labelledby="vl${i}" style="margin-top:8px"><button type="button" data-v="mis" aria-pressed="false">Misurato</button><button type="button" data-v="est" aria-pressed="true">Stimato</button></span>
-    <div class="f" id="vw${i}"><label for="vf${i}">Stima da</label><select id="vf${i}" class="gsel"><option value="ant">Peso, altezza, età, sesso</option><option value="uth">FCmax e FC a riposo</option></select></div>
+    <div class="f" id="vw${i}"><label for="vf${i}">Stima da</label><select id="vf${i}" class="gsel"><option value="fc">FC a riposo, peso, altezza, età, sesso</option><option value="ant">Peso, altezza, età, sesso</option><option value="uth">FCmax e FC a riposo</option></select></div>
+    <div class="f" id="va${i}"><label for="ac${i}">Attività aerobica</label><select id="ac${i}" class="gsel"><option value="4">Oltre 3 ore a settimana</option><option value="3">1–3 ore a settimana</option><option value="2">20–60 minuti a settimana</option><option value="1">Leggera, 5 giorni o più</option><option value="0">Quasi nessuna</option></select></div>
     <div class="f"><label for="vo${i}">VO2max</label><input type="text" class="num" id="vo${i}" inputmode="decimal" placeholder="—" autocomplete="off"><span>ml/kg/min</span></div>
     <div class="help" id="vh${i}"></div>
     <div class="sub2">Modello delle zone</div>
@@ -8898,7 +9551,7 @@ function buildProfile(i) {
   $('hs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHrSrc(i, b.dataset.v); });
   $('hf' + i).addEventListener('change', () => preview(i));
   $('vs' + i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setVoSrc(i, b.dataset.v); });
-  $('vf' + i).addEventListener('change', () => preview(i));
+  for (const x of ['vf', 'ac']) $(x + i).addEventListener('change', () => preview(i));
   $('rst' + i).addEventListener('click', () => fillProfile(i, defaultProfile($('n' + i).value.trim() || (i ? 'Atleta 2' : 'Atleta'))));
   $('as' + i).addEventListener('change', () => pickFormAthlete(i));
   $('an' + i).addEventListener('click', () => newAthleteFromSettings(i));
@@ -8989,22 +9642,24 @@ function setVoSrc(i, src) {
   if (src === 'mis' && !f.vmis) el.focus();
 }
 function renderVo(i) {
-  const est = form[i].vsrc === 'est', el = $('vo' + i), uth = $('vf' + i).value === 'uth', rd = (v, a, b) => v >= a && v <= b ? v : null;
+  const est = form[i].vsrc === 'est', el = $('vo' + i), form2 = $('vf' + i).value, uth = form2 === 'uth', rd = (v, a, b) => v >= a && v <= b ? v : null;
   $('vs' + i).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === form[i].vsrc)));
   $('vw' + i).hidden = !est;
+  $('va' + i).hidden = !est || form2 !== 'fc' || (readOpt('ag' + i) != null && readOpt('ag' + i) < 18);
   el.readOnly = est;
-  const p = {sex: $('sx' + i + '_F').checked ? 'F' : 'M', age: rd(readOpt('ag' + i), 10, 100), weight: rd(readDec('wt' + i), 30, 250), height: rd(readHt('ht' + i), 100, 230), vo2max: null, voForm: uth ? 'uth' : 'ant',
+  const p = {sex: $('sx' + i + '_F').checked ? 'F' : 'M', age: rd(readOpt('ag' + i), 10, 100), weight: rd(readDec('wt' + i), 30, 250), height: rd(readHt('ht' + i), 100, 230), vo2max: null, voForm: form2, act: +$('ac' + i).value,
     hrMax: +$('mx' + i).value, hrRest: +$('rs' + i).value}, q = vo2Info(p), ok = !q.miss && q.v > 5 && isFinite(q.v), n = ok ? dec(q.v, 1) : '';
   if (est) el.value = n;
   $('vh' + i).textContent = !est ? 'Da un test con analisi dei gas o da un test da campo.' + (ok ? ' La stima sarebbe ' + n + '.' : '')
     : !ok ? (p.age !== null && p.age < 12 && !uth ? 'Sotto i 12 anni non c’è una stima affidabile da questi dati: usa un valore misurato.' : (voMissText(p) || 'Controlla FCmax e FC a riposo') + ': il VO2max si calcola da solo.')
     : q.src === 'uth' ? dec(p.sex === 'F' ? 14.5 : 15.3, 1) + ' × FCmax ÷ FC a riposo (Uth et al., 2004). Ha senso solo con una FC a riposo misurata bene, da sdraiati e al risveglio.'
+    : q.src === 'jurca' ? 'Dalla FC a riposo (' + p.hrRest + ' bpm), peso, altezza, età, sesso e attività (Jurca et al., 2005).' + (p.age < 20 || p.age > 70 ? ' Lo studio va da 20 a 70 anni.' : '') + ' L’errore sul singolo è di circa 5 ml/kg/min. Se cambia la FC a riposo cambia anche la stima. Appena hai un VO2max misurato, usa quello.'
     : (q.src === 'friend' ? 'Registro FRIEND (de Souza e Silva et al., 2018).' + (p.age < 20 ? ' Lo studio parte dai 20 anni.' : '') : 'Formula per 12–17 anni e normopeso (Blanchard et al., 2018).')
       + ' L’errore sul singolo è di circa 7 ml/kg/min e la formula viene da persone sane non agoniste: chi si allena molto di solito ha un valore più alto. Appena hai un VO2max misurato, usa quello.';
 }
 function fillProfile(i, z) {
   Object.assign(form[i], {vsrc: z.vo2max == null ? 'est' : 'mis', vmis: z.vo2max == null ? '' : String(z.vo2max).replace('.', ',')});
-  $('vf' + i).value = z.voForm === 'uth' ? 'uth' : 'ant';
+  $('vf' + i).value = z.voForm; $('ac' + i).value = String(z.act ?? 4);
   $('ht' + i).value = z.height == null ? '' : String(z.height).replace('.', ',');
   $('n' + i).value = z.athlete;
   Object.assign(form[i], {src: z.hrSrc === 'est' ? 'est' : 'mis', mis: z.hrSrc === 'est' ? '' : String(z.hrMax)});
@@ -9043,7 +9698,7 @@ function readProfile(i) {
   z.sex = $('sx' + i + '_F').checked ? 'F' : 'M';
   z.weight = readDec('wt' + i);
   if (z.weight != null && isFinite(z.weight)) z.weight = Math.round(z.weight * 10) / 10;
-  z.height = readHt('ht' + i); z.voForm = $('vf' + i).value;
+  z.height = readHt('ht' + i); z.voForm = $('vf' + i).value; z.act = +$('ac' + i).value;
   if (z.height != null && isFinite(z.height)) z.height = Math.round(z.height * 10) / 10;
   z.vo2max = f.vsrc === 'mis' ? readDec('vo' + i) ?? NaN : null;                   // «Misurato» senza valore: ci pensa validateProfile
   const d = defaultProfile(), orDef = (v, k) => v == null ? d[k] : v;
@@ -9163,7 +9818,7 @@ window.palmApk = (v, url) => { if (!keepNeed()) ask('App Android ' + v, 'C’è 
 function go(t) {
   if (tab === 'set' && t !== 'set' && formState() !== setSnap && !saveSettings()) return;   // modifiche salvate uscendo, o si resta per correggerle
   if (tab === 'lab' && t !== 'lab') labLeave();
-  tab = t; drawHold = true;
+  tab = t; drawHold = true; styClose();
   for (const x of ['live', 'chart', 'zone', 'hrv', 'lab', 'hist']) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', String(x === t)); }
   $('p-set').hidden = t !== 'set';
   if (t === 'set') $('vwNote').hidden = VIEW.z === 1;
@@ -9216,6 +9871,7 @@ function onTickUi() {
 
 /* ---------- avvio ---------- */
 buildSensors();
+buildStyles();
 buildLab();
 buildProfile(0);
 renderKey();
@@ -9387,7 +10043,7 @@ if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluet
 /* ---------- aggiornamenti e spazio ----------
    La pagina si apre dalla copia sul telefono. Se il service worker trova una versione nuova la scarica e avvisa: se nessuno ha ancora toccato lo
    schermo la pagina si ricarica da sola, altrimenti compare un avviso, mai durante una sessione. Alla prossima apertura la versione nuova c'è comunque. */
-const APP_V = '1.16.0';
+const APP_V = '1.17.0';
 let updV = '', touched = false;
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = true; }, {capture: true, once: true});
 const busyNow = () => keepNeed() || !!htest || sensors.some(s => s.wanted);

@@ -1,7 +1,7 @@
 // PalmHR: apertura immediata e funzionamento offline. La pagina si apre sempre dalla copia sul telefono, senza aspettare la rete; intanto si
 // controlla se sul sito è cambiata: in quel caso la copia si aggiorna e la pagina aperta viene avvisata.
 // Cancella solo le proprie cache: sullo stesso dominio ci sono altre app.
-const CACHE = 'palmhr-1.16.0', V = CACHE.slice(7), PAGE = './';
+const CACHE = 'palmhr-1.17.0', V = CACHE.slice(7), PAGE = './';
 const FILES = [PAGE, './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const ROOT = new URL('./', self.location).pathname;
 
