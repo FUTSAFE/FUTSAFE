@@ -36,7 +36,9 @@ h3{font:600 23px/1.1 var(--disp);margin:0}
 <body>
 <div class="app" id="app">
 <style>
-header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px var(--pad);padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:3px solid var(--ink)}
+header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px var(--pad);padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:3px solid var(--ink);box-shadow:0 -4px 0 var(--bg)}
+/* niente deve allargare la pagina: Chrome la rimpicciolirebbe per farcela stare */
+.app{overflow-x:clip}
 .logo{display:flex;align-items:center;gap:10px;margin:0;font:600 32px/1 var(--disp);letter-spacing:.01em;white-space:nowrap}
 .mark{--b:4px;width:calc(5*var(--b));height:26px;margin-right:2px;background:linear-gradient(var(--ink) 0 0) 0/var(--b) 100% no-repeat,linear-gradient(var(--ink) 0 0) 50%/var(--b) 100% no-repeat,linear-gradient(var(--ink) 0 0) 100%/var(--b) 100% no-repeat;flex:none}
 .devs{display:flex;gap:8px}
@@ -45,8 +47,8 @@ header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;just
 .dv.on .dot{background:var(--good)}.dv.retry .dot,.dv.connecting .dot{background:var(--warn)}.dv.demo .dot{background:var(--acc)}
 .dv small{font:inherit;color:var(--ink2)}
 @media (max-width:420px){.logo{font-size:27px;gap:8px}.mark{margin:0}.dv{padding:0 7px;font-size:16px;gap:5px}}
-@media (max-width:350px){header.top{gap:8px}.logo{font-size:24px;gap:6px}.devs{gap:6px}.dv{padding:0 6px}header.top:has(#dvEncB:not(:empty)):has(#dvMatB:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media (max-width:330px){.logo{font-size:23px}.mark{--b:3px;height:22px}header.top:has(.dv small:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}@media (max-width:285px){.logo{font-size:21px;gap:5px}}
+@media (max-width:346px){header.top{gap:8px}.logo{font-size:24px;gap:6px}.devs{gap:6px}.dv{padding:0 6px}header.top:has(#dvEncB:not(:empty)):has(#dvMatB:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:330px){.logo{font-size:23px}.mark{--b:3px;height:22px}}@media (max-width:314px){header.top:has(.dv small:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}@media (max-width:285px){.logo{font-size:21px;gap:5px}}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{background:none;border:0;min-height:47px;padding:14px 2px 13px;font:600 20px/1 var(--disp);color:var(--ink2);cursor:pointer}
 nav.tabs button[aria-current=page]{background:var(--ink);color:var(--bg)}
@@ -137,7 +139,7 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .end{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;background:var(--ink);color:var(--bg);padding:13px 14px 10px;margin:12px 0 4px}
 .end b{font:600 36px/.9 var(--disp)}.end span{font:500 18px/1.2 var(--disp)}.end .t{text-align:right}
 .tag{display:inline-flex;align-items:center;gap:8px;font:600 24px/1 var(--disp);white-space:nowrap}
-.tag i{width:14px;height:14px;display:inline-block;flex:none}
+.tag i{width:14px;height:14px;display:inline-block;flex:none}#jDiag .tag{white-space:normal;line-height:1.1}
 .tag.ok i{background:var(--good);border-radius:50%}
 .tag.warn i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .tag.crit i{background:var(--crit)}
@@ -172,6 +174,7 @@ svg text{font-family:var(--disp);font-weight:500}
 .scroll{overflow-x:auto}
 .dt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .dt th{text-align:left;font:500 15px var(--disp);color:var(--ink2);border-bottom:2px solid var(--ink);padding:6px 10px 4px 0;white-space:nowrap}
+.dt.tw th{white-space:normal;vertical-align:bottom;line-height:1.1}
 .dt thead td{border-bottom:2px solid var(--ink);padding:0}.dt td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;white-space:nowrap}
 .dt .n{text-align:right}.dt tr.off td{color:var(--ink3);text-decoration:line-through}
 .dt tr.sel td{background:var(--fill)}
@@ -197,7 +200,7 @@ canvas.live{width:100%;height:230px;display:block}
 @media (hover:hover){.li:hover{background:var(--fill)}}
 .li .t1{font:600 22px/1.1 var(--disp)}.li .t2{font-size:13px;color:var(--ink2)}
 .li .r{display:flex;align-items:center;gap:12px;font:600 22px var(--disp)}
-@media (max-width:345px){.li .spark{width:56px}.dt th,.dt td{padding-right:7px}.dt .a{padding-left:7px}.rmt td{padding-right:6px}.rmt td.k{font-size:22px}}@media (max-width:290px){.li .spark{display:none}}
+@media (max-width:345px){.li .spark{width:56px}.dt th,.dt td{padding-right:7px}.dt .a{padding-left:7px}.rmt td{padding-right:6px}.rmt td.k{font-size:22px}.dt.tw th,.dt.tw td{padding-right:4px}.dt.tw .a{padding:0 0 0 5px}}@media (max-width:290px){.li .spark{display:none}}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;padding:10px 0;align-items:end}
 .sect{padding:18px 0;border-bottom:1px solid var(--line)}
 .sect>h3{margin-bottom:10px}
@@ -209,6 +212,8 @@ dialog.sheet{border:3px solid var(--ink);background:var(--bg);color:var(--ink);p
 dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .sheet .in{padding:18px 18px 16px;overflow:auto}
 .sheet h3{font-size:30px;margin-bottom:8px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.pick .b{white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 3px;min-height:76px}.pick b{font:600 min(34px,var(--W)*.086)/1 var(--disp)}.pick small{font:14px/1.2 var(--txt);color:var(--ink2)}@media (max-width:290px){.pick small{font-size:12px}}
+@media (max-height:520px) and (orientation:landscape){.pick{grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 0}.pick .b{min-height:56px;padding:5px 3px;gap:2px}.pick b{font-size:28px}}
 .sheet .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:14px}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
 @media (min-width:1000px){.toast{bottom:24px}}

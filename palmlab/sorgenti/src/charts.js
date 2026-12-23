@@ -291,7 +291,7 @@
   /* tabella gemella di un grafico (accessibile anche senza puntatore) */
   /* cols: { h, num: allineata a destra, act: pulsanti, sempre visibili }; off: righe escluse dai calcoli; una cella può essere { html } */
   const cc = c => c && c.act ? ' class="a"' : c && c.num ? ' class="n"' : '';
-  C.table = (cols, rows, off) => `<div class="scroll" tabindex="0"><table class="dt"><thead><tr>${cols.map(c => c.h ? `<th${cc(c)}>${esc(c.h)}</th>` : `<td${cc(c)}></td>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr${off && off[k] ? ' class="off"' : ''}>${r.map((v, i) => `<td${cc(cols[i])}>${v && v.html != null ? v.html : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  C.table = (cols, rows, off, cls) => `<div class="scroll" tabindex="0"><table class="dt${cls ? ' ' + cls : ''}"><thead><tr>${cols.map(c => c.h ? `<th${cc(c)}>${esc(c.h)}</th>` : `<td${cc(c)}></td>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr${off && off[k] ? ' class="off"' : ''}>${r.map((v, i) => `<td${cc(cols[i])}>${v && v.html != null ? v.html : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   /* ---------- traccia live su canvas: velocità sopra, posizione sotto, fasi concentriche evidenziate ----------
      Disegna solo se il riquadro si vede davvero: fuori schermo non consuma niente. I campioni si leggono dal motore senza copiarli. */

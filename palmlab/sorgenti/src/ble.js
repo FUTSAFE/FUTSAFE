@@ -71,7 +71,7 @@
     static opts(role, all) {
       if (all) return { acceptAllDevices: true, optionalServices: optSvcs() };
       if (role === 'encoder') return { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: optSvcs() };
-      return { filters: [{ namePrefix: '$' }, { services: [NUS] }], exclusionFilters: [{ namePrefix: '$ENC' }], optionalServices: optSvcs() };
+      return { filters: [{ namePrefix: 'VBTJUMP' }, { namePrefix: '$' }, { services: [NUS] }], exclusionFilters: [{ namePrefix: '$ENC' }], optionalServices: optSvcs() };
     }
     async connect(all) { await this.use(await navigator.bluetooth.requestDevice(QDevice.opts(this.role, all))); }
     async use(dev) {
@@ -206,9 +206,8 @@
   }
   PL.QDevice = QDevice;
 
-  /* Il tappeto GT01 è fatto di un trasmettitore, un ricevitore principale e uno o più secondari (scheda del produttore). Ipotesi da
-     verificare sul sensore: un secondario si fa vedere in Bluetooth per conto suo e, collegandosi a quello, il display funziona ma
-     all'app non arriva niente. MatSet tiene collegati più ricevitori e per il resto dell'app si comporta come un tappeto solo; ogni pacchetto dice da chi arriva. */
+  /* Il tappeto GT01 è fatto di un trasmettitore, un ricevitore principale e uno o più secondari (scheda del produttore). Sul sensore
+     provato si vede in Bluetooth solo il principale (VBTJUMP-0299), che manda i risultati. Se un altro modello ne mostrasse di più, MatSet tiene collegati più ricevitori e per il resto dell'app si comporta come un tappeto solo; ogni pacchetto dice da chi arriva. */
   class MatSet extends EventTarget {
     constructor() { super(); this.units = []; this.state = 'off'; }
     get on() { return this.units.filter(u => u.state === 'on'); }

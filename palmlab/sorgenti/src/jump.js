@@ -249,6 +249,53 @@
     }
     return out.sort((a, b) => SIZE[b.d] - SIZE[a.d]).slice(0, 8);
   };
+  /* ---------- GT01: formato noto ----------
+     Visto su un VBTJUMP-0299: a ogni salto un pacchetto da 5 byte, 10 AA AA BB BB, con due numeri a 16 bit (u16 LE). Uno descrive il salto,
+     l'altro è il contatto in ms; dai soli pacchetti non si capisce quale dei due sia, né se il salto è scritto come tempo di volo o come altezza.
+     Lo dice il confronto con il display, chiesto una volta. Fino ad allora vale la lettura più plausibile. */
+  J.gt01 = u8 => u8.length === 5 && u8[0] === 0x10 ? [u8[1] | u8[2] << 8, u8[3] | u8[4] << 8] : null;
+  const gtBytes = q => Uint8Array.of(0x10, q[0] & 255, q[0] >> 8, q[1] & 255, q[1] >> 8);
+  /* letture possibili: posizione del salto, unità per metro (0 = volo in ms), nome, peso di partenza (ln) */
+  J.GT = { fc: [0, 0, 'volo e contatto', 0], cf: [1, 0, 'contatto e volo', -1], hc: [0, 1e4, 'altezza e contatto', -1.7], ch: [1, 1e4, 'contatto e altezza', -2.6], mc: [0, 1e3, 'altezza in mm e contatto', -2], cm: [1, 1e3, 'contatto e altezza in mm', -2.6] };
+  /* ord: una delle letture, oppure un formato appreso */
+  J.gtRead = (q, ord) => { if (ord.main) return J.decodeMat(gtBytes(q), ord); const [i, k] = J.GT[ord], tf = k ? J.tfFromH(q[i] / k) : q[i] / 1000; return tf >= 0.08 && tf <= 1.5 ? { tf, tc: q[1 - i] / 1000 } : null; };
+  /* ln della verosimiglianza di una lettura: volo umano intorno a 480 ± 130 ms, oppure (15%) qualcuno sceso e risalito dopo almeno mezzo secondo; contatto da 50 ms in su, ogni ordine di grandezza uguale */
+  J.gtLike = (q, ord) => {
+    const [i, k] = J.GT[ord], v = Math.max(1, q[i]), c = Math.max(1, q[1 - i]), t = k ? J.tfFromH(v / k) * 1000 : v;
+    return Math.log((0.85 * Math.exp(-((t - 480) ** 2) / 33800) / 326 + (t > 500 ? 0.15 / (4.8 * t) : 1e-5)) * (k ? t / (2 * v) : 1)) - Math.log(7.2 * c) - (c < 50 ? 4 : 0);
+  };
+  /* ev.p: plausibilità, media sugli ultimi salti e non somma, perché quelli della stessa persona si somigliano e tanti saltelli bassi non provano più di uno.
+     ev.s: intervalli. dt = ms dal pacchetto precedente; chi resta sul tappeto fa contatto + volo proprio in quel tempo, quindi con la lettura giusta la somma torna */
+  J.gtLearn = (ev, q, dt) => {
+    const e = ev || { n: 0, p: {}, s: {} }, n = Math.min(8, e.n + 1), K = Object.keys(J.GT), L = K.map(o => J.gtLike(q, o)), top = Math.max(...L), out = { n, p: {}, s: {} };
+    K.forEach((o, i) => {
+      const was = e.p[o] || 0, r = dt > 0 && J.gtRead(q, o);
+      out.p[o] = +(was + (Math.max(L[i] - top, -14) - was) / n).toFixed(2); out.s[o] = Math.min(15, (e.s[o] || 0) + (r && Math.abs((r.tf + r.tc) * 1000 - dt) < 80 ? 3 : 0));
+    });
+    return out;
+  };
+  /* letture ancora possibili, la più plausibile per prima */
+  J.gtRank = (ev, cand) => { const w = o => J.GT[o][3] + (ev ? (ev.p[o] || 0) + (ev.s[o] || 0) : 0); return (cand || Object.keys(J.GT)).slice().sort((a, b) => w(b) - w(a)); };
+  /* altezze possibili di un pacchetto, in cm, nell'ordine dato; quelle che sul display si leggerebbero uguali stanno insieme */
+  J.gtPicks = (q, rank) => {
+    const out = [];
+    for (const o of rank) { const r = J.gtRead(q, o); if (!r) continue; const h = J.hFromTf(r.tf) * 100, tw = out.find(p => Math.abs(p.h - h) < 0.15); if (tw) tw.o.push(o); else out.push({ o: [o], h, tf: r.tf * 1000 }); }
+    return out;
+  };
+  /* letture rimaste dopo aver toccato l'altezza p: se il display segna solo i centimetri interi, 32,8 e 33,4 si leggono uguali e restano in dubbio */
+  const twins = (a, b) => Math.round(a) === Math.round(b) || Math.floor(a) === Math.floor(b);
+  J.gtLeft = (P, p) => p.o.concat(...P.filter(x => x !== p && twins(x.h, p.h)).map(x => x.o));
+  /* un formato appreso dai valori scritti che coincide con una delle letture: si usa quella, che conosce anche il contatto */
+  J.gtFromMap = m => {
+    if (!m || m.type !== 0x10 || m.len !== 5 || m.main.d !== 'u16le') return null;
+    const k = m.main.kind === 'tf' ? (m.main.scale === 1 ? 0 : -1) : m.main.scale * 100;
+    return Object.keys(J.GT).find(o => J.GT[o][0] * 2 + 1 === m.main.o && J.GT[o][1] === k) || null;
+  };
+  /* vale la pena chiedere? solo se ci sono almeno due altezze che si distinguono */
+  J.gtSplit = P => P.some(p => !twins(p.h, P[0].h));
+  /* il contatto conta solo dove si rimbalza: prima di un CMJ è il tempo passato fermi sul tappeto */
+  J.gtContact = (test, tc) => ((test === 'DJ' || test === 'RJ' || test === 'RJT') && tc > 0.05 && tc <= 1.2 ? tc : undefined);
+
   /* decodifica un pacchetto con il formato appreso */
   J.decodeMat = (u8, map) => {
     if (!map) return null;

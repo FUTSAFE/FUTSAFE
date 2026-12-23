@@ -106,21 +106,19 @@ Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al
 
 ## Tappeto GT01
 
-Il tappeto ha due ricevitori e il telefono può vederli come due dispositivi diversi. In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli quello con il display. Se nella lista di Chrome compaiono due nomi e non sai qual è, collegali entrambi, uno alla volta, con **Collega l'altro ricevitore**: PalmLab riconosce quello che manda i risultati e conta ogni salto una volta sola. Chiudi FightTech prima di iniziare: ogni ricevitore accetta un solo collegamento.
+In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli **VBTJUMP** seguito dal numero del tuo tappeto: è il ricevitore con il display, l'unico da collegare. Chiudi FightTech prima di iniziare: il tappeto accetta un solo collegamento. Se si scollega basta **Ricollega**.
 
-### La prima volta: imparare il formato
+Il risultato compare quando atterri. A ogni salto il tappeto manda due numeri, il salto e il contatto, senza dire quale dei due è il salto né se è un tempo di volo o un'altezza: al primo salto PalmLab mostra le altezze possibili e tu tocchi quella uguale al display. Serve una volta sola; se i valori non tornano, **Altezza diversa dal display?** riapre la domanda e corregge anche i salti già salvati.
 
-Il protocollo del tappeto non è pubblico, quindi PalmLab lo impara:
-
-1. fai un salto e scrivi il valore che leggi sul display (altezza in cm o tempo di volo in ms);
-2. premi **Registra salto** e ripeti con altezze diverse: al terzo salto PalmLab cerca il formato;
-3. controlla che i salti ricalcolati coincidano con il display e premi **Usa questo formato**. Serve una volta sola.
+- L'altezza viene dal tempo di volo, h = g·t²/8 (se il tappeto manda l'altezza, il tempo di volo si ricava con la stessa formula).
+- Il contatto e l'RSI compaiono in drop jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi sul tappeto prima di saltare, quindi non si usa.
+- Un volo oltre 1,5 s non conta come salto: è chi scende dal tappeto e ci risale.
 
 ### Se è collegato ma non arriva niente
 
-Il riquadro **Collegamento del tappeto** ha una riga per ricevitore, con i dati ricevuti da ciascuno (quando i salti arrivano scende in fondo alla pagina). Procedi in quest'ordine:
+Il riquadro **Collegamento del tappeto** conta i dati ricevuti (quando i salti arrivano scende in fondo alla pagina). Procedi in quest'ordine:
 
-1. **Collega l'altro ricevitore** e fai un salto.
+1. Chiudi FightTech, spegni e riaccendi il tappeto e ricollegalo.
 2. **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova 45 comandi uno alla volta (circa un minuto e mezzo), si ferma su quello giusto e lo reinvia a ogni collegamento. Se non basta, **Ricerca estesa** ne prova altri 48 con un parametro.
 3. **Leggi una registrazione di FightTech**. È la strada sicura: Android registra il traffico Bluetooth mentre usi FightTech e dal file PalmLab ricava il ricevitore, il canale e i comandi esatti.
    - Impostazioni › Informazioni sul telefono: tocca 7 volte **Numero build**.
@@ -130,6 +128,8 @@ Il riquadro **Collegamento del tappeto** ha una riga per ricevitore, con i dati 
    - In PalmLab scegli il file e premi **Fai come FightTech**, poi ricollega il tappeto.
 
 Il file si legge solo sul telefono. Lo `.zip` contiene dati privati, non mandarlo a nessuno: se serve aiuto, **Salva il traffico** crea un testo con i soli messaggi del tappeto. Alla fine disattiva il log HCI.
+
+Se nessuna delle altezze proposte è quella del display, o i dati hanno un altro formato, PalmLab lo impara: fai un salto, scrivi il valore del display, premi **Registra salto** e ripeti con altezze diverse. Al terzo salto trova il formato; controlla i valori e premi **Usa questo formato**.
 
 Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**, contiene quello che serve per aggiungere il protocollo esatto. Se il tappeto usa un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
 
