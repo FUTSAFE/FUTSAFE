@@ -178,7 +178,7 @@
     const rmT = A.extra.rmTrend(ex.id, at.id, rows.map(r => r.s)), vb = buckets(rows);
     const ts = vAt.length >= 3 ? S.theilSen(vAt.map(p => [p[0] / DAY, p[1]])) : null;
     const change = ts ? (ts.at(vAt[vAt.length - 1][0] / DAY) - ts.at(vAt[0][0] / DAY)) / ts.at(vAt[0][0] / DAY) : NaN;
-    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>Il carico più usato nel periodo: solo a parità di carico la velocità è confrontabile. Fascia azzurra: prontezza abituale (media delle 6 sedute precedenti ± CV)${U.isNum(change) ? `. Tendenza robusta (Theil-Sen): ${change >= 0 ? '+' : ''}${U.n(change * 100, 1)}%` : ''}</p></div></div><div class="chart" id="hT1"></div></div>
+    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>Il carico più usato nel periodo: solo a parità di carico la velocità è confrontabile. Fascia azzurra: valori abituali (media delle 6 sedute precedenti ± CV)${U.isNum(change) ? `. Tendenza robusta (Theil-Sen): ${change >= 0 ? '+' : ''}${U.n(change * 100, 1)}%` : ''}</p></div></div><div class="chart" id="hT1"></div></div>
       ${rmT.length >= 2 ? `<div class="blk"><div class="blk-h"><div><h3>1RM stimato per seduta</h3><p>In kg: dal tuo profilo carico-velocità; con un carico solo, dalla tua pendenza o dall’equazione generale</p></div></div><div class="chart" id="hRM"></div></div>` : ''}
       <div class="two"><div class="blk"><div class="blk-h"><div><h3>ROM mediana per seduta</h3><p>Profondità del movimento misurata dall’encoder, in mm</p></div></div><div class="chart" id="hT2"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Volume e perdita di velocità</h3><p>Barre: kg × ripetizioni ${vb.per}. Nel riquadro anche la VL media delle serie</p></div></div><div class="chart" id="hT3"></div></div></div>
@@ -315,10 +315,10 @@
         <label class="fld"><span>Passo del carico (kg)</span><input data-s="step" inputmode="decimal" value="${num(s.step)}"></label>
       </div><label class="row"><input type="checkbox" data-s="exclPartial"${s.exclPartial ? ' checked' : ''}> Escludi le ripetizioni parziali da VL e profilo</label>
       <p class="hint">La velocità istantanea si calcola dalla posizione (derivata, filtro di Hampel, Butterworth a fase zero): il canale di velocità del sensore è lisciato e in ritardo di circa 50 ms e sottostima i picchi. MV = ROM / durata della concentrica; MPV fino a quando l’accelerazione scende sotto −g (Sánchez-Medina et al., 2010).</p></div>
-      <div class="sect"><h3>Salti</h3><div class="form">
+      <div class="sect"><h3>Salti e readiness</h3><div class="form">
         <label class="fld"><span>Compensazione punta dei piedi (cm)</span><input data-s="jump.off" inputmode="decimal" value="${num(s.jump.off)}"></label>
         <label class="fld"><span>Sedute per la fascia di riferimento</span><input data-s="jump.baseN" inputmode="decimal" value="${num(s.jump.baseN)}"></label>
-        <label class="fld"><span>Ampiezza fascia (× CV)</span><input data-s="jump.swcK" inputmode="decimal" value="${num(s.jump.swcK)}"></label>
+        <label class="fld"><span>Ampiezza fascia (× DS)</span><input data-s="jump.swcK" inputmode="decimal" value="${num(s.jump.swcK)}"></label>
       </div><p class="hint">Altezza dal tempo di volo: h = g·t²/8. La compensazione aggiunge l’alzata sulle punte, come «height offset» di FightTech; lasciala a 0 per confrontare i dati con il tappeto.</p></div>
       <div class="sect"><h3>Aspetto</h3><div class="sel"><div class="fld"><span>Tema</span>${segHtml('mTheme', [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']], s.theme)}</div>${window.PalmSize && PalmSize.on ? `<div class="fld"><span id="mSizeL">Grandezza sul telefono</span>${segHtml('mSize', [[1, '100%'], [1.2, '120%'], [1.4, '140%']], s.size || PalmSize.def)}</div>` : ''}</div>${window.PalmSize && PalmSize.on ? '<p class="hint" id="mSizeH"></p>' : ''}
         <p class="d" style="font-size:22px;margin:12px 0 2px">Carattere: ${esc(fontState)}</p>

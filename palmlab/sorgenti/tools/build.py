@@ -2,7 +2,7 @@
 Uso: build.py [--leggibile]   Serve esbuild (npm i esbuild) in $ESBUILD o nel PATH; senza, lo script resta leggibile."""
 import base64, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 R = pathlib.Path(__file__).resolve().parent.parent; SRC = R/'src'; OUT = R/'dist'/'palmlab'; OUT.mkdir(parents=True, exist_ok=True)
-ORDER = ['core.js', 'vbt.js', 'ble.js', 'snoop.js', 'jump.js', 'demo.js', 'charts.js', 'io.js', 'app.js', 'views.js', 'extra.js', 'main.js']
+ORDER = ['core.js', 'vbt.js', 'ble.js', 'snoop.js', 'jump.js', 'demo.js', 'charts.js', 'io.js', 'ready.js', 'app.js', 'views.js', 'extra.js', 'readyview.js', 'main.js']
 ICONS = ['palmlab-48.png', 'palmlab-180.png', 'palmlab-192.png', 'palmlab-512.png', 'palmlab-maskable-512.png']
 esb = os.environ.get('ESBUILD') or shutil.which('esbuild'); plain = '--leggibile' in sys.argv or not esb
 def mini(txt, kind):
@@ -26,7 +26,7 @@ shutil.copy(SRC/'fonts'/'OFL.txt', OUT/'OFL-Teko.txt'); shutil.copy(SRC/'LEGGIMI
 ico = lambda f, s, p: {"src": f, "sizes": f"{s}x{s}", "type": "image/png", "purpose": p}
 man = {"name": "PalmLab", "short_name": "PalmLab", "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01.", "lang": "it", "dir": "ltr", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#000000", "theme_color": "#000000", "categories": ["sports", "fitness"], "launch_handler": {"client_mode": ["focus-existing", "auto"]},
        "icons": [ico('palmlab-192.png', 192, 'any'), ico('palmlab-512.png', 512, 'any'), ico('palmlab-maskable-512.png', 512, 'maskable')],
-       "shortcuts": [{"name": n, "url": './#' + h, "icons": [ico('palmlab-192.png', 192, 'any')]} for n, h in (('Live', 'live'), ('Salti', 'jump'), ('Storico', 'history'))]}
+       "shortcuts": [{"name": n, "url": './#' + h, "icons": [ico('palmlab-192.png', 192, 'any')]} for n, h in (('Live', 'live'), ('Salti', 'jump'), ('Readiness', 'ready'), ('Storico', 'history'))]}
 (OUT/'manifest.webmanifest').write_text(json.dumps(man, ensure_ascii=False, indent=1))
 (OUT/'sw.js').write_text(swt.replace('@BUILD@', build).replace('@FILES@', json.dumps([name, 'manifest.webmanifest'] + ICONS)))
 print(build, '| pagina', round((OUT/'index.html').stat().st_size/1024), 'KB, script', round((OUT/name).stat().st_size/1024), 'KB', '(leggibile)' if plain else '(compresso)')

@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '1.9', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.0', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -30,7 +30,7 @@
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', period: '90', hType: 'vbt', pPeriod: 'last'
+    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
@@ -660,7 +660,7 @@
   const seen = new IntersectionObserver(es => { for (const e of es) { const k = e.target.id; if (!e.isIntersecting) near.delete(k); else { near.add(k); if (stale.has(k)) paint(k); } } }, { rootMargin: '250px' });
   L.watch = () => { seen.disconnect(); near.clear(); stale.clear(); for (const k in REST) seen.observe($('#' + k)); };
   L.onRep = () => {
-    now.clear(); clearTimeout(restIdle); if (!L.el || A.route !== 'live') return;
+    now.clear(); clearTimeout(restIdle); A.views.ready.touch(); if (!L.el || A.route !== 'live') return;
     L.hero(); L.end(); L.bars(); L.actions();
     /* un riquadro vuoto non ha dimensioni e per l'osservatore non si vede: si riempie subito */
     for (const k in REST) if (near.has(k) || !$('#' + k).firstChild) paint(k); else stale.add(k);
@@ -820,7 +820,7 @@
   };
   JV.show = () => { if (!JV.el) JV.render(); else { const a = $('#jAth'); if (a) a.value = A.set.athleteId || ''; JV.refresh(); } };
   JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; $('#jBoxF').classList.toggle('hide', A.set.jump.test !== 'DJ'); JV.panel(); JV.onJump(); };
-  JV.onJump = () => { if (!JV.el || A.route !== 'jump') return; if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-list', () => JV.list()); };
+  JV.onJump = () => { A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-list', () => JV.list()); };
   /* il risultato si deve vedere: se il numero è fuori dallo schermo e da qualche secondo non si tocca nulla, la pagina torna su */
   JV.reveal = first => {
     const b = $('#jHero .big'); if (!b || A.route !== 'jump' || A.set.jump.src === 'manual' || (!first && Date.now() - (A.touched || 0) < 4000)) return;
@@ -913,12 +913,13 @@ const rec = A.set.matRec, was = map && map.name;
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1]; JV.el.classList.toggle('num', !!j && A.set.jump.src !== 'manual' && !A.learn.on);
     if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab hl">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big" style="color:var(--line)">–<span class="u">cm</span></div></div></div>`; return; }
     el.innerHTML = `<div class="hero"><div><div class="lab hl">${esc(TESTS[j.test].name)}, salto ${js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
-      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(j.h / j.ttt, 2)}</span>` : ''}</div></div>`;
+      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(j.h / j.ttt, 2)}</span>` : ''}${JV.rd ? JV.rd.tag : ''}</div></div>`;
   };
   JV.stats = () => {
     const el = $('#jStats'), js = curJumps(), sm = J.summary(js);
     if (!sm.n) { el.innerHTML = ''; return; }
-    const it = [['Migliore', U.n(sm.best * 100, 1), 'cm'], ['Media', U.n(sm.mean * 100, 1), 'cm'], ['CV', U.isNum(sm.cv) ? U.n(sm.cv * 100, 1) : '–', '%']];
+    const it = [['Migliore', U.n(sm.best * 100, 1), 'cm'], ['Media', U.n(sm.mean * 100, 1), 'cm'], ['CV', U.isNum(sm.cv) ? U.n(sm.cv * 100, 1) : '–', '%']], dl = JV.rd ? JV.rd.delta : NaN;
+    if (U.isNum(dl)) it.splice(2, 0, ['Media, sul solito', (dl < 0 ? '−' : '+') + U.n(Math.abs(dl), 1), '%']);
     if (U.isNum(sm.rsiMean)) it.push(['RSI medio', U.n(sm.rsiMean, 2), ''], ['Contatto medio', U.int(sm.tcMean * 1000), 'ms']);
     if (A.set.jump.test === 'RJT' && U.isNum(sm.rsiTop5)) it.push(['RSI 5 migliori', U.n(sm.rsiTop5, 2), '']);
     if (A.set.jump.test === 'RJ' && U.isNum(sm.bosco)) it.push(['Potenza (Bosco)', U.n(sm.bosco, 1), 'W/kg']);

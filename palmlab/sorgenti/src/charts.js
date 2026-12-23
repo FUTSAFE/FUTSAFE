@@ -280,6 +280,26 @@
     hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
   });
 
+  /* ---------- scarti dal solito: un indicatore per riga, in deviazioni standard, con la fascia della norma ----------
+     rows: { label, sub: valori a destra (short: in breve, se il nome non ci sta), z, txt: z scritto, color, tip }; k: ampiezza della fascia */
+  C.dev = (el, spec) => mount(el, () => {
+    const rows = spec.rows, W = Math.max(230, el._plW), rh = 58, lim = 3.2, k = spec.k || 1, H = rows.length * rh + 24;
+    const mr = Math.ceil(Math.max(...rows.map(r => tw(r.txt, 19, 600)))) + 12, x0 = 9, x1 = W - mr - 9, sx = z => x0 + (U.clamp(z, -lim, lim) + lim) / (2 * lim) * (x1 - x0);
+    const cut = (s, w) => { if (tw(s, 19, 600) <= w) return s; while (s.length > 3 && tw(s + '…', 19, 600) > w) s = s.slice(0, -1).trimEnd(); return s + '…'; };
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((spec.aria || '') + ': ' + rows.map(r => `${r.label} ${r.txt}`).join(', '))}">`;
+    rows.forEach((r, i) => {
+      const y = i * rh, m = y + 38, x = sx(r.z), sub = tw(r.label, 19, 600) + tw(r.sub, 16) + 14 <= W ? r.sub : r.short || r.sub;
+      o += `<text class="dvl" x="0" y="${y + 18}">${esc(cut(r.label, W - tw(sub, 16) - 14))}</text><text class="flab" x="${W}" y="${y + 18}" text-anchor="end">${esc(sub)}</text>`;
+      o += `<rect x="${sx(-k).toFixed(1)}" y="${m - 9}" width="${(sx(k) - sx(-k)).toFixed(1)}" height="18" fill="var(--acc)" fill-opacity=".16"/><line class="axis" x1="0" x2="${x1 + 9}" y1="${m}" y2="${m}"/><line x1="${sx(0).toFixed(1)}" x2="${sx(0).toFixed(1)}" y1="${m - 9}" y2="${m + 9}" stroke="var(--ink2)" stroke-width="1.5"/>`;
+      o += `<line x1="${sx(0).toFixed(1)}" x2="${x.toFixed(1)}" y1="${m}" y2="${m}" stroke="${r.color}" stroke-width="4"/><circle cx="${x.toFixed(1)}" cy="${m}" r="7.5" fill="${r.color}" stroke="var(--bg)" stroke-width="2"/><text class="dvl" x="${W}" y="${m + 7}" text-anchor="end">${esc(r.txt)}</text>`;
+    });
+    const ty = H - 6; for (const [z, t] of [[-2, '−2'], [0, 'solito'], [2, '+2']]) o += `<text class="tick" x="${sx(z).toFixed(1)}" y="${ty}" text-anchor="middle">${t}</text>`;
+    el.innerHTML = o + `<text class="tick" x="${W}" y="${ty}" text-anchor="end">DS</text><rect class="hit" x="0" y="0" width="${W}" height="${H - 20}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit');
+    const move = ev => { const r = rows[Math.floor(at(svg, ev)[1] / rh)]; C.tip(r ? r.tip : null, ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
+  });
+
   /* minigrafico in linea per le righe dello storico */
   C.spark = (vals, w = 96, h = 26, color = 'var(--ink)') => {
     const v = vals.filter(isFinite); if (v.length < 3) return '';

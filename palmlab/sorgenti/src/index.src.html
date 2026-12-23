@@ -49,7 +49,7 @@ header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;just
 @media (max-width:420px){.logo{font-size:27px;gap:8px}.mark{margin:0}.dv{padding:0 7px;font-size:16px;gap:5px}}
 @media (max-width:346px){header.top{gap:8px}.logo{font-size:24px;gap:6px}.devs{gap:6px}.dv{padding:0 6px}header.top:has(#dvEncB:not(:empty)):has(#dvMatB:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (max-width:330px){.logo{font-size:23px}.mark{--b:3px;height:22px}}@media (max-width:314px){header.top:has(.dv small:not(:empty)) .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}@media (max-width:285px){.logo{font-size:21px;gap:5px}}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,auto);background:var(--bg);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{background:none;border:0;min-height:47px;padding:14px 2px 13px;font:600 20px/1 var(--disp);color:var(--ink2);cursor:pointer}
 nav.tabs button[aria-current=page]{background:var(--ink);color:var(--bg)}
 @media (max-width:330px){nav.tabs button{font-size:18px;padding-left:0;padding-right:0}}
@@ -73,6 +73,7 @@ main{grid-column:2;padding:0 max(var(--pad),env(safe-area-inset-right)) 14px var
 <nav class="tabs" aria-label="Sezioni">
   <button data-go="live" aria-current="page">Live</button>
   <button data-go="jump">Salti</button>
+  <button data-go="ready">Readiness</button>
   <button data-go="profile">Profilo</button>
   <button data-go="history">Storico</button>
   <button data-go="more">Altro</button>
@@ -144,6 +145,12 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .tag.warn i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .tag.crit i{background:var(--crit)}
 .tag.info i{background:var(--acc);border-radius:50%}
+.rd .big{margin-top:8px}
+@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){#v-ready{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 24px;align-items:center}#v-ready>*{grid-column:1/-1}#v-ready>h2{grid-column:1}#v-ready>.ctx{grid-column:2;border:0;padding:2px 0 6px}#v-ready .note-line{padding:3px 0}.rd{padding:6px 0 8px}.rd .big{font-size:96px}}
+/* etichetta che porta alla sua sezione */
+.rgrid{display:grid;gap:14px 32px}@media (min-width:760px){.rgrid{grid-template-columns:1fr 1fr}}
+button.tag{background:none;border:0;padding:8px 0;margin:-8px 0;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.lead{font:500 21px/1.25 var(--disp);margin:14px 0 4px;max-width:62ch}.lead+.small{margin:4px 0 0}.src{margin:10px 0 0;padding-left:18px}.src li{margin:0 0 5px}.src a{color:var(--acc-ink);overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:0 20px}
 @media (max-width:330px){.stats{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:0 16px}}
 .stats>div{padding:11px 0 9px;border-bottom:1px solid var(--line)}
@@ -163,7 +170,7 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 svg text{font-family:var(--disp);font-weight:500}
 .tick{font-size:14px;fill:var(--ink2)}.grid{stroke:var(--line);stroke-width:1}.axis{stroke:var(--rule);stroke-width:1}
 .ref{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:6 4}.ref.cut{stroke:var(--ink);stroke-width:2;stroke-dasharray:none}.rlab{font-size:13px;fill:var(--ink2)}.rlab.cut{fill:var(--ink)}
-.blab{font-size:16px;fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}.flab{font-size:16px;fill:var(--ink2)}.glab{font-size:15px;fill:var(--ink)}.note{font-size:16px;fill:var(--ink);font-weight:600}
+.dvl{font-size:19px;fill:var(--ink);font-weight:600}.blab{font-size:16px;fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}.flab{font-size:16px;fill:var(--ink2)}.glab{font-size:15px;fill:var(--ink)}.note{font-size:16px;fill:var(--ink);font-weight:600}
 .xh{stroke:var(--ink2);stroke-width:1}.alab{font-size:13px;fill:var(--ink2)}
 .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 16px var(--disp);color:var(--ink2);margin:0 0 6px}
 .lg i{display:inline-block;width:12px;height:12px;background:var(--c);margin-right:6px;vertical-align:-1px}
@@ -178,7 +185,7 @@ svg text{font-family:var(--disp);font-weight:500}
 .dt thead td{border-bottom:2px solid var(--ink);padding:0}.dt td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;white-space:nowrap}
 .dt .n{text-align:right}.dt tr.off td{color:var(--ink3);text-decoration:line-through}
 .dt tr.sel td{background:var(--fill)}
-.rmt td{padding:7px 10px 5px 0}.rmt td.k{font:600 25px/1 var(--disp)}
+.rdt td{vertical-align:top}.rdt td:first-child{white-space:normal}.rdt small{display:block;font-size:12.5px;line-height:1.3;color:var(--ink2)}.rmt td{padding:7px 10px 5px 0}.rmt td.k{font:600 25px/1 var(--disp)}
 .dt button.x{background:none;border:0;font:500 16px/1 var(--disp);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 8px;margin:-10px -8px;color:var(--ink)}.dt tr.off button.x{display:inline-block}
 /* la colonna dei pulsanti resta visibile mentre il resto della tabella scorre di lato */
 .dt .a{position:sticky;right:0;background:var(--bg);text-align:right;padding-right:0;padding-left:14px}.dt .a button.x{margin-right:0;padding-right:0}
@@ -194,7 +201,7 @@ svg text{font-family:var(--disp);font-weight:500}
 @media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
 canvas.live{width:100%;height:230px;display:block}
 .note-line{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font:500 18px var(--disp)}
-.note-line b{font-weight:600}
+.note-line b{font-weight:600}.note-line .tag{white-space:normal;line-height:1.1}
 .list{border-top:2px solid var(--ink)}@media (min-width:1000px){.list.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}}
 .li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
 @media (hover:hover){.li:hover{background:var(--fill)}}
@@ -215,16 +222,18 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.pick .b{white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 3px;min-height:76px}.pick b{font:600 min(34px,var(--W)*.086)/1 var(--disp)}.pick small{font:14px/1.2 var(--txt);color:var(--ink2)}@media (max-width:290px){.pick small{font-size:12px}}
 @media (max-height:520px) and (orientation:landscape){.pick{grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 0}.pick .b{min-height:56px;padding:5px 3px;gap:2px}.pick b{font-size:28px}}
 .sheet .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:14px}
-.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
+.toast{position:fixed;left:50%;bottom:86px;width:max-content;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
 @media (min-width:1000px){.toast{bottom:24px}}
 .pill{display:inline-block;padding:2px 8px;border:1.5px solid currentColor;font:500 15px/1.3 var(--disp)}
 /* carattere largo caricato dall'utente (vedi A.fitBig): su telefono le scritte si riducono, così stanno tutte */
 @media (max-width:479px){.wf .seg.g3{display:flex}.wf .seg button,.wf .seg.g3 button{font-size:15.5px;padding:0 8px}.wf .logo{font-size:19px}.wf .dv{font-size:13px;padding:0 6px}.wf .b{font-size:16px;padding:0 10px}.wf nav.tabs button{font-size:14.5px;padding-left:0;padding-right:0}.wf .hero .lab{font-size:15.5px}.wf .hero .tag{font-size:17px!important}.wf select,.wf .selb,.wf .step input{font-size:19px}.wf .li .t1,.wf .li .r{font-size:18px}}
+@media (max-width:290px){.wf nav.tabs button{font-size:12px}}@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.wf nav.tabs button{font-size:14.5px}}
 @media (max-width:330px){.wf .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wf .actions .b{padding:0 5px}}
 .stripebar{height:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 20px);margin:14px 0 0}
 </style>
 <section id="v-live" class="view"></section>
 <section id="v-jump" class="view hide"></section>
+<section id="v-ready" class="view hide"></section>
 <section id="v-profile" class="view hide"></section>
 <section id="v-history" class="view hide"></section>
 <section id="v-more" class="view hide"></section>

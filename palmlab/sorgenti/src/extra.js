@@ -39,7 +39,7 @@
     if (!r) return '';
     const band = Math.max(0.02, U.isNum(r.cv) ? r.cv : 0.03);
     const st = r.d < -band ? 'warn' : r.d > band ? 'ok' : 'info';
-    return `<span class="tag ${st}" style="font-size:19px" title="Migliore della serie contro la media delle ultime ${r.n} sedute a ${A.fmt.kg(set.load)} kg"><i></i>Prontezza ${r.d >= 0 ? '+' : ''}${U.n(r.d * 100, 1)}%</span>`;
+    return `<span class="tag ${st}" style="font-size:19px" title="Migliore della serie contro la media delle ultime ${r.n} sedute a ${A.fmt.kg(set.load)} kg"><i></i>${r.d >= 0 ? '+' : '−'}${U.n(Math.abs(r.d) * 100, 1)}% sul solito</span>`;
   };
 
   /* profilo carico-velocità recente (90 giorni + sessione in corso) */

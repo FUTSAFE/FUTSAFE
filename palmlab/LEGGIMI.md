@@ -139,6 +139,45 @@ Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza 
 
 Test disponibili: CMJ, SJ, Abalakov, drop jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI, rigidità verticale (Dalleau et al., 2004).
 
+## Readiness
+
+La sezione **Readiness** confronta i test di oggi con lo storico dell'atleta: CMJ, SJ e prima ripetizione di squat e stacco. Fa tutto da sola: l'indice compare in Salti e in Live accanto al numero, si aggiorna a ogni salto e a ogni prima ripetizione, e toccandolo si apre il dettaglio.
+
+Serve uno storico: ogni indicatore entra nel conto dalla quarta seduta in 90 giorni. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
+
+### Che cosa legge
+
+- **CMJ e SJ:** media delle altezze della giornata, più sensibile del salto migliore. Contano i salti senza carico e non esclusi, nella prima mezz'ora: quelli rifatti dopo l'allenamento ne misurano la fatica. Una prova sotto l'85% del migliore del giorno si scarta. Tappeto ed encoder si confrontano ognuno con se stesso.
+- **Squat e stacco:** velocità della prima ripetizione valida a ogni carico mentre sali. Le serie dopo non contano, perché risentono della fatica della seduta. Vale per tutti gli esercizi con «squat», «stacco» o «trap bar» nel nome, ognuno per conto suo; squat jump e split squat restano fuori.
+
+La velocità si confronta con le sedute passate agli stessi carichi di oggi. Se un carico manca, si ricava dai carichi vicini della stessa seduta oppure dalla pendenza carico-velocità dell'atleta, al massimo il 20% (o 10 kg) più in là.
+
+### Come si calcola
+
+1. **Solito:** media delle ultime 6 sedute. Le giornate oltre 2,5 deviazioni standard non la spostano.
+2. **Variabilità abituale:** quanto cambia di norma il valore da una seduta all'altra (deviazione standard). Si stima dalle ultime 20 sedute; finché lo storico è corto pesano anche gli studi, come se fossero 4 sedute: 3,5% per i salti, 0,04 m/s per la prima ripetizione.
+3. **Scarto:** distanza di oggi dal solito, in deviazioni standard.
+4. **Indice:** gli scarti si uniscono con lo stesso peso e si leggono sulla curva normale, da 1 a 100. Se più indicatori concordano, lo scarto conta di più.
+
+| Indice | Livello | Quanto capita di norma |
+|---|---|---|
+| sopra 84 | Alta | circa una giornata su sei |
+| 16–84 | Nella norma | due giornate su tre |
+| 2–16 | Ridotta | circa una su sette |
+| sotto 2 | Bassa | circa una su quaranta |
+
+In **Altro › Salti e readiness** si cambiano le sedute di riferimento e l'ampiezza della fascia. Il pulsante **CSV** scarica una riga per indicatore e per giornata.
+
+### Limiti
+
+Confronta sempre con lo stesso riscaldamento, alla stessa ora e alla massima velocità. L'indice guarda solo la parte neuromuscolare: sonno, dolore e HRV restano fuori. La differenza in chili sul bilanciere è un ordine di grandezza, non un carico da impostare: la velocità segue le variazioni di forza, ma da sola non è abbastanza precisa per decidere i carichi del giorno (Hughes et al., 2019).
+
+- Claudino et al., 2017, media del CMJ: https://doi.org/10.1016/j.jsams.2016.08.011
+- Glatthorn et al., 2011, SJ e CMJ con fotocellule, variabilità 2,7% a una settimana: https://doi.org/10.1519/JSC.0b013e3181ccb18d
+- Grgic et al., 2020, errore della velocità media tra sedute 0,03–0,06 m/s in squat e stacco: https://doi.org/10.3389/fphys.2020.561682
+- Watkins et al., 2017, meno salto prima della seduta e meno volume nello squat (r = 0,65): https://doi.org/10.1519/JSC.0000000000002231
+- Hughes et al., 2019: https://doi.org/10.1519/JSC.0000000000003007
+
 ## Carattere Juventus Fans
 
 È il carattere proprietario della Juventus e non è incluso nel sito. In **Altro › Aspetto › Carica carattere** scegli il file `.ttf` o `.otf` che hai sul telefono: resta salvato solo su quel dispositivo e sostituisce Teko in tutta l'app, grafici compresi. Su un computer basta averlo installato.
