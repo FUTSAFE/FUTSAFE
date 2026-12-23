@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.1', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.2', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -775,7 +775,7 @@
     const el = $('#lAct');
     el.innerHTML = A.live ? `<button class="b" data-act="newset">Nuova serie</button><button class="b pri" data-act="finish">Termina e salva</button>` : A.encLive() ? `<button class="b" data-act="enc-jump">Usa l’encoder per i salti</button>` : '';
   };
-  /* foglio per correggere una serie, dal vivo o nello storico. o: { save(), drop() } */
+  /* foglio per correggere una serie della seduta in corso (nello storico: fixview.js). o: { save(), drop() } */
   A.setSheet = (set, o) => A.sheet(`<h3>Serie ${set.n}</h3><p>${set.reps.length === 1 ? '1 ripetizione' : set.reps.length + ' ripetizioni'}</p><div class="form" style="grid-template-columns:1fr"><label class="fld"><span>Atleta</span><select id="esA">${opts(A.ath, set.athleteId)}</select></label><label class="fld"><span>Esercizio</span><select id="esE">${opts(A.ex, set.exerciseId)}</select></label><label class="fld"><span>Carico (kg)</span><input id="esL" inputmode="decimal" value="${A.fmt.kg(set.load)}"></label></div><div class="foot"><button class="b warnb" data-x="del">Elimina</button><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Salva</button></div>`, el => {
     el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
     el.querySelector('[data-x=del]').onclick = async () => { if (await A.ask('Eliminare la serie ' + set.n + '?', 'Le sue ripetizioni si cancellano e non si possono recuperare. Se una ripetizione è sbagliata puoi escludere solo quella.', 'Elimina', true)) o.drop(); };
@@ -1105,7 +1105,8 @@ const rec = A.set.matRec, was = map && map.name;
     const sw = navigator.serviceWorker; let last = Date.now();
     sw.addEventListener('message', e => A.fresh(e.data && e.data.palmlab));
     sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
-      r.update().catch(() => {}); if (r.active) r.active.postMessage('versione');
+      /* se ne arriva una nuova avvisa lei quando entra in funzione; svegliare quella vecchia per chiederle la versione la terrebbe occupata */
+      const ask = () => { if (r.active && !r.installing && !r.waiting) r.active.postMessage('versione'); }; r.update().then(ask, ask);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 3e5) { last = Date.now(); r.update().catch(() => {}); } });
     }).catch(() => {});
   };

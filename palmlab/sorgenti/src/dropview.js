@@ -26,15 +26,15 @@
 
   /* ---------- la serie: velocità ripetizione per ripetizione, prolungata fino al cedimento ---------- */
   X.fall = (el, d) => {
-    const N = Math.max(d.N, d.n), vf = d.vf, b = S.argmax(d.vs), x1 = Math.max(d.n + 1.5, Math.min(d.hi + 0.6, Math.max(N + 2.5, N * 1.6))), seg = (a, z) => Array.from({ length: 25 }, (_, k) => { const i = a + (z - a) * k / 24; return [i, d.at(i)]; });
+    const N = Math.max(d.N, d.n), vf = d.vf, b = S.argmax(d.vs), seen = d.pos[d.pos.length - 1], x1 = Math.max(d.n + 1.5, Math.min(d.hi + 0.6, Math.max(N + 2.5, N * 1.6))), seg = (a, z) => Array.from({ length: 25 }, (_, k) => { const i = a + (z - a) * k / 24; return [i, d.at(i)]; });
     C.xy(el, { h: 220, series: [
       { type: 'line', color: 'var(--acc)', w: 11, op: 0.25, pts: [[Math.max(d.n, d.lo), vf], [Math.min(Math.max(d.n, d.hi), x1), vf]] },
-      { type: 'line', color: 'var(--acc)', w: 2.5, pts: seg(1, d.n) }, { type: 'line', color: 'var(--acc)', w: 2.5, dash: '6 6', pts: seg(d.n, N) },
-      { type: 'dots', name: mv(), color: 'var(--ink)', r: 5.5, pts: d.vs.map((v, i) => [i + 1, v]), lab: p => p[0] === b + 1 || p[0] === d.n ? U.n(p[1], 2) : '', side: p => p[0] === d.n && b < d.n - 1 }],
+      { type: 'line', color: 'var(--acc)', w: 2.5, pts: seg(1, seen) }, { type: 'line', color: 'var(--acc)', w: 2.5, dash: '6 6', pts: seg(seen, N) },
+      { type: 'dots', name: mv(), color: 'var(--ink)', r: 5.5, pts: d.vs.map((v, i) => [d.pos[i], v]), lab: p => p[0] === d.pos[b] || p[0] === seen ? U.n(p[1], 2) : '', side: p => p[0] === seen && b < d.vs.length - 1 }],
       refs: [{ y: vf, inside: 'l', label: 'cedimento ' + U.n(vf, 2) }], notes: [{ x: N, y: d.at(N), text: 'rip. ' + at(d), color: 'var(--acc)' }],
       x: { min: 0.5, max: x1, whole: 1, unit: 'ª ripetizione' }, y: { min: Math.max(0, vf - (d.best - vf) * 0.4), max: d.best + (d.best - vf) * 0.2 },
-      tipX: x => [{ v: U.n(d.vs[x - 1], 2) + ' m/s', l: mv() }, { v: 'VL ' + Math.max(0, Math.round((1 - d.vs[x - 1] / Math.max(...d.vs.slice(0, x))) * 100)) + '%' }],
-      aria: `Velocità concentrica nelle ${d.n} ripetizioni, da ${U.n(d.best, 2)} a ${U.n(d.vs[d.n - 1], 2)} m/s; cedimento stimato alla ripetizione ${at(d)}` });
+      tipX: x => { const i = d.pos.indexOf(x), v = d.vs[i]; return [{ v: U.n(v, 2) + ' m/s', l: mv() }, { v: 'VL ' + Math.max(0, Math.round((1 - v / Math.max(...d.vs.slice(0, i + 1))) * 100)) + '%' }]; },
+      aria: `Velocità concentrica nelle ${d.n} ripetizioni, da ${U.n(d.best, 2)} a ${U.n(d.vs[d.vs.length - 1], 2)} m/s; cedimento stimato alla ripetizione ${at(d)}` });
   };
 
   /* ---------- i carichi: chili per ogni numero di ripetizioni massime ----------

@@ -4,7 +4,8 @@
   const PL = G.PL, U = PL.U;
 
   /* ---------- archivio ----------
-     Due raccolte: «sessions» (i numeri di ogni seduta) e «kv» (bozza, carattere e, con chiave «c:» + seduta, le curve).
+     Due raccolte: «sessions» (i numeri di ogni seduta) e «kv» (bozza, carattere, le curve con chiave «c:» + seduta
+     e, con chiave «o:» + seduta, la versione registrata delle sedute corrette a mano).
      Le curve sono il 90% del peso e servono solo quando si apre una seduta: si leggono in quel momento.
      Numeri e curve di una seduta si scrivono sempre nella stessa transazione: o tutto o niente. */
   const DB = PL.DB = { db: null, mem: new Map(), ok: true, old: new Set() };
@@ -68,7 +69,27 @@
     return parts.map(x => PL.archive(x.s));
   };
   DB.saveSession = async s => (await DB.saveSessions([s]))[0];
-  DB.delSession = id => tx('readwrite', (S, K) => { K.delete(CK(id)); return S.delete(id); }).then(() => { DB.old.delete(id); });
+  DB.delSession = id => tx('readwrite', (S, K) => { K.delete(CK(id)); K.delete(OK(id)); return S.delete(id); }).then(() => { DB.old.delete(id); });
+  /* correzioni a mano: la prima volta la seduta com'era registrata si mette da parte (chiave «o:» + seduta), con le sue curve.
+     Le curve sono legate al numero della ripetizione: si riscrivono sempre insieme ai numeri, e se non ce ne sono più si cancellano */
+  const OK = id => 'o:' + id, put = (S, K, { s, c }) => { if (c) K.put({ k: CK(s.id), c }); else K.delete(CK(s.id)); S.put(s); };
+  DB.full = async s => structuredClone(DB.join(s, await DB.curves(s.id)));
+  DB.original = async id => (await DB.get('kv', OK(id))) || null;
+  DB.saveFixed = async (full, before) => {
+    const n = DB.split(full), o = before && DB.split(before);
+    await tx('readwrite', (S, K) => { if (o) K.put({ k: OK(full.id), s: o.s, c: o.c }); put(S, K, n); }, { durability: 'strict' });
+    DB.old.delete(full.id); return PL.archive(n.s);
+  };
+  DB.restore = async id => {
+    const o = await DB.original(id); if (!o) throw new Error('la versione registrata non c’è più');
+    await tx('readwrite', (S, K) => { K.delete(OK(id)); put(S, K, o); }, { durability: 'strict' }); return PL.archive(o.s);
+  };
+  /* sedute di un backup: sostituiscono in tutto quelle con lo stesso identificativo, curve e versione registrata comprese */
+  DB.putBackup = async (list, originals) => {
+    const parts = list.map(DB.split), first = new Map((originals || []).filter(o => o && o.id && Array.isArray(o.sets)).map(o => [o.id, DB.split(o)]));
+    await tx('readwrite', (S, K) => { for (const n of parts) { const id = n.s.id, o = n.s.fixed && first.get(id); put(S, K, n); if (o) K.put({ k: OK(id), s: o.s, c: o.c }); else if (!n.s.fixed) K.delete(OK(id)); } }, { durability: 'strict' });
+    return parts.map(n => { DB.old.delete(n.s.id); return PL.archive(n.s); });
+  };
   DB.curves = async id => { const r = await DB.get('kv', CK(id)); if (r) return r.c; const s = await DB.get('sessions', id); return s ? DB.split(s).c : null; };
   /* tutte le sedute, a blocchi: tra un blocco e l'altro l'app risponde ai tocchi */
   DB.load = async (each, size = 60) => {
@@ -99,11 +120,13 @@
     const s = String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   PL.csv = (head, rows) => '\ufeff' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n');
-  /* backup leggibile anche dalle versioni precedenti: le curve tornano dentro le ripetizioni. A pezzi, per non tenere tutto in memoria */
+  /* backup leggibile anche dalle versioni precedenti: le curve tornano dentro le ripetizioni. A pezzi, per non tenere tutto in memoria.
+     «originals»: com'erano registrate le sedute corrette a mano */
   PL.backupBlob = async (head, sessions) => {
-    const parts = [JSON.stringify(head).slice(0, -1) + ',"sessions":['];
+    const parts = [JSON.stringify(head).slice(0, -1) + ',"sessions":['], first = [];
     for (let i = 0; i < sessions.length; i++) parts.push((i ? ',' : '') + JSON.stringify(DB.join(sessions[i], sessions[i].sets ? await DB.curves(sessions[i].id) : null)));
-    parts.push(']}'); return new Blob(parts, { type: 'application/json' });
+    for (const s of sessions) { const o = s.fixed && await DB.original(s.id); if (o) first.push((first.length ? ',' : '') + JSON.stringify(DB.join(o.s, o.c))); }
+    parts.push(first.length ? '],"originals":[' : '', ...first, ']}'); return new Blob(parts, { type: 'application/json' });
   };
 
   PL.exportVbtCSV = (sessions, names) => {
@@ -113,7 +136,7 @@
       const vl = PL.liveVL(set, {}); const m = PL.massOf(set), rm = rmOf(set);
       for (const r of set.reps) {
         const p = PL.repPower(r, set), t = set.startedAt || ss.startedAt;
-        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? (r.hole ? 'sì, dati persi' : 'sì') : '', ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '']);
+        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? (r.hole ? 'sì, dati persi' : 'sì') : '', r.man ? (r.mv > 0 ? 'a mano' : 'a mano, senza velocità') : ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '']);
       }
     } }
     return PL.csv(head, rows);

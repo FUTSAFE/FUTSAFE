@@ -185,7 +185,19 @@ svg text{font-family:var(--disp);font-weight:500}
 .dt thead td{border-bottom:2px solid var(--ink);padding:0}.dt td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;white-space:nowrap}
 .dt .n{text-align:right}.dt tr.off td{color:var(--ink3);text-decoration:line-through}
 .dt tr.sel td{background:var(--fill)}
-.rdt td{vertical-align:top}.rdt td:first-child{white-space:normal}.rdt small{display:block;font-size:12.5px;line-height:1.3;color:var(--ink2)}.rmt td{padding:7px 10px 5px 0}.rmt td.k{font:600 25px/1 var(--disp)}.rmt td.k2{font:500 21px/1 var(--disp);color:var(--ink2)}
+.rdt td{vertical-align:top}.rdt td:first-child{white-space:normal}.rdt small{display:block;font-size:12.5px;line-height:1.3;color:var(--ink2)}/* correzione di una serie: una casella per ripetizione */
+.pr2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:12px 18px;align-items:end}
+/* pulsanti sempre in vista anche se il foglio è lungo */
+/* fogli che crescono mentre li si usa: ancorati in alto, così i pulsanti − e + restano sotto il dito */
+dialog.sheet:has(.stk){margin-top:20px}@media (min-width:1000px){dialog.sheet:has(.stk){margin-top:52px;max-height:calc(var(--H) - 72px)}}
+.sheet .in:has(.stk){overflow:visible}.sheet .foot.stk{position:sticky;bottom:-1px;z-index:2;flex-wrap:nowrap;background:var(--bg);box-shadow:0 8px 0 var(--bg);margin:14px -18px -16px;padding:11px 18px 13px;border-top:1px solid var(--line)}.sheet .foot.stk .b{min-height:44px;padding:0 13px}.foot.stk .warnb{margin-right:auto}#esW{margin-top:12px}
+@media (max-width:345px){.sheet .foot.stk{gap:7px}.sheet .foot.stk .b{padding:0 9px;font-size:18px}}@media (max-width:479px){.wf .sheet .foot.stk,.sheet.wf .foot.stk{gap:6px}.wf .sheet .foot.stk .b{padding:0 7px;font-size:14.5px}}
+@media (max-height:520px) and (orientation:landscape){.sheet .foot.stk{padding:7px 18px 9px}.sheet .foot.stk .b{min-height:38px}}
+.rps{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;margin:12px 0 0}
+.rp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:5px 2px 4px;border:2px solid var(--ink);background:none;font:600 22px/1 var(--disp);cursor:pointer;touch-action:manipulation}
+.rp small{font:500 14px/1 var(--disp);color:var(--ink2);white-space:nowrap}.rp b{font-weight:600}.rp.off{border-color:var(--rule);color:var(--ink2)}.rp.off b{text-decoration:line-through;font-weight:500}
+.rp.new{position:relative;padding:0;border:2px dashed var(--acc)}.rp.new small{position:absolute;top:8px;left:0;right:0;text-align:center;pointer-events:none}.rp.new:focus-within{border-style:solid}.rp.new input:focus,.rp.new input:focus-visible{outline:none;box-shadow:none}.rp.new input{min-height:0;height:52px;padding:19px 2px 0;border:0;text-align:center;font-size:22px}.rp.new input::placeholder{color:var(--ink3);font-weight:500;font-size:16px}
+.rmt td{padding:7px 10px 5px 0}.rmt td.k{font:600 25px/1 var(--disp)}.rmt td.k2{font:500 21px/1 var(--disp);color:var(--ink2)}
 .dt button.x{background:none;border:0;font:500 16px/1 var(--disp);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 8px;margin:-10px -8px;color:var(--ink)}.dt tr.off button.x{display:inline-block}
 /* la colonna dei pulsanti resta visibile mentre il resto della tabella scorre di lato */
 .dt .a{position:sticky;right:0;background:var(--bg);text-align:right;padding-right:0;padding-left:14px}.dt .a button.x{margin-right:0;padding-right:0}

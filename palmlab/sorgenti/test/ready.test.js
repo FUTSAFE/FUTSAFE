@@ -21,6 +21,7 @@ ok([['Panca piana', 'bench'], ['Squat jump con bilanciere', null], ['Split squat
 { const d = R.days([lift(0, 'bsq', [[60, { mv: 0.4, rom: 120 }, 0.95, 0.96], [80, { mv: 0.7, excl: true }, 0.8], [100, { mv: 0.7, partial: true }, 0.62]]), lift(3, 'bsq', [[60, 0.95, 0.96, 0.94]])], O)[0].ex.bsq;
   ok(JSON.stringify(d.map(p => p.v)) === '[0.95,0.8,0.62]', 'stacco dal rack (ROM corta), ripetizioni escluse e parziali: si prende la prima vera'); }
 
+{ const m = { man: true, mv: undefined, mpv: undefined }, d = R.days([lift(0, 'bsq', [[60, 0.95, 0.94], [80, m, 0.81, 0.8], [80, 0.76], [100, 0.6, m]]), lift(3, 'bsq', [[60, m, 0.9]])], O); ok(d[0].ex.bsq.map(p => p.load + ':' + p.v).join() === '60:0.95,100:0.6' && !d[1].ex.bsq, 'prima ripetizione persa e aggiunta a mano: la seconda non prende il suo posto, né la serie dopo allo stesso carico'); }
 { const a = lift(0, 'bsq', [[60, 0.95], [80, 0.8]]), b = lift(0.3, 'bsq', [[100, 0.5]]); for (const [x, d] of [[a, 0], [b, 0.3]]) x.sets.forEach((q, i) => { q.startedAt = T0 + d * DAY + i * 2e5; }); const d = R.days([a, b], O); ok(d.length === 1 && d[0].ex.bsq.map(p => p.load).join() === '60,80', 'una seconda seduta nello stesso giorno, sette ore dopo, non entra'); }
 
 /* ---- velocità a un carico mancante */

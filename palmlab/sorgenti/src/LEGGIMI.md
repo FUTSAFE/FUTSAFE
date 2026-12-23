@@ -121,6 +121,24 @@ Limiti:
 
 Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Calo di velocità: Jukic et al. 2023 (doi 10.1007/s00421-023-05155-x); Rodiles-Guerrero et al. 2026 (doi 10.5114/jhk/214212); Pérez-Castilla et al. 2021 (doi 10.3390/ijerph18031057); Bachero-Mena et al. 2025 (doi 10.5114/jhk/190387); Chen et al. 2026 (doi 10.1519/JSC.0000000000005549).
 
+### Correggere serie e ripetizioni
+
+In **Storico** apri la seduta: c'è **modifica** accanto a ogni serie della tabella e, sotto i numeri delle serie, **Modifica serie** e **Aggiungi serie**.
+
+| Errore | Correzione |
+|---|---|
+| Ripetizione contata per errore, per esempio il bilanciere tolto dal rack | Toccala: esce dalla serie e le altre si rinumerano. Un altro tocco la rimette |
+| Ripetizione che l'encoder non ha visto | **+**, in fondo o all'inizio della serie. La velocità è facoltativa |
+| Due serie contate come una | **Dividi o unisci › Dividi**, dalla ripetizione con cui comincia la seconda |
+| Una serie contata come due | **Dividi o unisci › Unisci alla serie** precedente |
+| Serie di troppo, o mancante | **Elimina**, o **Aggiungi serie** nel punto giusto |
+| Carico, esercizio o atleta sbagliato | Nello stesso foglio |
+
+- VL, 1RM, carichi da 4RM a 10RM, profilo, volume e Readiness si ricalcolano subito.
+- Una ripetizione aggiunta senza velocità conta nel numero, nel volume e nella posizione delle altre (serve alla stima dal calo), non in velocità, potenza, VL e profilo. Nella tabella e nel CSV è segnata «a mano». Se quella che manca è la prima, la serie non entra nella Readiness.
+- Alla prima correzione PalmLab mette da parte la seduta com'era registrata, curve comprese: **Ripristina com'era registrata** annulla tutte le correzioni. Il backup contiene tutte e due le versioni. Solo eliminare l'unica serie di una seduta non si può annullare, perché cancella la seduta.
+- **Escludi**, nella tabella delle ripetizioni, è diverso: la ripetizione resta nel numero e nel volume ma esce dai calcoli.
+
 ## Tappeto GT01
 
 In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli **VBTJUMP** seguito dal numero del tuo tappeto: è il ricevitore con il display, l'unico da collegare. Chiudi FightTech prima di iniziare: il tappeto accetta un solo collegamento. Se si scollega basta **Ricollega**.

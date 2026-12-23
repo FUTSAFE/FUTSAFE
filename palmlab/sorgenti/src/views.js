@@ -174,7 +174,7 @@
     if (!rows.length) { el.innerHTML = `<div class="empty"><p class="t" style="font-size:32px">Nessuna serie di ${esc(ex.name)}</p><p>Cambia esercizio o periodo, oppure importa lo storico di FightTech da Altro › Dati.</p></div>`; return; }
     const ml = mainLoadOf(rows.flatMap(r => r.sets));
     const vAt = rows.map(r => { const v = S.max(r.sets.filter(x => x.load === ml).map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum)); return [r.s.startedAt, v]; }).filter(p => U.isNum(p[1]));
-    const rom = rows.map(r => [r.s.startedAt, S.median(r.sets.flatMap(x => PL.validReps(x, false)).map(x => x.rom))]);
+    const rom = rows.map(r => [r.s.startedAt, S.median(r.sets.flatMap(x => PL.validReps(x, false)).map(x => x.rom).filter(U.isNum))]).filter(p => U.isNum(p[1]));
     const rmT = A.extra.rmTrend(ex.id, at.id, rows.map(r => r.s)), vb = buckets(rows);
     const ts = vAt.length >= 3 ? S.theilSen(vAt.map(p => [p[0] / DAY, p[1]])) : null;
     const change = ts ? (ts.at(vAt[vAt.length - 1][0] / DAY) - ts.at(vAt[0][0] / DAY)) / ts.at(vAt[0][0] / DAY) : NaN;
@@ -225,11 +225,13 @@
     const sum = sets.map(x => PL.setSummary(x, { metric: met, exclPartial: A.set.exclPartial })), rmOf = A.extra.setRMs(s);
     const rmEx = [...new Map(sets.filter(x => x.reps.length).map(x => [x.exerciseId + '|' + x.athleteId, x])).values()].map(x => [x, A.extra.oneRM(s, x.exerciseId, x.athleteId).best]).filter(q => q[1] && q[1].good), manyA = new Set(sets.map(x => x.athleteId)).size > 1;
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc([...new Set(sets.map(x => A.names.ath(x.athleteId)))].join(', '))}${s.source === 'fighttech' ? ', importata da FightTech (senza curve)' : s.source === 'demo' ? ', dati simulati' : ''}</p>
+      ${s.fixed ? `<div class="note-line"><span>Corretta a mano il ${U.date(s.fixed)}</span><button class="lnk" data-unfix="1">Ripristina com’era registrata</button></div>` : ''}
       ${rmEx.length ? statsHtml(rmEx.map(([x, b]) => ['1RM stimato, ' + A.names.ex(x.exerciseId) + (manyA ? ', ' + A.names.ath(x.athleteId) : ''), A.fmt.kg(A.half(b.kg)), 'kg' + (U.isNum(b.se) ? ' ± ' + U.int(b.se) : '')])) : ''}
       <div class="blk"><div class="blk-h"><div><h3>Ogni ripetizione, serie per serie</h3><p>Una striscia per ripetizione; colore secondo la perdita di velocità</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="seg g3" id="dMet" style="margin-bottom:10px">${A.extra.METRICS.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === (H.met || 'mv')}">${n}</button>`).join('')}</div><div class="chart" id="dB"></div>
-        <div class="tbl${open ? ' open' : ''}" id="dTbl">${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }, { h: 'Migliore', num: 1 }, { h: 'VL', num: 1 }, { h: '1RM kg', num: 1 }, { h: '% 1RM', num: 1 }, { h: 'Media', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }], sets.map((x, i) => { const sm = sum[i], b = rmOf(x); return [x.n, A.names.ex(x.exerciseId), A.fmt.kg(x.load), sm.nv + '/' + sm.n, U.n(sm.best, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', b ? U.int(b.kg) : '–', b ? Math.round(A.extra.relSet(x, b.kg) * 100) + '%' : '–', U.n(sm.mean, 2), U.int(sm.romMed), sm.mp > 0 ? U.int(sm.mp) : '–']; }))}</div></div>
-      <div class="blk"><div class="blk-h"><div><h3 id="dSetT"></h3><p id="dSetP"></p></div><button class="lnk" data-editset="1">Modifica serie</button></div>
+        <div class="tbl${open ? ' open' : ''}" id="dTbl">${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }, { h: 'Migliore', num: 1 }, { h: 'VL', num: 1 }, { h: '1RM kg', num: 1 }, { h: '% 1RM', num: 1 }, { h: 'Media', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }], sets.map((x, i) => { const sm = sum[i], b = rmOf(x); return [x.n, A.names.ex(x.exerciseId), A.fmt.kg(x.load), sm.nv + '/' + sm.n, U.n(sm.best, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', b ? U.int(b.kg) : '–', b ? Math.round(A.extra.relSet(x, b.kg) * 100) + '%' : '–', U.n(sm.mean, 2), U.int(sm.romMed), sm.mp > 0 ? U.int(sm.mp) : '–', { html: `<button class="x" data-es="${i}" aria-label="Modifica la serie ${x.n}">modifica</button>` }]; }))}</div></div>
+      <div class="blk"><div class="blk-h"><div><h3 id="dSetT"></h3><p id="dSetP"></p></div></div>
         <div class="seg wrap" id="dSets" style="margin-bottom:12px">${sets.map((x, i) => `<button data-k="${i}" aria-pressed="${x === sel}" aria-label="Serie ${x.n}">${x.n}</button>`).join('')}</div>
+        <div class="row" style="margin-bottom:14px"><button class="b sm" data-editset="1" id="dEd"></button><button class="b sm" data-addset="1">Aggiungi serie</button></div>
         <div class="two"><div><div class="chart" id="dCur" style="min-height:210px"></div></div><div><div class="chart" id="dTempo"></div></div></div>
         <div class="hide" id="dDrop"></div><div id="dReps" style="margin-top:12px"></div>
       </div>
@@ -243,17 +245,17 @@
   H.selOf = s => s.sets[Math.min(H.selSet, s.sets.length - 1)];
   H.reps = s => {
     const met = A.set.metric, mk = H.met || 'mv', md = A.extra.METRICS.find(q => q[0] === mk);
-    const groups = s.sets.map(x => { const vl = PL.liveVL(x, { metric: met, exclPartial: A.set.exclPartial }); return { label: 'S' + x.n + ' ' + A.fmt.kg(x.load) + ' kg' + (x.rpe ? ' RPE ' + x.rpe : ''), short: 'S' + x.n + ' ' + A.fmt.kg(x.load), tiny: 'S' + x.n, bars: x.reps.map(r => { const st = A.statusOf(vl[r.i]), val = A.extra.repVal(r, x, mk); return { v: val, x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, tip: [{ v: U.n(val, md[3]) + ' ' + md[2], l: md[1] + ', serie ' + x.n + ', rip. ' + r.i }, { v: vl[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vl[r.i] * 100) + '%' }, { v: U.n(r[met], 2) + ' m/s', l: met === 'mpv' ? 'MPV' : 'MV' }] }; }) }; });
+    const groups = s.sets.map(x => { const vl = PL.liveVL(x, { metric: met, exclPartial: A.set.exclPartial }); return { label: 'S' + x.n + ' ' + A.fmt.kg(x.load) + ' kg' + (x.rpe ? ' RPE ' + x.rpe : ''), short: 'S' + x.n + ' ' + A.fmt.kg(x.load), tiny: 'S' + x.n, bars: x.reps.map(r => { const st = A.statusOf(vl[r.i]), val = A.extra.repVal(r, x, mk); return { v: val, x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, tip: PL.unseen(r) ? [{ v: 'non misurata', l: 'serie ' + x.n + ', rip. ' + r.i }, { v: 'aggiunta a mano' }] : [{ v: U.n(val, md[3]) + ' ' + md[2], l: md[1] + ', serie ' + x.n + ', rip. ' + r.i }, { v: vl[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vl[r.i] * 100) + '%' }, { v: U.n(r[met], 2) + ' m/s', l: met === 'mpv' ? 'MPV' : 'MV' }] }; }) }; });
     C.bars($('#dB'), { h: 240, groups, xlab: false, aria: md[1] + ' per ripetizione in tutte le serie' });
   };
   H.setPart = s => {
     const sel = H.selOf(s);
-    $('#dSetT').textContent = `Serie ${sel.n} nel dettaglio`;
+    $('#dSetT').textContent = `Serie ${sel.n} nel dettaglio`; $('#dEd').textContent = 'Modifica serie ' + sel.n;
     $('#dSetP').textContent = `${A.names.ex(sel.exerciseId)}, ${A.fmt.kg(sel.load)} kg${sel.closed ? '. Chiusura automatica: ' + A.stopWhy(sel.closed) : ''}`;
     H.curves(s); A.extra.rmsSet($('#dDrop'), sel);
-    if (sel.reps.some(r => U.isNum(r.tEcc))) C.seg($('#dTempo'), { rows: sel.reps.map(r => ({ label: String(r.i), parts: [{ v: r.tEcc, color: 'var(--s2)', name: 'eccentrica' }, { v: r.pause, color: 'var(--ink3)', name: 'pausa' }, { v: r.dur, color: 'var(--acc)', name: 'concentrica' }] })), legend: [{ name: 'Eccentrica', color: 'var(--s2)' }, { name: 'Pausa', color: 'var(--ink3)' }, { name: 'Concentrica', color: 'var(--acc)' }], aria: 'Tempi di ogni ripetizione' });
+    if (sel.reps.some(r => U.isNum(r.tEcc))) C.seg($('#dTempo'), { rows: sel.reps.filter(r => !r.man).map(r => ({ label: String(r.i), parts: [{ v: r.tEcc, color: 'var(--s2)', name: 'eccentrica' }, { v: r.pause, color: 'var(--ink3)', name: 'pausa' }, { v: r.dur, color: 'var(--acc)', name: 'concentrica' }] })), legend: [{ name: 'Eccentrica', color: 'var(--s2)' }, { name: 'Pausa', color: 'var(--ink3)' }, { name: 'Concentrica', color: 'var(--acc)' }], aria: 'Tempi di ogni ripetizione' });
     else { $('#dTempo')._plDraw = null; $('#dTempo').innerHTML = '<p class="small">Tempi eccentrici non disponibili.</p>'; }
-    $('#dReps').innerHTML = C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'TTPV s', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Ecc. s', num: 1 }, { h: 'Pausa s', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }], sel.reps.map(r => { const p = PL.repPower(r, sel); return [r.i + (r.hole ? ' dati persi' : r.partial ? ' parz.' : r.after ? ' extra' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.n(r.ttpv, 2), U.int(r.rom), U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–', U.isNum(r.pause) ? U.n(r.pause, 2) : '–', p.mp > 0 ? U.int(p.mp) : '–', { html: `<button class="x" data-rx="${r.i}" aria-label="${r.excl ? 'Includi' : 'Escludi'} la ripetizione ${r.i}">${r.excl ? 'includi' : 'escludi'}</button>` }]; }), sel.reps.map(r => r.excl));
+    $('#dReps').innerHTML = C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'TTPV s', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Ecc. s', num: 1 }, { h: 'Pausa s', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }], sel.reps.map(r => { const p = PL.repPower(r, sel); return [r.i + (r.man ? ' a mano' : r.hole ? ' dati persi' : r.partial ? ' parz.' : r.after ? ' extra' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.n(r.ttpv, 2), U.int(r.rom), U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–', U.isNum(r.pause) ? U.n(r.pause, 2) : '–', p.mp > 0 ? U.int(p.mp) : '–', PL.unseen(r) ? '' : { html: `<button class="x" data-rx="${r.i}" aria-label="${r.excl ? 'Includi' : 'Escludi'} la ripetizione ${r.i}">${r.excl ? 'includi' : 'escludi'}</button>` }]; }), sel.reps.map(r => r.excl));
   };
   H.curves = s => {
     const el = $('#dCur'), sel = H.selOf(s), c = H.cv && H.cv.id === s.id ? H.cv.c : undefined; if (!el) return;
@@ -278,13 +280,10 @@
     if (on('jx')) { const j = s.jumps[+on('jx').dataset.jx]; j.excl = !j.excl; if (!(await keep(s))) { j.excl = !j.excl; A.touch(s); } H.detail(); return; }
     if (on('hcsv')) { const csv = isVbt(s) ? PL.exportVbtCSV([s], A.names) : PL.exportJumpCSV([s], A.names); PL.download('palmlab-' + U.dayKey(s.startedAt) + (isVbt(s) ? '-ripetizioni' : '-salti') + '.csv', csv, 'text/csv'); return; }
     if (on('hdel')) { if (await A.ask('Eliminare la sessione?', 'La sessione del ' + U.date(s.startedAt) + ' verrà cancellata da questo dispositivo. Non si può annullare.', 'Elimina', true)) await H.remove(s); return; }
-    if (on('editset')) {
-      const set = H.selOf(s);
-      A.setSheet(set, {
-        save: async () => { await keep(s); H.detail(); },
-        drop: async () => { s.sets = s.sets.filter(x => x !== set); s.sets.forEach((x, i) => { x.n = i + 1; }); H.selSet = 0; if (!s.sets.length) { await H.remove(s); return; } await keep(s); H.detail(); }
-      });
-    }
+    if (on('editset')) { H.fixSheet(s, H.selOf(s)); return; }
+    if (on('es')) { H.fixSheet(s, s.sets[+on('es').dataset.es]); return; }
+    if (on('addset')) { H.addSheet(s); return; }
+    if (on('unfix')) H.unfix(s);
   };
 
   /* ===================================================================== ALTRO */
@@ -450,7 +449,7 @@
       const d = JSON.parse(await file.text());
       if (d.app !== 'PalmLab' || !Array.isArray(d.sessions)) throw new Error('non è un backup di PalmLab');
       if (!(await A.ask('Ripristinare il backup?', `Del ${U.date(d.at)}: ${d.sessions.length} sessioni, ${(d.athletes || []).length} atleti. Vengono aggiunti ai dati attuali (le sessioni con lo stesso identificativo vengono sostituite).`, 'Ripristina'))) return;
-      const got = await DB.saveSessions(d.sessions.filter(s => s && s.id && (Array.isArray(s.sets) || Array.isArray(s.jumps)))), m0 = new Map(A.sessions.map(s => [s.id, s])); for (const s of got) m0.set(s.id, s); A.sessions = [...m0.values()];
+      const got = await DB.putBackup(d.sessions.filter(s => s && s.id && (Array.isArray(s.sets) || Array.isArray(s.jumps))), d.originals), m0 = new Map(A.sessions.map(s => [s.id, s])); for (const s of got) m0.set(s.id, s); A.sessions = [...m0.values()];
       const byId = (cur, add) => { const m = new Map(cur.map(x => [x.id, x])); for (const x of add || []) m.set(x.id, x); return [...m.values()]; };
       A.ath = byId(A.ath, d.athletes); A.ex = byId(A.ex, d.exercises); if ((d.exSeed || 0) < 2) { PL.LS.set('exSeed', 0); A.migrateEx(); } if (d.settings) { for (const k of ['matMap', 'matOrd', 'matStart', 'matRec', 'btExtra']) if (d.settings[k] && !A.set[k]) A.set[k] = d.settings[k]; for (const k of ['lvOff', 'lvMan']) A.set[k] = Object.assign({}, d.settings[k], A.set[k]); A.applyMat(); }
       A.save(); A.touch(); if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render(); A.toast('Backup ripristinato: ' + got.length + ' sessioni'); M.render();
@@ -488,7 +487,7 @@
     for (const [day, list] of byDay) {
       const id = 'ft-' + day + '-' + at.id;
       const sess = A.sessions.find(x => x.id === id) || { id, type: 'vbt', source: 'fighttech', athleteId: at.id, startedAt: S.min(list.map(x => x.t)), sets: [] };
-      const seen = new Set(sess.sets.map(x => x.ftKey));
+      const seen = new Set(sess.sets.map(x => x.ftKey).concat(sess.ftGone || []));
       list.sort((a, b) => a.t - b.t);
       for (const st of list) {
         const ftKey = st.t + '|' + st.load + '|' + st.reps[0].mv;

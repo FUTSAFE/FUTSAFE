@@ -37,11 +37,12 @@
     }
     return out;
   };
-  /* di ogni serie le prime tre ripetizioni valide: la prima può essere il bilanciere tolto dal rack, e si riconosce dalla ROM */
+  /* di ogni serie le prime tre ripetizioni valide: la prima può essere il bilanciere tolto dal rack, e si riconosce dalla ROM.
+     Se la prima manca (aggiunta a mano, senza velocità) la serie non dà una prima ripetizione, ma il suo carico conta come già fatto */
   const firsts = (s, metric) => (s.sets || []).filter(x => x.load > 0).map(x => {
-    const v = PL.validReps(x, true).filter(r => U.isNum(r[metric]) && r[metric] > 0);
-    return { ex: x.exerciseId, ath: x.athleteId, load: x.load, t: x.startedAt || s.startedAt, rom: S.median(v.map(r => r.rom).filter(U.isNum)), c: v.slice(0, 3).map(r => [r[metric], r.rom]) };
-  }).filter(x => x.c.length);
+    const v = PL.validReps(x, true).filter(r => U.isNum(r[metric]) && r[metric] > 0), lost = !!x.reps[0] && PL.unseen(x.reps[0]);
+    return { lost, ex: x.exerciseId, ath: x.athleteId, load: x.load, t: x.startedAt || s.startedAt, rom: S.median(v.map(r => r.rom).filter(U.isNum)), c: lost ? [] : v.slice(0, 3).map(r => [r[metric], r.rom]) };
+  }).filter(x => x.lost || x.c.length);
 
   /* o: { ath, ex: [{ id, eq }], metric, off: compensazione in m }. Giorni in ordine di tempo:
      { k, t, CMJ: { mat: { x, n }, enc }, SJ, ex: { id: [{ load, v }] }, imp } */

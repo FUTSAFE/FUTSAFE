@@ -237,8 +237,8 @@
   PL.LiveSession = LiveSession;
 
   function markPartials(set, pct) {
-    const roms = set.reps.map(r => r.rom), med = S.median(roms);
-    for (const r of set.reps) r.partial = set.reps.length >= 3 && r.rom < pct * med;
+    const roms = set.reps.map(r => r.rom).filter(U.isNum), med = S.median(roms);
+    for (const r of set.reps) r.partial = roms.length >= 3 && r.rom < pct * med;
   }
   PL.markPartials = markPartials;
 
@@ -289,7 +289,9 @@
   const massOf = (set) => (set.load || 0) + (set.bwPct || 0) / 100 * (set.bodyMass || 0);
   PL.massOf = massOf;
   PL.repPower = (rep, set) => { const m = massOf(set); return { mp: rep.mpk * m, mpp: rep.mppk * m, pp: rep.ppk * m, mpf: rep.mpfk * m, pf: rep.pfk * m, w: rep.wk * m }; };
-  PL.validReps = (set, exclPartial) => set.reps.filter(r => !r.excl && !(exclPartial && r.partial));
+  /* man: ripetizione aggiunta a mano. Se non ha una velocità conta nel numero e nel volume, non nei calcoli */
+  PL.unseen = r => !!r.man && !(r.mv > 0);
+  PL.validReps = (set, exclPartial) => set.reps.filter(r => !r.excl && !PL.unseen(r) && !(exclPartial && r.partial));
 
   /* VL dal più veloce (standard) o dalla prima ripetizione */
   PL.setSummary = (set, o = {}) => PL.cached(set, 's|' + (o.metric || 'mv') + '|' + (o.exclPartial !== false), () => summary(set, o));
@@ -300,23 +302,23 @@
     if (!vs.length) return { n: set.reps.length, nv: 0 };
     const best = Math.max(...vs), last = vs[vs.length - 1], first = vs[0];
     const fit = vs.length >= 3 ? S.linfit(vs.map((v, i) => [i + 1, v])) : null;
-    const roms = reps.map(r => r.rom);
+    const nums = f => reps.map(f).filter(U.isNum), roms = nums(r => r.rom);
     return {
       n: set.reps.length, nv: vs.length, best, first, last, mean: S.mean(vs),
       bestRep: reps[vs.indexOf(best)].i,
       vl: (best - last) / best, vlFirst: (first - last) / first,
       slope: fit ? fit.b : NaN,
       romMed: S.median(roms), romCv: S.cv(roms),
-      tut: S.sum(reps.map(r => r.dur)),
-      mp: S.mean(reps.map(r => PL.repPower(r, set).mp)),
-      pp: Math.max(...reps.map(r => PL.repPower(r, set).pp))
+      tut: S.sum(nums(r => r.dur)),
+      mp: S.mean(nums(r => PL.repPower(r, set).mp)),
+      pp: S.max(nums(r => PL.repPower(r, set).pp))
     };
   };
   /* perdita di velocità ripetizione per ripetizione, rispetto alla più veloce fin lì */
   PL.liveVL = (set, o = {}) => {
     const key = o.metric || 'mv'; let best = 0; const out = {};
     for (const r of set.reps) {
-      if (r.excl || (o.exclPartial !== false && r.partial)) { out[r.i] = null; continue; }
+      if (r.excl || PL.unseen(r) || (o.exclPartial !== false && r.partial)) { out[r.i] = null; continue; }
       best = Math.max(best, r[key]); out[r.i] = best > 0 ? (best - r[key]) / best : 0;
     }
     return out;

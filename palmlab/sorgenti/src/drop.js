@@ -22,13 +22,14 @@
   /* tratto in cui sta quasi tutto il peso, con un passo di margine per parte */
   const mass = w => { const t = S.max(w) * 2e-3, on = w.map(x => x > t); return [Math.max(0, on.indexOf(true) - 1), Math.min(w.length - 1, on.lastIndexOf(true) + 1)]; };
 
-  /* vs: velocità delle ripetizioni valide, in ordine; vf: velocità di cedimento */
-  D.fit = (vs, vf, eq) => {
+  /* vs: velocità delle ripetizioni valide, in ordine; vf: velocità di cedimento; pos: che ripetizione è ognuna (1, 2, 3… se non dice altro)
+     e done: quante ne sono state fatte. Servono quando a mano se ne aggiunge una che l'encoder non ha visto */
+  D.fit = (vs, vf, eq, pos = vs.map((_, i) => i + 1), done = vs.length) => {
     const n = vs.length, b = S.argmax(vs), vb = vs[b], m = n - b, g = -(D.NU + m) / 2, s2 = D.NU * D.SG * D.SG;
     const n0 = Math.log(U.clamp(PL.nAt(100 - D.K * (vb - vf), eq), 2, 25));
     let s0 = 0; for (let i = b; i < n; i++) s0 += (vs[i] - vb) ** 2;
     /* (i/N)^p = i^p · N^−p: le somme sulle ripetizioni si fanno una volta per ogni p */
-    const pOf = zs => zs.map(([z, w]) => { const p = Math.exp(D.MU + D.SP * z); let a1 = 0, a2 = 0; for (let i = b; i < n; i++) { const x = Math.pow(i + 1, p); a1 += (vs[i] - vb) * x; a2 += x * x; } return { p, w, a1, a2, m: 0 }; });
+    const pOf = zs => zs.map(([z, w]) => { const p = Math.exp(D.MU + D.SP * z); let a1 = 0, a2 = 0; for (let i = b; i < n; i++) { const x = Math.pow(pos[i], p); a1 += (vs[i] - vb) * x; a2 += x * x; } return { p, w, a1, a2, m: 0 }; });
     const fOf = zs => zs.map(([z, w]) => ({ d: vb - Math.min(vf + D.SF * z, vb - 0.02), w, m: 0 }));
     let P, F;
     const row = ln => {
@@ -41,7 +42,7 @@
     };
     /* due passate: la prima, larga, trova dove sta il peso di N, p e velocità di cedimento; la seconda ci va fitta */
     const scan = (a, z, k) => Array.from({ length: k }, (_, i) => row(a + (z - a) * i / (k - 1))), ZP = gauss(7, -2, 2), ZF = gauss(5, -2, 2);
-    P = pOf(ZP); F = fOf(ZF); let R = scan(Math.log(Math.max(1, n - 0.5)), Math.log(D.NMAX), 14);
+    P = pOf(ZP); F = fOf(ZF); let R = scan(Math.log(Math.max(1, done - 0.5)), Math.log(Math.max(D.NMAX, done * 1.5)), 14);
     const [i0, i1] = mass(R.map(q => q.w)), [p0, p1] = mass(P.map(q => q.m)), [f0, f1] = mass(F.map(q => q.m));
     P = pOf(gauss(8, ZP[p0][0], ZP[p1][0])); F = fOf(gauss(6, ZF[f0][0], ZF[f1][0])); R = scan(R[i0].ln, R[i1].ln, 26);
     const K = R.length, c = [0]; for (let k = 1; k < K; k++) c.push(c[k - 1] + R[k].w + R[k - 1].w);
@@ -55,10 +56,11 @@
   /* una serie. o: { metric, vFail, eq, exclPartial }.
      Senza stima, why dice perché: mvt (manca la velocità di cedimento, o in quell'esercizio non è affidabile), few (meno di 3 ripetizioni), small (calo sotto il 10%) */
   D.set = (set, o) => PL.cached(set, ['d', o.metric || 'mv', o.vFail || '', o.eq || '', o.exclPartial !== false].join('|'), () => {
-    const key = o.metric || 'mv', reps = PL.validReps(set, o.exclPartial !== false).filter(r => r[key] > 0), vs = reps.map(r => r[key]), n = vs.length, best = S.max(vs);
-    const res = { n, vs, best, vl: n ? (best - vs[n - 1]) / best : NaN, ok: false };
-    const why = !(o.vFail > 0) ? 'mvt' : n < D.MIN ? 'few' : res.vl < D.VL - 1e-9 ? 'small' : null;
-    return why ? Object.assign(res, { why }) : Object.assign(res, D.fit(vs, o.vFail, o.eq), { ok: true });
+    const key = o.metric || 'mv', vs = [], pos = []; let n = 0;
+    for (const r of set.reps) { if (r.excl || (o.exclPartial !== false && r.partial)) continue; n++; if (r[key] > 0) { vs.push(r[key]); pos.push(n); } }
+    const k = vs.length, best = S.max(vs), res = { n, vs, pos, best, vl: k ? (best - vs[k - 1]) / best : NaN, ok: false };
+    const why = !(o.vFail > 0) ? 'mvt' : k < D.MIN ? 'few' : res.vl < D.VL - 1e-9 ? 'small' : null;
+    return why ? Object.assign(res, { why }) : Object.assign(res, D.fit(vs, o.vFail, o.eq, pos, n), { ok: true });
   });
 
   /* carico per k ripetizioni massime, da una serie di cui si conosce N; o: { load, eq, body }. Vicino a N l'intervallo è più stretto:
@@ -75,7 +77,7 @@
      della fatica accumulata. Se nessuna di quelle basta, la più precisa tra tutte. o: come D.set, più body(set) */
   D.pick = (sets, o) => {
     const seen = new Set(), first = [], next = [], body = o.body || (() => 0);
-    for (const s of sets) if (s.load + body(s) > 0 && PL.validReps(s, o.exclPartial !== false).length) { (seen.has(s.load) ? next : first).push(s); seen.add(s.load); }
+    for (const s of sets) if (s.load + body(s) > 0 && s.reps.some(r => !r.excl)) { (seen.has(s.load) ? next : first).push(s); seen.add(s.load); }
     const of = (a, fresh) => {
       let m = null;
       for (const set of a) { const d = D.set(set, o); if (!d.ok) continue; const q = { load: set.load, eq: o.eq, body: body(set) }, w = D.width(d, q); if (!m || w < m.w) m = { set, d, fresh, q, w }; }
