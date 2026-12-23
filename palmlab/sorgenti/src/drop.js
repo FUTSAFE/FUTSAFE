@@ -1,0 +1,97 @@
+/* PalmLab · ripetizioni a esaurimento dal calo di velocità nella serie, e carichi per 1, 4, 6, 8, 10 ripetizioni massime.
+
+   Conta solo la velocità della fase concentrica. Nella serie scende piano all'inizio e più in fretta verso la fine, fino alla velocità
+   di cedimento dell'esercizio (la sua MVT), che cambia poco con il carico:
+     v(i) = v_max − (v_max − v_ced) · (i / N)^p        i: ripetizione, N: ripetizione del cedimento
+   N dice di quante ripetizioni massime è quel carico; da lì si passa agli altri carichi con la tabella ripetizioni–%1RM (Nuzzo et al., 2024).
+
+   p, la forma del calo, viene dalle ripetizioni completate a ogni perdita di velocità negli studi con serie portate a cedimento:
+     squat al 70–90% 1RM, 46 persone (Jukic et al., 2023)                            p ≈ 1,6
+     panca al 60% e al 75% 1RM, 14 e 19 uomini (Rodiles-Guerrero et al., 2026; Pérez-Castilla et al., 2021)   p ≈ 1,5 e 1,7–2,0
+     panca al 50–80% 1RM, 16 donne (Bachero-Mena et al., 2025)                       p ≈ 1,0–1,2
+   Una persona non è la media: p, velocità di cedimento e N si stimano insieme, provando tutte le combinazioni e pesandole per quanto
+   spiegano le velocità misurate e per quanto sono comuni negli studi. Ne escono N e il suo intervallo, stretto solo se la serie
+   è arrivata vicino al cedimento. Il punto di partenza per N è largo (± 50%) e viene dalla velocità della ripetizione migliore:
+   0,1 m/s sopra la velocità di cedimento valgono circa 7 punti di %1RM (pendenza media delle equazioni in vbt.js). */
+(function (G) {
+  'use strict';
+  const PL = G.PL, { U, S } = PL;
+  const D = PL.D = { MU: Math.log(1.55), SP: 0.38, SF: 0.04, SG: 0.035, NU: 6, SN: 0.5, K: 70, MIN: 3, VL: 0.1, NMAX: 40, NGOOD: 20, WGOOD: 0.2 };
+  /* n valori tra a e b (in deviazioni standard) con il loro peso nella curva normale, regola dei trapezi */
+  const gauss = (n, a, b) => Array.from({ length: n }, (_, k) => { const z = a + (b - a) * k / (n - 1); return [z, Math.exp(-z * z / 2) * (k && k < n - 1 ? 1 : 0.5)]; });
+  /* tratto in cui sta quasi tutto il peso, con un passo di margine per parte */
+  const mass = w => { const t = S.max(w) * 2e-3, on = w.map(x => x > t); return [Math.max(0, on.indexOf(true) - 1), Math.min(w.length - 1, on.lastIndexOf(true) + 1)]; };
+
+  /* vs: velocità delle ripetizioni valide, in ordine; vf: velocità di cedimento */
+  D.fit = (vs, vf, eq) => {
+    const n = vs.length, b = S.argmax(vs), vb = vs[b], m = n - b, g = -(D.NU + m) / 2, s2 = D.NU * D.SG * D.SG;
+    const n0 = Math.log(U.clamp(PL.nAt(100 - D.K * (vb - vf), eq), 2, 25));
+    let s0 = 0; for (let i = b; i < n; i++) s0 += (vs[i] - vb) ** 2;
+    /* (i/N)^p = i^p · N^−p: le somme sulle ripetizioni si fanno una volta per ogni p */
+    const pOf = zs => zs.map(([z, w]) => { const p = Math.exp(D.MU + D.SP * z); let a1 = 0, a2 = 0; for (let i = b; i < n; i++) { const x = Math.pow(i + 1, p); a1 += (vs[i] - vb) * x; a2 += x * x; } return { p, w, a1, a2, m: 0 }; });
+    const fOf = zs => zs.map(([z, w]) => ({ d: vb - Math.min(vf + D.SF * z, vb - 0.02), w, m: 0 }));
+    let P, F;
+    const row = ln => {
+      let w = 0, mp = 0, md = 0; const pr = Math.exp(-0.5 * ((ln - n0) / D.SN) ** 2);
+      for (const q of P) {
+        const e = Math.exp(-q.p * ln), x1 = q.a1 * e, x2 = q.a2 * e * e;
+        for (const f of F) { const L = q.w * f.w * Math.pow(1 + (s0 + 2 * f.d * x1 + f.d * f.d * x2) / s2, g); w += L; mp += L * q.p; md += L * f.d; q.m += L * pr; f.m += L * pr; }
+      }
+      return { ln, w: w * pr, p: mp / w, d: md / w };
+    };
+    /* due passate: la prima, larga, trova dove sta il peso di N, p e velocità di cedimento; la seconda ci va fitta */
+    const scan = (a, z, k) => Array.from({ length: k }, (_, i) => row(a + (z - a) * i / (k - 1))), ZP = gauss(7, -2, 2), ZF = gauss(5, -2, 2);
+    P = pOf(ZP); F = fOf(ZF); let R = scan(Math.log(Math.max(1, n - 0.5)), Math.log(D.NMAX), 14);
+    const [i0, i1] = mass(R.map(q => q.w)), [p0, p1] = mass(P.map(q => q.m)), [f0, f1] = mass(F.map(q => q.m));
+    P = pOf(gauss(8, ZP[p0][0], ZP[p1][0])); F = fOf(gauss(6, ZF[f0][0], ZF[f1][0])); R = scan(R[i0].ln, R[i1].ln, 26);
+    const K = R.length, c = [0]; for (let k = 1; k < K; k++) c.push(c[k - 1] + R[k].w + R[k - 1].w);
+    const at = q => { const t = q * c[K - 1]; let k = 1; while (k < K - 1 && c[k] < t) k++; const u = R[k - 1].w, v = R[k].w, f = (t - c[k - 1]) / (c[k] - c[k - 1]); return k - 1 + (Math.abs(v - u) < 1e-9 * (u + v) ? f : (Math.sqrt(u * u + f * (v * v - u * u)) - u) / (v - u)); };
+    const N = q => Math.exp(R[0].ln + at(q) * (R[1].ln - R[0].ln)), r = R[Math.round(at(0.5))];
+    const res = { N: N(0.5), lo: N(0.16), hi: N(0.84), p: r.p, vf: vb - r.d, best: vb };
+    res.at = i => vb - r.d * Math.pow(i / res.N, r.p);
+    return res;
+  };
+
+  /* una serie. o: { metric, vFail, eq, exclPartial }.
+     Senza stima, why dice perché: mvt (manca la velocità di cedimento, o in quell'esercizio non è affidabile), few (meno di 3 ripetizioni), small (calo sotto il 10%) */
+  D.set = (set, o) => PL.cached(set, ['d', o.metric || 'mv', o.vFail || '', o.eq || '', o.exclPartial !== false].join('|'), () => {
+    const key = o.metric || 'mv', reps = PL.validReps(set, o.exclPartial !== false).filter(r => r[key] > 0), vs = reps.map(r => r[key]), n = vs.length, best = S.max(vs);
+    const res = { n, vs, best, vl: n ? (best - vs[n - 1]) / best : NaN, ok: false };
+    const why = !(o.vFail > 0) ? 'mvt' : n < D.MIN ? 'few' : res.vl < D.VL - 1e-9 ? 'small' : null;
+    return why ? Object.assign(res, { why }) : Object.assign(res, D.fit(vs, o.vFail, o.eq), { ok: true });
+  });
+
+  /* carico per k ripetizioni massime, da una serie di cui si conosce N; o: { load, eq, body }. Vicino a N l'intervallo è più stretto:
+     lontano pesa anche quanto le persone differiscono nella tabella ripetizioni–%1RM (± 1 deviazione standard) */
+  D.load = (d, k, o) => {
+    const B = o.body || 0, L = o.load + B, P = (n, z) => PL.rmPct(n, o.eq, z, true), kg = L * P(k, 0) / P(d.N, 0);
+    const lo = L * P(k, 0) / P(d.lo, 0), hi = L * P(k, 0) / P(d.hi, 0), z = [-1, 1].map(q => L * P(k, q) / P(d.N, q));
+    return { n: k, kg: kg - B, lo: kg - Math.hypot(kg - lo, Math.max(0, kg - Math.min(...z))) - B, hi: kg + Math.hypot(hi - kg, Math.max(0, Math.max(...z) - kg)) - B };
+  };
+  /* ampiezza relativa dell'intervallo dell'1RM: serve a scegliere la serie più informativa e a dire se la stima è buona */
+  D.width = (d, o) => { const r = D.load(d, 1, o); return (r.hi - r.lo) / 2 / (r.kg + (o.body || 0)); };
+
+  /* tra le serie di una seduta (stesso atleta, stesso esercizio): la più precisa tra le prime a ogni carico, perché quelle dopo risentono
+     della fatica accumulata. Se nessuna di quelle basta, la più precisa tra tutte. o: come D.set, più body(set) */
+  D.pick = (sets, o) => {
+    const seen = new Set(), first = [], next = [], body = o.body || (() => 0);
+    for (const s of sets) if (s.load + body(s) > 0 && PL.validReps(s, o.exclPartial !== false).length) { (seen.has(s.load) ? next : first).push(s); seen.add(s.load); }
+    const of = (a, fresh) => {
+      let m = null;
+      for (const set of a) { const d = D.set(set, o); if (!d.ok) continue; const q = { load: set.load, eq: o.eq, body: body(set) }, w = D.width(d, q); if (!m || w < m.w) m = { set, d, fresh, q, w }; }
+      return m;
+    };
+    return of(first, true) || of(next, false);
+  };
+  D.good = c => !!c && c.w <= D.WGOOD && c.d.N <= D.NGOOD;
+
+  /* carico per k ripetizioni massime da più sedute: media pesata dei logaritmi. Peso: 1 / (errore² + 3%²), dove il 3% è quanto la forza cambia
+     da un giorno all'altro; metà dell'errore di ogni serie è comune a tutte (è la stessa persona) e non si riduce con il numero */
+  D.mean = (cs, k) => {
+    const r = cs.map(c => ({ c, x: D.load(c.d, k, c.q) })); if (r.length === 1) return r[0].x;
+    let w = 0, wm = 0, we = 0, w2 = 0; const B = cs[cs.length - 1].q.body || 0;
+    for (const { c, x } of r) { const b = c.q.body || 0, e = (x.hi - x.lo) / 2 / (x.kg + b), g = 1 / (e * e + 0.0009); w += g; wm += g * Math.log(x.kg + b); we += g * e; w2 += g * g * e * e; }
+    const kg = Math.exp(wm / w), se = Math.sqrt(0.5 * (we / w) ** 2 + 0.5 * w2 / (w * w));
+    return { n: k, kg: kg - B, lo: kg * Math.exp(-se) - B, hi: kg * Math.exp(se) - B };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

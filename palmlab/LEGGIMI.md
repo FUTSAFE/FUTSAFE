@@ -77,6 +77,7 @@ Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel de
 | Tua pendenza | un carico oggi, più carichi nei 90 giorni prima | la tua pendenza abituale fatta passare per il carico di oggi |
 | Equazione generale | un carico solo, senza storico | squat completo, panca, stacco da terra, stacco trap bar |
 | Ripetizioni e RPE | se scegli l'RPE della serie | tabella ripetizioni–%1RM su ripetizioni eseguite + di riserva (RPE 8 = 2 di riserva) |
+| Calo nella serie | almeno 3 ripetizioni con un calo di velocità del 10% | ripetizioni fino al cedimento, poi la stessa tabella: vedi sotto |
 
 - La retta si usa solo se non va prolungata troppo: al massimo quanto è lungo il tratto misurato (il 70% con due soli carichi).
 - L'errore standard unisce la dispersione dei punti e la variabilità della velocità all'1RM tra le persone (0,03 m/s); per le equazioni è quello pubblicato.
@@ -90,19 +91,35 @@ Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel de
 | Stacco da terra | −80,188·MV + 124,929; −71,681·MPV + 121,118 | 5,6; 5,6 | 0,33 |
 | Stacco trap bar (maniglie alte) | −68,648·MPV + 118,79 | 4,4 | 0,25 |
 
-### Lavori al 10RM, 8RM, 6RM, 3RM
+### 1RM, 4RM, 6RM, 8RM e 10RM dal calo di velocità
 
-Dall'1RM stimato PalmLab ricava il carico che porta a esaurimento con quelle ripetizioni, l'intervallo e la velocità attesa della prima ripetizione. La relazione è quella della meta-regressione di Nuzzo et al. 2024 (269 studi, 7289 persone), con una tabella per la panca e una per gli altri esercizi:
+PalmLab legge quanto cala la velocità **concentrica** da una ripetizione all'altra, la prolunga fino al cedimento e ne ricava i carichi per 1, 4, 6, 8 e 10 ripetizioni massime. L'eccentrica non entra nel conto.
 
-| | 10RM | 8RM | 6RM | 3RM |
-|---|---|---|---|---|
-| Esercizi in genere, % 1RM (± 1 DS tra persone) | 79 (74–84) | 83 (78–87) | 87 (83–92) | 95 (90–97) |
-| Panca piana, % 1RM (± 1 DS tra persone) | 78 (73–81) | 81 (77–85) | 86 (82–89) | 93 (89–96) |
+- **Live**: velocità ripetizione per ripetizione con la curva fino al cedimento, carichi in chili con il loro intervallo, tabella (c'è anche il 3RM). Accanto al riepilogo della serie, le ripetizioni residue.
+- **Profilo**: gli stessi carichi come media delle sedute del periodo, e l'andamento nel tempo dei cinque valori, esportabile in CSV.
+- **Storico**: curva e carichi di ogni serie, nel dettaglio della seduta.
+- La linea tratteggiata è la stima dal profilo carico-velocità (o dall'equazione): se le due vanno d'accordo il numero è più solido. Finché il calo non basta, i carichi vengono da lì.
 
-- L'intervallo mostrato nell'app comprende anche l'errore dell'1RM. Le ripetizioni possibili alla stessa percentuale cambiano molto da persona a persona: per più serie parti dal valore basso.
-- Le percentuali valgono per una serie sola a esaurimento. Per gli stacchi i dati specifici sono pochi: si usa la tabella generale.
+Come si calcola:
 
-Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Nella trap bar le ripetizioni di riserva dalla velocità non sono affidabili (Chen et al. 2026, doi 10.1519/JSC.0000000000005549), quindi l'app non le mostra.
+1. Dalla ripetizione più veloce in poi la velocità segue v(i) = v_max − (v_max − v_ced) · (i / N)^p: scende piano all'inizio e più in fretta verso la fine. v_ced è la velocità di cedimento, cioè la MVT dell'esercizio; N è la ripetizione del cedimento.
+2. p viene dagli studi con serie portate a cedimento: circa 1,6 nello squat al 70–90% 1RM (Jukic et al. 2023), 1,5–2,0 nella panca negli uomini (Rodiles-Guerrero et al. 2026; Pérez-Castilla et al. 2021), 1,0–1,2 nella panca nelle donne (Bachero-Mena et al. 2025). Si parte da 1,55 (due persone su tre tra 1,1 e 2,3), e p, v_ced (± 0,04 m/s) e N si adattano insieme alle velocità della serie.
+3. Se il cedimento è alla 9ª, quel carico è il 9RM. Gli altri carichi vengono dalle ripetizioni medie a ogni percentuale (Nuzzo et al. 2024: 269 studi, 7289 persone):
+
+| | 10RM | 8RM | 6RM | 4RM | 3RM |
+|---|---|---|---|---|---|
+| Esercizi in genere, % 1RM (± 1 DS tra persone) | 79 (74–84) | 83 (78–87) | 87 (82–92) | 93 (87–96) | 95 (90–97) |
+| Panca piana, % 1RM (± 1 DS tra persone) | 78 (73–81) | 81 (77–85) | 85 (82–89) | 90 (86–94) | 93 (89–96) |
+
+Limiti:
+
+- Servono almeno 3 ripetizioni spinte alla massima velocità e un calo del 10%. In serie simulate l'1RM è incerto di circa il 13% con un calo del 10%, del 10% con il 20%, del 5–9% vicino al cedimento. Vicino al numero di ripetizioni della serie l'intervallo è più stretto.
+- Nello squat libero gli autori dello studio più grande (Jukic et al. 2023) sconsigliano di dosare la singola serie con la perdita di velocità, perché l'errore supera il 10%: guarda l'intervallo e l'andamento, non il singolo numero.
+- In ogni seduta conta la prima serie a ciascun carico: le altre risentono della fatica e darebbero carichi troppo bassi.
+- La forma del calo è misurata in squat e panca; negli altri esercizi è la stessa, con meno garanzie. Nella trap bar il metodo non è affidabile (Chen et al. 2026) ed è spento: i carichi vengono dal profilo.
+- Le percentuali valgono per una serie sola a esaurimento: per più serie parti dal valore basso.
+
+Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Calo di velocità: Jukic et al. 2023 (doi 10.1007/s00421-023-05155-x); Rodiles-Guerrero et al. 2026 (doi 10.5114/jhk/214212); Pérez-Castilla et al. 2021 (doi 10.3390/ijerph18031057); Bachero-Mena et al. 2025 (doi 10.5114/jhk/190387); Chen et al. 2026 (doi 10.1519/JSC.0000000000005549).
 
 ## Tappeto GT01
 

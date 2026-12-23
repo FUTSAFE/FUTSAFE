@@ -292,7 +292,7 @@
   PL.validReps = (set, exclPartial) => set.reps.filter(r => !r.excl && !(exclPartial && r.partial));
 
   /* VL dal più veloce (standard) o dalla prima ripetizione */
-  PL.setSummary = (set, o = {}) => PL.cached(set, 's|' + (o.metric || 'mv') + '|' + (o.exclPartial !== false) + '|' + (o.vFail || ''), () => summary(set, o));
+  PL.setSummary = (set, o = {}) => PL.cached(set, 's|' + (o.metric || 'mv') + '|' + (o.exclPartial !== false), () => summary(set, o));
   const summary = (set, o) => {
     const key = o.metric || 'mv';
     const reps = PL.validReps(set, o.exclPartial !== false);
@@ -301,7 +301,7 @@
     const best = Math.max(...vs), last = vs[vs.length - 1], first = vs[0];
     const fit = vs.length >= 3 ? S.linfit(vs.map((v, i) => [i + 1, v])) : null;
     const roms = reps.map(r => r.rom);
-    const sum = {
+    return {
       n: set.reps.length, nv: vs.length, best, first, last, mean: S.mean(vs),
       bestRep: reps[vs.indexOf(best)].i,
       vl: (best - last) / best, vlFirst: (first - last) / first,
@@ -311,8 +311,6 @@
       mp: S.mean(reps.map(r => PL.repPower(r, set).mp)),
       pp: Math.max(...reps.map(r => PL.repPower(r, set).pp))
     };
-    if (o.vFail && fit && fit.b < -0.003 && vs.length >= 4) sum.rir = Math.max(0, Math.floor((last - o.vFail) / -fit.b));
-    return sum;
   };
   /* perdita di velocità ripetizione per ripetizione, rispetto alla più veloce fin lì */
   PL.liveVL = (set, o = {}) => {
@@ -388,11 +386,18 @@
     all: [[100, 1, 0], [95, 3.28, 1.66], [90, 4.94, 1.90], [85, 7.15, 2.19], [80, 9.75, 2.51], [75, 12.37, 2.88], [70, 14.80, 3.31], [65, 17.11, 3.80], [60, 19.53, 4.37]],
     bench: [[100, 1, 0], [95, 2.59, 1.25], [90, 4.11, 1.46], [85, 6.23, 1.71], [80, 8.82, 1.99], [75, 11.51, 2.33], [70, 14.08, 2.72], [65, 16.59, 3.17], [60, 19.34, 3.70]]
   };
-  /* %1RM con cui si arriva a esaurimento dopo n ripetizioni; k: persona a k deviazioni standard dalla media. Interpolazione sul logaritmo, come nel modello originale */
-  PL.rmPct = (n, eqKey, k = 0) => {
+  /* %1RM con cui si arriva a esaurimento dopo n ripetizioni; k: persona a k deviazioni standard dalla media. Interpolazione sul logaritmo, come nel modello originale.
+     ext: oltre la tabella (più ripetizioni di quelle al 60% 1RM) prosegue con l'ultima pendenza */
+  PL.rmPct = (n, eqKey, k = 0, ext) => {
     const T = REPS[eqKey] || REPS.all; if (!(n >= 1)) return NaN;
-    for (let i = 1; i < T.length; i++) { const r0 = T[i - 1][1] + k * T[i - 1][2], r1 = T[i][1] + k * T[i][2]; if (n <= r1) return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * Math.log(n / r0) / Math.log(r1 / r0); }
+    for (let i = 1; i < T.length; i++) { const r0 = T[i - 1][1] + k * T[i - 1][2], r1 = T[i][1] + k * T[i][2]; if (n <= r1 || (ext && i === T.length - 1)) return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * Math.log(n / r0) / Math.log(r1 / r0); }
     return NaN;
+  };
+  /* al contrario: ripetizioni medie a esaurimento a una percentuale di 1RM */
+  PL.nAt = (pct, eqKey) => {
+    const T = REPS[eqKey] || REPS.all; if (!(pct < 100)) return 1;
+    let i = 1; while (i < T.length - 1 && pct < T[i][0]) i++;
+    return T[i - 1][1] * Math.pow(T[i][1] / T[i - 1][1], (T[i - 1][0] - pct) / (T[i - 1][0] - T[i][0]));
   };
   /* carico per n ripetizioni massime da un 1RM: valore atteso e intervallo di ± 1 DS (differenze tra persone ed errore dell'1RM insieme) */
   PL.rmLoad = (est, n, eqKey, body) => {
@@ -402,13 +407,14 @@
   };
 
   /* ---------- stima dell'1RM ----------
-     Quattro vie, dalla più individuale alla più generica:
+     Cinque vie, dalla più individuale alla più generica:
      day    retta carico-velocità dei carichi dati (almeno due), letta alla MVT
      slope  pendenza abituale dell'atleta, fatta passare per il carico più alto di oggi
      eq     equazione generale dell'esercizio, sul carico più alto di oggi
      reps   ripetizioni eseguite + riserva ricavata dall'RPE, con la tabella qui sopra
+     drop   ripetizioni fino al cedimento stimate dal calo di velocità nella serie, con la stessa tabella (drop.js)
      Ogni stima porta con sé vel(kg), la velocità attesa a un carico, e vm, la grandezza a cui si riferisce (MV o MPV).
-     o: { mvt, eq, metric, pts: [{ load, v, mv, mpv, off }], sets, hist: lvProfile delle sedute precedenti, body: kg }
+     o: { mvt, eq, metric, pts: [{ load, v, mv, mpv, off }], sets, hist: lvProfile delle sedute precedenti, body: kg, drop: { kg, se, load, reps, N, n, rel, good } }
      body è la massa corporea sollevata per intero (trazioni): lì il carico è la zavorra. */
   /* Errore standard delle due stime individuali, in kg: dispersione della retta nel punto dell'1RM più la variabilità
      della velocità all'1RM tra una persona e l'altra (DS 0,02–0,04 m/s negli studi citati sopra: 0,03).
@@ -452,8 +458,10 @@
       const sp = (PL.rmPct(N, o.eq, 1) - PL.rmPct(N, o.eq, -1)) / 2, sr = rs.rir ? (PL.rmPct(Math.max(1, N - 1), o.eq) - PL.rmPct(N + 1, o.eq)) / 2 : 0;
       add('reps', kg, { load: rs.s.load, reps: rs.n, rpe: rs.s.rpe, rel: p / 100, se: (kg + B) * Math.hypot(sp, sr) / p, good: N <= 10, vel: genVel(kg), vm: gm });
     }
-    const by = k2 => list.find(x => x.key === k2);
-    const best = ['day', 'slope', 'eq', 'reps'].map(by).find(x => x && x.good) || ['slope', 'eq', 'reps', 'day'].map(by).find(Boolean) || null;
+    if (o.drop) add('drop', o.drop.kg, Object.assign({ vel: genVel(o.drop.kg), vm: gm }, o.drop));
+    const by = k2 => list.find(x => x.key === k2), good = x => x && x.good;
+    /* prima la velocità; tra RPE e calo nella serie, la stima con l'errore più piccolo */
+    const best = ['day', 'slope', 'eq'].map(by).find(good) || ['reps', 'drop'].map(by).filter(good).sort((a, b) => a.se / a.kg - b.se / b.kg)[0] || ['slope', 'eq', 'reps', 'drop', 'day'].map(by).find(Boolean) || null;
     return { list, best, top };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

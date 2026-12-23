@@ -50,7 +50,8 @@
         <div class="fld"><span>Velocità</span>${segHtml('pMet', [['mv', 'MV'], ['mpv', 'MPV']], met)}</div>
       </div>
       <div class="blk"><div class="blk-h"><div><h3>Carico e velocità</h3><p>${one ? 'Con un carico solo: l’equazione generale dell’esercizio, riportata sul tuo 1RM stimato. Con un secondo carico compare la tua retta.' : 'Per ogni carico la ripetizione più veloce; retta dei minimi quadrati con banda di previsione al 95%.'} ${U.isNum(ex.mvt) ? '' : 'Imposta la MVT dell’esercizio in Altro per stimare l’1RM.'}</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="chart" id="pLV"></div><div class="tbl${open ? ' open' : ''}" id="pPts"></div></div>
-      <div class="two"><div class="blk" id="p1RM"></div><div><div id="pStats"></div><div class="blk" id="pRM"></div></div></div>
+      <div class="two"><div class="blk" id="pRM"></div><div class="blk hide" id="pRMt"></div></div>
+      <div class="two"><div class="blk" id="p1RM"></div><div id="pStats"></div></div>
       <div class="blk" id="pPow"></div>
       <div class="two"><div class="blk" id="pTargets"></div><div class="blk" id="pHist"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Aggiungi un punto</h3><p>Per esempio da un test fatto con un altro strumento</p></div></div>
@@ -96,8 +97,7 @@
       ['Pendenza ogni 10 kg', U.n(lv.slope * 10, 3), 'm/s'], ['Errore della retta (SEE)', U.isNum(lv.fit.see) ? U.n(lv.fit.see, 3) : '–', 'm/s']] : [];
     if (rm) { const rel = A.extra.rmRel(rm.kg, ex, at.mass); cells.push(['Errore standard dell’1RM', U.isNum(rm.se) ? '± ' + U.int(rm.se) : '–', 'kg'], ['1RM / peso corporeo', U.isNum(rel) ? U.n(rel, 2) : '–', '']); }
     $('#pStats').innerHTML = cells.length ? statsHtml(cells) : '';
-    $('#pRM').classList.toggle('hide', !rm || !rm.good);
-    $('#pRM').innerHTML = rm && rm.good ? `<div class="blk-h"><div><h3>Lavori a ripetizioni massimali</h3><p>${A.extra.RMNOTE}</p></div></div>${A.extra.rmTable(rm, ex, at.mass)}` : '';
+    A.extra.rmsProfile({ ex, at, src, all: vbtS, est });
     /* velocità attesa a ogni percentuale: dalla retta individuale, altrimenti dall'equazione generale */
     const vel = rm && rm.key === 'day' ? l => lv.fit.at(l) : rm && ex.eq ? (l, p) => PL.eqVel(ex.eq, met, p) : lv.ok ? l => lv.fit.at(l) : null;
     if (rm && vel) {
@@ -222,7 +222,7 @@
     el.onclick = H.detailClick;
     if (!isVbt(s)) { H.jumpDetail(s, head); return; }
     const met = A.set.metric, sets = s.sets, sel = H.selOf(s), open = !el.querySelector('#dTbl') || !!el.querySelector('#dTbl.open');
-    const sum = sets.map(x => PL.setSummary(x, { metric: met, exclPartial: A.set.exclPartial, vFail: A.vFail(x.exerciseId) })), rmOf = A.extra.setRMs(s);
+    const sum = sets.map(x => PL.setSummary(x, { metric: met, exclPartial: A.set.exclPartial })), rmOf = A.extra.setRMs(s);
     const rmEx = [...new Map(sets.filter(x => x.reps.length).map(x => [x.exerciseId + '|' + x.athleteId, x])).values()].map(x => [x, A.extra.oneRM(s, x.exerciseId, x.athleteId).best]).filter(q => q[1] && q[1].good), manyA = new Set(sets.map(x => x.athleteId)).size > 1;
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc([...new Set(sets.map(x => A.names.ath(x.athleteId)))].join(', '))}${s.source === 'fighttech' ? ', importata da FightTech (senza curve)' : s.source === 'demo' ? ', dati simulati' : ''}</p>
       ${rmEx.length ? statsHtml(rmEx.map(([x, b]) => ['1RM stimato, ' + A.names.ex(x.exerciseId) + (manyA ? ', ' + A.names.ath(x.athleteId) : ''), A.fmt.kg(A.half(b.kg)), 'kg' + (U.isNum(b.se) ? ' ± ' + U.int(b.se) : '')])) : ''}
@@ -231,7 +231,7 @@
       <div class="blk"><div class="blk-h"><div><h3 id="dSetT"></h3><p id="dSetP"></p></div><button class="lnk" data-editset="1">Modifica serie</button></div>
         <div class="seg wrap" id="dSets" style="margin-bottom:12px">${sets.map((x, i) => `<button data-k="${i}" aria-pressed="${x === sel}" aria-label="Serie ${x.n}">${x.n}</button>`).join('')}</div>
         <div class="two"><div><div class="chart" id="dCur" style="min-height:210px"></div></div><div><div class="chart" id="dTempo"></div></div></div>
-        <div id="dReps" style="margin-top:12px"></div>
+        <div class="hide" id="dDrop"></div><div id="dReps" style="margin-top:12px"></div>
       </div>
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
     bindSeg('dMet', k => { H.met = k; H.reps(s); });
@@ -250,7 +250,7 @@
     const sel = H.selOf(s);
     $('#dSetT').textContent = `Serie ${sel.n} nel dettaglio`;
     $('#dSetP').textContent = `${A.names.ex(sel.exerciseId)}, ${A.fmt.kg(sel.load)} kg${sel.closed ? '. Chiusura automatica: ' + A.stopWhy(sel.closed) : ''}`;
-    H.curves(s);
+    H.curves(s); A.extra.rmsSet($('#dDrop'), sel);
     if (sel.reps.some(r => U.isNum(r.tEcc))) C.seg($('#dTempo'), { rows: sel.reps.map(r => ({ label: String(r.i), parts: [{ v: r.tEcc, color: 'var(--s2)', name: 'eccentrica' }, { v: r.pause, color: 'var(--ink3)', name: 'pausa' }, { v: r.dur, color: 'var(--acc)', name: 'concentrica' }] })), legend: [{ name: 'Eccentrica', color: 'var(--s2)' }, { name: 'Pausa', color: 'var(--ink3)' }, { name: 'Concentrica', color: 'var(--acc)' }], aria: 'Tempi di ogni ripetizione' });
     else { $('#dTempo')._plDraw = null; $('#dTempo').innerHTML = '<p class="small">Tempi eccentrici non disponibili.</p>'; }
     $('#dReps').innerHTML = C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'TTPV s', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Ecc. s', num: 1 }, { h: 'Pausa s', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }], sel.reps.map(r => { const p = PL.repPower(r, sel); return [r.i + (r.hole ? ' dati persi' : r.partial ? ' parz.' : r.after ? ' extra' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.n(r.ttpv, 2), U.int(r.rom), U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–', U.isNum(r.pause) ? U.n(r.pause, 2) : '–', p.mp > 0 ? U.int(p.mp) : '–', { html: `<button class="x" data-rx="${r.i}" aria-label="${r.excl ? 'Includi' : 'Escludi'} la ripetizione ${r.i}">${r.excl ? 'includi' : 'escludi'}</button>` }]; }), sel.reps.map(r => r.excl));
@@ -295,7 +295,7 @@
     const fontState = PL.Font.name ? PL.Font.name + ' (caricato su questo dispositivo)' : M.localJF ? 'Juventus Fans, installato sul dispositivo' : 'Teko, di serie (simile, licenza OFL)';
     el.innerHTML = `<h2>Altro</h2>
       <div class="sect"><h3>Atleti</h3><div class="list">${A.ath.map(a => `<button class="li" data-ath="${esc(a.id)}"><div><div class="t1">${esc(a.name)}</div><div class="t2">${a.mass ? 'massa corporea ' + A.fmt.kg(a.mass) + ' kg' : 'massa corporea da impostare'}</div></div><div class="r">Modifica</div></button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="b" data-ath="new">Aggiungi atleta</button></div></div>
-      <div class="sect"><h3>Esercizi</h3><p class="hint" style="margin-top:0">MVT: velocità media all’1RM, usata per stimare il massimale; se conosci la tua, scrivila qui. Per la trap bar: 0,25 m/s (Janicijevic et al., 2024) ed equazione ottenuta con le maniglie alte. Massa del sistema per forza e potenza: carico + la percentuale indicata del peso corporeo.</p>
+      <div class="sect"><h3>Esercizi</h3><p class="hint" style="margin-top:0">MVT: velocità media all’1RM, usata per stimare il massimale e il cedimento nella serie; se conosci la tua, scrivila qui. Per la trap bar: 0,25 m/s (Janicijevic et al., 2024) ed equazione ottenuta con le maniglie alte. Massa del sistema per forza e potenza: carico + la percentuale indicata del peso corporeo.</p>
         <div class="list cols" style="margin-top:12px">${A.ex.map(e => `<button class="li" data-exed="${esc(e.id)}"><div><div class="t1">${esc(e.name)}</div><div class="t2">${[U.isNum(e.mvt) ? 'MVT ' + U.n(e.mvt, 2) + ' m/s' : 'senza MVT', e.vstop > 0 ? 'chiusura sotto ' + U.n(e.vstop, 2) + ' m/s' : '', e.bw ? e.bw + '% del peso corporeo' : '', e.dir === 'in' ? 'cavo che rientra' : e.dir === 'auto' ? 'verso automatico' : ''].filter(Boolean).join(', ')}</div></div><div class="r">Modifica</div></button>`).join('')}</div>
         <div class="row" style="margin-top:10px"><button class="b" data-exed="new">Aggiungi esercizio</button></div></div>
       <div class="sect"><h3>Avvisi e voce</h3><div class="form">
@@ -334,7 +334,7 @@
         <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio del tappeto</button><button class="b sm" data-act="mat-rec">Leggi una registrazione di FightTech</button>${s.matMap || s.matOrd ? '<button class="b sm" id="mMapX">Dimentica il formato del tappeto</button>' : ''}${s.matStart || s.matRec ? '<button class="b sm" id="mStX">Dimentica i comandi di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
           <div class="form" style="align-items:end"><label class="fld"><span>Servizio Bluetooth aggiuntivo (UUID)</span><input id="mUuid" value="${esc(s.btExtra || '')}" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></label><button class="b sm" id="mUuidGo">Salva</button></div>
           <div class="form" style="align-items:end;margin-top:10px"><label class="fld"><span>Invia al tappeto (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
-      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva. Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
+      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva; dal calo di velocità nella serie, ripetizioni fino al cedimento (spiegato in Profilo). Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
     bindSeg('mMet', k => { s.metric = k; A.save(); });
     bindSeg('mTheme', k => { s.theme = k; A.save(); A.applyTheme(); });

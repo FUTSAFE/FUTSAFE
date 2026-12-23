@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.0', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.1', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -637,7 +637,7 @@
       <div id="lHero" class="hb"></div>
       <div id="lEnd" role="status"></div>
       <div class="two">
-        <div><div id="lStats"></div><div class="blk hide" id="lSetB"></div><div class="blk hide" id="l1RM"></div></div>
+        <div><div id="lStats"></div><div class="blk hide" id="lSetB"></div><div class="blk hide" id="lRMs"></div><div class="blk hide" id="l1RM"></div></div>
         <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>Velocità in blu, posizione del cavo in nero; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" role="img" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk hide" id="lCurB"></div><div class="blk hide" id="lFP"></div><div class="blk hide" id="lNext"></div></div>
       </div>
       <div class="blk hide" id="lToday"></div>
@@ -654,7 +654,7 @@
   L.show = () => { if (!L.el) L.render(); else { L.syncCtx(); L.refresh(); } };
   /* Numero, avviso e strisce subito. I riquadri sotto appena dopo, uno alla volta, e a ogni ripetizione solo quelli che si vedono:
      gli altri si aggiornano quando ci si avvicina scorrendo, o a serie ferma. Fuori da Live non si disegna niente: ci pensa L.show. */
-  const REST = { lStats: () => L.stats(), lCurB: () => L.curves(), lFP: () => A.extra.power(), l1RM: () => A.extra.rm(), lNext: () => A.extra.next(), lToday: () => L.today() };
+  const REST = { lStats: () => L.stats(), lCurB: () => L.curves(), lFP: () => A.extra.power(), lRMs: () => A.extra.rms(), l1RM: () => A.extra.rm(), lNext: () => A.extra.next(), lToday: () => L.today() };
   const near = new Set(), stale = new Set(); let restIdle = 0;
   const paint = k => { stale.delete(k); A.later(k, () => { if (A.route === 'live') REST[k](); }); };
   const seen = new IntersectionObserver(es => { for (const e of es) { const k = e.target.id; if (!e.isIntersecting) near.delete(k); else { near.add(k); if (stale.has(k)) paint(k); } } }, { rootMargin: '250px' });
@@ -731,7 +731,7 @@
     el.classList.toggle('hide', !lr);
     if (!lr) { el.innerHTML = ''; return; }
     const set = lr.set, met = A.set.metric, vlm = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial }), open = !!el.querySelector('.tbl.open');
-    const sm = PL.setSummary(set, { metric: met, exclPartial: A.set.exclPartial, vFail: A.vFail(set.exerciseId) });
+    const sm = PL.setSummary(set, { metric: met, exclPartial: A.set.exclPartial }), fall = PL.D.set(set, A.extra.dropOpt(A.exercise(set.exerciseId)));
     const last = set.reps[set.reps.length - 1];
     const present = new Set();
     const bars = set.reps.map(r => {
@@ -748,7 +748,7 @@
     if (present.size > 1 && present.has('crit')) legend.push({ name: 'VL oltre ' + A.set.vlStop + '%', color: 'var(--crit)' });
     if (present.size > 1 && present.has('p')) legend.push({ name: 'Parziale o esclusa', color: 'var(--ink2)', hollow: true });
     const cell = r => ({ html: `<button class="x" data-act="exrep" data-i="${r.i}" aria-label="${r.excl ? 'Includi' : 'Escludi'} la ripetizione ${r.i}">${r.excl ? 'includi' : 'escludi'}</button>` });
-    el.innerHTML = `<div class="blk-h"><div><h3>Serie ${set.n}: ${esc(A.names.ex(set.exerciseId))}, ${A.fmt.kg(set.load)} kg</h3><p>${sm.nv === 1 ? '1 ripetizione valida' : sm.nv + ' ripetizioni valide'}, migliore ${U.n(sm.best, 2)} m/s, VL ${sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–'}${U.isNum(sm.rir) && sm.rir <= 8 && sm.vl >= 0.1 ? ', ripetizioni residue stimate ≈ ' + sm.rir + ' (estrapolazione lineare)' : ''}</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="chart" id="lBars"></div><div class="tbl${open ? ' open' : ''}">${C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'VL', num: 1 }, { h: 'Ecc. s', num: 1 }, { act: 1 }], set.reps.map(r => [r.i + (r.hole ? ' dati persi' : r.partial ? ' parziale' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.int(r.rom), vlm[r.i] == null ? '–' : Math.round(vlm[r.i] * 100) + '%', U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–', cell(r)]), set.reps.map(r => r.excl))}</div>`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Serie ${set.n}: ${esc(A.names.ex(set.exerciseId))}, ${A.fmt.kg(set.load)} kg</h3><p>${sm.nv === 1 ? '1 ripetizione valida' : sm.nv + ' ripetizioni valide'}, migliore ${U.n(sm.best, 2)} m/s, VL ${sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–'}${fall.ok ? ', ' + A.extra.rirText(fall) : ''}</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="chart" id="lBars"></div><div class="tbl${open ? ' open' : ''}">${C.table([{ h: 'Rip' }, { h: 'MV', num: 1 }, { h: 'MPV', num: 1 }, { h: 'PV', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'VL', num: 1 }, { h: 'Ecc. s', num: 1 }, { act: 1 }], set.reps.map(r => [r.i + (r.hole ? ' dati persi' : r.partial ? ' parziale' : ''), U.n(r.mv, 2), U.n(r.mpv, 2), U.n(r.pv, 2), U.int(r.rom), vlm[r.i] == null ? '–' : Math.round(vlm[r.i] * 100) + '%', U.isNum(r.tEcc) ? U.n(r.tEcc, 2) : '–', cell(r)]), set.reps.map(r => r.excl))}</div>`;
     C.bars($('#lBars'), { h: 230, groups: [{ label: '', bars }], refs, legend, band: A.set.target.on ? { lo: A.set.target.lo, hi: A.set.target.hi, label: 'bersaglio' } : null, aria: 'Velocità per ripetizione nella serie corrente' });
   };
   L.curves = () => {

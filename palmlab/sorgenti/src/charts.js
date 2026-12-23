@@ -102,8 +102,10 @@
     const FS = 14;
     const ml = Math.max(sp.ml || 0, Math.ceil(Math.max(...Y.t.map(v => tw(fy(v), FS)))) + 10);
     const refLab = (sp.refs || []).filter(r => r.y != null && r.label && !r.inside).map(r => tw(r.label, FS - 1));
-    const mr = 10 + (refLab.length ? Math.min(150, Math.max(...refLab)) + 6 : 0) + (sp.mr || 0);
-    const mt = 14, mb = xd.label ? 44 : 28;
+    /* end: nome della linea scritto alla sua destra */
+    const ends = sp.series.filter(s => s.end && s.pts.length);
+    const mr = 10 + (refLab.length ? Math.min(150, Math.max(...refLab)) + 6 : 0) + (sp.mr || 0) + (ends.length ? Math.ceil(Math.max(...ends.map(s => tw(s.end, 16, 600)))) + 4 : 0);
+    const mt = sp.mt || 14, mb = xd.label ? 44 : 28;
     const pw = W - ml - mr, ph = H - mt - mb;
     const sx = v => ml + (v - X.lo) / (X.hi - X.lo || 1) * pw;
     const sy = v => mt + ph - (v - Y.lo) / (Y.hi - Y.lo || 1) * ph;
@@ -121,7 +123,7 @@
     }
     for (const r of sp.zones || []) { const y1 = sy(Math.min(r.hi, Y.hi)), y0 = sy(Math.max(r.lo, Y.lo)); o += `<rect x="${ml}" y="${y1}" width="${pw}" height="${Math.max(0, y0 - y1)}" fill="${r.color}" fill-opacity="${r.op || 0.1}"/>`; }
     for (const r of sp.refs || []) {
-      if (r.y != null && r.y >= Y.lo && r.y <= Y.hi) { const y = sy(r.y); o += `<line class="ref" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/>`; if (r.label) o += r.inside ? `<text class="rlab" x="${W - mr}" y="${y - 6}" text-anchor="end">${esc(r.label)}</text>` : `<text class="rlab" x="${W - mr + 6}" y="${y + 5}">${esc(r.label)}</text>`; }
+      if (r.y != null && r.y >= Y.lo && r.y <= Y.hi) { const y = sy(r.y); o += `<line class="ref" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/>`; if (r.label) o += r.inside === 'l' ? `<text class="rlab" x="${ml + 4}" y="${y - 6}">${esc(r.label)}</text>` : r.inside ? `<text class="rlab" x="${W - mr}" y="${y - 6}" text-anchor="end">${esc(r.label)}</text>` : `<text class="rlab" x="${W - mr + 6}" y="${y + 5}">${esc(r.label)}</text>`; }
       if (r.x != null && r.x >= X.lo && r.x <= X.hi) { const x = sx(r.x); o += `<line class="ref" x1="${x}" x2="${x}" y1="${mt}" y2="${mt + ph}"/>`; if (r.label) o += `<text class="rlab" x="${x + 6}" y="${mt + 12}">${esc(r.label)}</text>`; }
     }
     for (const s of sp.series) {
@@ -132,6 +134,13 @@
       const gap = s.marks && pts.length > 1 ? (pts[pts.length - 1][0] - pts[0][0]) / (pts.length - 1) : 99, r = s.marks ? Math.min(s.r || 4.5, gap * 0.42) : s.r || 4.5;
       if (s.type === 'dots' || (s.marks && gap >= 3)) pts.forEach((p, i) => { const hol = src[i][2] && src[i][2].off; o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${hol ? 'var(--bg)' : s.color}" stroke="${hol ? s.color : 'var(--bg)'}" stroke-width="${r < 3 ? 1 : 2}"/>`; });
     }
+    /* lab: valore scritto sopra i punti (a destra, se side lo dice), dopo tutte le linee così nessuna lo copre */
+    for (const s of sp.series) if (s.lab) for (const p of s.pts) { const t = s.lab(p), r = s.r || 4.5, sd = s.side && s.side(p); if (t && isFinite(p[1])) o += `<text class="blab" x="${(sd ? sx(p[0]) + r + 5 : Math.max(ml + tw(t, 16, 600) / 2 + 3, sx(p[0]))).toFixed(1)}" y="${(sy(p[1]) - (sd ? 3 : r + 6)).toFixed(1)}"${sd ? '' : ' text-anchor="middle"'}>${esc(t)}</text>`; }
+    if (ends.length) {
+      const e = ends.map(s => ({ s, y: sy(s.pts[s.pts.length - 1][1]) })).sort((a, b) => a.y - b.y), gap = 17;
+      for (let k = 0, mv = true; k < 60 && mv; k++) { mv = false; for (let i = 1; i < e.length; i++) { const d = gap - (e[i].y - e[i - 1].y); if (d > 0.4) { e[i - 1].y -= d / 2; e[i].y += d / 2; mv = true; } } const up = mt + 4 - e[0].y, dn = e[e.length - 1].y - (mt + ph); if (up > 0.4) { e[0].y += up; mv = true; } else if (dn > 0.4) { e[e.length - 1].y -= dn; mv = true; } }
+      for (const q of e) o += `<text class="note" x="${W - mr + 6}" y="${(q.y + 5).toFixed(1)}">${esc(q.s.end)}</text>`;
+    }
     for (const a of sp.notes || []) {
       if (!isFinite(a.x) || !isFinite(a.y)) continue;
       const x = sx(a.x), y = sy(a.y), right = x > ml + pw * 0.62;
@@ -140,7 +149,7 @@
       o += `<text class="note" x="${right ? x - 10 : x + 10}" y="${below ? y + 26 : y - 12}" text-anchor="${right ? 'end' : 'start'}">${esc(a.text)}</text>`;
     }
     o += `</g><line class="xh" x1="0" x2="0" y1="${mt}" y2="${mt + ph}" visibility="hidden"/><rect class="hit" x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
-    if (sp.legend && sp.legend.length) o = `<div class="lg">${sp.legend.map(l => `<span><i class="${l.type === 'line' ? 'ln' : l.type === 'dot' ? (l.hollow ? 'c o' : 'c') : l.hollow ? 'h' : ''}" style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
+    if (sp.legend && sp.legend.length) o = `<div class="lg">${sp.legend.map(l => `<span><i class="${l.type === 'line' ? 'ln' : l.type === 'dash' ? 'ln da' : l.type === 'dot' ? (l.hollow ? 'c o' : 'c') : l.hollow ? 'h' : ''}" style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
     el.innerHTML = o;
     const svg = el.querySelector('svg'), hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh');
     const ser = sp.series.filter(s => !s.band && s.pts && s.pts.length && s.name);
