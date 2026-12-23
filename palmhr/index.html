@@ -4752,6 +4752,7 @@ function addDemoSensor(i) {
   if (sesActive(ses)) ses.names[i] = sensors[i].name;
   pmdDemoOn(i);
   setSt(i, 'setup');
+  renderLab();
 }
 function demoStep() {
   const t = (performance.now() - demo.t0) / 1000;
