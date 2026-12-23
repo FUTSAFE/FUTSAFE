@@ -48,10 +48,11 @@ async function call(path, opt = {}) {
 export const disconnect = () => save({ token: null });
 export async function activities(page = 1) { const j = await call(`/athlete/activities?per_page=40&page=${page}`); return j.filter(a => a.map?.summary_polyline && a.distance > 1000).map(a => ({ id: a.id, name: a.name, date: a.start_date_local, km: a.distance / 1000, up: a.total_elevation_gain, type: a.sport_type || a.type, sec: a.moving_time })); }
 export async function routes() { const id = cfg().token.athlete; const j = await call(`/athletes/${id}/routes?per_page=40`); return j.map(a => ({ id: a.id_str || a.id, name: a.name, km: a.distance / 1000, up: a.elevation_gain, route: true })); }
-export async function track(item) { // → percorso con quote e, per le attività, i tempi per il fantasma
-  const s = await call(item.route ? `/routes/${item.id}/streams` : `/activities/${item.id}/streams?keys=latlng,altitude,distance,time&key_by_type=true`), g = k => (Array.isArray(s) ? s.find(x => x.type === k) : s[k])?.data;
-  const ll = g('latlng'), alt = g('altitude'), t = g('time'), d = g('distance'); if (!ll?.length) throw new Error('Questa attività non ha una traccia GPS.');
-  return { name: item.name, points: ll.map((p, i) => [p[1], p[0], alt ? alt[i] : null]), ways: null, eleFrom: 'file', ghost: t && d ? { t, d, label: new Date(item.date).toLocaleDateString('it-IT') } : null };
+export async function track(item) { // → percorso con quote
+  const s = await call(item.route ? `/routes/${item.id}/streams` : `/activities/${item.id}/streams?keys=latlng,altitude&key_by_type=true`), g = k => (Array.isArray(s) ? s.find(x => x.type === k) : s[k])?.data;
+  const ll = g('latlng'), alt = g('altitude');
+  if (!ll?.length) throw new Error('Questa attività non ha una traccia GPS.');
+  return { name: item.name, points: ll.map((p, i) => [p[1], p[0], alt ? alt[i] : null]), ways: null, eleFrom: 'file' };
 }
 // Carica il FIT e aspetta il numero dell'attività. "upload" riprende un invio già cominciato; se il file c'è già, vale l'attività esistente.
 export async function upload(fit, { name, description, id, upload: ripresa }, segna = () => {}) {

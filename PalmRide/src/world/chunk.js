@@ -6,7 +6,7 @@ import earcut from 'earcut';
 import { polygons, ringArea } from '../mvt.js';
 import { tileRect } from '../geo.js';
 import { roadLook, ROAD, F_BRIDGE, F_TUNNEL } from '../route.js';
-import { F_PIANO, F_PISTA } from '../circuiti.js';
+import { F_BOX, F_PIANO, F_PISTA } from '../circuiti.js';
 import { Mesher, TREES, plant } from './mesher.js';
 import { hash2, rng, vnoise, clamp, smooth, mix, hex } from './noise.js';
 
@@ -124,7 +124,7 @@ export function buildChunk(W, cx, cy, tile, demWin) {
     let bd = 3600, bi = -1;
     for (let i = 0; i < nc; i++) { const dx = nx[i] - x, dz = nz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     if (bi < 0) return base ?? W.fallbackHeight(x + ox, z + oz);
-    const i = near[bi], [hr, d] = projectOn(R, i, x + ox, z + oz), f = R.F[i], half = (R.W[i] || 6) / 2 + (f & F_PIANO ? 11 : f & F_PISTA ? 3.5 : 2);
+    const i = near[bi], [hr, d] = projectOn(R, i, x + ox, z + oz), f = R.F[i], half = (R.W[i] || 6) / 2 + (f & F_BOX ? 18.5 : f & F_PIANO ? 11 : f & F_PISTA ? 3.5 : 2);
     if (base == null) base = hr;
     if (f & F_TUNNEL) { if (mark !== undefined && d < half + 1.5) cut[mark] = 2; return d < 14 ? Math.max(base, hr + 7.4) : base; }
     if (f & F_BRIDGE) return d < half + 3 ? Math.min(base, hr - 1.5) : base;
@@ -328,7 +328,7 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     const l0 = h0 * cot, l1 = h1 * cot + 0.35, p = [[ax + dx * l0, az + dz * l0], [bx + dx * l0, bz + dz * l0], [bx + dx * l1, bz + dz * l1], [ax + dx * l1, az + dz * l1]].map(([x, z]) => [x / k + u0, z / k + v0]); if ((p[1][0] - p[0][0]) * (p[2][1] - p[1][1]) - (p[2][0] - p[1][0]) * (p[1][1] - p[0][1]) < 0) p.reverse(); q.moveTo(...p[0]); for (let i = 1; i < 4; i++) q.lineTo(...p[i]); q.closePath();
   }
   q.fill();
-  if (parte) { for (const S of o.stadi) ombra(q, S, o.ox, o.oz, T / C, o.sun); q.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = o.sun.shadow; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(canvas('s', T), 0, 0); }
+  if (parte) { for (const S of o.stadi) ombra(q, S, o.ox, o.oz, T / C, o.sun); q.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = o.sun.shadow * 0.82; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(canvas('s', T), 0, 0); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   return c.transferToImageBitmap();
 }
@@ -353,7 +353,7 @@ function house(m, h, X, Zt, surf, ox, oz, dist, R, near, W, town) {
   // Il percorso non può attraversare una casa: se succede è un sottopasso o un'imprecisione, e la casa si toglie.
   const bx = [X(h.b[0]), Zt(h.b[1]), X(h.b[2]), Zt(h.b[3])]; let sopra = -1e9;
   for (const i of near) {
-    const x = R.X[i] - ox, z = R.Z[i] - oz, pad = (R.W[i] || 6) / 2 + 0.3;
+    const x = R.X[i] - ox, z = R.Z[i] - oz, pad = (R.W[i] || 6) / 2 + 0.3; if (R.F[i] & F_BOX && i) { const a = R.X[i + 1] - R.X[i - 1], b = R.Z[i + 1] - R.Z[i - 1], l = Math.hypot(a, b) || 1; if ([10, 16, 21].some(e => { const X = x - b / l * e, Z = z + a / l * e; return X > bx[0] - 3 && X < bx[2] + 3 && Z > bx[1] - 3 && Z < bx[3] + 3 && (inside(pts, X, Z) || edgeDist(pts, X, Z) < 2.6); })) { h.gone = true; return 0; } } // a destra ci sono i box
     if (x < bx[0] - pad || x > bx[2] + pad || z < bx[1] - pad || z > bx[3] + pad) continue;
     if (inside(pts, x, z) || edgeDist(pts, x, z) < pad * 0.72) { if (R.F[i] & F_TUNNEL) { sopra = Math.max(sopra, R.H[i] + 6.4); continue; } h.gone = true; return 0; } // sopra una galleria il palazzo resta, a partire dal tetto del tunnel
   }
@@ -435,7 +435,7 @@ function trees(m, W, o) {
     let prob = wood > 200 ? 0.93 : wood > 90 ? 0.4 : orchard ? 0.9 : busy > 120 ? 0 : green > 150 ? 0.17 : green > 100 ? 0.08 : green > 70 ? 0.24 : green > 30 ? 0.06 : green > 10 ? 0.012 : 0.05;
     if (wood < 90 && !orchard) prob *= 0.45 + 1.4 * vnoise((x + ox) / 55, (z + oz) / 55, 11) ** 1.5 * (g / 9);
     if (p > prob) continue;
-    const rd = dist < 26 ? roadDist(x, z) : 99; if (rd < (pista ? 13 : 2.4)) continue;
+    const rd = dist < 26 ? roadDist(x, z) : 99; if (rd < (pista ? 19 : 2.4)) continue;
     const y = surf(x, z); if (y > treeline - 40 || evita.some(e => (e[0] - x) ** 2 + (e[1] - z) ** 2 < e[2])) continue;
     list.push({ x, z, y, q, wood, orchard, green, rd, scrub: wood > 90 && wood < 200, w: r() });
   }
@@ -528,7 +528,7 @@ function ribbon(W, R, mine, ox, oz, via, m, surf, town, C) {
     let prev = -1;
     for (let i = a; i <= b; i++) {
       if (R.dup[i] && (i === a || R.dup[i - 1]) && (i === b || R.dup[i + 1])) { prev = -1; continue; }
-      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = R.T[i] + (mark(i) || R.F[i] & F_PISTA ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0);
+      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = R.T[i] + (mark(i) || R.F[i] & F_PISTA ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0) + (R.F[i] & F_PISTA ? 32 : 0); // 32: asfalto da gara, gommato al centro
       for (const [o, d] of [[-w - 0.3, -0.35], [-w, 0], [w, 0], [w + 0.3, -0.35]]) { P.push(x - tz * o, y + d, z + tx * o); N.push(-tx * g / l * 127, 127 / l, -tz * g / l * 127, 0); A.push(o, i * R.ds - giro, w, look); }
       if (prev >= 0) for (let c = 0; c < 3; c++) { const p = prev + c, q = nv + c; I.push(p, p + 1, q, p + 1, q + 1, q); }
       prev = nv; nv += 4;

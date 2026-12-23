@@ -22,7 +22,7 @@ export function init(c) {
   line2 = L.polyline([], { color: '#1b1d1f', weight: 9, opacity: 0.9, interactive: false }).addTo(map); line = L.polyline([], { color: '#ffffff', weight: 5, interactive: false }).addTo(map); eye = L.marker([0, 0], { icon: L.divIcon({ className: '', html: '<div class="occhio"></div>', iconSize: [0, 0] }), interactive: false, keyboard: false });
   map.on('click', e => addPoint([e.latlng.lng, e.latlng.lat]));
   $('#cerca').onsubmit = e => { e.preventDefault(); find(); }; $('#luogo').oninput = e => { if (!e.target.value) $('#trovati').hidden = true; };
-  $('#gpx').onclick = () => $('#gpxFile').click(); $('#gpxFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const g = parseGpx(await f.text()); await use({ ...g, key: 'gpx-' + hash(g.points), ghost: g.times ? ghostOf(g) : null }); } catch (x) { toast(x.message, true); } };
+  $('#gpx').onclick = () => $('#gpxFile').click(); $('#gpxFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const g = parseGpx(await f.text()); await use({ ...g, key: 'gpx-' + hash(g.points)}); } catch (x) { toast(x.message, true); } };
   $('#daStrava').onclick = () => ctx.strava.pick(async t => use({ ...t, key: 'strava-' + hash(t.points) }));
   $('#vai').onclick = () => ctx.start(); const c2 = $('#alti'); let P = null;
   const move = e => { if (!cur || !P) return; const s = P.s(e.offsetX), p = at(cur.route, s), f = cur.route.frame; P = drawProfile(c2, cur.route, { cursor: s, climbs: cur.climbs }); const n = $('#altiNota'); n.hidden = false; n.textContent = `km ${km(s, 1)}, ${num(p.y)} m, ${num(p.grade * 100, 1)}%`; n.style.left = Math.max(80, Math.min(c2.clientWidth - 80, P.X(s))) + 'px'; eye.setLatLng([f.lat(p.z), f.lon(p.x)]).addTo(map); };
@@ -36,11 +36,6 @@ export function init(c) {
 }
 let redraw = () => {};
 const hash = pts => { let h = 5381; for (let i = 0; i < pts.length; i += Math.max(1, Math.floor(pts.length / 400))) h = (h * 33 ^ Math.round(pts[i][0] * 1e5) ^ Math.round(pts[i][1] * 1e5) * 7) >>> 0; return h.toString(36) + pts.length.toString(36); };
-function ghostOf(g) { // un GPX con gli orari diventa anche il fantasma da inseguire
-  const d = [0]; for (let i = 1; i < g.points.length; i++) d.push(d[i - 1] + haversine(g.points[i - 1][1], g.points[i - 1][0], g.points[i][1], g.points[i][0]));
-  const T = g.times[g.times.length - 1], v = d[d.length - 1] / T * 3.6; return v > 4 && v < 75 && g.times.every((t, i) => !i || t >= g.times[i - 1]) ? { t: g.times, d, label: 'dal GPX' } : null;
-}
-
 const elenco = async () => { saved = (await data.indice('percorsi')).sort((a, b) => b.when - a.when); };
 function signs() {
   const box = $('#cartelli'), mine = saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(0, 14); box.innerHTML = '';
@@ -68,7 +63,7 @@ function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>$
 
 // Rende attivo un percorso: geometria subito, poi le quote del terreno, le stesse del mondo 3D.
 export async function use(src, n = ++job, salvato = false) { // salvato: viene dal tablet, non va riscritto
-  let r = buildRoute(src, !src.dem); if (src.dem && src.dem.length !== r.n) r = buildRoute(src); if (n !== job) return; r.key = src.key; cur = { key: src.key, name: src.name, da: src.da || '', route: r, src, climbs: [], ghost: src.ghost || null };
+  let r = buildRoute(src, !src.dem); if (src.dem && src.dem.length !== r.n) r = buildRoute(src); if (n !== job) return; r.key = src.key; cur = { key: src.key, name: src.name, da: src.da || '', route: r, src, climbs: [] };
   const ll = src.points.map(p => [p[1], p[0]]); line.setLatLngs(ll); line2.setLatLngs(ll); const b = line.getBounds(), wide = innerWidth > 860; map.fitBounds(b, { paddingTopLeft: [wide ? 380 : 40, 70], paddingBottomRight: [50, 60], maxZoom: 17 });
   tools(); localStorage.setItem('palmride.ultimo', src.key); const prima = src.dem && src.dem.length === r.n ? src.dem : null; let dem = src.edizione === EDIZIONE ? prima : null; if (!dem) salvato = false; $('#vai').disabled = false; signs(); if (!dem) { cur.climbs = findClimbs(r); card(); redraw(); const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (n !== job) return; dem = h.H || prima; }
   if (dem) {
@@ -78,7 +73,7 @@ export async function use(src, n = ++job, salvato = false) { // salvato: viene d
   const rec = scheda(src, r, dem);
   try { await data.put('percorsi', rec); await elenco(); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
 }
-const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null, circuito: src.circuito || null, edizione: EDIZIONE });
+const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null, circuito: src.circuito || null, edizione: EDIZIONE });
 // Ad app ferma mette sul tablet, uno alla volta e con calma, i percorsi pronti non ancora aperti: poi si aprono subito, anche senza rete.
 export async function scorta(libero) {
   for (const p of PRESETS) {
@@ -104,7 +99,7 @@ function tools() {
 // Lo stesso percorso al contrario: punti e tratti si rovesciano, le quote si rileggono. Un secondo tocco torna all'originale.
 async function inverti() {
   const s = cur.src, inv = s.key.endsWith('-inv'), key = inv ? s.key.slice(0, -4) : s.key + '-inv', pronto = inv && (PRESETS.find(p => p.key === key) || saved.find(p => p.key === key)); if (pronto) return choose(pronto);
-  const w = s.ways || [], L = w.length ? w[w.length - 1].to : 0; await use({ ...s, key, name: inv ? s.name.replace(/, al contrario$/, '') : `${s.name}, al contrario`, points: [...s.points].reverse(), ways: w.map((o, i) => ({ ...o, to: L - (i ? w[i - 1].to : 0) })).reverse(), dem: null, ghost: null, waypoints: null, via: null });
+  const w = s.ways || [], L = w.length ? w[w.length - 1].to : 0; await use({ ...s, key, name: inv ? s.name.replace(/, al contrario$/, '') : `${s.name}, al contrario`, points: [...s.points].reverse(), ways: w.map((o, i) => ({ ...o, to: L - (i ? w[i - 1].to : 0) })).reverse(), dem: null, waypoints: null, via: null });
 }
 async function compute() {
   const n = ++job; busy('Il tuo percorso'); try { const r = await planRoute(custom.pts, { loop: custom.loop }); if (n !== job) return; await use({ ...r, key: 'mio-' + hash(r.points), name: await nameFor(custom.pts, custom.loop), waypoints: custom.pts.slice(), loop: custom.loop }, n); } catch (e) { if (n === job) { toast(e.message, true); $('#scheda').innerHTML = '<h2>Il tuo percorso</h2><p>Sposta o togli l\'ultimo punto e riprova.</p>'; } }

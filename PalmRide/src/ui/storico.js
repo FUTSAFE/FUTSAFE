@@ -1,7 +1,9 @@
 // Storico delle uscite e riepilogo con grafici.
 import { data, settings } from '../store.js';
-import { giroFantasma, giroMigliore, perBlock, perGiro, summarize, toCsv, zoneOf } from '../record.js';
+import { giroMigliore, perBlock, perGiro, summarize, toCsv, zoneOf } from '../record.js';
+import L from 'leaflet';
 import { toFit } from '../fit.js';
+import { dentro, toGpx, toTcx } from '../file.js';
 import { TOLL } from '../workout.js';
 import { fitCanvas, nice } from './profile.js';
 import * as strava from '../strava.js';
@@ -15,7 +17,7 @@ const slug = r => `PalmRide ${r.meta.name} ${new Date(r.meta.start).toISOString(
 
 export async function show() {
   const box = $('#uscite'); let l = []; try { l = (await data.indice('uscite')).sort((a, b) => b.id - a.id); } catch { /* archivio non disponibile */ }
-  if (!l.length) { box.innerHTML = '<h2 class="capo">Nessuna uscita</h2><p class="tenue">Le uscite che finisci compaiono qui, con grafici, file FIT e caricamento su Strava.</p>'; box.append(connectRow()); return; }
+  if (!l.length) { box.innerHTML = '<h2 class="capo">Nessuna uscita</h2><p class="tenue">Le uscite che finisci compaiono qui, con mappa, grafici e file da caricare su Strava.</p>'; box.append(connectRow()); return; }
   const tot = l.reduce((s, r) => ({ d: s.d + r.sum.dist, t: s.t + r.sum.sec, u: s.u + r.sum.up }), { d: 0, t: 0, u: 0 });
   box.innerHTML = `<h2 class="capo">${l.length} ${l.length === 1 ? 'uscita' : 'uscite'}, ${km(tot.d, 0)} km, ${time(tot.t)} ore, ${num(tot.u)} m di dislivello</h2>`.replace(' ore', tot.t >= 3600 ? ' ore' : ' minuti'); box.append(connectRow());
   const t = el('<table><thead><tr><th>Percorso</th><th>Distanza</th><th>Tempo</th><th>Dislivello</th><th>FC media</th><th>Watt medi</th><th>TRIMP</th></tr></thead><tbody></tbody></table>');
@@ -28,23 +30,40 @@ function connectRow() {
   k.checked = on ? c.auto !== false : !!c.fit; k.onchange = () => { settings.patch('strava', on ? { auto: k.checked } : { fit: k.checked }); if (on && k.checked) invio.coda(); };
   e.querySelector('button').onclick = () => { if (on) { strava.disconnect(); show(); } else ctx.strava.setup(); }; return e;
 }
+// ---- File da salvare e caricare su Strava ----
+const FORMATI = { fit: toFit, tcx: toTcx, gpx: toGpx, csv: toCsv }, salvati = new Set(), stimati = () => settings.get('strava').stimati === true;
+function salva(r, tipo) { const b = FORMATI[tipo](r, r.sum, { watt: stimati() }); save(new Blob([b], { type: tipo === 'csv' ? 'text/csv;charset=utf-8' : 'application/octet-stream' }), `${slug(r)}.${tipo}`); }
 // Salva il FIT; con "apri" porta anche alla pagina di caricamento di Strava, dove è il primo dei download.
-const salvati = new Set();
-export function fitFile(r, apri = false) { if (!apri || !salvati.has(r.id)) save(new Blob([toFit(r, r.sum)], { type: 'application/octet-stream' }), slug(r) + '.fit'); salvati.add(r.id); if (apri) open(strava.uploadPage, '_blank', 'noopener'); if (aperta?.id === r.id) aperta.su(r); toast(apri ? 'Il FIT è nei download: sceglilo nella pagina di Strava.' : 'FIT salvato nei download.'); }
+export function fitFile(r, apri = false) { if (!apri || !salvati.has(r.id)) salva(r, 'fit'); salvati.add(r.id); if (apri) open(strava.uploadPage, '_blank', 'noopener'); if (aperta?.id === r.id) aperta.su(r); toast(apri ? 'Il file è nei download: sceglilo nella pagina di Strava.' : 'FIT salvato nei download.'); }
+function filePer(r) {
+  const s = r.sum, d = dentro(r), mano = r.meta.how === 'manuale', riga = (ok, t) => `<li class="${ok ? 'si' : 'no'}">${t}</li>`;
+  const lista = () => riga(d.gps, d.gps ? 'Mappa GPS' : 'Mappa GPS assente') + riga(true, `${km(s.dist, 1)} km`) + riga(true, `Velocità, media ${num(s.vAvg * 3.6, 1)} km/h`) + riga(d.quota, `Quota, ${num(s.up)} m di salita`) + riga(d.hr, d.hr ? `Battito, media ${num(s.hrAvg)} bpm` : 'Battito: nessuna fascia collegata') + riga(d.cad, d.cad ? `Cadenza, media ${num(s.cadAvg)} rpm` : 'Cadenza: nessun sensore') + riga(d.w && (d.misurati || stimati()), !d.w ? 'Potenza assente' : d.misurati ? `Potenza misurata, media ${num(s.wAvg)} W` : stimati() ? `Potenza ${mano ? 'impostata a mano' : 'stimata'}, media ${num(s.wAvg)} W` : `Potenza: ${mano ? 'impostata a mano' : 'solo stimata'}, non scritta`);
+  ctx.dialog(`<h2>File per Strava</h2><p>Contiene tutta l'uscita, un punto al secondo:</p><ul class="dentro" id="fL"></ul>${d.w && !d.misurati ? `<label class="leva"><input type="checkbox" id="fW">Scrivi anche i watt ${mano ? 'impostati a mano' : 'stimati'}</label><p class="appunto">Non c'era un misuratore di potenza: su Strava questi watt sembrerebbero misurati.${strava.ready() ? ' La scelta vale anche per l\'invio automatico.' : ''}</p>` : ''}<div class="azioni"><button type="button" class="piatto" id="fA">Salva e apri Strava</button><button type="button" class="piatto scuro" id="fF">Salva soltanto</button><button type="button" class="piatto scuro" id="fC">Chiudi</button></div><p class="appunto">Nella pagina di Strava tocca «Scegli file» e prendi il primo dei download.</p><h3 class="capo">Altri formati</h3><div class="azioni" style="margin-top:8px"><button type="button" class="piatto scuro" data-f="tcx">TCX</button><button type="button" class="piatto scuro" data-f="gpx">GPX</button><button type="button" class="piatto scuro" data-f="csv">CSV per Excel</button></div><p class="appunto">Il file principale è un FIT: Strava lo riconosce da solo come uscita virtuale. Se carichi un TCX o un GPX scegli tu il tipo virtuale, altrimenti l'uscita entra nelle classifiche dei segmenti.</p>`, e => {
+    const q = i => e.querySelector(i), su = () => { q('#fL').innerHTML = lista(); }, prova = f => { try { f(); } catch (x) { toast(x.message, true); } }; su(); if (q('#fW')) { q('#fW').checked = stimati(); q('#fW').onchange = v => { settings.patch('strava', { stimati: v.target.checked }); salvati.delete(r.id); su(); }; }
+    q('#fA').onclick = () => prova(() => { fitFile(r, true); e.close(); }); q('#fF').onclick = () => prova(() => fitFile(r)); q('#fC').onclick = () => e.close(); for (const b of e.querySelectorAll('[data-f]')) b.onclick = () => prova(() => { salva(r, b.dataset.f); toast(`${b.dataset.f.toUpperCase()} salvato nei download.`); });
+  });
+}
+// La traccia GPS dell'uscita sulla mappa.
+let carta = null; const viaCarta = () => { carta?.remove(); carta = null; };
+function traccia(box, c) {
+  viaCarta(); const p = []; for (let i = 0, k = Math.max(1, Math.floor(c.lat.length / 3000)); i < c.lat.length; i += k) if (Number.isFinite(c.lat[i])) p.push([c.lat[i], c.lon[i]]); if (p.length < 2) { box.hidden = true; return; }
+  carta = L.map(box, { zoomControl: false, scrollWheelZoom: false, dragging: !L.Browser.mobile, attributionControl: true }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(carta); carta.attributionControl.setPrefix('');
+  L.polyline(p, { color: '#ffffff', weight: 9, opacity: 0.9 }).addTo(carta); const l = L.polyline(p, { color: '#c8102e', weight: 5 }).addTo(carta); for (const [q, col] of [[p[p.length - 1], '#17181b'], [p[0], '#007a45']]) L.circleMarker(q, { radius: 7, color: '#fff', weight: 3, fillColor: col, fillOpacity: 1 }).addTo(carta); carta.fitBounds(l.getBounds(), { padding: [26, 26], maxZoom: 17, animate: false });
+}
 
 export function sheet(r, fresh = false) {
   const s = r.sum, a = athlete(r), box = $('#foglio'), wo = perBlock(r); box.hidden = false; box.scrollTop = 0; const cell = (k, v, u = '') => (v === '–' || v === null ? '' : `<div><dt>${k}</dt><dd>${v}${u ? `<i>${u}</i>` : ''}</dd></div>`);
-  box.innerHTML = `<div class="rtesta"><h2>${esc(r.meta.name)}</h2><button type="button" class="piatto" id="rStrava"></button><button type="button" class="piatto scuro" id="rFit">Scarica FIT</button><button type="button" class="piatto scuro" id="rCsv">Scarica CSV</button><button type="button" class="piatto scuro" id="rVia">Elimina</button><button type="button" class="piatto" id="rOk">Chiudi</button></div><p class="tenue">${day(r.meta.start)}, ore ${new Date(r.meta.start).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}${r.meta.finish ? `. Traguardo in ${time(r.meta.finish)}` : ''}${r.meta.workout ? `. Allenamento: ${esc(r.meta.workout.name)}` : ''}</p>
+  box.innerHTML = `<div class="rtesta"><h2>${esc(r.meta.name)}</h2><button type="button" class="piatto" id="rFile">File per Strava</button><button type="button" class="piatto" id="rStrava"></button><button type="button" class="piatto scuro" id="rVia">Elimina</button><button type="button" class="piatto" id="rOk">Chiudi</button></div><p class="tenue">${day(r.meta.start)}, ore ${new Date(r.meta.start).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}${r.meta.finish ? `. Traguardo in ${time(r.meta.finish)}` : ''}${r.meta.workout ? `. Allenamento: ${esc(r.meta.workout.name)}` : ''}</p>
   <p id="rStato" class="stato"></p><dl class="cifre">${cell('Tempo', time(s.sec))}${cell('Distanza', km(s.dist, 2), 'km')}${cell('Dislivello', num(s.up), 'm')}${cell('Velocità media', num(s.vAvg * 3.6, 1), 'km/h')}${cell('FC media', num(s.hrAvg), 'bpm')}${cell('FC massima', num(s.hrMax), 'bpm')}${cell(s.real ? 'Watt medi' : 'Watt medi, stimati', num(s.wAvg), 'W')}${s.np && s.real ? cell('Normalizzata', num(s.np), 'W') : ''}${cell('Cadenza media', num(s.cadAvg), 'rpm')}${s.cadIn !== undefined ? cell('Tempo in cadenza', num(s.cadIn * 100), '%') : ''}${s.kj > 1 ? cell('Lavoro', num(s.kj), 'kJ') : ''}${s.hrAvg ? cell('TRIMP Edwards', num(s.trimp)) : ''}${s.tss && s.real ? cell('TSS', num(s.tss)) : ''}${s.drift !== undefined ? cell('Disaccoppiamento', num(s.drift, 1), '%') : ''}</dl>
-  <div class="grafi"><canvas id="rGraf"></canvas><div class="nota" id="rNota" hidden></div></div><div class="sotto"><div id="rZone"></div><div id="rBlocchi"></div></div><div id="rGiri"></div>`;
-  $('#rOk').onclick = () => { box.hidden = true; box.innerHTML = ''; ctx.go(fresh ? 'percorso' : 'storico'); }; $('#rCsv').onclick = () => save(new Blob([toCsv(r)], { type: 'text/csv;charset=utf-8' }), slug(r) + '.csv'); $('#rFit').onclick = () => fitFile(r);
-  $('#rVia').onclick = () => ctx.ask('Eliminare questa uscita?', 'I dati vengono cancellati da questo dispositivo e non si possono recuperare.', 'Elimina', async () => { await data.del('uscite', r.id); box.hidden = true; ctx.go('storico'); });
+  <div id="rMappa" class="rmappa"></div><div class="grafi"><canvas id="rGraf"></canvas><div class="nota" id="rNota" hidden></div></div><div class="sotto"><div id="rZone"></div><div id="rBlocchi"></div></div><div id="rGiri"></div>`;
+  $('#rOk').onclick = () => { viaCarta(); box.hidden = true; box.innerHTML = ''; ctx.go(fresh ? 'percorso' : 'storico'); }; $('#rFile').onclick = () => filePer(r); traccia($('#rMappa'), r.c);
+  $('#rVia').onclick = () => ctx.ask('Eliminare questa uscita?', 'I dati vengono cancellati da questo dispositivo e non si possono recuperare.', 'Elimina', async () => { await data.del('uscite', r.id); viaCarta(); box.hidden = true; ctx.go('storico'); });
   // Strava: il tasto e la riga di stato seguono l'invio, anche quando parte da solo.
   const sb = $('#rStrava'), stato = () => {
     if (!sb.isConnected) return; const v = r.meta.invio?.stato, on = strava.ready(), p = $('#rStato'); sb.disabled = v === 'corso' && !r.meta.strava;
-    sb.textContent = r.meta.strava ? 'Apri su Strava' : v === 'corso' ? 'Invio a Strava…' : v === 'attesa' ? 'Invia adesso' : v === 'errore' ? 'Riprova con Strava' : 'Carica su Strava';
+    sb.textContent = r.meta.strava ? 'Apri su Strava' : v === 'corso' ? 'Invio a Strava…' : v === 'attesa' ? 'Invia adesso' : v === 'errore' ? 'Riprova con Strava' : on ? 'Carica su Strava' : 'Collega Strava'; sb.className = `piatto${on || r.meta.strava ? '' : ' scuro'}`; $('#rFile').className = `piatto${on ? ' scuro' : ''}`;
     const t = r.meta.strava ? 'Uscita su Strava.' : v === 'corso' ? 'Invio a Strava in corso: puoi chiudere, continua da solo.' : v === 'attesa' ? `In attesa di Strava: parte da sola appena possibile. ${r.meta.invio.msg || ''}` : v === 'errore' ? r.meta.invio.msg : on && invio.automatico() && !invio.vera(r) ? 'Uscita sotto i 3 minuti o senza sensori: a Strava non va da sola.' : '';
-    p.innerHTML = `${esc(t)}${!r.meta.strava && (!on || v === 'errore') ? `${t ? ' ' : ''}<button type="button" class="piatto scuro" id="rPagina">${salvati.has(r.id) ? 'Apri Strava' : 'Salva FIT e apri Strava'}</button>` : ''}`; const q = p.querySelector('#rPagina'); if (q) q.onclick = () => fitFile(r, true);
+    p.innerHTML = `${esc(t)}${!r.meta.strava && (v === 'errore' || (!on && salvati.has(r.id))) ? `${t ? ' ' : ''}<button type="button" class="piatto scuro" id="rPagina">${salvati.has(r.id) ? 'Apri Strava' : 'Salva il file e apri Strava'}</button>` : ''}`; const q = p.querySelector('#rPagina'); if (q) q.onclick = () => (salvati.has(r.id) ? fitFile(r, true) : filePer(r));
   };
   aperta = { id: r.id, su: x => { r.meta = x.meta; stato(); } }; stato();
   sb.onclick = async () => { if (r.meta.strava) { open(`https://www.strava.com/activities/${r.meta.strava}`, '_blank', 'noopener'); return; } if (!strava.ready()) return ctx.strava.setup(r); try { await invio.invia(r); } catch (e) { toast(e.message, true); } };
@@ -78,6 +97,5 @@ export async function keep(ride) { // salva l'uscita finita
 export async function rescue() { // uscita interrotta da una chiusura improvvisa
   try { const r = await data.get('varie', 'corso'); if (r && r.c.ts.length > 60) { r.meta.recovered = true; await keep(r); toast('Ho recuperato l\'uscita interrotta: è nello Storico.'); } else if (r) await data.del('varie', 'corso'); } catch { /* niente da recuperare */ }
 }
-// Miglior tempo sullo stesso percorso, per il fantasma.
-// Nei circuiti e negli stadi conta il giro migliore di tutte le uscite.
-export async function best(key, giri = false) { try { const u = await data.indice('uscite'); if (giri) { const g = u.filter(r => r.meta.key === key && r.sum?.giro); if (!g.length) return null; const b = await data.get('uscite', g.reduce((a, c) => (c.sum.giro < a.sum.giro ? c : a)).id); return giroFantasma(b.c, giroMigliore(perGiro(b))); } const l = u.filter(r => r.meta.key === key && r.meta.finish); if (!l.length) return null; const b = await data.get('uscite', l.reduce((a, c) => (c.meta.finish < a.meta.finish ? c : a)).id), n = b.meta.finish; return { t: Array.from({ length: n }, (_, i) => i + 1), d: Array.from(b.c.d.slice(0, n)), label: time(n) }; } catch { return null; } }
+// Il tempo da battere: il giro migliore di sempre nei circuiti e negli stadi, altrimenti il miglior tempo al traguardo. In secondi, 0 se non c'è.
+export async function primato(key, giri = false) { try { const t = (await data.indice('uscite')).filter(r => r.meta.key === key).map(r => (giri ? r.sum?.giro : r.meta.finish)).filter(Boolean); return t.length ? Math.min(...t) : 0; } catch { return 0; } }

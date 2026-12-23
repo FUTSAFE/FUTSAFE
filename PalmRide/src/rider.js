@@ -15,7 +15,7 @@ in vec2 aBone; uniform mat4 uB[${NB}]; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec
 void main(){ int b=int(aBone.x+.5); vS=int(aBone.y+.5); mat4 M=uB[b]; vec4 p=M*vec4(position,1.); vec3 n=mat3(M)*normal; vR=position; if(b==12||b==13||b==14||b==15) vR.x+=b<14?-10.:10.; 
  vec4 mv=modelViewMatrix*p; vN=normalize(mat3(modelMatrix)*n); vV=-(vec4(mv.xyz,0.)*viewMatrix).xyz; fog(mv.xyz); gl_Position=projectionMatrix*mv; }`;
 const FRAG = `
-precision highp float; in vec3 vN; in vec3 vR; in vec3 vV; flat in int vS; in mediump vec4 vFog; uniform vec3 uPal[16]; uniform int uPat; uniform sampler2D uBib; uniform float uGhost; ${GLSL.lightDecl} out vec4 o;
+precision highp float; in vec3 vN; in vec3 vR; in vec3 vV; flat in int vS; in mediump vec4 vFog; uniform vec3 uPal[16]; uniform int uPat; uniform sampler2D uBib; ${GLSL.lightDecl} out vec4 o;
 void main(){ vec3 c=uPal[vS]; float sp=0.; 
  if(vS==1){ vec3 r=vR; bool arm=abs(r.x)>5.; float ax=arm?r.x-sign(r.x)*10.:r.x; float k=0.; float w=max(fwidth(ax)+fwidth(r.y),.0015);
   if(uPat==1 && !arm) k=smoothstep(-w,w,.055-abs(r.y-.30)); else if(uPat==2){ float s=(arm?atan(ax,r.z)*.9549:atan(r.x*.72,r.z)*1.7507)+.25; float q=max(fwidth(s),.02); q=q>.5?.02:q; k=smoothstep(-q,q,abs(fract(s)-.5)-.25); } else if(uPat==3) k=arm?(r.x>0.?1.:0.):smoothstep(-w,w,r.x);
@@ -25,18 +25,18 @@ void main(){ vec3 c=uPal[vS]; float sp=0.;
  if(bib) c=t; else if(vS==1 && vR.z>0. && abs(vR.x)<.158 && vR.y>.339 && vR.y<.442) c=mix(mix(c,uPal[15],t.g),uPal[14],t.r); // nome: rosso il corpo delle lettere, verde il bordo
  vec3 n=normalize(vN), v=normalize(vV); if(vS==4||vS==7||vS==10||vS==12||vS==9) sp=vS==10?.9:.4;
  vec3 l=light(n); vec3 h=normalize(v+uSun); vec3 col=c*l+uSunCol*sp*pow(max(dot(n,h),0.),vS==10?60.:28.); col+=uSky*.16*pow(1.-max(dot(n,v),0.),3.);
- col=col*vFog.a+vFog.rgb; o=vec4(mix(col,vec3(.75,.9,1.),uGhost*.55),1.-uGhost*.55); }`;
+ o=vec4(col*vFog.a+vFog.rgb,1.); }`;
 const SHV = `in vec2 aBone; uniform mat4 uB[${NB}]; uniform vec3 uSun; uniform vec4 uPlane; void main(){ vec4 p=modelMatrix*(uB[int(aBone.x+.5)]*vec4(position,1.)); float d=dot(uPlane.xyz,p.xyz)-uPlane.w; p.xyz-=uSun*(max(d,0.)/max(dot(uPlane.xyz,uSun),.12)); p.xyz+=uPlane.xyz*.015; gl_Position=projectionMatrix*viewMatrix*p; }`;
 const SHF = `precision mediump float; uniform float uK; out vec4 o; void main(){ o=vec4(0.,0.,0.,uK); }`;
 
 export class Rider {
-  constructor(shared, look, { ghost = false } = {}) {
-    this.group = new THREE.Group(); this.bones = new Float32Array(NB * 16); this.u = { ...shared.light, uB: { value: this.bones }, uPal: { value: [] }, uPat: { value: 0 }, uBib: { value: null }, uGhost: { value: ghost ? 1 : 0 } };
-    this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, side: THREE.DoubleSide, transparent: ghost });
+  constructor(shared, look) {
+    this.group = new THREE.Group(); this.bones = new Float32Array(NB * 16); this.u = { ...shared.light, uB: { value: this.bones }, uPal: { value: [] }, uPat: { value: 0 }, uBib: { value: null } };
+    this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(riderGeometry(), this.mat); this.group.add(this.mesh);
     this.su = { uB: this.u.uB, uSun: shared.light.uSun, uPlane: { value: new THREE.Vector4(0, 1, 0, 0) }, uK: shared.shadowK };
     this.shadow = new THREE.Mesh(riderGeometry(1), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SHV, fragmentShader: SHF, uniforms: this.su, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp }));
-    this.shadow.frustumCulled = false; this.shadow.renderOrder = 5; this.shadow.visible = !ghost; this.group.add(this.shadow);
+    this.shadow.frustumCulled = false; this.shadow.renderOrder = 5; this.group.add(this.shadow);
     this.phase = Math.random() * 6; this.roll = 0; this.wheel = 0; this.stand = 0; this.size = 1; this.setLook(look); this.pose(0, 0, 0);
   }
   setLook(k) {

@@ -1,4 +1,4 @@
-# PalmRide 1.7 – web app installabile
+# PalmRide 1.8 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -45,13 +45,15 @@ I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare
 
 ### Monte Carlo F1
 
-Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con cordoli, guard-rail, griglia di partenza, semafori, tribune, yacht e i nomi delle curve. Il semaforo si spegne quando cominci a pedalare.
+Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con cordoli, guard-rail e reti, griglia di partenza, semafori, tribune, yacht e i nomi delle curve. A destra del rettilineo ci sono i box, con garage aperti, meccanici e ospiti in balconata.
 
-La linea viene dalle strade di OpenStreetMap e dal tracciato libero del progetto f1-circuits; l'altimetria è ricostruita. È lungo 3295 m contro i 3337 ufficiali. Allestimento e pubblicità sono inventati, senza marchi del campionato.
+Con te girano cinque **monoposto**. Aspettano in griglia alle tue spalle, partono quando si spegne il semaforo e poi ti doppiano ogni due minuti circa, sempre a sinistra. Quando arrivano compare **Bandiera blu** e i commissari la sventolano; sulla mappa piccola le vedi come puntini colorati. Per toglierle: menu di pausa → **Monoposto in pista**.
+
+La linea viene dalle strade di OpenStreetMap e dal tracciato libero del progetto f1-circuits; l'altimetria è ricostruita. È lungo 3295 m contro i 3337 ufficiali. Allestimento, squadre, vetture e pubblicità sono inventati, senza marchi del campionato.
 
 ### Tempi sul giro
 
-Nel circuito e negli stadi conta il giro, al decimo di secondo. In alto vedi il giro in corso; sul traguardo compaiono il tempo e il distacco dal tuo migliore. Il **fantasma** è il tuo giro più veloce di sempre su quel percorso e riparte con te a ogni passaggio: se lo batti, ne prende il posto. Nel riepilogo trovi la tabella dei giri, e nel file FIT ogni giro è un lap (negli allenamenti i lap restano i blocchi).
+Nel circuito e negli stadi conta il giro, al decimo di secondo. In alto vedi il giro in corso; sul traguardo compaiono il tempo e il distacco dal tuo migliore. Il tuo giro più veloce di sempre su quel percorso resta il tempo da battere. Nel riepilogo trovi la tabella dei giri, e nel file FIT ogni giro è un lap (negli allenamenti i lap restano i blocchi).
 
 ### Le città
 
@@ -67,7 +69,13 @@ Il nome si chiede alla prima partenza e si cambia nella pagina **Ciclista**. Com
 
 ### Gli stadi in 3D
 
-Posizione, orientamento e ingombro di campo e tribune vengono da OpenStreetMap; tribune, coperture e colori sono semplificati, senza marchi. La pista intorno al campo è un'aggiunta del gioco. Sui maxischermi scorrono giro, tempo, velocità, watt e cadenza. Alla fine di ogni giro parte la ola. Quando spingi il pubblico salta di più e fa più rumore: il rumore si spegne con **Voce e segnali negli allenamenti**, nel menu di pausa.
+Posizione, orientamento e ingombro di campo e tribune vengono da OpenStreetMap; tribune, coperture e colori sono semplificati, senza marchi. La pista intorno al campo è un'aggiunta del gioco. Sui maxischermi scorrono giro, tempo, velocità, watt e cadenza. Alla fine di ogni giro parte la ola. Quando spingi il pubblico salta di più e fa più rumore.
+
+Mentre pedali **si gioca una partita**: ventidue giocatori, arbitro, passaggi, parate e gol. Se segna la squadra di casa il pubblico esplode, si accendono i fumogeni e sul maxischermo compare il gol; il punteggio si alterna ai tuoi dati. A bordo campo ci sono addetti alla sicurezza e tabelloni.
+
+Un giro record, il traguardo e la fine di un allenamento fanno scendere i **coriandoli** con i colori della tua maglia.
+
+Pubblico, motori e avvisi si spengono con **Voce, segnali e rumori**, nel menu di pausa.
 
 ## Sensori
 
@@ -86,7 +94,7 @@ Pagina **Sensori** → **Collega un sensore**. Solo Bluetooth: un sensore soltan
 
 **Rullo in ERG**: se la cadenza crolla il freno si alleggerisce, finché non riprendi a girare. In pausa e a fine uscita si libera.
 
-**Solo fascia cardio**: puoi pedalare lo stesso. I watt sono una **stima** e come tali vengono indicati; nel file FIT non vengono scritti.
+**Solo fascia cardio**: puoi pedalare lo stesso. I watt sono una **stima** e come tali vengono indicati; nel file per Strava vanno solo se lo chiedi.
 
 ## Allenamenti
 
@@ -110,7 +118,15 @@ Dal giugno 2026 Strava apre le sue API solo a chi ha un abbonamento, e ogni atle
 
 Da quel momento **ogni uscita va su Strava da sola** quando la termini. Se manca la rete resta in coda e parte appena torna. Non partono da sole le uscite sotto i 3 minuti e quelle senza sensori, con i watt impostati a mano. Per disattivare l'invio: **Storico** → **Invia da sola ogni uscita quando la termini**.
 
-**Senza abbonamento**: in **Storico** attiva **salva da solo il file FIT a fine uscita**, poi nel riepilogo tocca **Apri Strava** e scegli il file nella pagina che si apre.
+### Il file da caricare a mano
+
+Funziona anche **senza abbonamento**. A fine uscita, o aprendola dallo **Storico**, tocca **File per Strava** → **Salva e apri Strava**: il file finisce nei download e si apre la pagina di caricamento, dove lo scegli. Se non sei ancora entrato in Strava con il browser, prima ti chiede l'accesso.
+
+Dentro c'è un punto al secondo con **mappa GPS, km, velocità, quota, battito, cadenza e potenza**. La finestra elenca che cosa contiene quella uscita e che cosa manca perché non c'era il sensore. I watt stimati o impostati a mano restano fuori: con **Scrivi anche i watt stimati** li aggiungi, ma su Strava sembreranno misurati.
+
+Il file è un **FIT**, che Strava riconosce da solo come uscita virtuale. Ci sono anche **TCX** e **GPX**, per altri programmi: se li carichi su Strava scegli tu il tipo virtuale, altrimenti l'uscita entra nelle classifiche dei segmenti veri. Il **CSV** si apre con Excel.
+
+Per averlo senza toccare nulla: **Storico** → **salva da solo il file FIT a fine uscita**.
 
 ## Come sono calcolati i numeri
 
@@ -123,7 +139,7 @@ Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sost
 
 ## Cosa è stato provato
 
-Calcoli, file FIT, percorsi e mappe sono stati verificati. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e.
+Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e.
 
 ## Riferimenti
 

@@ -29,18 +29,21 @@ class Fit {
 }
 const semi = d => (Number.isFinite(d) ? d * 2 ** 31 / 180 : null), ok = a => a.filter(Number.isFinite), avg = a => { const o = ok(a); return o.length ? o.reduce((x, y) => x + y, 0) / o.length : null; }, max = a => { const o = ok(a); return o.length ? o.reduce((x, y) => Math.max(x, y)) : null; };
 
-export function toFit(ride, sum) {
+// Giri: uno per blocco di allenamento, oppure uno per giro di circuito; altrimenti uno solo. s: numero del blocco o del giro, a e b: primo e ultimo secondo.
+export function tratte({ c, meta }) {
+  const laps = [], giro = !meta.workout && meta.giro > 0 ? meta.giro : 0; for (let i = 0; i < c.ts.length; i++) { const s = giro ? Math.floor((i ? c.d[i - 1] : 0) / giro) : Number.isFinite(c.seg[i]) ? c.seg[i] : -1, l = laps[laps.length - 1]; if (l && l.s === s) l.b = i; else laps.push({ s, a: i, b: i }); } return laps;
+}
+// watt: scrive anche i watt stimati o impostati a mano. Senza, nel file vanno solo quelli misurati: chi lo legge non saprebbe distinguerli.
+export function toFit(ride, sum, { watt = false } = {}) {
   const { c, meta } = ride, n = c.ts.length; if (!n) throw new Error('L\'uscita è vuota.');
-  const f = new Fit(), ts = i => Math.round(c.ts[i]) - EPOCH, real = meta.power === 'misurata', t0 = ts(0), t1 = ts(n - 1), wall = t1 - t0 + 1;
+  const f = new Fit(), ts = i => Math.round(c.ts[i]) - EPOCH, real = meta.power === 'misurata' || watt, t0 = ts(0), t1 = ts(n - 1), wall = t1 - t0 + 1;
   f.msg(0, 0, [[0, 'enum', 4], [1, 'u16', 255], [2, 'u16', 1], [3, 'u32z', Math.floor(meta.start / 1000) % 4294967295 || 1], [4, 'u32', t0], [8, 'str', 'PalmRide']]);
   f.msg(49, 1, [[0, 'u16', 100]]); f.msg(21, 2, [[253, 'u32', t0], [0, 'enum', 0], [1, 'enum', 0]]);
-  // Giri: uno per blocco di allenamento, oppure uno per giro di circuito; altrimenti uno solo.
-  const laps = [], giro = !meta.workout && meta.giro > 0 ? meta.giro : 0; for (let i = 0; i < n; i++) { const s = giro ? Math.floor((i ? c.d[i - 1] : 0) / giro) : Number.isFinite(c.seg[i]) ? c.seg[i] : -1, l = laps[laps.length - 1]; if (l && l.s === s) l.b = i; else laps.push({ s, a: i, b: i }); }
-  let L = 0, alt0 = c.alt[0];
+  const laps = tratte(ride); let L = 0;
   for (let i = 0; i < n; i++) {
     if (i && ts(i) - ts(i - 1) > 3) { f.msg(21, 2, [[253, 'u32', ts(i - 1)], [0, 'enum', 0], [1, 'enum', 4]]); f.msg(21, 2, [[253, 'u32', ts(i)], [0, 'enum', 0], [1, 'enum', 0]]); }
     const r = [[253, 'u32', ts(i)], [0, 's32', semi(c.lat[i])], [1, 's32', semi(c.lon[i])], [2, 'u16', (c.alt[i] + 500) * 5], [3, 'u8', c.hr[i]], [4, 'u8', c.cad[i]], [5, 'u32', c.d[i] * 100], [6, 'u16', c.v[i] * 1000], [9, 's16', c.g[i] * 10000]];
-    if (real) r.push([7, 'u16', c.w[i]]); f.msg(20, 3, r); // i watt stimati non si scrivono: sul file finirebbero come misurati
+    if (real) r.push([7, 'u16', c.w[i]]); f.msg(20, 3, r);
     const l = laps[L];
     if (i === l.b) {
       const sl = k => Array.from(c[k].slice(l.a, l.b + 1)), d0 = l.a ? c.d[l.a - 1] : c.d[0]; let up = 0, down = 0, ref = c.alt[l.a]; for (let k = l.a; k <= l.b; k++) { const d = c.alt[k] - ref; if (d > 1.5) { up += d; ref = c.alt[k]; } else if (d < -1.5) { down -= d; ref = c.alt[k]; } }

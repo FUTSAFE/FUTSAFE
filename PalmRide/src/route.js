@@ -1,7 +1,7 @@
 // Dal tracciato grezzo (lon, lat, quota) a una strada percorribile:
 // curve arrotondate, campioni ogni 4 m, quote ripulite dal rumore, pendenza e curvatura.
 import { F_STADIO, STADI, stadioVicino } from './stadi.js';
-import { CIRCUITI, F_PIANO, F_PISTA } from './circuiti.js';
+import { CIRCUITI, F_BOX, F_PIANO, F_PISTA } from './circuiti.js';
 import { makeFrame, haversine } from './geo.js';
 
 export const STEP = 4;
@@ -118,7 +118,7 @@ export function buildRoute(src, quote = true) {
     H: new Float64Array(n), G: new Float32Array(n), K: new Float32Array(n), known: !!src.ways?.length, eleFrom: hasEle ? (src.eleFrom || 'file') : null,
     points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null,
   };
-  if (r.circuito) for (const [a, b] of [...CIRCUITI[r.circuito].tribune, ...CIRCUITI[r.circuito].barche]) for (let i = Math.max(0, Math.floor((a - 12) / ds)); i < Math.min(n, (b + 12) / ds); i++) F[i] |= F_PIANO;
+  if (r.circuito) { const C = CIRCUITI[r.circuito], piano = ([a, b], f) => { for (let i = Math.max(0, Math.floor((a - 12) / ds)); i < Math.min(n, (b + 12) / ds); i++) F[i] |= f; }; for (const t of [...C.tribune, ...C.barche]) piano(t, F_PIANO); piano(C.box, F_BOX); }
   for (let i = 0; i < n; i++) if (F[i] & F_STADIO) { // tratti dentro gli stadi: quota unica, quella del campo
     let j = i; while (j < n - 1 && F[j + 1] & F_STADIO) j++; const m = (i + j) >> 1, key = stadioVicino(frame.lon(X[m]), frame.lat(Z[m])); if (key) r.zone.push({ key, name: STADI[key].name, a: i, b: j, y: 0 }); i = j;
   }

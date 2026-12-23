@@ -2,7 +2,7 @@
 // Tracciato: strade OpenStreetMap © contributors e, nelle parti di porto, il disegno libero "f1-circuits" di Tomislav Bacinger (licenza MIT).
 import { decodePolyline, haversine } from './geo.js';
 
-export const F_PISTA = 8, F_PIANO = 16; // pista da gran premio; terreno piano ai lati, dove stanno tribune e banchina
+export const F_PISTA = 8, F_PIANO = 16, F_BOX = 32; // pista da gran premio; terreno piano ai lati, dove stanno tribune e banchina; ancora più largo per i box
 export const CIRCUITI = {
   montecarlo: {
     nome: 'Monte Carlo',
@@ -13,9 +13,10 @@ export const CIRCUITI = {
     galleria: [1552, 1944],
     curve: [[222, 'Sainte-Dévote'], [460, 'Beau Rivage'], [775, 'Massenet'], [883, 'Casino'], [1148, 'Mirabeau'], [1277, 'Tornante del Grand Hotel'], [1347, 'Mirabeau basso'], [1443, 'Portier'], [1750, 'Tunnel'], [2100, 'Nouvelle Chicane'], [2404, 'Tabac'], [2575, 'Piscina'], [2710, 'Piscina, uscita'], [2905, 'La Rascasse'], [3016, 'Antony Noghès']],
     // Tribune: da, a (metri), lato (1 destra, -1 sinistra), distanza dal bordo pista, file.
-    tribune: [[3112, 3292, 1, 2.2, 9], [18, 150, 1, 2.2, 9], [2428, 2536, 1, 2.2, 8], [2790, 2876, -1, 2.2, 7]],
+    tribune: [[3112, 3292, 1, 2.2, 9], [2428, 2536, 1, 2.2, 8], [2790, 2876, -1, 2.2, 7]],
     barche: [[2172, 2392, -1, 11], [2600, 2690, -1, 13]], // da, a, lato, distanza dal bordo pista
-    box: [40, 190], palme: true,
+    box: [16, 176, 1], // da, a, lato
+    palme: true,
   },
 };
 const lineare = (T, s, L) => { let i = 0; while (i < T.length - 1 && T[i + 1][0] <= s) i++; const a = T[i], b = T[i + 1] || [L, T[0][1]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0] || 1))); };

@@ -50,8 +50,6 @@ export function perGiro(ride) {
   const resto = c.d[n - 1] - out.length * L; if (n - t0 > 20 && resto > 30) metti(a, n - 1, t0, n, resto, false); return out;
 }
 export const giroMigliore = l => l.filter(g => g.intero).reduce((a, g) => (!a || g.sec < a.sec ? g : a), null);
-// Un giro come fantasma da inseguire: secondi e metri dalla linea.
-export function giroFantasma(c, g) { const base = (g.n - 1) * g.metri, t = [0], d = [0]; for (let i = Math.max(0, Math.ceil(g.t0) - 1); i < c.d.length && i + 1 - g.t0 < g.sec - 0.05; i++) if (i + 1 - g.t0 > 0.05) { t.push(i + 1 - g.t0); d.push(c.d[i] - base); } t.push(g.sec); d.push(g.metri); return { t, d, giro: g.sec }; }
 export function toCsv(ride) {
   const { c, meta } = ride, f = (v, d) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : ''), real = meta.power === 'misurata';
   const head = ['ora', 'secondi', 'distanza_m', 'latitudine', 'longitudine', 'quota_m', 'velocita_kmh', 'pendenza_%', 'fc_bpm', real ? 'watt' : 'watt_stimati', 'cadenza_rpm', 'watt_obiettivo', 'cadenza_obiettivo'], out = [head.join(';')];

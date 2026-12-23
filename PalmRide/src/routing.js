@@ -112,7 +112,6 @@ export function parseGpx(text) {
   if (nodes.length < 2) throw new Error('Nel file GPX non c\'è una traccia.');
   const kid = (n, t) => { for (const c of n.children) if (c.localName === t) return c.textContent; return null; };
   const points = nodes.map(n => { const e = parseFloat(kid(n, 'ele')); return [+n.getAttribute('lon'), +n.getAttribute('lat'), Number.isFinite(e) ? e : null]; });
-  const times = nodes.map(n => Date.parse(kid(n, 'time') || ''));
   const trk = all('trk')[0] || all('rte')[0], name = (trk && kid(trk, 'name')) || 'Traccia GPX';
-  return { points, ways: null, eleFrom: 'file', name: name.trim(), times: times.every(Number.isFinite) ? times.map(t => (t - times[0]) / 1000) : null };
+  return { points, ways: null, eleFrom: 'file', name: name.trim() };
 }

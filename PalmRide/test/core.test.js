@@ -178,11 +178,39 @@ test('circuito di Monte Carlo: chiuso, lungo come il vero, con il tunnel al suo 
   const metri = f => r.F.filter(v => v & f).length * r.ds, a = r.F.findIndex(v => v & 2) * r.ds; assert.ok(Math.abs(metri(2) - 392) < 12, `${metri(2)}`); assert.ok(Math.abs(a - CIRCUITI.montecarlo.galleria[0]) < 20); assert.equal(r.F.filter(v => v & F_PISTA).length, r.n); assert.ok(metri(F_PIANO) > 200);
   assert.ok(Math.abs(r.H[0] - r.H[r.n - 1]) < 0.3); assert.ok(r.G.every(g => Math.abs(g) < 0.125)); const c = CIRCUITI.montecarlo.curve; assert.equal(c.length, 15); c.forEach(([s], i) => assert.ok(!i || s > c[i - 1][0])); assert.ok(c[14][0] < r.length);
 });
-test('giri: tempi al decimo, giro migliore, fantasma e giri nel FIT', async () => {
-  const { giroFantasma, giroMigliore, perGiro } = await import('../src/record.js'), { toFit } = await import('../src/fit.js'), { giroT } = await import('../src/ui/fmt.js');
+test('giri: tempi al decimo, giro migliore e giri nel FIT', async () => {
+  const { giroMigliore, perGiro } = await import('../src/record.js'), { toFit } = await import('../src/fit.js'), { giroT } = await import('../src/ui/fmt.js');
   const rec = new Recorder({ giro: 1000, power: 'misurata', name: 'Prova' }); let d = 0; for (let i = 0; i < 380; i++) { d += d < 1000 ? 8 : d < 2000 ? 12.5 : 10; rec.push({ ts: 1.8e9 + i, d, lat: 45, lon: 7, alt: 10, v: 10, hr: 150, w: 200 + (d > 1000 ? 50 : 0), cad: 90, g: 0 }); }
   const r = rec.pack(), g = perGiro(r), m = giroMigliore(g); assert.deepEqual(g.map(x => x.intero), [true, true, true, false]); assert.ok(Math.abs(g[0].sec - 125) < 1e-6 && Math.abs(g[1].sec - 80) < 1e-6 && Math.abs(g[2].sec - 100) < 1e-6, g.map(x => x.sec).join()); assert.equal(m.n, 2); assert.equal(giroT(m.sec), '1:20,0'); assert.equal(giroT(59.96), '1:00,0'); assert.ok(Math.abs(g[0].w - 200) < 1 && Math.abs(g[2].hr - 150) < 1e-6);
-  const f = giroFantasma(r.c, m); assert.equal(f.d[0], 0); assert.equal(f.d[f.d.length - 1], 1000); assert.ok(f.t.every((t, i) => !i || t > f.t[i - 1])); assert.ok(f.t.every((t, i) => Math.abs(f.d[i] - t * 12.5) < 1e-6)); const s = summarize(r, { hrMax: 190, ftp: 250 }); assert.ok(Math.abs(s.giro - 80) < 1e-6);
+  const s = summarize(r, { hrMax: 190, ftp: 250 }); assert.ok(Math.abs(s.giro - 80) < 1e-6);
   const b = toFit(r, s); assert.equal(perGiro({ ...r, meta: {} }).length, 0);
   const uno = toFit({ ...r, meta: { ...r.meta, giro: null } }, s).length; assert.equal((b.length - uno) % 3, 0); assert.ok((b.length - uno) / 3 > 40, `${b.length - uno}`); // tre giri in più
+});
+test('partita: ventidue in campo, qualche gol, nessuno esce', async () => {
+  const { Partita } = await import('../src/partita.js'); let x = 7; const caso = () => (x = (x * 16807) % 2147483647) / 2147483647, m = new Partita(caso); let gol = 0;
+  for (let i = 0; i < 90 * 60 * 10; i++) { if (m.passo(0.1) === 'gol') gol++; if (i % 50 === 0) for (const g of m.G) assert.ok(Math.abs(g.u) < 52 && Math.abs(g.v) < 34 && Number.isFinite(g.dir + g.fase), `${g.u} ${g.v}`); }
+  assert.equal(m.G.length, 22); assert.equal(gol, m.gol[0] + m.gol[1]); assert.ok(gol > 2 && gol < 40, `${gol}`);
+});
+test('monoposto: giro credibile, gomme rivolte verso fuori, figure leggere', async () => {
+  const { profilo, vettura } = await import('../src/monoposto.js'), { figura } = await import('../src/gente.js'), { circuito } = await import('../src/circuiti.js'), { quote } = await import('../src/route.js'), r = buildRoute(circuito('montecarlo')); quote(r, null);
+  const V = profilo(r), sec = V.reduce((t, v) => t + r.ds / v, 0); assert.ok(sec > 75 && sec < 95, `${sec}`); assert.ok(Math.max(...V) * 3.6 < 290 && Math.min(...V) * 3.6 > 40);
+  for (const f of [vettura(), vettura(true), figura(), figura(true)]) { const n = f.P.length / 3; assert.ok(f.I.every(i => i < n) && f.I.length % 3 === 0 && f.N.length === n * 4); assert.ok(f.P.every(Number.isFinite)); }
+  assert.ok(vettura().I.length / 3 < 800 && figura().I.length / 3 < 320 && vettura(true).I.length / 3 < 200);
+  const f = vettura(); let viste = 0; for (let q = 0; q < f.S.length; q++) if (f.S[q] === 3) { const x = f.P[q * 3], y = f.P[q * 3 + 1] - 0.36, z = f.P[q * 3 + 2], c = z > 0 ? 1.70 : -1.92, fuori = Math.abs(f.N[q * 4]) < 9; if (fuori) assert.ok(f.N[q * 4 + 1] * y + f.N[q * 4 + 2] * (z - c) > 0); else assert.ok(f.N[q * 4] * x > 0); viste++; } assert.ok(viste > 200);
+});
+test('box: non toccano l\'altro tratto di pista e hanno una vettura per squadra', async () => {
+  const { circuito, CIRCUITI, F_BOX } = await import('../src/circuiti.js'), { squadra } = await import('../src/paddock.js'), { SQUADRE } = await import('../src/monoposto.js'), { quote } = await import('../src/route.js'), C = CIRCUITI.montecarlo, r = buildRoute(circuito('montecarlo')); quote(r, null);
+  const [a, b, e] = C.box, { G, F } = squadra(C); assert.equal(F.length, SQUADRE.length); for (const [s] of [...G, ...F]) assert.ok(s > a && s < b); assert.ok(r.F[Math.round((a + b) / 2 / r.ds)] & F_BOX);
+  for (let s = a; s <= b; s += 8) { const p = at(r, s), w = e * (p.width / 2 + 17), x = p.x - p.tz * w, z = p.z + p.tx * w; for (let i = 0; i < r.n - 1; i++) { const d = i * r.ds; if (d < b + 90 || d > r.length - 90) continue; assert.ok(Math.hypot(r.X[i] - x, r.Z[i] - z) > r.W[i] / 2 + 8, `${s} ${d}`); } }
+  assert.ok(C.tribune.every(t => t[2] !== e || t[1] <= a || t[0] >= b || t[0] > 3000));
+});
+test('file per Strava: TCX e GPX con tutti i dati, watt stimati solo se chiesti', async () => {
+  const { dentro, toGpx, toTcx } = await import('../src/file.js'), { toFit } = await import('../src/fit.js'), rec = new Recorder({ name: 'Colle & <prova>', power: 'misurata' }), conta = (s, q) => s.split(q).length - 1;
+  for (let i = 0; i < 100; i++) rec.push({ ts: 1.8e9 + i + (i > 49 ? 60 : 0), d: i * 8, lat: 45 + i * 1e-5, lon: 7.5, alt: 240 + i * 0.1, v: 8, hr: 140, w: 215, cad: 88, g: 0.01 }); const r = rec.pack(), s = summarize(r, { hrMax: 190, ftp: 250 });
+  const chiuso = x => { const P = []; for (const [, fine, nome, resto] of x.matchAll(/<(\/?)([\w:]+)((?:"[^"]*"|[^>"])*)>/g)) { if (fine) assert.equal(P.pop(), nome); else if (!resto.endsWith('/')) P.push(nome); } assert.equal(P.length, 0); };
+  const t = toTcx(r, s), g = toGpx(r, s); for (const x of [t, g]) { chiuso(x.replace(/^<\?.*\?>/, '')); assert.ok(x.includes('Colle &amp; &lt;prova&gt;')); }
+  assert.equal(conta(t, '<Trackpoint>'), 100); assert.equal(conta(t, '<ns3:Watts>215<'), 100); assert.equal(conta(t, '<HeartRateBpm><Value>140<'), 100); assert.equal(conta(t, '<Track>'), 2); assert.ok(t.includes('<TotalTimeSeconds>100<') && t.includes('<DistanceMeters>792.0<') && t.includes('<Cadence>88<'));
+  assert.equal(conta(g, '<trkpt '), 100); assert.equal(conta(g, '<power>215<'), 100); assert.equal(conta(g, '<gpxtpx:cad>88<'), 100); assert.equal(conta(g, '<trkseg>'), 2);
+  const e = { ...r, meta: { ...r.meta, power: 'stimata' } }; assert.equal(conta(toTcx(e, s), 'Watts'), 0); assert.equal(conta(toGpx(e, s), 'power'), 0); assert.equal(conta(toTcx(e, s, { watt: true }), '<ns3:Watts>215<'), 100); assert.ok(toFit(e, s, { watt: true }).length > toFit(e, s).length); assert.deepEqual(toFit(e, s, { watt: true }), toFit(r, s));
+  assert.deepEqual(dentro(e), { gps: true, quota: true, hr: true, cad: true, w: true, misurati: false }); const vuoto = { ...r, c: { ...r.c, lat: r.c.lat.map(() => NaN) } }; assert.throws(() => toGpx(vuoto, s), /GPS/); assert.ok(!toTcx(vuoto, s).includes('<Position>'));
 });

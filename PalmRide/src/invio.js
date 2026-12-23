@@ -13,7 +13,7 @@ export const vera = r => r.sum.sec >= 180 && (r.meta.vera ?? (r.sum.hrAvg > 0 ||
 export async function invia(r) {
   const s = r.sum, v = (r.meta.invio = { ...r.meta.invio, stato: 'corso', msg: '' }); avvisa(r);
   try {
-    r.meta.strava = await strava.upload(toFit(r, s), { id: r.id, upload: v.upload, name: r.meta.name, description: `PalmRide, ${km(s.dist, 1)} km virtuali su strade OpenStreetMap${{ 'dalla FC': '. Velocità stimata dalla frequenza cardiaca', 'dalla velocità': '. Watt stimati dalla ruota', manuale: '. Watt impostati a mano' }[s.real ? '' : r.meta.how] || ''}` }, async n => { v.upload = n; await data.put('uscite', r); });
+    r.meta.strava = await strava.upload(toFit(r, s, { watt: settings.get('strava').stimati === true }), { id: r.id, upload: v.upload, name: r.meta.name, description: `PalmRide, ${km(s.dist, 1)} km virtuali su strade OpenStreetMap${{ 'dalla FC': '. Velocità stimata dalla frequenza cardiaca', 'dalla velocità': '. Watt stimati dalla ruota', manuale: '. Watt impostati a mano' }[s.real ? '' : r.meta.how] || ''}` }, async n => { v.upload = n; await data.put('uscite', r); });
     delete r.meta.invio; await data.put('uscite', r); avvisa(r);
   } catch (e) { v.stato = e.attesa ? 'attesa' : 'errore'; v.msg = e.message; await data.put('uscite', r).catch(() => {}); avvisa(r); throw e; }
 }

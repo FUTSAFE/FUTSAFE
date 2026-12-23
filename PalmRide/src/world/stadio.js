@@ -150,8 +150,8 @@ export function dipingi(g, S, ox, oz, q) {
   const px = 1 / k, F = (c, d) => { g.fillStyle = c; g.beginPath(); tondo(g, d); g.fill(); };
   F('#b9b5ab', S.area); F(S.key === 'olimpico' ? '#6f9a4c' : '#5f8f45', S.dentro);
   if (S.key === 'filadelfia') { g.fillStyle = '#b9b5ab'; g.fillRect(-42, -60, 86, 17); }
-  g.fillStyle = '#5a9740'; g.fillRect(-56, -37.5, 112, 75); // fascia d'erba oltre le linee
-  const N = 20, L = 105 / N, scacchi = S.key === 'allianz' ? 13 : 1, A = 68 / scacchi; for (let i = 0; i < N; i++) for (let j = 0; j < scacchi; j++) { g.fillStyle = (i + j) % 2 ? '#64a540' : '#4f8f35'; g.fillRect(-52.5 + i * L, -34 + j * A, L + 0.03, A + 0.03); } // tagli del prato
+  g.fillStyle = '#538a3e'; g.fillRect(-56, -37.5, 112, 75); // fascia d'erba oltre le linee
+  const N = 20, L = 105 / N, scacchi = S.key === 'allianz' ? 13 : 1, A = 68 / scacchi; for (let i = 0; i < N; i++) for (let j = 0; j < scacchi; j++) { g.fillStyle = (i + j) % 2 ? '#5d9442' : '#4b8038'; g.fillRect(-52.5 + i * L, -34 + j * A, L + 0.03, A + 0.03); } // tagli del prato
   for (const s of [-1, 1]) for (const [u, v, a, b, o] of [[s * 50, 0, 4, 6, 0.20], [s * 41.5, 0, 1.6, 1.6, 0.16]]) { const l = g.createRadialGradient(0, 0, 0, 0, 0, 1); l.addColorStop(0, `rgba(146,132,78,${o})`); l.addColorStop(1, 'rgba(146,132,78,0)'); g.save(); g.translate(u, v); g.scale(a, b); g.fillStyle = l; g.fillRect(-1, -1, 2, 2); g.restore(); } // erba consumata davanti alle porte
   g.strokeStyle = 'rgba(255,255,255,.72)'; g.fillStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(px * 0.8, 0.14); g.lineCap = 'butt'; g.lineJoin = 'miter';
   g.strokeRect(-52.5, -34, 105, 68); g.beginPath(); g.moveTo(0, -34); g.lineTo(0, 34); g.stroke(); g.beginPath(); g.arc(0, 0, 9.15, 0, 7); g.stroke(); const punto = (u, v) => { g.beginPath(); g.arc(u, v, Math.max(0.2, px * 0.7), 0, 7); g.fill(); }; punto(0, 0);

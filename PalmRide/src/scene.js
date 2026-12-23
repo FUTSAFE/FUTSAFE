@@ -75,7 +75,7 @@ export class World {
   // Mentre si sceglie nel menu: programmi grafici compilati e paesaggio della partenza già pronto. libero() dice se si può lavorare.
   async anticipa(route, luce, provini, libero) {
     const n = ++this.turno, fermo = async () => { while (n === this.turno && !libero()) await pausa(400); return n !== this.turno; };
-    await this.trame; if (!this.provini) { this.provini = provini(this); await this.renderer.compileAsync(this.provini, this.camera); } if (await fermo()) return false;
+    await this.trame; const tipo = `${+!!route.zone.length}${+!!route.circuito}`; if (!(this.provini ||= {})[tipo]) { this.provini[tipo] = provini(this, route); await this.renderer.compileAsync(this.provini[tipo], this.camera); } if (await fermo()) return false;
     this.setLight(luce); await this.start(route); const p = at(route, 0); this.camera.position.set(p.x - p.tx * 5, p.y + 2, p.z - p.tz * 5); this.camera.lookAt(p.x + p.tx * 9, p.y + 1, p.z + p.tz * 9); let compilati = false;
     for (let giri = 0; giri < 2000; giri++) {
       if (await fermo()) return false; this.stream(p.x, p.z, p.tx, p.tz); this.integrate(1); if (this.fresh.length) { if (!compilati && this.cells.size > 2) { compilati = true; await this.renderer.compileAsync(this.scene, this.camera); if (n !== this.turno) return false; } this.carica(); }

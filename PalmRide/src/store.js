@@ -2,9 +2,9 @@
 export const DEFAULTS = {
   atleta: { nome: '', kg: 75, cm: 175, hrMax: 190, hrRest: 55, hrThr: 168, ftp: 220, fatto: false, anonimo: false },
   look: { pelle: '#d9a07a', capelli: '#3a2a1e', maglia: '#ffffff', maglia2: '#111111', motivo: 2, pantaloni: '#15171a', casco: '#f2f2f0', scarpe: '#f4f4f2', calze: '#ffffff', occhiali: '#1d232b', telaio: '#0b57a4', cerchi: '#26282c', corporatura: 0.4, altezza: 0.5, numero: '10' },
-  corsa: { luce: 'mattina', compagni: 4, qualita: 'auto', ritmo: 'auto', riquadri: 'piccoli', fantasma: true, allenamento: null, camera: 0, fps: false, tifo: true, metronomo: false },
+  corsa: { luce: 'mattina', compagni: 4, qualita: 'auto', ritmo: 'auto', riquadri: 'piccoli', allenamento: null, camera: 0, fps: false, tifo: true, metronomo: false },
   sensori: { rullo: 'kurt', ruota: 2105, pendenza: 50, erg: true, fonte: {} },
-  strava: { id: '', secret: '', token: null, auto: true, fit: false },
+  strava: { id: '', secret: '', token: null, auto: true, fit: false, stimati: false },
   allenamenti: null,
 };
 const KEY = 'palmride.';
