@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { PRESETS } from '../presets.js';
 import { giro } from '../stadi.js';
 import { planRoute, planTour, unisci, planLoop, searchPlace, placeName, parseGpx } from '../routing.js';
-import { buildRoute, setElevation, gaussian, at, findClimbs, morbido } from '../route.js';
+import { buildRoute, quote, at, findClimbs } from '../route.js';
 import { settings, data } from '../store.js';
 import { drawProfile } from './profile.js';
 import { $, el, esc, km, num, toast } from './fmt.js';
@@ -53,13 +53,14 @@ export function options() {
   $('#oW').onchange = e => settings.patch('corsa', { allenamento: e.target.value || null }); $('#oC').onchange = e => settings.patch('corsa', { compagni: +e.target.value }); $('#oL').onchange = e => { settings.patch('corsa', { luce: e.target.value }); ctx.pronto(); };
 }
 
-const firma = p => JSON.stringify([p.pts, p.profile, p.stadio, p.tappe]);
+const EDIZIONE = 2; // cambia quando cambia il modo di calcolare strade e quote: i percorsi salvati si aggiornano da soli appena c'è rete
+const firma = p => JSON.stringify([EDIZIONE, p.pts, p.profile, p.stadio, p.tappe]);
 const calcola = p => (p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? planTour(p.tappe) : planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }));
 async function choose(p, first = false) {
   const n = ++job; custom = null; tools(); clearMarks(); busy(p.name);
   try {
-    const via = firma(p), mio = !p.pts && !p.stadio && !p.tappe; let src = await data.get('percorsi', p.key).catch(() => null); if (n !== job) return; if (src && !mio && src.via !== via) src = null; if (!src) { // un percorso già usato ha la sua traccia sul tablet
-      src = { ...await calcola(p), key: p.key, name: p.name, via }; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n, !!src.dem);
+    const via = firma(p), mio = !p.pts && !p.stadio && !p.tappe; let src = await data.get('percorsi', p.key).catch(() => null), vecchio = null; if (n !== job) return; if (src && !mio && src.via !== via) { vecchio = src; src = null; } if (!src) try { // un percorso già usato ha la sua traccia sul tablet
+      src = { ...await calcola(p), key: p.key, name: p.name, via }; } catch (e) { if (!vecchio) throw e; src = vecchio; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n, !!src.dem);
   } catch (e) { if (n !== job) return; if (!first || navigator.onLine) toast(e.message, true); $('#scheda').innerHTML = `<h2>${esc(p.name)}</h2><p>Percorso non caricato. Tocca di nuovo il cartello per riprovare.</p>`; }
 }
 function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>${esc(name)}</h2><p>Calcolo la strada…</p>`; }
@@ -68,16 +69,15 @@ function busy(name) { $('#vai').disabled = true; $('#scheda').innerHTML = `<h2>$
 export async function use(src, n = ++job, salvato = false) { // salvato: viene dal tablet, non va riscritto
   let r = buildRoute(src, !src.dem); if (src.dem && src.dem.length !== r.n) r = buildRoute(src); if (n !== job) return; r.key = src.key; cur = { key: src.key, name: src.name, da: src.da || '', route: r, src, climbs: [], ghost: src.ghost || null };
   const ll = src.points.map(p => [p[1], p[0]]); line.setLatLngs(ll); line2.setLatLngs(ll); const b = line.getBounds(), wide = innerWidth > 860; map.fitBounds(b, { paddingTopLeft: [wide ? 380 : 40, 70], paddingBottomRight: [50, 60], maxZoom: 17 });
-  localStorage.setItem('palmride.ultimo', src.key); let dem = src.dem && src.dem.length === r.n ? src.dem : null; if (!dem) salvato = false; $('#vai').disabled = false; signs(); if (!dem) { cur.climbs = findClimbs(r); card(); redraw(); const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (n !== job) return; if (h.H) dem = h.H; }
+  localStorage.setItem('palmride.ultimo', src.key); const prima = src.dem && src.dem.length === r.n ? src.dem : null; let dem = src.edizione === EDIZIONE ? prima : null; if (!dem) salvato = false; $('#vai').disabled = false; signs(); if (!dem) { cur.climbs = findClimbs(r); card(); redraw(); const h = await ctx.call('heights', { lon0: r.frame.lon0, lat0: r.frame.lat0, X: Float64Array.from(r.X), Z: Float64Array.from(r.Z) }); if (n !== job) return; dem = h.H || prima; }
   if (dem) {
-    if (r.eleFrom === 'file') { const d = gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), 900 / r.ds, r.closed); setElevation(r, Float64Array.from(r.raw, (v, i) => v + d[i]), 18); } else setElevation(r, dem, morbido(dem)); // quote del file, riallineate al terreno
-    cur.climbs = findClimbs(r); cur.dem = true; card(); redraw(); ctx.pronto();
+    quote(r, dem); cur.climbs = findClimbs(r); cur.dem = true; card(); redraw(); ctx.pronto();
   } else if (!r.eleFrom) { cur.piatto = true; card(); toast('Quote non disponibili: il percorso sarà piatto finché la rete non torna.', true); }
   if (salvato) return;
   const rec = scheda(src, r, dem);
   try { await data.put('percorsi', rec); await elenco(); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
 }
-const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null });
+const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), ghost: src.ghost || null, waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null, edizione: EDIZIONE });
 // Ad app ferma mette sul tablet, uno alla volta e con calma, i percorsi pronti non ancora aperti: poi si aprono subito, anche senza rete.
 export async function scorta(libero) {
   for (const p of PRESETS) {

@@ -93,7 +93,7 @@ export function buildRoute(src, quote = true) {
   const scale = i => Math.cos(frame.lat(z[i]) * Math.PI / 180) / frame.k; // metri veri per metro del mondo
   const acc = new Float64Array(nd + 1);
   for (let i = 1; i <= nd; i++) acc[i] = acc[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]) * scale(i);
-  const passo = src.ways?.length && src.ways.every(w => w.cls === 'stadio') ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
+  const passo = src.ways?.some(w => w.cls === 'stadio') && total < 30000 ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
   const length = acc[nd], n = Math.max(4, Math.round(length / passo)) + 1, ds = length / (n - 1);
   const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n);
   for (let i = 0, j = 0, w = 0; i < n; i++) {
@@ -109,8 +109,8 @@ export function buildRoute(src, quote = true) {
     }
   }
   if (src.ways?.length) { // passaggi sotto i palazzi e gallerie brevissime non contano come gallerie
-    dropShort(F, F_TUNNEL, Math.round(45 / ds)); dropShort(F, F_BRIDGE, Math.round(9 / ds));
-    const s = gaussian(W, 3); for (let i = 0; i < n; i++) W[i] = s[i];
+    dropShort(F, F_TUNNEL, Math.round(45 / ds)); dropShort(F, F_BRIDGE, Math.round(9 / ds)); uniforma(T, W, F, ds);
+    const s = gaussian(W, 12 / ds); for (let i = 0; i < n; i++) W[i] = s[i];
   }
   const r = {
     name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, raw: H0,
@@ -122,9 +122,9 @@ export function buildRoute(src, quote = true) {
   }
   if (quote) setElevation(r, hasEle ? H0 : new Float64Array(n), hasEle ? (src.eleFrom === 'router' ? 45 : 22) : 0);
   // Curvatura con segno (1/m), su una finestra di circa 16 m.
-  for (let i = 0; i < n; i++) {
-    const [ax, az] = tangent(r, i - 2), [bx, bz] = tangent(r, i + 2);
-    r.K[i] = Math.atan2(ax * bz - az * bx, ax * bx + az * bz) / (4 * ds);
+  const q = Math.max(2, Math.round(8 / ds)); for (let i = 0; i < n; i++) {
+    const [ax, az] = tangent(r, i - q), [bx, bz] = tangent(r, i + q);
+    r.K[i] = Math.atan2(ax * bz - az * bx, ax * bx + az * bz) / (2 * q * ds);
   }
   return r;
 }
@@ -135,6 +135,15 @@ function dropShort(F, bit, minLen) {
     let j = i; while (j < F.length && F[j] & bit) j++;
     if (j - i < minLen) for (let k = i; k < j; k++) F[k] &= ~bit;
     i = j;
+  }
+}
+
+// Agli incroci il tracciato passa per pochi metri su una ciclabile o un marciapiede che attraversa: il fondo resta quello della strada, senza strisce di traverso.
+function uniforma(T, W, F, ds) {
+  const corto = 48 / ds; for (let giro = 0; giro < 3000; giro++) {
+    const R = []; for (let i = 0; i < T.length; i++) { const u = R[R.length - 1]; if (u && T[i] === T[u[0]] && !((F[i] ^ F[u[0]]) & F_STADIO)) u[1] = i; else R.push([i, i]); }
+    let k = -1; for (let j = 0; j < R.length; j++) { const [a, b] = R[j], m = b - a + 1; if (m < corto && !(F[a] & F_STADIO) && (k < 0 || m < R[k][1] - R[k][0] + 1) && [R[j - 1], R[j + 1]].some(v => v && !(F[v[0]] & F_STADIO))) k = j; } if (k < 0) return; // si comincia dal pezzo più corto
+    const [a, b] = R[k], v = [R[k - 1], R[k + 1]].filter(v => v && !(F[v[0]] & F_STADIO)).sort((x, y) => y[1] - y[0] - x[1] + x[0])[0], da = v[0] < a ? v[1] : v[0]; for (let i = a; i <= b; i++) { T[i] = T[da]; W[i] = W[da]; }
   }
 }
 
@@ -149,12 +158,20 @@ export function tangent(r, i) {
 // Quote: ponti e gallerie in linea retta, filtro gaussiano, pendenza massima plausibile.
 // Quanto lisciare le quote del terreno, in metri: di più in pianura, dove il modello (un punto ogni 26 m) scambia argini e palazzi per dossi.
 export const morbido = dem => { let a = Infinity, b = -Infinity; for (const h of dem) { a = Math.min(a, h); b = Math.max(b, h); } return b - a < 45 ? 110 : 55; };
+// Quote definitive del percorso. dem: terreno del mondo 3D nei punti del percorso.
+// Quelle di BRouter vengono da rilievi molto più puliti e si tengono: si aggiunge solo lo scarto lento dal terreno disegnato, così la strada non galleggia e le pendenze non cambiano.
+export function quote(r, dem) {
+  const lento = m => gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), m / r.ds, r.closed), somma = d => Float64Array.from(r.raw, (v, i) => v + d[i]);
+  if (r.eleFrom === 'router') return setElevation(r, somma(lento(1400)), morbido(r.raw) > 55 ? 80 : 55);
+  if (r.eleFrom === 'file') return setElevation(r, somma(lento(900)), 18); // la traccia di un file, riallineata al terreno
+  return setElevation(r, dem, morbido(dem));
+}
 export function setElevation(r, raw, sigma, maxGrade = 0.19) {
   const n = r.n, h = Float64Array.from(raw);
   for (let i = 0; i < n;) {
     if (!(r.F[i] & 3)) { i++; continue; }
     let j = i; while (j < n && r.F[j] & 3) j++;
-    const a = Math.max(0, i - 3), b = Math.min(n - 1, j + 2);
+    const m = Math.max(2, Math.round(12 / r.ds)), a = Math.max(0, i - m), b = Math.min(n - 1, j - 1 + m);
     for (let k = a + 1; k < b; k++) h[k] = h[a] + (h[b] - h[a]) * (k - a) / (b - a);
     i = j;
   }
@@ -190,7 +207,7 @@ function mergeOverlaps(r, h) {
     const cx = Math.floor(r.X[i] / cell), cz = Math.floor(r.Z[i] / cell);
     let best = -1, bd = 36;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of map.get((cx + a) * 1e5 + cz + b) || []) {
-      if (i - j < 60 || r.F[i] !== r.F[j]) continue;
+      if ((i - j) * r.ds < 240 || r.F[i] !== r.F[j]) continue;
       const d = (r.X[i] - r.X[j]) ** 2 + (r.Z[i] - r.Z[j]) ** 2;
       if (d < bd) { bd = d; best = j; }
     }

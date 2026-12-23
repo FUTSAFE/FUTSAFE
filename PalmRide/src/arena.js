@@ -3,18 +3,19 @@
 import { colloca, STADI, striscia } from './stadi.js';
 import { canvasTex, F, Kit } from './props.js';
 import { nomeTifo } from './tifo.js';
+import { annuncio } from './pubblicita.js';
 
 const T1 = [1, 1, 1], time = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`, num = (v, d = 0) => v.toFixed(d).replace('.', ',');
-// Immagine 2048 × 512: in alto lo striscione, sotto otto cartelloni lunghi e le tinte delle bandiere.
-const LED = [0, 1, 2, 3, 4, 5].map(i => [(i % 2) * 896, 200 + Math.floor(i / 2) * 100, 896, 96]);
+// Immagine 2048 × 512: in alto lo striscione, sotto otto tabelloni lunghi (tifo e pubblicità alternati) e le tinte delle bandiere.
+const LED = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [(i % 2) * 896, 198 + Math.floor(i / 2) * 78, 896, 76]);
 const zona = ([x, y, w, h]) => [(x + 2) / 2048, 1 - (y + h - 2) / 512, (x + w - 2) / 2048, 1 - (y + 2) / 512];
 function disegni(S, N, larga) { // larga: quanti pixel occupa la scritta dello striscione
   return canvasTex(2048, 512, g => {
     g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, 2048, 192); for (let i = 0; i < 40; i++) { const x = i * 52 + 20 * Math.sin(i * 2.7), l = g.createLinearGradient(x - 26, 0, x + 26, 0), k = 0.05 + 0.06 * Math.abs(Math.sin(i * 5.1)); l.addColorStop(0, 'rgba(70,62,50,0)'); l.addColorStop(0.5, `rgba(70,62,50,${k})`); l.addColorStop(1, 'rgba(70,62,50,0)'); g.fillStyle = l; g.fillRect(x - 26, 0, 52, 192); } // tela con le pieghe
     g.font = F(700, 168); g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; const L = [...S.testo], m = L.map(c => g.measureText(c).width), tot = m.reduce((a, b) => a + b, 0), k = (larga - 56) / tot; let q = 28; const inchiostro = S.key === 'allianz' ? '#16171a' : '#6f1222';
     L.forEach((c, i) => { const a = Math.sin(i * 12.9) * 0.5, b = Math.sin(i * 7.3 + 1) * 0.5; g.save(); g.translate(q + m[i] * k / 2, 100 + a * 9); g.rotate(b * 0.05); g.scale(k, 1); g.fillStyle = g.strokeStyle = inchiostro; g.lineWidth = 3 + 3 * Math.abs(a); g.fillText(c, -m[i] / 2, 0); g.strokeText(c, -m[i] / 2, 0); g.restore(); q += m[i] * k; }); // dipinto a mano
-    const testi = [[N ? `FORZA ${N}` : 'FORZA', '#0a1f3d', '#ffffff'], ['PALMRIDE', '#f7c600', '#17181b'], [N ? `VAI ${N} VAI` : 'VAI VAI VAI', '#0d5c3a', '#ffffff'], [S.key === 'allianz' ? 'PIEMONTE' : 'TORINO', '#e9ebee', '#0b57a4'], [N ? `${N} NON MOLLARE` : 'NON MOLLARE', '#b3122a', '#ffffff'], [N ? `DAI ${N}` : 'DAI DAI DAI', '#17181b', '#ffd21a']];
-    testi.forEach(([t, f, c], i) => { const [x, y, w, h] = LED[i]; g.fillStyle = f; g.fillRect(x, y, w, h); g.font = F(700, 92); g.fillStyle = c; g.textAlign = 'center'; const l = g.measureText(t).width, n = l < w * 0.36 ? 2 : 1; for (let j = 0; j < n; j++) { g.save(); g.translate(x + w * (j + 0.5) / n, y + h / 2 + 5); g.scale(Math.min(1.25, (w / n - 50) / l), 1); g.fillText(t, 0, 0); g.restore(); } g.fillStyle = 'rgba(0,0,0,.16)'; for (let j = 0; j < w; j += 4) g.fillRect(x + j, y, 1, h); }); // diodi
+    const testi = [[N ? `FORZA ${N}` : 'FORZA', '#0a1f3d', '#ffffff'], [N ? `VAI ${N} VAI` : 'VAI VAI VAI', '#0d5c3a', '#ffffff'], [N ? `${N} NON MOLLARE` : 'NON MOLLARE', '#b3122a', '#ffffff'], [N ? `DAI ${N}` : 'DAI DAI DAI', '#17181b', '#ffd21a']];
+    LED.forEach(([x, y, w, h], i) => { if (i % 2) annuncio(g, i >> 1, x, y, w, h); else { const [t, f, c] = testi[i >> 1]; g.fillStyle = f; g.fillRect(x, y, w, h); g.font = F(700, 74); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; const l = g.measureText(t).width, n = l < w * 0.36 ? 2 : 1; for (let j = 0; j < n; j++) { g.save(); g.translate(x + w * (j + 0.5) / n, y + h / 2 + 4); g.scale(Math.min(1.25, (w / n - 50) / l), 1); g.fillText(t, 0, 0); g.restore(); } } g.fillStyle = 'rgba(0,0,0,.14)'; for (let j = 0; j < w; j += 4) g.fillRect(x + j, y, 1, h); }); // diodi
     const tinte = S.key === 'allianz' ? [['#f4f5f6', '#17181b'], ['#17181b', '#f4f5f6']] : [['#7f1a2b', '#7f1a2b'], ['#7f1a2b', '#f1ece0']]; tinte.forEach(([a, b], i) => { const y = 200 + i * 150; g.fillStyle = a; g.fillRect(1800, y, 240, 146); g.fillStyle = b; if (S.key === 'allianz') for (let x = 0; x < 240; x += 60) g.fillRect(1800 + x + 30, y, 30, 146); else if (i) g.fillRect(1800, y + 49, 240, 48); });
   }, 8);
 }
@@ -38,7 +39,7 @@ export class Arena {
     this.fermo = metti(k.mesh(world.light, tex, { lit: 0.82 }));
     // Cartelloni luminosi attorno al campo, a due facce. Si aprono dove passa il percorso.
     const l = new Kit(), bu = 55.4, bv = 36.7, via = []; for (let i = zone.a; i <= zone.b; i++) via.push(S.locale(route.X[i], route.Z[i])); let q = 0;
-    const fila = (u0, v0, u1, v1) => { const L = Math.hypot(u1 - u0, v1 - v0), K = Math.round(L / 8.2), a = (u1 - u0) / L, b = (v1 - v0) / L; for (let i = 0; i < K; i++, q++) { const s0 = i / K * L + 0.06, s1 = (i + 1) / K * L - 0.06, A = [u0 + a * s0, v0 + b * s0], B = [u0 + a * s1, v0 + b * s1], M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (via.some(p => Math.hypot(p[0] - M[0], p[1] - M[1]) < 2.6)) continue; const z = zona(LED[q % 6]), z2 = zona(LED[(q + 3) % 6]), o = [b * 0.09, -a * 0.09], X = (p, e, h) => P(p[0] + o[0] * e, p[1] + o[1] * e, h); quad(l, X(A, 1, 0.08), X(B, 1, 0.08), X(B, 1, 0.98), X(A, 1, 0.98), 1, z); quad(l, X(B, -1, 0.08), X(A, -1, 0.08), X(A, -1, 0.98), X(B, -1, 0.98), 1, z2); quad(l, X(A, 1, 0.98), X(B, 1, 0.98), X(B, -1, 0.98), X(A, -1, 0.98), 0, undefined, [0.14, 0.15, 0.17]); } };
+    const fila = (u0, v0, u1, v1) => { const L = Math.hypot(u1 - u0, v1 - v0), K = Math.round(L / 8.2), a = (u1 - u0) / L, b = (v1 - v0) / L; for (let i = 0; i < K; i++, q++) { const s0 = i / K * L + 0.06, s1 = (i + 1) / K * L - 0.06, A = [u0 + a * s0, v0 + b * s0], B = [u0 + a * s1, v0 + b * s1], M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (via.some(p => Math.hypot(p[0] - M[0], p[1] - M[1]) < 2.6)) continue; const z = zona(LED[q % 8]), z2 = zona(LED[(q + 3) % 8]), o = [b * 0.09, -a * 0.09], X = (p, e, h) => P(p[0] + o[0] * e, p[1] + o[1] * e, h); quad(l, X(A, 1, 0.08), X(B, 1, 0.08), X(B, 1, 0.98), X(A, 1, 0.98), 1, z); quad(l, X(B, -1, 0.08), X(A, -1, 0.08), X(A, -1, 0.98), X(B, -1, 0.98), 1, z2); quad(l, X(A, 1, 0.98), X(B, 1, 0.98), X(B, -1, 0.98), X(A, -1, 0.98), 0, undefined, [0.14, 0.15, 0.17]); } };
     fila(-bu + 5, bv, bu - 5, bv); fila(bu, bv - 5, bu, -bv + 5); fila(bu - 5, -bv, -bu + 5, -bv); fila(-bu, -bv + 5, -bu, bv - 5);
     this.led = metti(l.mesh(world.light, tex, { lit: 0.3 }));
     // Maxischermi: stessi dati su tutti e due

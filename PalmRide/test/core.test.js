@@ -147,10 +147,27 @@ test('regia: nitidezza e ritmo si assestano su dispositivi diversi', async () =>
 test('tifo: cartelloni e scritte lungo la strada, mai in galleria o sui cartelli dei chilometri', async () => {
   const { semina, nomeTifo } = await import('../src/tifo.js'), n = 2501, r = { n, ds: 4, length: 10000, closed: false, F: new Uint8Array(n), G: new Float32Array(n), T: new Uint8Array(n) }; r.F.fill(2, 1000, 1200); r.G.fill(0.08, 1500, 2501);
   const { cart, scritte } = semina(r), pari = semina(r); assert.deepEqual(cart, pari.cart); assert.ok(cart.length > 20 && scritte.length > 20, `${cart.length} ${scritte.length}`);
-  for (const c of cart) { assert.equal(c.i % 8, 4); assert.notEqual(c.i % 24, 12); assert.ok(!r.F[c.i]); const m = c.s % 1000; assert.ok(m > 26 && m < 974); assert.ok(Math.abs(c.lato) === 1); } cart.forEach((c, i) => assert.equal(c.v, i));
-  for (const s of scritte) assert.ok(s.s < 4000 || s.s > 4796); const passo = (l, a, b) => { const q = l.filter(x => x.s > a && x.s < b).map(x => x.s); return (q[q.length - 1] - q[0]) / (q.length - 1); }; assert.ok(passo(cart, 6000, 9900) < passo(cart, 0, 3900)); assert.ok(passo(scritte, 6000, 9900) < 260);
+  for (const c of cart) { assert.equal(c.i % 8, 4); assert.notEqual(c.i % 24, 12); assert.ok(!r.F[c.i]); const m = c.s % 1000; assert.ok(m > 26 && m < 974); assert.ok(Math.abs(c.lato) === 1); } const tifo = cart.filter(c => c.pub === undefined), pub = cart.filter(c => c.pub !== undefined); tifo.forEach((c, i) => assert.equal(c.v, i)); assert.ok(pub.length > 12 && new Set(pub.map(c => c.pub)).size === 4); assert.equal(new Set(cart.map(c => c.v)).size, cart.length); for (const a of pub) assert.ok(tifo.every(b => Math.abs(a.s - b.s) > 50)); // un annuncio tra due cartelloni di tifo, mai addosso
+  for (const s of scritte) assert.ok(s.s < 4000 || s.s > 4796); const passo = (l, a, b) => { const q = l.filter(x => x.s > a && x.s < b).map(x => x.s); return (q[q.length - 1] - q[0]) / (q.length - 1); }; assert.ok(passo(tifo, 6000, 9900) < passo(tifo, 0, 3900)); assert.ok(passo(scritte, 6000, 9900) < 260);
   const giro = semina({ ...r, closed: true, length: 420, n: 281, ds: 1.5 }); assert.equal(giro.cart.length, 0); assert.equal(giro.scritte.length, 4);
   assert.equal(nomeTifo(' davide  '), 'DAVIDE'); assert.equal(nomeTifo('Maria Grazia'), 'MARIA GRAZIA'); assert.equal(nomeTifo('Pier Alessandro'), 'PIER'); assert.equal(nomeTifo(null), '');
+});
+test('percorso: gli attraversamenti brevi non cambiano il fondo, le quote di BRouter restano', async () => {
+  const { quote } = await import('../src/route.js'), pts = line(301, i => [7.7, 45 + i * 10 / 111195, 300 + i * 0.5]), ways = [{ to: 1000, cls: 'residential', surface: 'asphalt' }, { to: 1012, cls: 'cycleway', surface: 'asphalt' }, { to: 1016, cls: 'footway' }, { to: 2000, cls: 'residential', surface: 'asphalt' }, { to: 3100, cls: 'cycleway', surface: 'asphalt' }];
+  const r = buildRoute({ points: pts, ways, eleFrom: 'router' }), cambi = r.T.reduce((n, t, i) => n + (i && t !== r.T[i - 1] ? 1 : 0), 0); assert.equal(cambi, 1); assert.ok(Math.min(...r.W.slice(0, 480)) > 5.5);
+  const tanti = buildRoute({ points: line(1201, i => [7.7, 45 + i * 10 / 111195, 300]), ways: line(200, k => ({ to: (k + 1) * 60, cls: k % 2 ? 'residential' : 'cycleway' })).flatMap(w => (w.cls === 'residential' ? [w] : [{ to: w.to - 50, cls: 'cycleway' }, { to: w.to, cls: 'residential' }])), eleFrom: 'router' }); assert.equal(new Set(tanti.T).size, 1); // anche cento attraversamenti
+  quote(r, Float64Array.from(r.raw, (v, i) => v + 7 + 6 * Math.sin(i * 0.9))); assert.ok(r.G.slice(20, -20).every(g => Math.abs(g - 0.05) < 0.004)); assert.ok(Math.abs(r.H[300] - r.raw[300] - 7) < 1); // il rumore del terreno non entra, lo scarto sì
+});
+test('terreno: in pianura i palazzi spariscono, in montagna no', async () => {
+  const { spiana } = await import('../src/world/dem.js'), n = 60, casa = Float32Array.from({ length: n * n }, (_, i) => 240 + (i % n) * 0.05 + ((i % n) % 9 < 5 && Math.floor(i / n) % 9 < 5 ? 15 : 0)), a = spiana(casa, n, n); assert.ok(Math.abs(a[30 * n + 30] - 241.5) < 0.4, a[30 * n + 30]);
+  const monte = Float32Array.from({ length: n * n }, (_, i) => 900 + (i % n) * 7 + 12 * Math.sin(i / 5)), b = spiana(monte, n, n); for (let j = 10; j < 50; j++) assert.ok(Math.abs(b[j * n + 30] - monte[j * n + 30]) < 1e-3);
+});
+test('maglia: il nome scelto o quello dell\'atleta', async () => {
+  const { conNome } = await import('../src/rider.js'); assert.equal(conNome({}, { nome: 'Davide' }).nome, 'DAVIDE'); assert.equal(conNome({ nome: null }, { nome: 'Davide' }).nome, 'DAVIDE'); assert.equal(conNome({ nome: 'Palmieri' }, { nome: 'Davide' }).nome, 'PALMIERI'); assert.equal(conNome({ nome: '' }, { nome: 'Davide' }).nome, '');
+});
+test('pubblicità: i quattro annunci chiesti, in zone che non si toccano', async () => {
+  const { ANNUNCI, ZONE } = await import('../src/pubblicita.js'), t = ANNUNCI.map(a => [...a.righe, a.sotto].join(' ').trim()); assert.deepEqual(t, ['DAVIDE PALMIERI SPORT SCIENTIST IL N°1 PER LA TUA PREPARAZIONE ATLETICA', 'IL N°1 PER LA TUA PREPARAZIONE ATLETICA DAVIDE PALMIERI, SPORT SCIENTIST', 'AUTORIMESSA DUE TORRI PORTA NUOVA', 'AUTORIMESSA MONTEVIDEO']);
+  const z = Object.values(ZONE).flatMap(f => [0, 1, 2, 3].map(f)); z.forEach(([x, y, w, h], i) => { assert.ok(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 1024); z.slice(i + 1).forEach(([a, b, c, d]) => assert.ok(x + w <= a || a + c <= x || y + h <= b || b + d <= y)); });
 });
 test('stadi: striscioni centrati sulle curve e testi richiesti', async () => {
   const { STADI, striscia } = await import('../src/stadi.js'); assert.equal(STADI.olimpico.testo, 'URBANO CAIRO DEVI VENDERE, VATTENE!'); assert.equal(STADI.filadelfia.testo, STADI.olimpico.testo); assert.equal(STADI.allianz.testo, 'DAVIDE PALMIERI');

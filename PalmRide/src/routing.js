@@ -2,7 +2,7 @@
 import { giro } from './stadi.js';
 import { haversine } from './geo.js';
 
-const BROUTER = 'https://brouter.de/brouter';
+const BROUTER = 'https://brouter.de/brouter'; // processUnusedTags: senza, la risposta non dice dove sono ponti e gallerie
 const OSRM = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/';
 const PHOTON = 'https://photon.komoot.io/', NOMINATIM = 'https://nominatim.openstreetmap.org/';
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -39,7 +39,7 @@ export async function planRoute(waypoints, { profile = 'fastbike', loop = false,
   const w = loop && waypoints.length > 1 ? [...waypoints, waypoints[0]] : waypoints, pt = p => p.map(v => v.toFixed(6)).join(',');
   let first = null; const noRoad = e => /position not mapped|datafile|no track found|target island/i.test(e?.message || '');
   for (let k = 0; k < 2; k++) {
-    try { return parseBrouter(await getJson(`${BROUTER}?lonlats=${encodeURIComponent(w.map(pt).join('|'))}&profile=${profile}&alternativeidx=0&format=geojson`, 40000)); } catch (e) { first = e; if (noRoad(e) || !navigator.onLine) break; await wait(1500); }
+    try { return parseBrouter(await getJson(`${BROUTER}?lonlats=${encodeURIComponent(w.map(pt).join('|'))}&profile=${profile}&alternativeidx=0&format=geojson&profile:processUnusedTags=1`, 40000)); } catch (e) { first = e; if (noRoad(e) || !navigator.onLine) break; await wait(1500); }
   }
   if (!noRoad(first)) try {
     const j = await getJson(OSRM + w.map(pt).join(';') + '?overview=full&geometries=geojson', 20000); if (j.code !== 'Ok') throw new Error(j.message || j.code);

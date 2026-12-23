@@ -62,7 +62,7 @@ async function terrarium(z, x, y) {
   cx2.drawImage(bmp, 0, 0, 256, 256); bmp.close();
   return decodeTerrarium(cx2.getImageData(0, 0, 256, 256).data);
 }
-const dem = new Dem(12, terrarium, 20), dem11 = new Dem(11, terrarium, 12), dem10 = new Dem(10, terrarium, 18);
+const dem = new Dem(12, terrarium, 20, true), dem11 = new Dem(11, terrarium, 12), dem10 = new Dem(10, terrarium, 18);
 
 // ---- Mondo attuale ----
 let W = null, epoch = 0, GRANA = null;
@@ -78,8 +78,8 @@ function setWorld(m) {
   };
   R.lift = new Float32Array(R.n); for (let i = 0, a = 0; i < R.n; i++) { if (!(R.F[i] & 4)) a = i + 1; else R.lift[i] = Math.min(0.04, (i - a) * 1e-4); } // negli stadi il secondo giro sta un velo sopra il primo
   for (let i = 0; i < R.n; i++) { // secondo passaggio sulla stessa strada: non si ridisegna
-    if (i < 60) continue; const lim = R.F[i] & 4 ? 0.7 : 2.6;
-    for (const j of nearby(R.X[i] - 2.6, R.Z[i] - 2.6, R.X[i] + 2.6, R.Z[i] + 2.6)) if (i - j >= 60 && Math.abs(R.H[i] - R.H[j]) < 2 && Math.hypot(R.X[i] - R.X[j], R.Z[i] - R.Z[j]) < lim) { R.dup[i] = 1; break; }
+    if (i * R.ds < 240) continue; const lim = R.F[i] & 4 ? 0.7 : 2.6;
+    for (const j of nearby(R.X[i] - 2.6, R.Z[i] - 2.6, R.X[i] + 2.6, R.Z[i] + 2.6)) if ((i - j) * R.ds >= 240 && Math.abs(R.H[i] - R.H[j]) < 2 && Math.hypot(R.X[i] - R.X[j], R.Z[i] - R.Z[j]) < lim) { R.dup[i] = 1; break; }
   }
   const distance = (x, z) => { let b = 1e18; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
@@ -93,7 +93,7 @@ const jobs = {
   async trame() { const noise = rumore(), fac = facciate(), corpi = [corpo(1), corpo(0.5)]; GRANA = grana(noise); return { noise, fac, strati: STRATI, corpi, transfer: [noise.buffer, fac.buffer, ...corpi.flatMap(c => [c.P.buffer, c.N.buffer, c.S.buffer, c.I.buffer])] }; },
   async folla() { const bitmap = folla(); return { bitmap, transfer: [bitmap] }; }, // pubblico degli stadi: solo se il percorso ne tocca uno
   async heights({ lon0, lat0, X, Z }) { // quote del terreno lungo il percorso
-    const frame = makeFrame(lon0, lat0), d = new Dem(12, terrarium, 60); d.setFrame(frame);
+    const frame = makeFrame(lon0, lat0), d = new Dem(12, terrarium, 60, true); d.setFrame(frame);
     const out = new Float32Array(X.length), step = 250;
     const tratti = []; for (let a = 0; a < X.length; a += step) {
       const b = Math.min(X.length, a + step + 1); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;

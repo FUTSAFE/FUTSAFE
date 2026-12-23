@@ -1,8 +1,10 @@
 // Quote del terreno dalle tile aperte in formato Terrarium (AWS Open Data, "elevation-tiles-prod").
 import { CIRC } from '../geo.js';
 
+const PIANA = 4; // raggio della pulizia, in punti da circa 26 m
 export class Dem {
-  constructor(z, fetchTile, max = 24) { this.z = z; this.get = fetchTile; this.tiles = new Map(); this.max = max; this.size = 256; this.failed = 0; }
+  // piana: in pianura toglie dal terreno i palazzi, che il modello scambia per colline.
+  constructor(z, fetchTile, max = 24, piana = false) { this.z = z; this.get = fetchTile; this.tiles = new Map(); this.max = max; this.size = 256; this.failed = 0; this.bordo = piana ? 2 * PIANA + 4 : 0; }
   setFrame(frame) { this.frame = frame; }
 
   // Coordinate globali in pixel DEM (centro del pixel = intero).
@@ -10,8 +12,8 @@ export class Dem {
   gy(z) { return (CIRC / 2 - (-z / this.frame.k + this.frame.my0)) / CIRC * 2 ** this.z * this.size - 0.5; }
 
   async load(x0, z0, x1, z1) {
-    const s = this.size, jobs = [];
-    const ax = Math.floor((this.gx(x0) - 3) / s), bx = Math.floor((this.gx(x1) + 3) / s), ay = Math.floor((this.gy(z0) - 3) / s), by = Math.floor((this.gy(z1) + 3) / s);
+    const s = this.size, m = 3 + this.bordo, jobs = [];
+    const ax = Math.floor((this.gx(x0) - m) / s), bx = Math.floor((this.gx(x1) + m) / s), ay = Math.floor((this.gy(z0) - m) / s), by = Math.floor((this.gy(z1) + m) / s);
     for (let ty = ay; ty <= by; ty++) for (let tx = ax; tx <= bx; tx++) jobs.push(this.tile(tx, ty));
     await Promise.all(jobs);
   }
@@ -25,9 +27,9 @@ export class Dem {
   }
   // Finestra di quote già caricate, con campionamento B-spline cubico (niente gradini tra i pixel).
   window(x0, z0, x1, z1) {
-    const gx0 = Math.floor(this.gx(x0)) - 2, gy0 = Math.floor(this.gy(z0)) - 2;
-    const w = Math.ceil(this.gx(x1)) + 3 - gx0, h = Math.ceil(this.gy(z1)) + 3 - gy0;
-    const d = new Float32Array(w * h), s = this.size; let ok = 0;
+    const m = 2 + this.bordo, gx0 = Math.floor(this.gx(x0)) - m, gy0 = Math.floor(this.gy(z0)) - m;
+    const w = Math.ceil(this.gx(x1)) + 1 + m - gx0, h = Math.ceil(this.gy(z1)) + 1 + m - gy0;
+    let d = new Float32Array(w * h); const s = this.size; let ok = 0;
     for (let j = 0; j < h; j++) {
       const gy = gy0 + j, ty = Math.floor(gy / s), iy = gy - ty * s;
       for (let i = 0; i < w;) {
@@ -39,6 +41,7 @@ export class Dem {
     }
     if (!ok) return null;
     if (ok < w * h) fillHoles(d, w, h);
+    const crudo = d; if (this.bordo) d = spiana(d, w, h);
     const ax = 1 / this.frame.k / CIRC * 2 ** this.z * s, bx = this.gx(0) - gx0, bz = this.gy(0) - gy0;
     const sample = (x, z) => {
       let u = x * ax + bx, v = z * ax + bz;
@@ -54,13 +57,27 @@ export class Dem {
     // Acqua: nel modello del terreno laghi e mare sono perfettamente piatti.
     sample.flat = (x, z) => {
       const i = Math.max(1, Math.min(w - 2, Math.round(x * ax + bx))), j = Math.max(1, Math.min(h - 2, Math.round(z * ax + bz)));
-      const c = d[j * w + i];
+      const d = crudo, c = d[j * w + i];
       return c < 0.5 ? c < 0.05 : Math.abs(d[j * w + i - 1] - c) + Math.abs(d[j * w + i + 1] - c) + Math.abs(d[(j - 1) * w + i] - c) + Math.abs(d[(j + 1) * w + i] - c) < 0.02;
     };
     return sample;
   }
 }
 
+// Massimo o minimo in un quadrato di lato 2r + 1, una direzione per volta.
+function estremo(a, w, h, r, max) {
+  const f = max ? Math.max : Math.min, b = new Float32Array(w * h), c = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = a[j * w + i]; for (let k = Math.max(0, i - r); k <= Math.min(w - 1, i + r); k++) v = f(v, a[j * w + k]); b[j * w + i] = v; }
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { let v = b[j * w + i]; for (let k = Math.max(0, j - r); k <= Math.min(h - 1, j + r); k++) v = f(v, b[k * w + i]); c[j * w + i] = v; }
+  return c;
+}
+// Dove il terreno è quasi piano, ciò che sporge per meno di 230 metri è un palazzo o uno stadio: si riporta al livello delle strade. In collina e in montagna non cambia niente.
+export function spiana(d, w, h, r = PIANA) {
+  const basso = estremo(d, w, h, r, false), alto = estremo(d, w, h, r, true), aperto = estremo(basso, w, h, r, true), liscio = new Float32Array(w * h), out = new Float32Array(w * h), K = [0.06, 0.24, 0.40, 0.24, 0.06], q = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v);
+  let a = aperto, b = liscio; for (let giro = 0; giro < 2; giro++) { const t = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * a[j * w + q(i + k, w)]; t[j * w + i] = v; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * t[q(j + k, h) * w + i]; b[j * w + i] = v; } a = b.slice(); }
+  for (let i = 0; i < w * h; i++) { const x = Math.max(0, Math.min(1, (alto[i] - basso[i] - 16) / 22)), t = x * x * (3 - 2 * x); out[i] = liscio[i] + (d[i] - liscio[i]) * t; }
+  return out;
+}
 function fillHoles(d, w, h) { // tile mancante: propaga la quota nota più vicina
   for (let pass = 0; pass < 2; pass++) {
     for (let j = 0; j < h; j++) { let last = NaN; for (let i = 0; i < w; i++) { const k = j * w + i; if (d[k] === d[k]) last = d[k]; else if (last === last) d[k] = last; } last = NaN; for (let i = w - 1; i >= 0; i--) { const k = j * w + i; if (d[k] === d[k]) last = d[k]; else if (last === last) d[k] = last; } }

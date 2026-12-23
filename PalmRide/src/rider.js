@@ -15,13 +15,14 @@ in vec2 aBone; uniform mat4 uB[${NB}]; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec
 void main(){ int b=int(aBone.x+.5); vS=int(aBone.y+.5); mat4 M=uB[b]; vec4 p=M*vec4(position,1.); vec3 n=mat3(M)*normal; vR=position; if(b==12||b==13||b==14||b==15) vR.x+=b<14?-10.:10.; 
  vec4 mv=modelViewMatrix*p; vN=normalize(mat3(modelMatrix)*n); vV=-(vec4(mv.xyz,0.)*viewMatrix).xyz; fog(mv.xyz); gl_Position=projectionMatrix*mv; }`;
 const FRAG = `
-precision highp float; in vec3 vN; in vec3 vR; in vec3 vV; flat in int vS; in mediump vec4 vFog; uniform vec3 uPal[14]; uniform int uPat; uniform sampler2D uBib; uniform float uGhost; ${GLSL.lightDecl} out vec4 o;
+precision highp float; in vec3 vN; in vec3 vR; in vec3 vV; flat in int vS; in mediump vec4 vFog; uniform vec3 uPal[16]; uniform int uPat; uniform sampler2D uBib; uniform float uGhost; ${GLSL.lightDecl} out vec4 o;
 void main(){ vec3 c=uPal[vS]; float sp=0.; 
  if(vS==1){ vec3 r=vR; bool arm=abs(r.x)>5.; float ax=arm?r.x-sign(r.x)*10.:r.x; float k=0.; float w=max(fwidth(ax)+fwidth(r.y),.0015);
   if(uPat==1 && !arm) k=smoothstep(-w,w,.055-abs(r.y-.30)); else if(uPat==2){ float s=(arm?atan(ax,r.z)*.9549:atan(r.x*.72,r.z)*1.7507)+.25; float q=max(fwidth(s),.02); q=q>.5?.02:q; k=smoothstep(-q,q,abs(fract(s)-.5)-.25); } else if(uPat==3) k=arm?(r.x>0.?1.:0.):smoothstep(-w,w,r.x);
   else if(uPat==4 && !arm) k=smoothstep(-w,w,.05-abs(r.x*.75+r.y-.26)); else if(uPat==5){ vec2 q=(arm?vec2(r.z,r.y):vec2(r.x,r.y))*15.; q.x+=.5*mod(floor(q.y),2.); k=smoothstep(.36,.30,length(fract(q)-.5)); } else if(uPat==6 && !arm) k=smoothstep(-w,w,r.y-.27);
   c=mix(c,uPal[2],k); }
- if(vS==13){ vec2 u=vec2(vR.x/.156+.5,(vR.y-.185)/.14); c=texture(uBib,u).rgb; }
+ bool bib=vS==13; vec3 t=texture(uBib,bib?vec2((vR.x/.156+.5)*.625,(vR.y-.185)*3.90625):vec2(vR.x/.32+.5,.6875+(vR.y-.338)*2.97619)).rgb;
+ if(bib) c=t; else if(vS==1 && vR.z>0. && abs(vR.x)<.158 && vR.y>.339 && vR.y<.442) c=mix(mix(c,uPal[15],t.g),uPal[14],t.r); // nome: rosso il corpo delle lettere, verde il bordo
  vec3 n=normalize(vN), v=normalize(vV); if(vS==4||vS==7||vS==10||vS==12||vS==9) sp=vS==10?.9:.4;
  vec3 l=light(n); vec3 h=normalize(v+uSun); vec3 col=c*l+uSunCol*sp*pow(max(dot(n,h),0.),vS==10?60.:28.); col+=uSky*.16*pow(1.-max(dot(n,v),0.),3.);
  col=col*vFog.a+vFog.rgb; o=vec4(mix(col,vec3(.75,.9,1.),uGhost*.55),1.-uGhost*.55); }`;
@@ -40,9 +41,9 @@ export class Rider {
   }
   setLook(k) {
     const c = h => new THREE.Vector3(...hexRgb(h)); this.look = k;
-    this.u.uPal.value = [c(k.pelle), c(k.maglia), c(k.maglia2), c(k.pantaloni), c(k.casco), c(k.scarpe), c(k.calze), c(k.telaio), new THREE.Vector3(0.12, 0.125, 0.135), new THREE.Vector3(0.62, 0.64, 0.67), c(k.occhiali || '#1d232b'), c(k.capelli), c(k.cerchi || '#26282c'), new THREE.Vector3(1, 1, 1)];
+    this.u.uPal.value = [c(k.pelle), c(k.maglia), c(k.maglia2), c(k.pantaloni), c(k.casco), c(k.scarpe), c(k.calze), c(k.telaio), new THREE.Vector3(0.12, 0.125, 0.135), new THREE.Vector3(0.62, 0.64, 0.67), c(k.occhiali || '#1d232b'), c(k.capelli), c(k.cerchi || '#26282c'), new THREE.Vector3(1, 1, 1), ...contrasto(k)];
     this.u.uPat.value = k.motivo | 0; this.size = 0.94 + 0.12 * (k.altezza ?? 0.5); this.build = 0.92 + 0.20 * (k.corporatura ?? 0.4);
-    this.u.uBib.value?.dispose(); this.u.uBib.value = bibTexture(k.numero ?? '');
+    this.u.uBib.value?.dispose(); this.u.uBib.value = bibTexture(k.numero ?? '', k.nome || '');
   }
   lontano(si) { const g = riderGeometry(si ? 1 : 0); if (this.mesh.geometry !== g) this.mesh.geometry = g; }
   // dt: secondi, v: m/s, cad: rpm, stand: 0 seduto … 1 in piedi
@@ -88,8 +89,17 @@ function ik(a, b, l1, l2, pole) {
 function bone(I, b, a, e, w) { const Y = norm(sub(a, e)); let X = norm(sub([1, 0, 0], mul(Y, Y[0]))); const Z = cross(X, Y); I(b, a, mul(X, w), Y, mul(Z, w)); }
 export const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
-function bibTexture(num) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 112; const g = c.getContext('2d'); g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, 128, 112); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '700 92px "Barlow Condensed", sans-serif'; g.fillText(String(num).slice(0, 3), 64, 60, 116); g.fillStyle = '#9a9a96'; for (const [x, y] of [[8, 8], [120, 8], [8, 104], [120, 104]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+// Colore delle lettere che si legge su tutti e due i colori della maglia, con il bordo opposto.
+function contrasto(k) {
+  const lum = ([r, g, b]) => 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2, su = [k.maglia, ...(k.motivo ? [k.maglia2] : [])].map(h => lum(hexRgb(h))), voto = h => { const l = lum(hexRgb(h)); return Math.min(...su.map(m => (Math.max(l, m) + 0.05) / (Math.min(l, m) + 0.05))); };
+  const c = ['#ffffff', '#111214', '#ffd21a', '#c8102e'].sort((a, b) => voto(b) - voto(a))[0], scuro = lum(hexRgb(c)) < 0.4; return [c, scuro ? '#ffffff' : '#111214'].map(h => new THREE.Vector3(...hexRgb(h)));
+}
+// Un'immagine per il numero (in basso) e il nome (in alto).
+function bibTexture(num, nome) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (nome) { g.font = '700 84px "Barlow Condensed", sans-serif'; g.save(); g.translate(128, 44); g.scale(Math.min(1.5, 236 / g.measureText(nome).width), 1); g.strokeStyle = '#0f0'; g.lineWidth = 13; g.strokeText(nome, 0, 0); g.fillStyle = '#f00'; g.fillText(nome, 0, 0); g.restore(); }
+  g.save(); g.translate(0, 116); g.scale(1.25, 1.25); g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, 134, 112); g.fillStyle = '#111'; g.font = '700 92px "Barlow Condensed", sans-serif'; g.fillText(String(num).slice(0, 3), 64, 60, 116); g.fillStyle = '#9a9a96'; for (const [x, y] of [[8, 8], [120, 8], [8, 104], [120, 104]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } g.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t;
 }
+// Nome da scrivere sulla maglia: quello scelto nel garage, altrimenti il nome dell'atleta.
+export const conNome = (look, atleta) => ({ ...look, nome: (look.nome ?? atleta.nome ?? '').trim().toUpperCase().slice(0, 14) });
