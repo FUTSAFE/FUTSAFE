@@ -1,6 +1,6 @@
-# PalmHR 1.17 – web app installabile
+# PalmHR 1.18 – web app installabile
 
-Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG e movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
+Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG in diretta con analisi del complesso QRS e battiti da controllare, movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmhr/
 
@@ -95,7 +95,37 @@ La scheda **Lab** è sempre in basso: senza una fascia Polar mostra **Collega un
 - **Polar H10**: ECG a 130 Hz e accelerometro a 25, 50, 100 o 200 Hz, tradotto in diretta in movimento (vedi sotto). È l'unica fascia Polar che trasmette l'ECG: la H9 invia solo FC e RR.
 - **Verity Sense e OH1**: accelerometro, PPG e intervalli PPI; la Verity Sense anche giroscopio e magnetometro. Niente ECG.
 
-L'ECG scorre su una griglia come la carta standard (quadrato grande = 0,2 s), con finestra di 3, 6 o 10″, segnale **Filtrato** (0,5–40 Hz) o **Grezzo**, picchi R riconosciuti, intervalli RR in ms, FC, RMSSD su 60″ e ampiezza dell'onda R.
+L'ECG scorre su una griglia come la carta standard (quadrato grande = 0,2 s), con finestra di 3, 6 o 10″, segnale **Filtrato** (0,5–40 Hz) o **Grezzo**, picchi R riconosciuti e intervalli RR in ms; in giallo i battiti da controllare. Sotto il tracciato:
+
+| Valore | Che cos'è |
+|---|---|
+| FC dall'ECG | dagli ultimi 8 s |
+| RMSSD (60″) | senza battiti disturbati o fuori posto |
+| Respiro, da fermo | atti al minuto, da come ogni respiro cambia l'ampiezza del QRS e il ritmo del cuore. Compare dopo circa 35 s, solo da fermo, sotto 110 bpm e con il segnale pulito. Aiuta a leggere la HRV: se cambia il respiro, cambia anche la RMSSD |
+| Segnale pulito | quota di battiti utilizzabili nell'ultimo minuto. Sotto il 90% stringi la fascia e inumidisci gli elettrodi prima di fidarti della HRV |
+
+### Complesso QRS
+
+La media degli ultimi battiti puliti, fino a 30, allineati sul picco R: il rumore si riduce e la forma resta. **Solo QRS** lo mostra da vicino, **Battito intero** aggiunge P e T. In sottofondo ci sono i singoli battiti, nel colore della fascia l'ultimo.
+
+- **Durata QRS**: dall'inizio della Q alla fine della S. A riposo di solito è sotto 120 ms.
+- **PQ, QT e QTc** (Fridericia): solo sotto 100 bpm, perché più in alto P e T si fondono.
+- **Ampiezza di R e S**: cambia con la posizione della fascia, quindi confronta solo sedute con la fascia nello stesso punto.
+- **Quando far controllare un atleta**: QRS da 140 ms, PQ da 400 ms, QTc da 470 ms negli uomini e 480 nelle donne (Drezner et al., 2013; Sharma et al., 2017). Quei limiti valgono per l'ECG a 12 derivazioni letto da un medico.
+- Il tratto ST non c'è: con una sola derivazione sul torace non è interpretabile.
+
+### Battiti da controllare
+
+Ogni battito viene confrontato con il battito medio dell'atleta. PalmHR conta quelli **anticipati** (almeno il 20% prima del previsto, con la forma di sempre), quelli **di forma diversa** e quelli **disturbati**, che non valuta e lascia fuori da RMSSD e battito medio. Degli ultimi 30 battiti segnalati resta il tracciato: tocca l'ora per rivederlo. I conteggi ripartono con **Azzera** o quando scolleghi la fascia.
+
+**Quanto è affidabile l'analisi dell'ECG.** Le prove usano registrazioni pubbliche portate a 130 Hz come la H10, con lo stesso codice dell'app.
+
+- **Durate**: 94 persone del database LUDB, con i confini segnati a mano da cardiologi, diverse da quelle usate per regolare il calcolo. Errore mediano 6 ms per QRS, PQ e QT; entro 20 ms il 90% dei QRS, il 96% dei PQ e il 93% dei QT.
+- **Sotto sforzo**: in 20 giovani con una fascia al torace (GUDB) il QRS passa in media da seduti alla corsa di 5 ms.
+- **Battiti**: sul database MIT-BIH segnala 80 extrasistoli ventricolari su 100 e, per errore, 6 battiti normali su 10 000. Quelle sopraventricolari isolate le trova più di rado; la fibrillazione atriale non la riconosce.
+- **Respiro**: 6 persone a riposo, entro 3 atti al minuto nel 92% dei valori mostrati. In corsa la stima non era credibile e non compare.
+
+Non c'è ancora un confronto tra la H10 e un ECG clinico sulla stessa persona. Un disturbo può somigliare a un'extrasistole, e battiti isolati capitano anche a persone sane: se si ripetono, aumentano sotto sforzo o ci sono sintomi, ferma l'atleta e fallo vedere a un medico.
 
 ### Se la fascia non apre ECG, accelerometro o memoria
 
@@ -131,7 +161,7 @@ Quando l'atleta si ferma restano a video le medie dell'ultimo tratto di corsa o 
 - Cadenza: errore medio assoluto 0,7–0,8 passi al minuto. Passi: 0,5% o meno in media, 1,2% nel caso peggiore.
 - Simmetria su tratti di un minuto: 92–99%; tra due finestre da 20 s dello stesso tratto l'errore tipico è di circa 2 punti.
 
-Le soglie sono state scelte su quelle stesse registrazioni, quindi su altre persone il riconoscimento può essere un po' meno preciso. Quel sensore satura poco sopra i 2 g per asse: impatti, carico, oscillazione e altezza dei salti sono stati controllati solo su segnali simulati a risposta nota, e vanno presi come stime. Non c'è ancora una verifica con una H10 contro strumenti di laboratorio. Il respiro da fermo non c'è perché sulle stesse registrazioni la stima non era affidabile. La fascia deve essere ben stretta.
+Le soglie sono state scelte su quelle stesse registrazioni, quindi su altre persone il riconoscimento può essere un po' meno preciso. Quel sensore satura poco sopra i 2 g per asse: impatti, carico, oscillazione e altezza dei salti sono stati controllati solo su segnali simulati a risposta nota, e vanno presi come stime. Non c'è ancora una verifica con una H10 contro strumenti di laboratorio. Il respiro non si ricava dall'accelerometro, perché sulle stesse registrazioni la stima non era affidabile: da fermi lo trovi sotto l'ECG. La fascia deve essere ben stretta.
 
 ### Movimento nella sessione
 
@@ -151,13 +181,13 @@ L'accelerometro consuma di più la batteria della fascia. Se Android chiude l'ap
 
 ### Registrare ed esportare
 
-**Registra** salva i dati grezzi di tutti i sensori accesi, anche se cambi scheda; poi **Esporta CSV** crea un file per sensore con ora del telefono, tempo in ms e valori grezzi, un campione per riga. Con la H10 e l'accelerometro acceso c'è anche il file **Movimento**, una riga al secondo con attività, cadenza, passi, carico, impatti dei due lati, simmetria, oscillazione, inclinazione, salti e FC; l'attività è quella mostrata in quel momento, quindi segue il movimento di 2–4 s, mentre passi e salti sono nel secondo in cui avvengono. La registrazione resta in memoria finché non ne avvii un'altra o chiudi l'app. Se la fascia esce di portata i flussi ripartono da soli e i campioni persi sono indicati. I flussi si fermano quando esci dal Lab, salvo durante una registrazione, perché consumano la batteria della fascia.
+**Registra** salva i dati grezzi di tutti i sensori accesi, anche se cambi scheda; poi **Esporta CSV** crea un file per sensore con ora del telefono, tempo in ms e valori grezzi, un campione per riga. Con la H10 e l'accelerometro acceso c'è anche il file **Movimento**, una riga al secondo con attività, cadenza, passi, carico, impatti dei due lati, simmetria, oscillazione, inclinazione, salti e FC; l'attività è quella mostrata in quel momento, quindi segue il movimento di 2–4 s, mentre passi e salti sono nel secondo in cui avvengono. Con l'ECG acceso c'è anche il file **Battiti**, una riga per battito: ora, RR, tipo (regolare, anticipato, di forma diversa, disturbato), ampiezza, somiglianza con il battito medio e durate di QRS, PQ, QT e QTc in quel momento. La registrazione resta in memoria finché non ne avvii un'altra o chiudi l'app. Se la fascia esce di portata i flussi ripartono da soli e i campioni persi sono indicati. I flussi si fermano quando esci dal Lab, salvo durante una registrazione, perché consumano la batteria della fascia.
 
 Se la fascia era stata abbinata prima della versione 1.4, la prima volta scollegala e ricollegala con **Cerca un'altra**: Chrome deve autorizzare i dati grezzi.
 
 Serve a controllare la qualità del segnale, gli artefatti e gli RR. Non è un dispositivo medico e non va usato per diagnosi.
 
-I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG, accelerometro e memoria di una H10 (un giro di 60 s: fermo, cammino, corsa, cammino, tre salti) e i sensori di una Verity Sense.
+I formati dei dati seguono la documentazione pubblica di Polar (Polar BLE SDK). La demo simula ECG (con un'extrasistole ogni 47 battiti), accelerometro e memoria di una H10 (un giro di 60 s: fermo, cammino, corsa, cammino, tre salti) e i sensori di una Verity Sense.
 
 ## Atleti e tipi di allenamento
 
@@ -350,8 +380,9 @@ Per una coppia di fasce sulla stessa persona (con «stesso atleta» tutte le cop
 
 ## Consumo
 
-- Le parti che non si vedono non si ridisegnano: contagiri fermi nelle altre schede o fuori dallo schermo, grafici aggiornati solo mentre registri (dopo 15′ ogni 2 s, dopo un'ora ogni 5).
-- Le lancette ridisegnano solo la zona che attraversano, a 60 fotogrammi al secondo nelle corse ampie e 30 per un battito in più o in meno. L'ECG ridisegna solo la striscia intorno al pennino, circa un settimo del tracciato.
+- Le parti che non si vedono non si ridisegnano: contagiri fermi nelle altre schede o fuori dallo schermo, grafici del Lab solo quando sono in vista, schede ferme mentre un grafico o il display le copre a tutto schermo.
+- Durante una sessione i grafici si aggiornano ogni secondo (dopo 15′ ogni 2 s, dopo un'ora ogni 5) e solo quelli vicini allo schermo: gli altri si rifanno appena ci arrivi scorrendo.
+- Le lancette ridisegnano solo la zona che attraversano, a 60 fotogrammi al secondo nelle corse ampie e 30 per un battito in più o in meno. L'ECG ridisegna solo la striscia intorno al pennino; accelerometro, PPG, giroscopio e magnetometro aggiungono la parte nuova del tracciato e fanno scorrere il resto. La loro scala verticale si allarga subito se il segnale esce e si stringe solo quando avanza spazio, così i numeri a sinistra stanno fermi.
 - Aprendo una scheda si vede subito la scheda, poi i grafici uno dopo l'altro, a partire da quelli sullo schermo.
 - DFA α1 si calcola man mano durante la sessione, una fascia al secondo: aprendo **Grafici › HRV** o fermando la sessione i conti sono già fatti.
 
