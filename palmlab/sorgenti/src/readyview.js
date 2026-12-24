@@ -30,7 +30,7 @@
   };
   const tag = q => `<button class="tag ${LEV[q.level][1]}" data-go="ready" aria-label="Readiness ${q.score} su 100, ${LEV[q.level][0].toLowerCase()}. Apri i dettagli"><i></i>Readiness ${q.score}</button>`;
   /* non c'è ancora tutto: dice che cosa manca, senza numero */
-  const wait = q => `<button class="tag info" data-go="ready"><i></i>Readiness: ${q.miss.length ? (q.miss.length > 1 ? 'mancano ' : 'manca ') + esc(list(q.miss)) : 'poche sedute'}</button>`, any = q => !q ? '' : q.n ? tag(q) : wait(q);
+  const wait = q => `<button class="tag info" data-go="ready" aria-label="Readiness non disponibile: ${q.miss.length ? (q.miss.length > 1 ? 'mancano ' : 'manca ') + esc(list(q.miss)) : 'poche sedute'}. Apri i dettagli"><i></i>Readiness –</button>`, any = q => !q ? '' : q.n ? tag(q) : wait(q);
   /* Live: lo squat mostra la readiness; gli altri esercizi la migliore della serie contro le sedute allo stesso carico */
   const old = A.readyLab;
   A.readyLab = set => { if (R.kind(A.exercise(set.exerciseId)) !== 'squat') return old(set); return any(A.rdToday(set.athleteId)); };
