@@ -103,7 +103,19 @@ Contano anche le serie fatte da stanchi; non contano le ripetizioni escluse e qu
 
 ### Un RM per ogni ROM
 
-Ogni stima usa solo serie con la stessa ROM (mediana delle ripetizioni valide). In **Profilo** scegli la ROM; **RM per ROM** mette in tabella e in grafico 1RM, 4RM, 6RM, 8RM e 10RM a 600, 500, 400 mm e così via, con passo di 100 o 50 mm. «500 mm» comprende le serie da 450 a 549 mm. In **Live** vale la ROM della serie in corso ± mezzo passo; in **Storico** quella principale della seduta. A una ROM mai provata non c'è stima. La MVT resta quella dell'esercizio: a corsa molto ridotta la velocità di cedimento può essere diversa, quindi lì l'RPE è più affidabile.
+Ogni stima usa solo serie con la stessa ROM (mediana delle ripetizioni valide). In **Profilo** scegli la ROM; **RM per ROM** mette in tabella e in grafico 1RM, 4RM, 6RM, 8RM e 10RM a 600, 500, 400, 300 mm e così via, con passo di 100 o 50 mm. Scegli tu quali ROM e quali RM (da 1 a 12) vedere e in che forma: una linea per RM, una linea per ROM o barre. In **Altre ROM e fonti** aggiungi una ROM qualsiasi, per esempio 350 mm. La scelta resta salvata. «500 mm» comprende le serie da 450 a 549 mm. In **Live** vale la ROM della serie in corso ± mezzo passo; in **Storico** quella principale della seduta. 
+
+A una ROM senza serie utili il valore è segnato «stima» (punto vuoto, riga tratteggiata). Tra due ROM provate si interpola sui tuoi valori; fuori si parte dalla ROM più vicina e si usa il rapporto medio tra gli 1RM degli studi:
+
+| Esercizio | 1RM medio (corsa) | Fonte |
+|---|---|---|
+| Squat | 87,3 kg (639 mm), 94,3 (540), 131,4 (364) | Martínez-Cava et al., 2019, doi 10.1080/02640414.2018.1544187 |
+| Panca | 77,8 kg (433 mm), 90,9 (296), 111,8 (148) | Martínez-Cava et al., 2019, J Sports Sci Med 18:645–652 |
+| Stacco | 191,7 kg da terra, 226,0 da 2,5 cm sopra la rotula | Gillingham et al., 2023, doi 10.1519/JSC.0000000000004342 |
+
+Per lo squat sotto i 364 mm si prosegue con la stessa pendenza, senza dati che la confermino. Lo studio sullo stacco non riporta le corse: i circa 300 mm di differenza sono un'approssimazione. Sono medie di gruppo, quindi valori indicativi: una o due serie a quella ROM li sostituiscono. Per gli altri esercizi si stimano solo le ROM comprese tra due provate.
+
+ La MVT resta quella dell'esercizio: a corsa molto ridotta la velocità di cedimento può essere diversa, quindi lì l'RPE è più affidabile.
 
 ### 1RM, 4RM, 6RM, 8RM e 10RM dal calo di velocità
 
@@ -199,7 +211,7 @@ Ogni grafico compare quando ci sono i dati che gli servono.
 
 La sezione **Readiness** confronta tre test di oggi con lo storico dell'atleta: miglior CMJ, miglior SJ e prima ripetizione di squat. **Servono tutti e tre nello stesso giorno**: se ne manca uno l'indice non esce, e PalmLab dice quale manca. Lo stacco non conta.
 
-Serve uno storico: ognuno dei tre ha bisogno di almeno tre sedute precedenti in 90 giorni. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
+Serve uno storico: CMJ e SJ hanno bisogno di almeno tre sedute precedenti in 90 giorni, allo squat ne basta una. Con poche sedute di squat il suo scarto è meno preciso, quindi pesa meno. Se oggi hai usato carichi lontani da quelli in storico il confronto si fa lo stesso (fino a circa il doppio), con un margine d'errore che cresce con la distanza. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
 
 ### Che cosa legge
 

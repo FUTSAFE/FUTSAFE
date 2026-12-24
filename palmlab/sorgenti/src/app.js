@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.3', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.4', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -30,7 +30,7 @@
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', romStep: 100, romSel: {}, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
+    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', romStep: 100, romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));

@@ -1,5 +1,5 @@
 /* PalmLab · readiness: miglior CMJ, miglior SJ e prima ripetizione di squat di oggi contro lo storico dello stesso atleta.
-   Servono tutti e tre nella stessa giornata, ognuno con almeno tre sedute alle spalle: se ne manca uno non c'è indice.
+   Servono tutti e tre nella stessa giornata, i salti con almeno tre sedute alle spalle, lo squat con almeno una: se ne manca uno non c'è indice.
 
    Un valore per indicatore e per giorno:
      salti   il migliore della giornata, senza carico, stesso strumento. Vale la prima mezz'ora di test:
@@ -17,7 +17,7 @@
 (function (G) {
   'use strict';
   const PL = G.PL, { U, S, J } = PL, DAY = 864e5;
-  const R = PL.R = { MIN: 3, WIN: 90 * DAY, KEEP: 20, NU: 4, RHO: 0.5, SJ: 0.035, SV: 0.04, TJ: 18e5, TL: 54e5 };
+  const R = PL.R = { MIN: 3, MINL: 1, WIN: 90 * DAY, KEEP: 20, NU: 4, RHO: 0.5, SJ: 0.035, SV: 0.04, TJ: 18e5, TL: 54e5 };
 
   R.kind = ex => {
     const n = (ex && ex.name || '').toLowerCase();
@@ -111,11 +111,11 @@
   /* con un carico solo in tutto lo storico: pendenza dell'equazione generale in quel punto */
   const eqSlope = (eq, metric, p) => { const pc = PL.pct1RM(eq, metric, p.v); if (!(pc > 20 && pc < 98)) return NaN; const b = (PL.eqVel(eq, metric, pc + 2) - PL.eqVel(eq, metric, pc - 2)) / (0.04 * p.load / (pc / 100)); return b < 0 ? b : NaN; };
   /* velocità di una giornata a un carico: misurata, interpolata tra due carichi o prolungata di poco (20%, almeno 10 kg) */
-  R.vAt = (r, L, b) => {
+  R.vAt = (r, L, b, lim = 0.2) => {
     let lo = null, hi = null; for (const p of r) { if (p.load <= L + 1e-6) lo = p; if (!hi && p.load >= L - 1e-6) hi = p; }
     if (lo && hi) return hi.load - lo.load < 1e-6 ? lo.v : lo.v + (hi.v - lo.v) * (L - lo.load) / (hi.load - lo.load);
     const q = lo || hi; if (!q) return NaN; const d = L - q.load;
-    return Math.abs(d) <= Math.max(10, 0.2 * L) + 1e-6 ? q.v + b * d : NaN;
+    return Math.abs(d) <= Math.max(10, lim * L) + 1e-6 ? q.v + b * d : NaN;
   };
   /* prima ripetizione di oggi per un esercizio: x e m sono velocità medie sugli stessi carichi */
   R.lift = (days, i, ex, o) => {
@@ -125,15 +125,17 @@
     if (!days[i].imp) { const own = H.filter(q => !q.imp); if (own.length >= R.MIN) H = own; }
     const rs = H.map(q => q.ex[ex.id]), top = T[T.length - 1];
     let b = R.slope(rs); if (!U.isNum(b)) b = R.slope([T]); if (!U.isNum(b)) b = eqSlope(ex.eq, o.metric, top);
-    const cand = T.map(p => { const v = rs.map(r => R.vAt(r, p.load, b)); return { p, v, n: v.filter(U.isNum).length, w: p.v > 1 ? 0.5 : 1 }; }).filter(c => c.n).sort((a, q) => q.n - a.n || q.p.load - a.p.load);
+    /* se nessuna seduta ha carichi vicini si va più lontano, fino al 50%, e l'errore cresce con la distanza (15% della pendenza) */
+    const look = lim => T.map(p => { const v = rs.map(r => R.vAt(r, p.load, b, lim)); return { p, v, n: v.filter(U.isNum).length, w: p.v > 1 ? 0.5 : 1 }; }).filter(c => c.n).sort((a, q) => q.n - a.n || q.p.load - a.p.load);
+    let cand = look(0.2), far = 0; if (!cand.length && (cand = look(0.5)).length) far = 0.15 * Math.abs(b) * S.mean(cand.map(c => Math.min(...rs.flat().map(p => Math.abs(p.load - c.p.load)))));
     const out = { id: ex.id, x: top.v, b: cand.length ? cand[0].n : 0, unit: 'm/s', loads: [top.load], slope: b };
-    if (out.b < R.MIN) return out;
+    if (out.b < R.MINL) return out;
     /* solo carichi che hanno quasi le stesse sedute alle spalle: così ogni seduta si confronta sullo stesso gruppo di carichi */
     const use = []; let on = null;
-    for (const c of cand) { const k = rs.map((_, h) => (!on || on[h]) && U.isNum(c.v[h])), n = k.filter(Boolean).length; if (!on || n >= Math.max(R.MIN, 0.6 * on.filter(Boolean).length)) { on = k; use.push(c); } }
+    for (const c of cand) { const k = rs.map((_, h) => (!on || on[h]) && U.isNum(c.v[h])), n = k.filter(Boolean).length; if (!on || n >= Math.max(R.MINL, 0.6 * on.filter(Boolean).length)) { on = k; use.push(c); } }
     const W = S.sum(use.map(c => c.w)), at = f => S.sum(use.map(c => c.w * f(c))) / W, xs = rs.map((_, h) => h).filter(h => on[h]).map(h => at(c => c.v[h]));
-    const q = R.base(xs, R.SV, o.N), x = at(c => c.p.v);
-    return Object.assign(out, { x, b: xs.length, m: q.m, s: q.s, z: (x - q.m) / q.se, loads: use.map(c => c.p.load).sort((a, c) => a - c), kg: U.isNum(b) ? (x - q.m) / b : NaN });
+    const q = R.base(xs, R.SV, o.N), se = Math.hypot(q.se, far), x = at(c => c.p.v);
+    return Object.assign(out, { x, b: xs.length, m: q.m, s: q.s, z: (x - q.m) / se, loads: use.map(c => c.p.load).sort((a, c) => a - c), kg: U.isNum(b) ? (x - q.m) / b : NaN });
   };
 
   /* ---------- indice ---------- */

@@ -53,8 +53,8 @@
         <div class="fld"><span>Velocità</span>${segHtml('pMet', [['mv', 'MV'], ['mpv', 'MPV']], met)}</div>
       </div>
       <div class="blk"><div class="blk-h"><div><h3>Carico e velocità</h3><p>${one ? 'Con un carico solo: l’equazione generale dell’esercizio, riportata sul tuo 1RM stimato. Con un secondo carico compare la tua retta.' : 'Per ogni carico la ripetizione più veloce; retta dei minimi quadrati con banda di previsione al 95%.'} ${U.isNum(ex.mvt) ? '' : 'Imposta la MVT dell’esercizio in Altro per stimare l’1RM.'}</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="chart" id="pLV"></div><div class="tbl${open ? ' open' : ''}" id="pPts"></div></div>
-      <div class="two"><div class="blk" id="pRM"></div><div class="blk hide" id="pRMt"></div></div>
       <div class="blk hide" id="pROM"></div>
+      <div class="two"><div class="blk" id="pRM"></div><div class="blk hide" id="pRMt"></div></div>
       <div class="two"><div class="blk" id="p1RM"></div><div id="pStats"></div></div>
       <div class="blk" id="pPow"></div>
       <div class="two"><div class="blk" id="pTargets"></div><div class="blk" id="pHist"></div></div>

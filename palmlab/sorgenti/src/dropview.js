@@ -81,16 +81,63 @@
 
   /* ---------- un RM per ogni ROM ----------
      Per ogni classe di ROM le stesse stime, fatte solo con le serie di quella corsa */
-  X.romRows = (ex, athId, src, prev) => X.roms(setsOf(src, ex.id, athId)).map(q => {
-    const rg = X.romClass(q.c), sets = setsOf(src, ex.id, athId, rg), est = X.estimate(ex, athId, src, prev, null, rg), m = rmMain(est, X.drops(ex, athId, src, rg).filter(d => D.good(d.c)).map(d => d.c), ex, sets[sets.length - 1].bodyMass);
-    return Object.assign(q, { m: m.main });
-  });
-  const RT = [1, 4, 6, 8, 10];
-  X.romTab = (rows, cur) => `<div class="scroll" tabindex="0"><table class="dt rmt rom"><thead><tr><th>ROM mm</th>${RT.map(k => `<th class="n">${k}RM</th>`).join('')}<th class="n">Serie</th></tr></thead><tbody>${rows.map(q => `<tr><td class="k"${cur === q.c ? ' style="color:var(--acc)"' : ''}>${q.c}</td>${RT.map(k => `<td class="n ${k === 1 ? 'k' : 'k2'}">${q.m ? (q.m.low ? '≥ ' : '') + kg(q.m.f(k).kg) : '–'}</td>`).join('')}<td class="n">${q.n}</td></tr>`).join('')}</tbody></table></div>`;
-  X.romChart = (el, rows) => {
-    const q = rows.filter(r => r.m).sort((a, b) => a.med - b.med), xs = q.map(r => r.med), pad = Math.max(20, (xs[xs.length - 1] - xs[0]) * 0.08), val = q.map(r => RT.map(k => r.m.f(k)));
-    C.xy(el, { h: 270, series: RT.map((k, j) => ({ type: 'line', marks: true, r: 5, w: 2, name: k + 'RM', color: A.ordinal(RT.length - 1 - j, RT.length), end: k + 'RM', pts: q.map((r, i) => [r.med, val[i][j].kg]) })), x: { min: xs[0] - pad, max: xs[xs.length - 1] + pad, ticks: xs.filter((x, i) => !i || x - xs[i - 1] > (xs[xs.length - 1] - xs[0]) * 0.12), fmt: v => U.int(v), unit: 'mm di ROM' }, y: {},
-      tipX: x => { const i = xs.indexOf(x); return RT.map((k, j) => ({ v: kg(val[i][j].kg) + ' kg', l: k + 'RM' })).concat([{ v: q[i].n === 1 ? 'una serie' : q[i].n + ' serie' }]); }, aria: 'Carico per 1, 4, 6, 8 e 10 ripetizioni massime a ogni ROM' });
+  const kindOf = ex => ex.eq === 'bench' || /panca|bench/i.test(ex.name) ? 'bench' : whole(ex) ? null : PL.R.kind(ex);
+  const oneRom = (ex, athId, src, prev, c) => {
+    const rg = X.romClass(c), sets = setsOf(src, ex.id, athId, rg).filter(x => PL.setRom(x) > 0); if (!sets.length) return null;
+    const est = X.estimate(ex, athId, src, prev, null, rg), m = rmMain(est, X.drops(ex, athId, src, rg).filter(d => D.good(d.c)).map(d => d.c), ex, sets[sets.length - 1].bodyMass).main;
+    return { c, n: sets.length, med: S.median(sets.map(x => PL.setRom(x))), m };
+  };
+  /* ROM misurate, e quelle di want ricavate dalle altre: { c, n, med, m, from } */
+  X.romRows = (ex, athId, src, prev, want = []) => {
+    const cs = X.roms(setsOf(src, ex.id, athId)).map(q => q.c), real = cs.map(c => oneRom(ex, athId, src, prev, c)).filter(q => q && q.m), base = real.map(q => ({ x: q.med, f: q.m.f, low: q.m.low, c: q.c })); if (!base.length) return [];
+    const kind = kindOf(ex), row = c => {
+      const q = real.find(r => r.c === c) || (cs.includes(c) ? null : oneRom(ex, athId, src, prev, c)), e = !q || !q.m || q.m.low ? D.romEst(base.filter(r => r.c !== c), c, kind) : null;
+      /* una ROM con solo valori minimi si completa con quelle dove la stima è più solida */
+      if (q && q.m && !(e && !e.low && e.f(1).kg > q.m.f(1).kg)) return q; return e ? { c, n: q ? q.n : 0, med: c, m: { f: e.f, low: e.low }, from: e.from } : null;
+    };
+    return [...new Set(cs.concat(want))].sort((a, b) => b - a).map(row).filter(Boolean);
+  };
+  const RK = [1, 2, 3, 4, 5, 6, 8, 10, 12], RT = X.RMS;
+  /* ROM da mostrare se non si è scelto niente: dalla più lunga misurata fino a 300 mm */
+  X.romWant = (ex, sets) => { const cs = X.roms(sets).map(q => q.c), st = A.set.romStep || 100, top = Math.max(...cs, 300), out = []; for (let c = 300; c <= top; c += st) out.push(c); return kindOf(ex) ? out : []; };
+  const src1 = q => q.from ? 'stimata da ' + q.from.map(x => U.int(x)).join(' e ') + ' mm' : q.n === 1 ? 'una serie' : q.n + ' serie';
+  X.romTab = (rows, cur, ks = RT) => `<div class="scroll" tabindex="0"><table class="dt rmt rom"><thead><tr><th>ROM mm</th>${ks.map(k => `<th class="n">${k}RM</th>`).join('')}<th class="n">Serie</th></tr></thead><tbody>${rows.map(q => `<tr${q.from ? ' class="est"' : ''}><td class="k"${cur === q.c ? ' style="color:var(--acc)"' : ''}>${q.c}</td>${ks.map((k, i) => `<td class="n ${i ? 'k2' : 'k'}">${q.m.low ? '≥ ' : ''}${kg(q.m.f(k).kg)}</td>`).join('')}<td class="n">${q.from ? 'stima' : q.n}</td></tr>`).join('')}</tbody></table></div>`;
+  /* tre viste: v 'rom' (una linea per RM), 'rm' (una linea per ROM), 'bar' (barre) */
+  X.romChart = (el, rows, ks = RT, v = 'rom') => {
+    const q = [...rows].sort((a, b) => a.c - b.c), val = q.map(r => ks.map(k => r.m.f(k).kg)), n = q.length, K = ks.length, est = q.some(r => r.from), real = q.some(r => !r.from), aria = `Carico per ${ks.map(k => k + 'RM').join(', ')} a ${q.map(r => r.c + ' mm').join(', ')}`;
+    const legend = est && real ? [{ name: 'Dalle tue serie', color: 'var(--ink)', type: 'dot' }, { name: 'Stimata', color: 'var(--ink)', type: 'dot', hollow: true }] : null, hue = (i, m) => A.ordinal(m - 1 - i, m);
+    if (v === 'bar') { C.bars(el, { h: 270, xlab: K * n <= 24, groups: [...q].reverse().map((r, i) => ({ label: r.c + ' mm', short: String(r.c), tiny: String(r.c), bars: ks.map((k, j) => ({ v: val[n - 1 - i][j], x: k, fill: hue(j, K), hollow: !!r.from, label: K * n <= 8 ? kg(val[n - 1 - i][j]) : '', tip: [{ v: kg(val[n - 1 - i][j]) + ' kg', l: k + 'RM a ' + r.c + ' mm' }, { v: src1(r) }] })) })), glab: true, y: {}, legend: est && real ? [{ name: 'Dalle tue serie', color: 'var(--ink)' }, { name: 'Stimata', color: 'var(--ink)', hollow: true }] : null, aria }); return; }
+    if (v === 'rm') { C.xy(el, { h: 290, legend, series: q.map((r, i) => ({ type: 'line', marks: true, r: 5, w: 2, dash: r.from ? '5 5' : '', name: r.c + ' mm', color: hue(n - 1 - i, n), end: r.c + ' mm', pts: ks.map((k, j) => [k, val[i][j], { off: !!r.from }]) })).reverse(), x: { min: ks[0] - 0.4, max: ks[K - 1] + 0.4, ticks: ks, fmt: k => k + 'RM' }, y: {}, tipX: x => { const j = ks.indexOf(x); return [...q].map((r, i) => ({ v: kg(val[i][j]) + ' kg', l: r.c + ' mm' + (r.from ? ', stimata' : '') })).reverse(); }, aria }); return; }
+    const lo = q[0].c, hi = q[n - 1].c, pad = Math.max(20, (hi - lo) * 0.08);
+    C.xy(el, { h: 290, legend, series: ks.map((k, j) => ({ type: 'line', marks: true, r: 5, w: 2, name: k + 'RM', color: hue(j, K), end: k + 'RM', pts: q.map((r, i) => [r.c, val[i][j], { off: !!r.from }]) })), x: { min: lo - pad, max: hi + pad, ticks: q.map(r => r.c).filter((x, i, a) => !i || x - a[i - 1] >= (hi - lo) * 0.11), fmt: x => U.int(x), unit: 'mm di ROM' }, y: {},
+      tipX: x => { const i = q.findIndex(r => r.c === x); return ks.map((k, j) => ({ v: kg(val[i][j]) + ' kg', l: k + 'RM' })).concat([{ v: src1(q[i]) }]); }, aria });
+  };
+  /* riquadro del Profilo: grafico e tabella con le ROM e le RM scelte */
+  X.romBox = (el, ex, who, src, prev, cur) => {
+    const V = A.set.rmv = Object.assign({ v: 'rom', ks: RT, roms: {}, mine: {} }, A.set.rmv), sets = setsOf(src, ex.id, who.id), st = A.set.romStep || 100, mine = V.mine[ex.id] || [], cs = X.roms(sets).map(q => q.c), kind = kindOf(ex), c0 = kind ? D.ROMS[kind].min : 300; if (!cs.length) { none(el); return; }
+    const grid = []; if (kind) for (let c = Math.ceil(c0 / st) * st; c <= Math.max(600, ...cs); c += st) grid.push(c);
+    const all = X.romRows(ex, who.id, src, prev, grid.concat(mine)); if (!all.length) { none(el); return; }
+    const opt = all.map(q => q.c), pick = (V.roms[ex.id] || cs.concat(X.romWant(ex, sets), mine)).filter(c => opt.includes(c)), on = pick.length ? pick : opt.slice(0, 1), rows = all.filter(q => on.includes(q.c)), ks = RK.filter(k => V.ks.includes(k)), est = rows.some(q => q.from);
+    const chips = (id, items, act) => `<div class="seg wrap" id="${id}" style="margin-bottom:12px">${items.map(([k, t]) => `<button data-k="${k}" aria-pressed="${act.includes(k)}">${t}</button>`).join('')}</div>`;
+    el.classList.remove('hide');
+    el.innerHTML = `<div class="blk-h"><div><h3>RM per ROM</h3><p>Carico in kg a ogni corsa del bilanciere. Scegli che cosa vedere</p></div></div>
+      <p class="cap">ROM (mm)</p>${chips('pcR', opt.map(c => [c, c]), on)}<p class="cap">Ripetizioni massime</p>${chips('pcK', RK.map(k => [k, k + 'RM']), ks)}
+      <div class="seg" id="pcV" style="margin-bottom:12px">${[['rom', 'Per ROM'], ['rm', 'Per RM'], ['bar', 'Barre']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${V.v === k}">${t}</button>`).join('')}</div>
+      <div class="chart" id="pROMc"></div>${X.romTab(rows, cur, ks)}
+      <p class="small" style="margin:6px 0 0">${st} mm di passo: ${cs[0]} mm vale da ${cs[0] - st / 2} a ${cs[0] + st / 2 - 1}.${est ? ' «Stima»: a quella ROM non hai serie utili; il valore viene dalla ROM più vicina e dal rapporto medio degli studi, o sta in mezzo a due ROM tue. È indicativo: bastano una o due serie a quella ROM per sostituirlo.' : ''}${rows.some(q => q.m.low) ? ' ≥: valore minimo, dalle sole ripetizioni fatte.' : ''}</p>
+      <details${X.romOpen ? ' open' : ''} id="pcO"><summary class="d" style="font-size:20px;font-weight:600;cursor:pointer">Altre ROM e fonti</summary>
+        <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end;margin:10px 0"><label class="fld"><span>ROM a scelta (mm)</span><input id="pcN" inputmode="numeric"></label><button class="b" id="pcA">Aggiungi</button><div class="fld"><span>Passo</span><div class="seg" id="pStep">${[100, 50].map(q => `<button data-k="${q}" aria-pressed="${q === st}">${q} mm</button>`).join('')}</div></div></div>
+        ${mine.length ? `<p class="small">Aggiunte da te: ${mine.map(c => `${c} mm <button class="x" data-rm="${c}" aria-label="Togli ${c} mm">togli</button>`).join(', ')}</p>` : ''}
+        <div class="hint" style="max-width:74ch"><p>${kind === 'dead' ? 'Stacco: 191,7 kg da terra e 226,0 kg da poco sopra il ginocchio. Lo studio non riporta le corse: la differenza di circa 300 mm è una mia approssimazione.' : kind === 'bench' ? 'Panca: 77,8 kg a 433 mm, 90,9 a 296, 111,8 a 148.' : kind ? 'Squat: 87,3 kg a 639 mm, 94,3 a 540, 131,4 a 364. Sotto i 364 mm si prosegue con la stessa pendenza, senza dati che la confermino.' : 'Per questo esercizio non ho dati su come cambia il carico con la ROM: compaiono solo le ROM provate e quelle in mezzo.'} Sono medie di gruppo: statura e tecnica spostano il rapporto.</p>
+        <ul class="src">${kind === 'dead' ? ref('Stacco parziale e completo (18 lottatori): Gillingham et al., 2023.', '10.1519/JSC.0000000000004342') : kind === 'bench' ? '<li>Panca a tre ROM (42 uomini): Martínez-Cava et al., 2019. J Sports Sci Med 18:645–652.</li>' : kind ? ref('Squat a tre profondità, con corsa del bilanciere: Martínez-Cava et al., 2019.', '10.1080/02640414.2018.1544187') : ''}</ul></div></details>`;
+    X.romChart($('#pROMc'), rows, ks, rows.length > 1 || V.v !== 'rom' ? V.v : 'rm');
+    const redo = () => { A.save(); X.romBox(el, ex, who, src, prev, cur); }, flip = (a, k) => a.includes(k) ? a.filter(x => x !== k) : a.concat(k), hit = (id, fn) => { $('#' + id).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.k); }; };
+    hit('pcR', k => { const a = flip(on, +k); if (a.length) { V.roms[ex.id] = a; redo(); } else A.toast('Almeno una ROM'); });
+    hit('pcK', k => { const a = flip(ks, +k); if (a.length) { V.ks = a; redo(); } else A.toast('Almeno un RM'); });
+    hit('pcV', k => { V.v = k; redo(); }); $('#pcO').ontoggle = e => { X.romOpen = e.target.open; };
+    hit('pStep', k => { A.set.romStep = +k; A.set.romSel = {}; V.roms = {}; A.save(); A.touch(); A.views.profile.render(); });
+    $('#pcA').onclick = () => { const c = Math.round(U.parseNum($('#pcN').value)); if (!(c >= 50 && c <= 1500)) { A.toast('Scrivi la ROM in mm, per esempio 350'); return; } if (opt.includes(c)) { V.roms[ex.id] = [...new Set(on.concat(c))]; redo(); return; } if (!X.romRows(ex, who.id, src, prev, [c]).some(q => q.c === c)) { A.toast('A ' + c + ' mm non posso stimare: serve una serie a quella ROM', 4500); return; } V.mine[ex.id] = mine.concat(c); V.roms[ex.id] = on.concat(c); redo(); };
+    el.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { const c = +b.dataset.rm; V.mine[ex.id] = mine.filter(x => x !== c); V.roms[ex.id] = on.filter(x => x !== c); if (!V.roms[ex.id].length) delete V.roms[ex.id]; redo(); }; });
   };
 
   /* ---------- Live ---------- */
@@ -104,10 +151,10 @@
     const show = cur.ok ? { set: s, d: cur } : c, mine = use && use.set.n === s.n;
     const tired = use && !use.fresh ? ' (non è la prima a questo carico: con la fatica escono un po’ bassi)' : '';
     const from = !main ? '' : main.low ? 'Carichi minimi, in kg' : main !== drop ? `Carichi stimati ${main.say}, in kg${RMT.some(k => main.f(k).up) && est.floor.c ? `, alzati a quanto dimostrano ${est.floor.c.d.n === 1 ? 'una ripetizione' : est.floor.c.d.n + ' ripetizioni'} ${load(est.floor.c.set, ex)}` : ''}` : mine ? 'Carichi stimati da questa serie, in kg' + tired : use ? `Carichi stimati dalla serie ${use.set.n}, in kg${use.fresh && use.set.load === s.load ? ` (la prima ${load(s, ex)}: le altre risentono della fatica)` : tired}` : '';
-    const past = A.memo('rom90|' + ex.id + '|' + s.athleteId, () => A.sessions.filter(q => (q.type || 'vbt') === 'vbt' && q.startedAt >= Date.now() - 90 * 864e5)), rows = X.romRows(ex, s.athleteId, past.concat([A.liveSess()]), null);
+    const past = A.memo('rom90|' + ex.id + '|' + s.athleteId, () => A.sessions.filter(q => (q.type || 'vbt') === 'vbt' && q.startedAt >= Date.now() - 90 * 864e5)), rows = X.romRows(ex, s.athleteId, past.concat([A.liveSess()]), null, X.romWant(ex, setsOf(past.concat([A.liveSess()]), ex.id, s.athleteId)));
     el.innerHTML = `<div class="blk-h"><div><h3>${TIT}${est.rg ? ' a ' + est.rg.r + ' mm di ROM' : ''}</h3><p>${esc(cur.ok ? fallText(s, cur, ex) : whyText(cur, ex) + (show ? ` Qui sotto la serie ${show.set.n}: cedimento stimato alla ripetizione ${at(show.d)}${fra(show.d)}.` : ''))}</p></div></div>
       ${show ? `<p class="cap">${mv()} in m/s, prolungata fino al cedimento</p><div class="chart" id="lFall"></div>` : ''}
-      ${main ? `<p class="cap" style="margin-top:${show ? 12 : 0}px">${esc(from)}</p><div class="chart" id="lRMc"></div>${X.rmTab(main, alt)}<p class="small" style="margin:6px 0 0">${main.low ? esc(lowText(main.c, ex)) : NOTE(drop, main.vel ? main : alt, ex)}</p>${rows.length > 1 ? `<p class="cap" style="margin-top:14px">Per ogni ROM, ultimi 90 giorni, in kg</p>${X.romTab(rows)}` : ''}` : show ? '<p class="small" style="margin:8px 0 0">Per i carichi la stima è ancora troppo larga: porta la serie più vicino al cedimento, o aggiungi un carico più alto.</p>' : ''}`;
+      ${main ? `<p class="cap" style="margin-top:${show ? 12 : 0}px">${esc(from)}</p><div class="chart" id="lRMc"></div>${X.rmTab(main, alt)}<p class="small" style="margin:6px 0 0">${main.low ? esc(lowText(main.c, ex)) : NOTE(drop, main.vel ? main : alt, ex)}</p>${rows.length > 1 ? `<p class="cap" style="margin-top:14px">Per ogni ROM, ultimi 90 giorni, in kg</p>${X.romTab(rows)}${rows.some(q => q.from) ? '<p class="small" style="margin:6px 0 0">«Stima»: nessuna serie utile a quella ROM, valore indicativo ricavato dalle altre.</p>' : ''}` : ''}` : show ? '<p class="small" style="margin:8px 0 0">Per i carichi la stima è ancora troppo larga: porta la serie più vicino al cedimento, o aggiungi un carico più alto.</p>' : ''}`;
     if (show) X.fall($('#lFall'), show.d);
     if (main) X.rmCurve($('#lRMc'), main, alt);
   };
@@ -116,15 +163,7 @@
   X.rmsProfile = (o) => {
     const { ex, at: who, src, all, est, rg, prev } = o, el = $('#pRM'), tr = $('#pRMt'), op = X.dropOpt(ex), has = op.vFail > 0, TR = TIT + (rg ? ` a ${rg.r} mm di ROM` : '');
     const ds = X.drops(ex, who.id, src, rg).filter(d => D.good(d.c)), cs = ds.map(d => d.c), { main, alt, drop, fl } = rmMain(est, cs, ex, who.mass);
-    /* tutte le ROM insieme */
-    const rom = $('#pROM'), rows = X.romRows(ex, who.id, src, prev), nr = rows.filter(q => q.m).length;
-    if (!nr) none(rom);
-    else {
-      rom.classList.remove('hide');
-      rom.innerHTML = `<div class="blk-h"><div><h3>RM per ROM</h3><p>Carico in kg a ogni corsa del bilanciere, solo con le serie fatte a quella ROM${nr < 2 ? '. Il grafico compare con serie ad almeno due ROM diverse' : ''}</p></div></div><div class="seg" id="pStep" style="margin-bottom:12px" role="group" aria-label="Passo della ROM">${[100, 50].map(q => `<button data-k="${q}" aria-pressed="${q === (A.set.romStep || 100)}">ogni ${q} mm</button>`).join('')}</div>${nr > 1 ? '<div class="chart" id="pROMc"></div>' : ''}${X.romTab(rows, rg && rg.r)}<p class="small" style="margin:6px 0 0">${rows[0].c} mm = da ${rows[0].c - (A.set.romStep || 100) / 2} a ${rows[0].c + (A.set.romStep || 100) / 2 - 1}. ROM della serie: mediana delle ripetizioni valide.${rows.some(q => q.m && q.m.low) ? ' ≥: valore minimo, dalle sole ripetizioni fatte.' : ''} A una ROM mai provata non c’è stima.</p>`;
-      if (nr > 1) X.romChart($('#pROMc'), rows);
-      $('#pStep').onclick = e => { const b = e.target.closest('button'); if (b) { A.set.romStep = +b.dataset.k; A.set.romSel = {}; A.save(); A.touch(); A.views.profile.render(); } };
-    }
+    X.romBox($('#pROM'), ex, who, src, prev, rg && rg.r);
     if (!main) { if (has && est.top) { el.classList.remove('hide'); el.innerHTML = `<div class="blk-h"><div><h3>${TR}</h3><p>Compaiono con una serie di almeno tre ripetizioni in cui la velocità concentrica cala del 10% o più.</p></div></div>`; } else none(el); }
     else {
       el.classList.remove('hide');

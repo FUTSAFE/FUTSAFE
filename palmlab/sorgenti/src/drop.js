@@ -106,6 +106,23 @@
     if (kg <= r.kg + 1e-9) return Object.assign({}, r, { lo: Math.min(kg, Math.max(r.lo, h)) });
     return Object.assign({}, r, { kg, lo: Math.min(kg, Math.max(r.lo, h, F ? F.lo : -Infinity)), hi: Math.max(r.hi, F ? F.hi : -Infinity, kg), up: true });
   };
+  /* ---------- da una ROM all'altra ----------
+     Quando a una corsa non ci sono serie, il carico si ricava dalla corsa più vicina con il rapporto medio degli studi: [mm, 1RM in kg]
+       squat   profondo, parallelo, mezzo: corsa misurata, stesse persone (Martínez-Cava et al., 2019)
+       panca   intera, 2/3, 1/3: corsa misurata, 42 uomini (Martínez-Cava et al., 2019)
+       stacco  da terra e da 2,5 cm sopra la rotula, 18 lottatori (Gillingham et al., 2023); le corse non sono riportate: circa 300 mm di differenza
+     min: corsa più corta accettata. Tra i punti il logaritmo del carico è lineare; fuori prosegue con l'ultima pendenza */
+  D.ROMS = { squat: { min: 250, p: [[639, 87.3], [540, 94.3], [364, 131.4]] }, bench: { min: 100, p: [[433, 77.8], [296, 90.9], [148, 111.8]] }, dead: { min: 200, p: [[550, 191.7], [250, 226.0]] } };
+  const lnAt = (p, x) => { let i = 1; while (i < p.length - 1 && x < p[i][0]) i++; const [a, u] = p[i - 1], [b, v] = p[i]; return Math.log(u) + (Math.log(v) - Math.log(u)) * (a - x) / (a - b); };
+  D.romRatio = (kind, from, to) => { const c = D.ROMS[kind]; return c && from >= c.min && to >= c.min ? Math.exp(lnAt(c.p, to) - lnAt(c.p, from)) : NaN; };
+  /* rows: ROM misurate { x: mm, f: k => { kg, lo, hi }, low }. Restituisce { f, from: [mm], low } per la corsa c, o null.
+     Tra due ROM misurate si interpola sui valori dell'atleta. Errore del rapporto: un terzo della sua ampiezza (scelta prudente, gli studi non lo riportano) */
+  D.romEst = (rows, c, kind) => {
+    const good = rows.filter(r => !r.low), src = (good.length ? good : rows).slice().sort((a, b) => a.x - b.x), up = src.find(r => r.x >= c), dn = [...src].reverse().find(r => r.x <= c);
+    if (up && dn && up !== dn) { const t = (c - dn.x) / (up.x - dn.x), mix = (a, b) => a > 0 && b > 0 ? Math.exp(Math.log(a) * (1 - t) + Math.log(b) * t) : a * (1 - t) + b * t; return { from: [dn.x, up.x], low: dn.low || up.low, f: k => { const a = dn.f(k), b = up.f(k); return { n: k, kg: mix(a.kg, b.kg), lo: mix(a.lo, b.lo), hi: mix(a.hi, b.hi), v: NaN }; } }; }
+    const b = up || dn, r = b ? D.romRatio(kind, b.x, c) : NaN; if (!(r > 0)) return null; const e = Math.abs(Math.log(r)) / 3;
+    return { from: [b.x], low: b.low, f: k => { const q = b.f(k), kg = q.kg * r; return { n: k, kg, lo: kg - Math.hypot((q.kg - q.lo) * r, kg * e), hi: kg + Math.hypot((q.hi - q.kg) * r, kg * e), v: NaN }; } };
+  };
   D.good = c => !!c && c.w <= D.WGOOD && c.d.N <= D.NGOOD;
 
   /* carico per k ripetizioni massime da più sedute: media pesata dei logaritmi. Peso: 1 / (errore² + 3%²), dove il 3% è quanto la forza cambia

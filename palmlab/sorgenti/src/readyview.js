@@ -75,9 +75,9 @@
     V.top(good, good === q && today, today && !q.n ? q : null); V.dev(good, o); V.trend(ser, o, per, D.some(d => d.t < from)); V.num(good); V.ind(D, known, from, o);
   };
   V.empty = (kinds, cnt, known) => {
-    const rows = known.map(id => [name(id), Math.min(cnt(id), R.MIN + 1), cnt(id)]), miss = ['CMJ', 'SJ', 'squat'].filter(k => !kinds.has(k));
-    $('#rTop').innerHTML = `<div class="empty"><p class="t">${known.length ? 'Ancora non basta' : 'Nessun dato'}</p><p>${FEW} Ognuno ha bisogno di almeno tre sedute alle spalle: l’indice può uscire dalla quarta.</p>
-      ${rows.length ? C.table([{ h: 'Indicatore' }, { h: 'Sedute negli ultimi 90 giorni', num: 1 }], rows.map(r => [r[0], r[2] + ' su ' + (R.MIN + 1)]), null, 'tw') : ''}
+    const rows = known.map(id => [name(id), isJ(id) ? R.MIN + 1 : R.MINL + 1, cnt(id)]), miss = ['CMJ', 'SJ', 'squat'].filter(k => !kinds.has(k));
+    $('#rTop').innerHTML = `<div class="empty"><p class="t">${known.length ? 'Ancora non basta' : 'Nessun dato'}</p><p>${FEW} Per CMJ e SJ servono almeno tre sedute alle spalle, per lo squat ne basta una.</p>
+      ${rows.length ? C.table([{ h: 'Indicatore' }, { h: 'Sedute negli ultimi 90 giorni', num: 1 }], rows.map(r => [r[0], r[2] >= r[1] ? r[2] + ', bastano' : r[2] + ' su ' + r[1]]), null, 'tw') : ''}
       ${rows.length && miss.length ? `<p class="small" style="margin-top:10px">Ancora da provare: ${esc(list(miss))}.</p>` : ''}
       <div class="row" style="margin-top:16px"><button class="b pri" data-go="jump">Vai ai salti</button>${V.ex ? '' : '<button class="b" id="rEx">Vedi un esempio</button>'}</div><p class="small" style="margin:14px 0 0">Hai già lo storico in FightTech? Importalo da Altro › Dati.</p></div>`;
     if ($('#rEx')) $('#rEx').onclick = () => demo(true);
@@ -87,10 +87,10 @@
     const ok = q.ms.filter(m => U.isNum(m.z)), hi = ok.filter(m => m.level === 3), lo = ok.filter(m => m.level < 2), days = Math.round((new Date(U.dayKey(Date.now())) - new Date(q.k)) / DAY);
     const when = now ? 'Oggi alle ' + U.time(q.t) : days === 1 ? 'Ieri' : 'Ultima valutazione: ' + U.date(q.t);
     const mix = hi.length && lo.length ? `Indicatori discordi: ${list(lo.map(m => low(m.id)))} sotto il solito, ${list(hi.map(m => low(m.id)))} sopra. Ripeti le prove prima di decidere.` : ADV[q.level];
-    const why = half && (half.miss.length ? `Oggi manca${half.miss.length > 1 ? 'no' : ''}: ${list(half.miss)}. La readiness esce solo con miglior CMJ, miglior SJ e prima ripetizione di squat.` : `Oggi ci sono tutti e tre, ma ${list(half.few.map(m => `${low(m.id)} ha ${m.b === 1 ? 'una seduta confrontabile' : m.b + ' sedute confrontabili'} alle spalle`))}: ne servono ${R.MIN}.`);
+    const why = half && (half.miss.length ? `Oggi manca${half.miss.length > 1 ? 'no' : ''}: ${list(half.miss)}. La readiness esce solo con miglior CMJ, miglior SJ e prima ripetizione di squat.` : `Oggi ci sono tutti e tre, ma ${list(half.few.map(m => `${low(m.id)} ha ${m.b === 1 ? 'una seduta confrontabile' : m.b + ' sedute confrontabili'} alle spalle`))}: per i salti ne servono ${R.MIN}, per lo squat una.`);
     $('#rTop').innerHTML = `${why ? `<div class="note-line"><span>${esc(why)}</span></div>` : ''}<div class="hero rd"><div><div class="lab hl">${esc(when)}</div><div class="big">${q.score}<span class="u">su 100</span></div></div>
       <div class="side"><span class="tag vl ${LEV[q.level][1]}"><i></i>${LEV[q.level][0]}</span><span class="lab">CMJ, SJ e squat</span></div></div>
-      <p class="lead">${esc(mix)}</p><p class="small">${now ? 'Oggi rendi' : 'Quel giorno rendevi'} meglio di circa ${q.score} tue giornate su 100.</p>`;
+      <p class="lead">${esc(mix)}</p><p class="small">${now ? 'Oggi rendi' : 'Quel giorno rendevi'} meglio di circa ${q.score} tue giornate su 100.${ok.some(m => !isJ(m.id) && m.b < R.MIN) ? ' Lo squat ha ancora poche sedute alle spalle: il suo scarto è meno preciso e pesa meno.' : ''}</p>`;
   };
   V.dev = (q, o) => {
     const ok = q.ms.filter(m => U.isNum(m.z)), el = $('#rDev'), lifts = ok.some(m => !isJ(m.id)); el.classList.remove('hide');
