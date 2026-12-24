@@ -72,7 +72,7 @@ La Polar H10 può registrare da sola, senza telefono vicino. Quando ne colleghi 
 
 Con più H10 un solo pulsante le avvia e le scarica tutte, ognuna per il suo atleta. Le fasce avviate insieme finiscono nella stessa sessione, anche se le scarichi in momenti diversi.
 
-**Copia di sicurezza.** Con l'interruttore acceso, ogni sessione avviata dal telefono viene registrata anche dalla fascia. Allo Stop PalmHR la scarica e riempie i secondi persi perché il telefono era lontano, il segnale disturbato o Android aveva chiuso l'app. I valori ricevuti in diretta non cambiano. Se allo Stop la fascia non è collegata, il recupero parte da solo appena torna; se la sessione si era interrotta sul telefono, PalmHR chiede se aggiungere anche quello che la fascia ha registrato dopo.
+**Copia di sicurezza.** Con l'interruttore acceso, ogni sessione avviata dal telefono viene registrata anche dalla fascia. Allo Stop PalmHR la scarica e riempie i secondi persi perché il telefono era lontano, il segnale disturbato o Android aveva chiuso l'app. I valori ricevuti in diretta non cambiano. Se allo Stop la fascia non è collegata, il recupero parte da solo appena torna; se la sessione si era interrotta sul telefono, PalmHR chiede se aggiungere anche quello che la fascia ha registrato dopo. Se nel frattempo hai eliminato la sessione dallo Storico, la copia viene scartata e la memoria della fascia si libera.
 
 **Polar Flow.** Polar non permette ad altre app di inviare allenamenti a Flow, quindi quelli scaricati qui restano in PalmHR. Per averli in entrambe le app avvia e ferma la registrazione da Flow; prima di sincronizzarla tocca **Controlla la memoria** e poi **Copia nello Storico**. PalmHR non cancella mai una registrazione fatta con un'altra app, salvo che tu lo chieda e confermi.
 
@@ -350,6 +350,8 @@ Ogni sessione terminata finisce nello **Storico** con i suoi indicatori, l'atlet
 - **Indicatori nel tempo**: HRR60 medio, picco su 5′, HRVT1 da DFA α1, intensità media e, con il movimento, HRex e rapporto esterno:interno di ogni sessione, con la tendenza.
 
 **Modifica** su una sessione cambia l'atleta di ogni fascia e il tipo di allenamento. Se cambi atleta, zone e carico si ricalcolano con il profilo del nuovo atleta; se cambi solo il tipo, resta il profilo salvato con la sessione.
+
+**Elimina** toglie la sessione dallo Storico e dal calcolo del carico. Se è quella aperta in quel momento si chiude anche in Live, Grafici e Zone. Una sessione eliminata non torna da sola, nemmeno dalla copia di sicurezza della fascia: ricompare solo se importi un archivio che la contiene.
 
 Le sessioni restano nella memoria del browser di quel telefono: **Esporta archivio** crea una copia di sicurezza in .json, **Importa archivio** la ricarica (anche su un altro telefono). Dalla prima sessione archiviata l'app chiede a Chrome di non cancellarle quando il telefono ha poco spazio; Chrome può non concederlo, e cancellando i dati del sito si perdono comunque. Riaprendo una sessione, le zone usano il profilo attuale dell'atleta associato, o quello salvato con la sessione se l'atleta è stato eliminato.
 

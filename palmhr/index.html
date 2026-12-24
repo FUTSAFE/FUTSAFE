@@ -40,7 +40,7 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 </script>
 <title>PalmHR – monitor FC</title>
 <meta name="application-name" content="PalmHR 1.18">
-<meta name="version" content="1.18.0">
+<meta name="version" content="1.18.1">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -1088,7 +1088,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.18 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.18.1 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -3831,7 +3831,7 @@ const L = i => LET[i];
 const sg = (v, d) => signed(v, d).replace('-', '−');   // segno meno tipografico, solo per l'interfaccia
 const STALE = 3000;
 const WINS = [60, 300, 600, 1800, 0];
-const K = {cfg: 'dualhr.cfg.v1', ses: 'dualhr.session.v1', dev: 'dualhr.devices.v1', mem: 'palmhr.mem.v1', run: 'palmhr.run.v1'};   // chiavi del nome precedente (DualHR): così i dati già salvati restano
+const K = {cfg: 'dualhr.cfg.v1', ses: 'dualhr.session.v1', dev: 'dualhr.devices.v1', mem: 'palmhr.mem.v1', run: 'palmhr.run.v1', gone: 'palmhr.gone.v1'};   // chiavi del nome precedente (DualHR): così i dati già salvati restano
 const ICON_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const ICON_EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 
@@ -5819,6 +5819,7 @@ async function memTake(list, copy) {
     if (g.none) { s.mem = {st: 'free'}; for (const n in memRecs()) if (memMine(s, memRecs()[n])) memNote(n); memShow(); toast('Nella fascia non ci sono registrazioni'); return null; }
     const own = g.info.own, r = memRecs()[g.name] || {};
     const clear = async () => { memNote(g.name, {done: true}); await memDo(i, 'Libero la memoria…', async () => { await ftpTry(i, ftpOp(FTP_DEL, g.path)); memNote(g.name); s.mem = {st: 'free'}; }); };
+    if (own && r.bk && isGone(g.info.id) && !(ses.state !== 'idle' && ses.startWall === g.info.id)) { await clear(); return null; }      // copia di una sessione eliminata dallo Storico: non torna
     if (!g.x.hr.some(validBpm)) {
       if (own) await clear(); else { s.mem = Object.assign({}, g, {st: 'file', x: null}); memShow(); }
       info('Registrazione vuota', 'La fascia non ha registrato battiti: forse non era indossata o gli elettrodi erano asciutti.');
@@ -6054,7 +6055,7 @@ async function strapBack() {
   if (sesAge() >= SES_OLD) {
     const old = ses;
     await archReady;
-    if (!arch.idx.some(r => r.id === old.startWall)) await archiveSession(old);
+    if (!arch.idx.some(r => r.id === old.startWall)) { if (isGone(old.startWall)) { if (ses === old) sesClose(); return; } await archiveSession(old); }
     if (ses !== old || !arch.idx.some(r => r.id === old.startWall)) return;                  // archivio non disponibile: resta a video
     ses = newSession(); store.del(K.ses); sessionChanged(); toast('La sessione precedente è nello Storico');
     return;
@@ -6062,11 +6063,11 @@ async function strapBack() {
   if (backAsk || !canContinue() || $('dlg').open) return;
   backAsk = true;
   dialog('Continuare la sessione?', 'Si è interrotta alle ' + new Date(ses.wall[ses.wall.length - 1]).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) + ', dopo ' + fmtDur(ses.activeMs) + '. Se continui, i totali ripartono da lì e ' + (Object.keys(memRecs()).some(n => memRecs()[n].bk && !memRecs()[n].done && memInfo(n).id === ses.startWall) ? 'il tempo perso si recupera allo Stop dalla memoria della fascia.' : 'il tempo perso resta segnato come dato mancante.'),
-    [{t: 'Nuova sessione', f: () => { archiveSession(ses); ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); }}, {t: 'Continua', f: continueSession, main: true}]);
+    [{t: 'Nuova sessione', f: () => { if (!isGone(ses.startWall)) archiveSession(ses); ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); }}, {t: 'Continua', f: continueSession, main: true}]);
 }
 function newSessionFlow() {
   ask('Nuova sessione?', 'La sessione ' + (ses.recovered ? 'interrotta' : 'terminata') + ' resta nello Storico, da cui puoi riaprirla.', 'Nuova sessione',
-    () => { archiveSession(ses); ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
+    () => { if (!isGone(ses.startWall)) archiveSession(ses); ses = newSession(); store.del(K.ses); startIfReady(); sessionChanged(); });
 }
 function continueSession() {
   if (!sensors.some(x => x.wanted)) { info('Nessuna fascia collegata', 'Ricollega la fascia con “Connetti”, poi continua la sessione. I secondi persi restano segnati come dati mancanti.'); return; }
@@ -7854,7 +7855,7 @@ const archReady = new Promise(r => { archDone = r; });
 async function archLoad() {
   try { arch.idx = await idb.all('idx'); arch.tests = await idb.all('hrv'); } catch (e) { arch.err = true; }
   arch.ready = true;
-  if (ses.state === 'stop' && ses.dt.length && !arch.idx.some(r => r.id === ses.startWall)) await archiveSession(ses);
+  if (ses.state === 'stop' && ses.dt.length && !arch.idx.some(r => r.id === ses.startWall)) { if (isGone(ses.startWall)) sesClose(); else await archiveSession(ses); }
   if (arch.idx.length) keepStore();
   archDone();
   renderHist();
@@ -7866,13 +7867,31 @@ async function archiveSession(s) {
   if (!s || !s.dt || !s.dt.length || !s.startWall) return false;
   return archivePut(s, CHS.map(i => clone(zones(i))), sesSame());
 }
+/* Sessioni eliminate dallo Storico (le ultime 200): l'app non le rimette da sola, né riaprendosi né dalla copia di sicurezza della fascia. */
+const goneIds = () => { const l = store.get(K.gone, []); return Array.isArray(l) ? l : []; }, isGone = id => goneIds().includes(id);
+function goneSet(id, on) { const l = goneIds(); if (l.includes(id) === on) return; store.set(K.gone, on ? l.concat(id).slice(-200) : l.filter(x => x !== id)); }
+/* Chiude la sessione terminata rimasta aperta: Live, Grafici e Zone tornano vuote. */
+function sesClose() { clearTimeout(archT); archT = 0; ses = newSession(); store.del(K.ses); sessionChanged(); }
+let archLock = Promise.resolve();                                          // una scrittura alla volta: un salvataggio in corso non può finire dopo un'eliminazione
+const archJob = f => archLock = archLock.catch(() => {}).then(f);
+/* Toglie una sessione dai due archivi in un'unica operazione: o spariscono tutti e due o nessuno. */
+const archDrop = id => archJob(async () => {
+  const db = await idb.open();
+  await new Promise((res, rej) => {
+    const t = db.transaction(['ses', 'idx'], 'readwrite'), q = t.objectStore('idx').openCursor();
+    t.objectStore('ses').delete(id);
+    q.onsuccess = () => { const c = q.result; if (!c) return; if (c.key === id || (c.value && c.value.id === id)) c.delete(); c.continue(); };
+    t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error);
+  });
+});
 /* Scrive una sessione nello Storico col suo riepilogo; true se è andata. */
 async function archivePut(s, prof, same) {
   if (arch.err) return false;
   const rec = {v: 1, id: s.startWall, t: s.startWall, same, prof, s: clone(sesPack(s))};
   const ix = idxOf(rec.id, s, same, prof);
-  try { await idb.set(rec.id, rec, 'ses'); await idb.set(rec.id, ix, 'idx'); }
+  try { await archJob(async () => { await idb.set(rec.id, rec, 'ses'); await idb.set(rec.id, ix, 'idx'); }); }
   catch (e) { toast('Archivio non disponibile su questo browser: esporta i dati dalla scheda Zone'); return false; }
+  goneSet(rec.id, false);
   arch.idx = arch.idx.filter(r => r.id !== ix.id).concat([ix]);
   keepStore();
   if (tab === 'hist') renderHist();
@@ -7898,9 +7917,11 @@ async function openArchived(id) {
   toast('Aperta la sessione del ' + fmtIt(ses.startWall) + (known ? ' · zone con il profilo attuale dell’atleta' : ' · zone con il profilo salvato nella sessione'));
 }
 function deleteArchived(id) {
-  const r = arch.idx.find(x => x.id === id);
-  ask('Eliminare la sessione?', 'La sessione del ' + fmtIt(id) + (r ? ' (' + fmtDur(r.dur) + ')' : '') + ' verrà tolta dallo Storico e dal calcolo del carico. Non si può annullare.', 'Elimina', async () => {
-    try { await idb.del(id, 'ses'); await idb.del(id, 'idx'); } catch (e) { toast('Eliminazione non riuscita'); return; }
+  const r = arch.idx.find(x => x.id === id), open = () => ses.state === 'stop' && ses.startWall === id;
+  ask('Eliminare la sessione?', 'La sessione del ' + fmtIt(id) + (r ? ' (' + fmtDur(r.dur) + ')' : '') + ' verrà tolta dallo Storico e dal calcolo del carico.' + (open() ? ' È quella aperta adesso: sparisce anche da Live, Grafici e Zone.' : '') + ' Non si può annullare.', 'Elimina', async () => {
+    if (open()) sesClose();                                    // altrimenti alla prossima apertura tornerebbe nello Storico
+    goneSet(id, true);
+    try { await archDrop(id); } catch (e) { goneSet(id, false); toast('Eliminazione non riuscita'); return; }
     arch.idx = arch.idx.filter(x => x.id !== id); renderHist();
   });
 }
@@ -7924,7 +7945,7 @@ async function importArchive(e) {
     if (!s2 || !Array.isArray(rec.prof) || !rec.prof.length || rec.prof.length > CH || rec.prof.some(z => z && validateProfile(Object.assign(defaultProfile(), z)))) continue;
     const prof = CHS.map(k => Object.assign(defaultProfile(), rec.prof[k] || rec.prof[0])), same = !!rec.same, id = s2.startWall;
     const ix = idxOf(id, s2, same, prof);
-    try { await idb.set(id, {v: 1, id, t: id, same, prof, s: clone(sesPack(s2))}, 'ses'); await idb.set(id, ix, 'idx'); ns++; } catch (err) { break; }
+    try { await idb.set(id, {v: 1, id, t: id, same, prof, s: clone(sesPack(s2))}, 'ses'); await idb.set(id, ix, 'idx'); goneSet(id, false); ns++; } catch (err) { break; }
   }
   for (const t of Array.isArray(o.hrv) ? o.hrv : []) {
     if (!t || !Number.isFinite(t.id) || !Number.isFinite(t.ln) || typeof t.athlete !== 'string') continue;
@@ -10690,7 +10711,7 @@ if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluet
 /* ---------- aggiornamenti e spazio ----------
    La pagina si apre dalla copia sul telefono. Se il service worker trova una versione nuova la scarica e avvisa: se nessuno ha ancora toccato lo
    schermo la pagina si ricarica da sola, altrimenti compare un avviso, mai durante una sessione. Alla prossima apertura la versione nuova c'è comunque. */
-const APP_V = '1.18.0';
+const APP_V = '1.18.1';
 let updV = '', touched = false;
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = true; }, {capture: true, once: true});
 const busyNow = () => keepNeed() || !!htest || sensors.some(s => s.wanted);
