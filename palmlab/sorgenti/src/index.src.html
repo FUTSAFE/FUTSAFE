@@ -125,6 +125,8 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 18px;padding:10px 0 14px;border-bottom:1px solid var(--line)}
 .big{font:600 clamp(110px,var(--W)*.33,200px)/.78 var(--disp);letter-spacing:-.01em;white-space:nowrap}
+/* le righe di un carattere così grande sporgono, invisibili, sopra i comandi vicini: il tocco le attraversa */
+.big,.hero .lab,h2{pointer-events:none}
 .big .u{font-size:26px;font-weight:500;letter-spacing:0;color:var(--ink2);margin-left:8px}
 .hero .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right;padding-bottom:6px}
 .hero .lab{font:500 19px/1.1 var(--disp);color:var(--ink2)}
@@ -134,7 +136,7 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 /* salti in corso: atleta e test, poi subito il risultato */
 #v-jump.num{display:flex;flex-direction:column}#v-jump.num>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#v-jump.num>*:not(.ctx,.hb){order:1}}
 /* di traverso il numero viene per primo e prende tutto lo schermo; i pulsanti stanno sotto i dati di fianco, non sopra il numero */
-@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.ctx{padding:4px 0 8px}.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr) 136px;gap:8px 14px}.ctx.lv .pair{display:contents}.toast{bottom:14px}.view>h2:not(.vh){font-size:30px;margin:6px 0 4px}
+@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.ctx{padding:4px 0 8px}.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr) 136px;gap:8px 14px}.ctx.lv .pair{display:contents}.toast{bottom:14px}:root:has(.num:not(.hide)) .toast{left:calc(86px + env(safe-area-inset-left) + var(--pad));transform:none;max-width:calc(100% - 312px - 2*var(--pad))}.view>h2:not(.vh){font-size:30px;margin:6px 0 4px}
 .num{display:grid;grid-template-columns:minmax(0,1fr)}.num>*{grid-column:1}.num>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.num>.hb{grid-row:1}
 .num .hero{min-height:calc(var(--H) - 49px);align-items:start;padding:7px 0 10px}.num .hero .side{gap:5px;padding-top:2px}.num .big{margin-top:7px;font-size:min((var(--H) - 98px)/.78,(var(--W) - 86px - 2*var(--pad) - 226px)/var(--r))}
 .num>.actions{grid-row:1;align-self:end;justify-self:end;position:static;flex-direction:column;gap:7px;background:none;padding:0 0 10px}.num>.actions .b{min-height:38px}}
@@ -234,8 +236,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .sheet .in{padding:18px 18px 16px;overflow:auto}
 .sheet h3{font-size:30px;margin-bottom:8px}
 .sheet .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:14px}
-.toast{position:fixed;left:50%;bottom:86px;width:max-content;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
+.toast{position:fixed;left:50%;bottom:86px;width:max-content;box-shadow:0 0 0 3px var(--bg);cursor:pointer;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
 @media (min-width:1000px){.toast{bottom:24px}}
+.say{flex:1 0 100%;margin:0;font:500 19px/1.2 var(--disp);color:var(--crit-ink)}.foot.stk .say{position:absolute;left:0;right:0;bottom:100%;background:var(--bg);border-top:1px solid var(--line);padding:10px 18px}
 /* carattere largo caricato dall'utente (vedi A.fitBig): su telefono le scritte si riducono, così stanno tutte */
 @media (max-width:479px){.wf .seg.g3{display:flex}.wf .seg button,.wf .seg.g3 button{font-size:15.5px;padding:0 8px}.wf .logo{font-size:19px}.wf .dv{font-size:13px;padding:0 6px}.wf .b{font-size:16px;padding:0 10px}.wf nav.tabs button{font-size:14.5px;padding-left:0;padding-right:0}.wf .hero .lab{font-size:15.5px}.wf .hero .tag{font-size:17px!important}.wf select,.wf .selb,.wf .step input{font-size:19px}.wf .rmt td.k{font-size:17.5px}.wf .rmt td.k2{font-size:15.5px}.wf .rmt th{font-size:12px}.wf .rmt td,.wf .rmt th{padding-right:5px}.wf .li .t1,.wf .li .r{font-size:18px}}
 @media (max-width:290px){.wf nav.tabs button{font-size:12px}}@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.wf nav.tabs button{font-size:14.5px}}

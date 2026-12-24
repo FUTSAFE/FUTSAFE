@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '3.0', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '3.0.1', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -104,11 +104,29 @@
   A.addSession = s => { A.level(s); const i = A.sessions.findIndex(x => x.id === s.id); if (i < 0) A.sessions.push(s); else A.sessions[i] = s; A.touch(s); return s; };
 
   /* ---------- utilità dell'interfaccia ---------- */
-  let toastT;
-  A.toast = (msg, ms = 2600) => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms); };
+  /* L'avviso si deve vedere e non deve coprire i comandi. Con un foglio aperto va dentro il foglio, sopra i suoi pulsanti: fuori resterebbe dietro il velo.
+     Sulla pagina sta sopra i pulsanti in fondo («Annulla ultimo», «Salva sessione») e sopra la tastiera, se è aperta. Un tocco lo chiude. */
+  let toastT, seatT;
+  const hush = () => { clearTimeout(toastT); clearInterval(seatT); $('#toast').hidden = true; const s = $('#sheet .say'); if (s) s.remove(); };
+  A.toast = (msg, ms = 2600) => {
+    hush(); const foot = $('#sheet').open && $('#sheet .foot'), t = $('#toast');
+    if (foot) { const p = document.createElement('p'); p.className = 'say'; p.setAttribute('role', 'alert'); p.textContent = msg; foot.prepend(p); foot.scrollIntoView({ block: 'nearest' }); toastT = setTimeout(hush, Math.max(ms, 6000)); return; }
+    t.textContent = msg; t.hidden = false; seat(); seatT = setInterval(seat, 250); toastT = setTimeout(hush, ms);
+  };
+  /* finché si vede: i pulsanti possono comparire dopo, o si cambia sezione. k: la pagina può essere ingrandita con lo zoom dei CSS (size.js) */
+  const seat = () => {
+    const t = $('#toast'); t.style.bottom = '';
+    const a = t.getBoundingClientRect(), k = a.height / t.offsetHeight || 1, v = window.visualViewport, keys = v ? innerHeight - v.height - v.offsetTop : 0;
+    if (keys > 100) { t.style.bottom = keys / k + 12 + 'px'; return; }
+    for (const row of document.querySelectorAll('.view:not(.hide) .actions')) {
+      const R = [...row.children].map(b => b.getBoundingClientRect()).filter(r => r.width);
+      if (R.some(r => r.left < a.right + 6 && r.right > a.left - 6 && r.top < a.bottom + 6 && r.bottom > a.top - 6)) t.style.bottom = parseFloat(getComputedStyle(t).bottom) + (a.bottom - Math.min(...R.map(r => r.top))) / k + 10 + 'px';
+    }
+  };
+  $('#toast').onclick = hush;
   /* un foglio solo: se se ne apre un altro sopra, il primo è finito. onEnd arriva sempre una volta, comunque si chiuda (pulsante, Esc, Indietro) */
   let sheetEnd = null;
-  const endSheet = () => { const f = sheetEnd; sheetEnd = null; if (f) f(); };
+  const endSheet = () => { const f = sheetEnd, s = $('#sheet .say'); sheetEnd = null; if (s) s.remove(); if (f) f(); };
   A.sheet = (html, onOpen, onEnd) => { const d = $('#sheet'), el = $('#sheetIn'); endSheet(); el.innerHTML = html; if (!d.open) d.showModal(); el.scrollTop = d.scrollTop = 0; sheetEnd = onEnd || null; onOpen && onOpen(el); };
   A.closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); endSheet(); };
   /* «close» arriva in ritardo: se nel frattempo è aperto un altro foglio riguarda quello vecchio */
