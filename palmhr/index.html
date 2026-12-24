@@ -40,7 +40,7 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 </script>
 <title>PalmHR – monitor FC</title>
 <meta name="application-name" content="PalmHR 1.17">
-<meta name="version" content="1.17.0">
+<meta name="version" content="1.17.1">
 <meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -992,6 +992,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 <div class="card" id="labTop">
   <div class="hvrow" style="margin-top:0"><h2>Polar Lab</h2><span class="seg" id="labCh" role="group" aria-label="Fascia Polar" hidden></span></div>
   <p class="note" id="labInfo"></p>
+  <button class="btn fill" id="labCon" type="button" style="width:100%;margin-top:14px" hidden>Collega una fascia Polar</button>
   <button class="btn" id="labTry" type="button" style="width:100%;margin-top:14px" hidden>Riprova</button>
   <div class="labk" id="labKeys" role="group" aria-label="Sensori della fascia" hidden></div>
 </div>
@@ -1354,7 +1355,7 @@ dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margi
   <button type="button" role="tab" id="t-chart" aria-selected="false">Grafici</button>
   <button type="button" role="tab" id="t-zone" aria-selected="false">Zone</button>
   <button type="button" role="tab" id="t-hrv" aria-selected="false">HRV</button>
-  <button type="button" role="tab" id="t-lab" aria-selected="false" aria-label="Polar Lab" hidden>Lab</button>
+  <button type="button" role="tab" id="t-lab" aria-selected="false" aria-label="Polar Lab">Lab</button>
   <button type="button" role="tab" id="t-hist" aria-selected="false">Storico</button>
 </nav>
 <dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT"></h3><p id="dlgM"></p><div class="acts" id="dlgA"></div></dialog>
@@ -3645,7 +3646,7 @@ function btIssue() {
   if (!navigator.bluetooth) return 'Questo browser non può usare il Bluetooth. Apri PalmHR con Chrome su Android: nell’anteprima dentro altre app e su iPhone il Bluetooth web non è disponibile.';
   return '';
 }
-function setSt(i, st) { sensors[i].state = st; renderCard(i); renderLegend(); renderDemoUi(); renderLayout(); memShow(); }
+function setSt(i, st) { sensors[i].state = st; renderCard(i); renderLegend(); renderDemoUi(); renderLayout(); memShow(); if (tab === 'lab') renderLab(); }
 /* Fasce da mostrare: collegate ora, oppure con dati nella sessione. Con una sola fascia l'app mostra solo quella. */
 function activeChs() { return CHS.filter(i => sensors[i].wanted || (ses.state !== 'idle' && ses.has[i])); }
 const soloCh = () => { const a = activeChs(); return a.length === 1 ? a[0] : -1; };
@@ -4023,7 +4024,7 @@ const isPolar = s => /polar/i.test(s.name || '');
 const hasEcg = s => !!s.pmd && s.pmd.feat.includes(PMD_ECG);
 const gq = (s, f) => (s.q = s.q.catch(() => {}).then(f));
 const labOn = s => LABO.filter(t => s.labSt[t] && s.labSt[t].state === 'on');
-const labSensors = () => CHS.filter(i => sensors[i].wanted && isPolar(sensors[i]) && (sensors[i].pmd || sensors[i].pmdErr || sensors[i].labWant.length));
+const labSensors = () => CHS.filter(i => sensors[i].wanted && isPolar(sensors[i]));
 async function pmdProbe(i, server, gen) {
   const s = sensors[i];
   if (!isPolar(s)) return;
@@ -4049,7 +4050,7 @@ async function pmdProbe(i, server, gen) {
     drop();
     if (gen !== s.gen) return;
     const w = btWhy(e);
-    if (w === 'off') return;                                  // si riprova al prossimo collegamento
+    if (w === 'off' && !(s.device && s.device.gatt && s.device.gatt.connected)) return;   // si riprova al prossimo collegamento
     s.pmdErr = w === 'perm' || w === 'no' ? w : 'pair';
     pmdChanged(i);
   }
@@ -4339,22 +4340,25 @@ function buildLab() {
 }
 function labPickI() {
   const l = labSensors();
-  if (!l.includes(lab.i)) lab.i = lab.rec ? lab.rec.i : l.find(i => hasEcg(sensors[i])) ?? l[0] ?? -1;
+  // fuori dal Lab si passa alla prima fascia con i sensori aperti; dentro resta quella scelta
+  const keep = l.includes(lab.i) && (tab === 'lab' || !!lab.rec || !!sensors[lab.i].pmd || !l.some(i => sensors[i].pmd));
+  if (!keep) lab.i = lab.rec ? lab.rec.i : l.find(i => hasEcg(sensors[i])) ?? l[0] ?? -1;
   return l;
 }
 function renderLab() {
-  const l = labPickI(), avail = l.length > 0 || !!lab.rec || !!lab.done || tab === 'lab';
-  $('t-lab').hidden = !avail;
+  const l = labPickI();
   if (tab !== 'lab') return;
   const s = lab.i >= 0 ? sensors[lab.i] : null, feat = s && s.pmd ? s.pmd.feat : [];
   $('labCh').hidden = l.length < 2;
   const seg = l.map(i => `<button type="button" data-v="${i}" aria-pressed="${i === lab.i}">${L(i)}</button>`).join('');
   if ($('labCh').dataset.h !== seg) { $('labCh').innerHTML = seg; $('labCh').dataset.h = seg; }
-  $('labInfo').textContent = !s ? 'Collega una fascia Polar dalla scheda Live: qui vedi i suoi dati grezzi in diretta. L’ECG c’è solo con la Polar H10; Verity Sense e OH1 danno accelerometro, PPG e PPI.'
+  const other = s ? null : sensors.find(x => x.wanted);
+  $('labCon').hidden = !!s || CHS.every(i => sensors[i].wanted);
+  $('labInfo').textContent = !s ? (other ? other.name + ' non è una fascia Polar e trasmette solo la frequenza cardiaca. ' : '') + 'Collega una fascia Polar: qui vedi i suoi dati grezzi in diretta. L’ECG c’è solo con la Polar H10; Verity Sense e OH1 danno accelerometro, PPG e PPI.'
     : s.pmdErr === 'perm' ? 'Questa fascia è stata abbinata prima che PalmHR leggesse i dati grezzi. In Live tocca «Disconnetti», poi «Connetti» e scegli «Cerca un’altra»: basta una volta.'
     : s.pmdErr === 'pair' ? (s.pmdBusy ? 'Provo ad aprire i sensori della fascia. Se Android chiede di associarla, accetta.' : 'La fascia non ha ancora aperto i suoi sensori. ' + PAIR_TIP)
     : s.pmdErr === 'no' || (s.pmd && !feat.length) ? s.name + ' trasmette solo la frequenza cardiaca: ECG e altri sensori non sono disponibili.'
-    : !s.pmd ? s.name + ': in attesa del collegamento…'
+    : !s.pmd ? s.name + (s.state === 'streaming' ? ': apro i sensori. Se Android chiede di associare la fascia, accetta.' : ': in attesa del collegamento…')
     : s.name.replace(/^Demo · /, '') + (hasEcg(s) ? '' : ' non trasmette l’ECG: serve una Polar H10') + '. Scegli i sensori da vedere; i flussi attivi consumano la batteria della fascia più in fretta e si fermano quando esci da qui, salvo durante una registrazione.';
   $('labTry').hidden = !s || s.pmdErr !== 'pair'; $('labTry').disabled = !!s && !!s.pmdBusy;
   const keys = feat.map(t => { const st = s.labSt[t], on = !!st && st.state !== 'err'; return `<button type="button" data-t="${t}" aria-pressed="${on}"><span>${LABT[t].n}</span><small>${!st ? (t === PMD_ACC && isChest(s) ? 'passi, impatti, carico, salti' : LABT[t].d) : st.state === 'on' ? (st.fs ? st.fs + ' Hz' : 'attivo') : st.state === 'err' ? 'errore' : 'avvio…'}</small></button>`; }).join('');
@@ -9925,6 +9929,7 @@ $('mvRuns').addEventListener('toggle', moveShow);
 bindHover('cv-lacc');
 segBind('accFs', v => { lab.accFs = +v; labSave(); const i = lab.i; if (lab.rec) { toast('Ferma la registrazione per cambiare la frequenza'); renderLab(); return; } if (i >= 0) pmdHalt(i, PMD_ACC, true).then(() => pmdStart(i, PMD_ACC)); });
 segBind('labCh', v => { if (lab.rec) { toast('Ferma la registrazione per cambiare fascia'); $('labCh').dataset.h = ''; renderLab(); return; } labLeave(); lab.i = +v; labEnter(); });
+$('labCon').addEventListener('click', () => { const i = CHS.find(j => !sensors[j].wanted); if (i != null) onSensorButton(i); });
 $('labTry').addEventListener('click', () => { if (lab.i >= 0) pmdRetry(lab.i); });
 $('labKeys').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || lab.i < 0) return; const t = +b.dataset.t, st = sensors[lab.i].labSt[t]; if (st && st.state !== 'err') { if (t === PMD_ACC && mvWant(lab.i)) toast('L’accelerometro serve alla sessione in corso'); else pmdHalt(lab.i, t); } else pmdStart(lab.i, t); });
 $('memB').addEventListener('click', memTap);
@@ -10043,7 +10048,7 @@ if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluet
 /* ---------- aggiornamenti e spazio ----------
    La pagina si apre dalla copia sul telefono. Se il service worker trova una versione nuova la scarica e avvisa: se nessuno ha ancora toccato lo
    schermo la pagina si ricarica da sola, altrimenti compare un avviso, mai durante una sessione. Alla prossima apertura la versione nuova c'è comunque. */
-const APP_V = '1.17.0';
+const APP_V = '1.17.1';
 let updV = '', touched = false;
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = true; }, {capture: true, once: true});
 const busyNow = () => keepNeed() || !!htest || sensors.some(s => s.wanted);

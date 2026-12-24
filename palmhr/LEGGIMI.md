@@ -90,7 +90,7 @@ I comandi seguono la documentazione pubblica di Polar (Polar BLE SDK) e i messag
 
 ## Polar Lab: ECG e altri sensori
 
-Con una fascia Polar che trasmette i dati grezzi compaiono la scheda **Lab** e, sulla fascia in Live, i pulsanti **ECG** (o **Sensori**) e, con la H10, **Movimento**. Con le altre marche non compaiono.
+La scheda **Lab** è sempre in basso: senza una fascia Polar mostra **Collega una fascia Polar**, e mentre i sensori si aprono dice che cosa sta aspettando. Quando la fascia trasmette i dati grezzi compaiono anche, in Live, i pulsanti **ECG** (o **Sensori**) e, con la H10, **Movimento**. Le altre marche danno solo la FC.
 
 - **Polar H10**: ECG a 130 Hz e accelerometro a 25, 50, 100 o 200 Hz, tradotto in diretta in movimento (vedi sotto). È l'unica fascia Polar che trasmette l'ECG: la H9 invia solo FC e RR.
 - **Verity Sense e OH1**: accelerometro, PPG e intervalli PPI; la Verity Sense anche giroscopio e magnetometro. Niente ECG.
