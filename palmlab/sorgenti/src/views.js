@@ -53,6 +53,7 @@
         <div class="fld"><span>Velocità</span>${segHtml('pMet', [['mv', 'MV'], ['mpv', 'MPV']], met)}</div>
       </div>
       <div class="blk"><div class="blk-h"><div><h3>Carico e velocità</h3><p>${one ? 'Con un carico solo: l’equazione generale dell’esercizio, riportata sul tuo 1RM stimato. Con un secondo carico compare la tua retta.' : 'Per ogni carico la ripetizione più veloce; retta dei minimi quadrati con banda di previsione al 95%.'} ${U.isNum(ex.mvt) ? '' : 'Imposta la MVT dell’esercizio in Altro per stimare l’1RM.'}</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="chart" id="pLV"></div><div class="tbl${open ? ' open' : ''}" id="pPts"></div></div>
+      <div class="blk hide" id="pNow"></div>
       <div class="blk hide" id="pROM"></div>
       <div class="two"><div class="blk" id="pRM"></div><div class="blk hide" id="pRMt"></div></div>
       <div class="two"><div class="blk" id="p1RM"></div><div id="pStats"></div></div>
@@ -102,6 +103,7 @@
       ['Pendenza ogni 10 kg', U.n(lv.slope * 10, 3), 'm/s'], ['Errore della retta (SEE)', U.isNum(lv.fit.see) ? U.n(lv.fit.see, 3) : '–', 'm/s']] : [];
     if (rm) { const rel = A.extra.rmRel(rm.kg, ex, at.mass); cells.push(['Errore standard dell’1RM', U.isNum(rm.se) ? '± ' + U.int(rm.se) : '–', 'kg'], ['1RM / peso corporeo', U.isNum(rel) ? U.n(rel, 2) : '–', '']); }
     $('#pStats').innerHTML = cells.length ? statsHtml(cells) : '';
+    A.extra.nowThen($('#pNow'), ex, at, A.live ? vbtS.concat([A.liveSess()]) : vbtS, rg, met);
     A.extra.rmsProfile({ ex, at, src, all: vbtS, est, rg, prev });
     /* velocità attesa a ogni percentuale: dalla retta individuale, altrimenti dall'equazione generale */
     const mine = rm && PL.lvGood(lv), vel = mine ? l => lv.fit.at(l) : rm && ex.eq ? (l, p) => PL.eqVel(ex.eq, met, p) : lv.ok ? l => lv.fit.at(l) : null;
@@ -130,12 +132,15 @@
     if (H.open) { H.detail(); return; }
     const t0 = since(A.set.period);
     const pool = A.sessions.filter(s => s.startedAt >= t0 && (type === 'vbt' ? isVbt(s) && (s.sets || []).some(x => x.athleteId === at.id) : s.type === 'jump' && s.athleteId === at.id)).sort((a, b) => b.startedAt - a.startedAt);
+    const all = A.sessions.filter(s => isVbt(s) ? (s.sets || []).some(x => x.athleteId === at.id) : s.athleteId === at.id), nJ = all.filter(s => !isVbt(s)).length, nT = {}; for (const s of pool) if (!isVbt(s)) for (const k of new Set(s.jumps.filter(j => !j.excl).map(j => j.test))) nT[k] = (nT[k] || 0) + 1;
+    /* il test scelto l'ultima volta può non avere salti nel periodo: si mostra quello che ne ha di più */
+    const top = nT.CMJ ? 'CMJ' : Object.keys(nT).sort((a, b) => nT[b] - nT[a])[0]; if (type !== 'vbt' && top && !nT[A.set.jump.test]) A.set.jump.test = top;
     el.innerHTML = `<h2>Storico</h2>
       <div class="ctx sel">
         <label class="fld"><span>Atleta</span><select id="hAth">${opts(A.ath, at.id)}</select></label>
-        <div class="fld"><span>Tipo</span>${segHtml('hType', [['vbt', 'Ripetizioni'], ['jump', 'Salti']], type)}</div>
+        <div class="fld"><span>Tipo</span>${segHtml('hType', [['vbt', 'Ripetizioni ' + (all.length - nJ)], ['jump', 'Salti ' + nJ]], type)}</div>
         <div class="fld wide"><span>Periodo</span>${segHtml('hPer', [['30', '30 g'], ['90', '90 g'], ['365', '1 anno'], ['all', 'Tutto']], A.set.period)}</div>
-        ${type === 'vbt' ? `<label class="fld"><span>Esercizio</span><select id="hEx">${opts(A.ex, A.set.exerciseId)}</select></label>` : `<label class="fld"><span>Test</span><select id="hTest">${Object.entries(J.TESTS).map(([k, t]) => `<option value="${k}"${k === A.set.jump.test ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>`}
+        ${type === 'vbt' ? `<label class="fld"><span>Esercizio</span><select id="hEx">${opts(A.ex, A.set.exerciseId)}</select></label>` : `<label class="fld"><span>Test</span><select id="hTest">${Object.entries(J.TESTS).map(([k, t]) => `<option value="${k}"${k === A.set.jump.test ? ' selected' : ''}>${esc(t.name)}${nT[k] ? ` (${nT[k]})` : ''}</option>`).join('')}</select></label>`}
       </div>
       <div id="hTrend"></div>
       <div class="blk"><div class="blk-h"><div><h3>Sessioni</h3><p>${pool.length ? pool.length + ' nel periodo' : 'Nessuna sessione nel periodo'}</p></div></div><div class="list" id="hList"></div><button class="b hide" id="hMore" style="margin-top:14px">Mostra altre</button></div>`;
@@ -179,46 +184,30 @@
     const rows = pool.map(s => ({ s, sets: s.sets.filter(x => x.athleteId === at.id && x.exerciseId === ex.id && x.reps.length) })).filter(r => r.sets.length).sort((a, b) => a.s.startedAt - b.s.startedAt);
     if (!rows.length) { el.innerHTML = `<div class="empty"><p class="t" style="font-size:32px">Nessuna serie di ${esc(ex.name)}</p><p>Cambia esercizio o periodo, oppure importa lo storico di FightTech da Altro › Dati.</p></div>`; return; }
     const ml = mainLoadOf(rows.flatMap(r => r.sets));
-    const vAt = rows.map(r => { const v = S.max(r.sets.filter(x => x.load === ml).map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum)); return [r.s.startedAt, v]; }).filter(p => U.isNum(p[1]));
+    const rmG = A.extra.mainRom(rows.flatMap(r => r.sets)), vAt = rows.map(r => { const v = S.max(r.sets.filter(x => x.load === ml && PL.inRom(x, rmG)).map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum)); return [r.s.startedAt, v]; }).filter(p => U.isNum(p[1]));
     const rom = rows.map(r => [r.s.startedAt, S.median(r.sets.flatMap(x => PL.validReps(x, false)).map(x => x.rom).filter(U.isNum))]).filter(p => U.isNum(p[1]));
-    const rmG = A.extra.mainRom(rows.flatMap(r => r.sets)), rmT = A.extra.rmTrend(ex.id, at.id, rows.map(r => r.s), rmG), vb = buckets(rows);
-    const ts = vAt.length >= 3 ? S.theilSen(vAt.map(p => [p[0] / DAY, p[1]])) : null;
-    const change = ts ? (ts.at(vAt[vAt.length - 1][0] / DAY) - ts.at(vAt[0][0] / DAY)) / ts.at(vAt[0][0] / DAY) : NaN;
-    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>Il carico più usato nel periodo: solo a parità di carico la velocità è confrontabile. Fascia azzurra: valori abituali (media delle 6 sedute precedenti ± CV)${U.isNum(change) ? `. Tendenza robusta (Theil-Sen): ${change >= 0 ? '+' : ''}${U.n(change * 100, 1)}%` : ''}</p></div></div><div class="chart" id="hT1"></div></div>
+    const rmT = A.extra.rmTrend(ex.id, at.id, rows.map(r => r.s), rmG), vb = buckets(rows);
+    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>${met === 'mpv' ? 'MPV' : 'MV'}. Il carico più usato nel periodo${rmG ? `, ROM da ${rmG.a} a ${rmG.b - 1} mm` : ''}: la velocità si confronta solo a parità di carico e di corsa. Linea: andamento; fascia: ± errore tipico</p></div></div><div class="chart" id="hT1"></div><p class="read">${esc(A.jumpViz.say(vAt, { d: 2, unit: 'm/s' }))}</p></div>
       ${rmT.length >= 2 ? `<div class="blk"><div class="blk-h"><div><h3>1RM stimato per seduta</h3><p>In kg${rmG ? ', a ' + rmG.r + ' mm di ROM, la più usata nel periodo' : ''}: dalle ripetizioni fatte e di riserva; dove non bastano, dalla velocità</p></div></div><div class="chart" id="hRM"></div></div>` : ''}
-      <div class="two"><div class="blk"><div class="blk-h"><div><h3>ROM mediana per seduta</h3><p>Profondità del movimento misurata dall’encoder, in mm</p></div></div><div class="chart" id="hT2"></div></div>
+      <div class="two"><div class="blk"><div class="blk-h"><div><h3>ROM mediana per seduta</h3><p>Corsa del bilanciere. Se cambia, cambiano anche velocità e carichi</p></div></div><div class="chart" id="hT2"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Volume e perdita di velocità</h3><p>Barre: kg × ripetizioni ${vb.per}. Nel riquadro anche la VL media delle serie</p></div></div><div class="chart" id="hT3"></div></div></div>
       <div class="two"><div class="blk" id="hZones"></div><div class="blk" id="hBoard"></div></div>`;
-    const rb = A.extra.readyBand(vAt);
-    const s1 = rb.length ? [{ band: rb, color: 'var(--acc)', op: 0.12 }] : [];
-    s1.push({ type: 'line', marks: true, name: (met === 'mpv' ? 'MPV' : 'MV') + ' migliore', color: 'var(--ink)', pts: vAt });
-    if (ts) s1.push({ type: 'line', name: 'Tendenza', color: 'var(--acc)', dash: '6 4', pts: [[vAt[0][0], ts.at(vAt[0][0] / DAY)], [vAt[vAt.length - 1][0], ts.at(vAt[vAt.length - 1][0] / DAY)]] });
-    if (vAt.length) C.xy($('#hT1'), { h: 230, series: s1, legend: ts ? [{ name: 'Migliore della seduta', color: 'var(--ink)', type: 'line' }, { name: 'Tendenza', color: 'var(--acc)', type: 'line' }] : null, x: tdom(vAt), y: {}, aria: 'Velocità migliore al carico principale' });
+    if (vAt.length) A.jumpViz.time($('#hT1'), vAt, { name: (met === 'mpv' ? 'MPV' : 'MV') + ' migliore', d: 2, unit: 'm/s', h: 240 });
     else $('#hT1').innerHTML = '<p class="small">Nessuna seduta a questo carico.</p>';
     if ($('#hRM')) A.extra.rmChart($('#hRM'), rmT, tdom(rmT));
     A.extra.zones(rows); A.extra.board();
-    C.xy($('#hT2'), { h: 200, series: [{ type: 'line', marks: true, name: 'ROM mediana', color: 'var(--ink)', pts: rom }], x: tdom(rom), y: {}, aria: 'ROM mediana per seduta' });
+    A.jumpViz.time($('#hT2'), rom, { name: 'ROM mediana', d: 0, unit: 'mm', h: 200 });
     C.bars($('#hT3'), { h: 200, groups: [{ label: '', bars: vb.list.map(q => { const sets = q.rows.flatMap(r => r.sets), v = sets.reduce((a, x) => a + x.load * x.reps.length, 0), vl = S.mean(sets.map(x => PL.setSummary(x, { metric: met }).vl).filter(U.isNum)) * 100; return { v, x: q.x, fill: 'var(--ink)', tip: [{ v: U.int(v) + ' kg', l: q.name }, { v: U.isNum(vl) ? U.n(vl, 0) + '%' : '–', l: 'VL media delle serie' }].concat(q.rows.length > 1 ? [{ v: q.rows.length + ' sedute' }] : []) }; }) }], y: { fmt: v => v >= 10000 ? U.n(v / 1000, 0) + 'k' : U.int(v) }, aria: 'Volume ' + vb.per });
   };
   H.jumpTrend = (pool, at) => {
     const test = A.set.jump.test, el = $('#hTrend');
-    const rows = pool.map(s => ({ s, sm: J.summary(s.jumps.filter(j => j.test === test)) })).filter(r => r.sm.n).sort((a, b) => a.s.startedAt - b.s.startedAt);
-    if (!rows.length) { el.innerHTML = `<div class="empty"><p class="t" style="font-size:32px">Nessun ${esc(J.TESTS[test].name)} nel periodo</p><p>Scegli un altro test o un periodo più ampio.</p></div>`; return; }
-    const N = A.set.jump.baseN, k = A.set.jump.swcK;
-    const pts = [], band = [], flags = [];
-    rows.forEach((r, i) => {
-      const prev = rows.slice(Math.max(0, i - N), i).map(x => x.sm.best * 100), v = r.sm.best * 100;
-      pts.push([r.s.startedAt, v]);
-      if (prev.length >= 3) { const m = S.mean(prev), sd = m * S.cv(prev) * k; band.push([r.s.startedAt, m - sd, m + sd]); flags.push(v < m - sd ? 'sotto' : v > m + sd ? 'sopra' : 'nella norma'); } else flags.push('');
-    });
-    const last = rows[rows.length - 1], lb = band.length && band[band.length - 1][0] === last.s.startedAt ? band[band.length - 1] : null;
-    const msg = lb ? (pts[pts.length - 1][1] < lb[1] ? 'Ultima seduta sotto la tua variabilità abituale' : pts[pts.length - 1][1] > lb[2] ? 'Ultima seduta sopra la tua variabilità abituale' : 'Ultima seduta nella norma') : 'Servono almeno 4 sedute per la fascia di riferimento';
-    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>${esc(J.TESTS[test].name)}: miglior salto per seduta</h3><p>${esc(msg)}. Fascia: media delle ${N} sedute precedenti ± ${k === 1 ? '' : U.n(k, 1) + ' × '}CV</p></div></div><div class="chart" id="hJ1"></div></div>${rows.some(r => U.isNum(r.sm.rsiMean)) ? `<div class="blk"><div class="blk-h"><div><h3>RSI medio per seduta</h3><p>Altezza di volo / tempo di contatto</p></div></div><div class="chart" id="hJ2"></div></div>` : ''}<div class="blk hide" id="hJM"></div>`; A.jumpViz.trend($('#hJM'), pool, test);
-    const ser = [];
-    if (band.length) ser.push({ band, color: 'var(--acc)', op: 0.14 });
-    ser.push({ type: 'line', marks: true, name: 'Miglior salto (cm)', color: 'var(--ink)', pts });
-    C.xy($('#hJ1'), { h: 240, series: ser, x: tdom(pts), y: {}, tipX: x => { const i = pts.findIndex(p => p[0] === x), b = band.find(q => q[0] === x); return [{ v: U.n(pts[i][1], 1) + ' cm', l: 'miglior salto' }].concat(b ? [{ v: U.n(b[1], 1) + '–' + U.n(b[2], 1), l: 'fascia, ' + flags[i] }] : []); }, aria: 'Miglior salto per seduta con fascia di riferimento' });
-    if ($('#hJ2')) { const q = rows.filter(r => U.isNum(r.sm.rsiMean)).map(r => [r.s.startedAt, r.sm.rsiMean]); C.xy($('#hJ2'), { h: 200, series: [{ type: 'line', marks: true, name: 'RSI medio', color: 'var(--ink)', pts: q }], x: tdom(q), y: {}, aria: 'RSI medio per seduta' }); }
+    if (!pool.some(s => s.jumps.some(j => j.test === test))) {
+      const any = A.sessions.filter(s => s.type === 'jump' && s.athleteId === at.id).length;
+      el.innerHTML = !any ? A.jumpNone(at) : `<div class="empty"><p class="t" style="font-size:32px">Nessun salto in questo periodo</p><p>In archivio ce ne sono ${any === 1 ? 'da una seduta' : 'da ' + any + ' sedute'}, più vecchie.</p><button class="b pri" id="hAllJ">Mostra tutto lo storico</button></div>`;
+      if ($('#hAllJ')) $('#hAllJ').onclick = () => { A.set.period = 'all'; A.save(); H.render(); }; return;
+    }
+    el.innerHTML = `<div class="blk" id="hJMain"></div><div class="blk hide" id="hJM"></div><div class="blk">${A.jumpViz.how()}</div>`;
+    if (!A.jumpViz.main($('#hJMain'), pool, test)) $('#hJMain').remove(); A.jumpViz.trend($('#hJM'), pool, test);
   };
   /* ---------- dettaglio della sessione ---------- */
   H.detail = () => {
@@ -464,6 +453,14 @@
       A.save(); A.touch(); if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render(); A.toast('Backup ripristinato: ' + got.length + ' sessioni'); M.render();
     } catch (e) { A.toast('Ripristino non riuscito: ' + e.message, 4500); }
   };
+  /* atleta senza salti: perché, e che cosa fare da qui */
+  A.jumpNone = at => {
+    const slug = 'ft-' + at.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'), wrong = A.sessions.some(s => s.source === 'fighttech' && (s.sets || []).some(x => x.exerciseId === slug && x.reps.length === 1 && Number.isInteger(x.reps[0].mv)));
+    const n = new Map(); for (const s of A.sessions) if (s.type === 'jump' && s.athleteId !== at.id && A.ath.some(a => a.id === s.athleteId)) n.set(s.athleteId, (n.get(s.athleteId) || 0) + 1);
+    return `<div class="empty"><p class="t" style="font-size:32px">${esc(at.name)} non ha salti in archivio</p><p>${wrong ? 'Il file dei salti importato prima della 2.6 era stato letto come serie di bilanciere. Sceglilo di nuovo qui sotto: i salti entrano al posto giusto e le serie sbagliate spariscono.' : 'Se li hai in FightTech, esporta i salti (file .xlsx, per esempio SINGLEJUMP…) e sceglilo qui sotto. Oppure saltane uno adesso.'}</p>
+      <div class="row"><label class="b pri">Importa i salti da FightTech<input type="file" data-ft accept=".xlsx" hidden></label>${[...n].map(([id, k]) => `<button class="b" data-act="ath-go" data-ath="${esc(id)}">${esc(A.names.ath(id))}: ${k === 1 ? 'una seduta' : k + ' sedute'} di salti</button>`).join('')}</div></div>`;
+  };
+  document.addEventListener('change', async e => { const f = e.target; if (!f.matches || !f.matches('input[data-ft]') || !f.files[0]) return; await M.importFT(f.files[0]); f.value = ''; });
   M.importFT = async (file) => {
     if (!file) return;
     try {

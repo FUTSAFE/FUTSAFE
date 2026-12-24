@@ -132,7 +132,7 @@
     const gap = pts.slice(1).map((p, i) => p[0] - pts[i][0]), h = U.clamp(3 * S.median(gap), 14 * DAY, 45 * DAY); let rob = pts.map(() => 1);
     const at = x => {
       let w = 0, a = 0, b = 0, aa = 0, ab = 0;
-      pts.forEach((p, i) => { const u = (p[0] - x) / h, g = Math.exp(-u * u / 2) * rob[i] * (p[2] || 1) + 1e-12 / (1 + u * u); w += g; a += g * u; b += g * p[1]; aa += g * u * u; ab += g * u * p[1]; });
+      pts.forEach((p, i) => { const u = (p[0] - x) / h, g = Math.exp(-u * u / 2) * rob[i] * (U.isNum(p[2]) ? p[2] : 1) + 1e-12 / (1 + u * u); w += g; a += g * u; b += g * p[1]; aa += g * u * u; ab += g * u * p[1]; });
       /* pendenza frenata: ai bordi, con poche sedute, la retta non scappa */
       const mx = a / w, my = b / w; return my - (ab / w - mx * my) / (aa / w - mx * mx + 0.25) * mx;
     };
@@ -141,6 +141,33 @@
     const seg = [[pts[0][0]]], jump = []; gap.forEach((g, i) => { const t = pts[i + 1][0]; if (g > 42 * DAY) { jump.push([pts[i][0], t]); seg.push([t]); } else seg[seg.length - 1].push(t); });
     const fine = ts => { const a = ts[0], z = ts[ts.length - 1], m = Math.max(1, Math.ceil((z - a) / (h / 6))); return Array.from({ length: m + 1 }, (_, i) => a + (z - a) * i / m); };
     return { at, h, sd: 1.4826 * mad(res()), seg: seg.map(s => (s.length > 1 ? fine(s) : s).map(t => [t, at(t)])), jump: jump.map(j => j.map(t => [t, at(t)])) };
+  };
+  /* ---------- quanto cambia di norma, e quanto serve per dire che è cambiato ----------
+     pts: [[t, valore]] in ordine di tempo, una misura per seduta.
+     te    errore tipico: deviazione standard delle differenze tra sedute vicine / √2 (Hopkins, 2000). Con le differenze un miglioramento lento non lo gonfia;
+           quelle a cavallo di una pausa oltre sei settimane non contano
+     mdc   minima differenza reale tra due sedute, al 95%: t · √2 · te (Weir, 2005), con t al posto di 1,96 perché le sedute sono poche
+     last  ultima seduta contro la media delle N prima: { d, lo, hi } al 95%; real: l'intervallo non comprende lo zero */
+  D.change = (pts, N = 6) => {
+    const gap = 42 * 864e5, df = []; for (let i = 1; i < pts.length; i++) if (pts[i][0] - pts[i - 1][0] <= gap) df.push(pts[i][1] - pts[i - 1][1]);
+    if (df.length < 5) return null;
+    /* l'ultima seduta non entra nell'errore con cui la si giudica, appena ce ne sono abbastanza senza */
+    if (df.length > 5 && pts[pts.length - 1][0] - pts[pts.length - 2][0] <= gap) df.pop();
+    const te = S.sd(df) / Math.SQRT2, t = S.t95(df.length - 1), v = pts.map(p => p[1]), prev = v.slice(-N - 1, -1), m = S.mean(prev), d = v[v.length - 1] - m, h = t * te * Math.sqrt(1 + 1 / prev.length);
+    return { te, cv: te / S.mean(v), mdc: t * Math.SQRT2 * te, n: df.length, k: prev.length, m, last: { d, lo: d - h, hi: d + h, real: Math.abs(d) > h } };
+  };
+  /* correlazione con intervallo al 95% (Fisher) */
+  D.corr = pts => { const n = pts.length; if (n < 6) return null; const f = S.linfit(pts); if (!f) return null; const z = Math.atanh(U.clamp(f.r, -0.9999, 0.9999)), e = 1.96 / Math.sqrt(n - 3); return { r: f.r, lo: Math.tanh(z - e), hi: Math.tanh(z + e), n, f }; };
+  /* due periodi a confronto a parità di carico. a, b: sedute, ognuna [[carico, velocità]…]. L'unità è la seduta, non il punto: i carichi della stessa
+     seduta si muovono insieme e contarli uno per uno restringerebbe troppo l'intervallo. Pendenza comune, dentro le sedute; di ogni seduta la velocità
+     al carico di riferimento x0; poi confronto tra medie (t di Student). d: velocità in più nel secondo periodo; kg: a quanti chili in meno equivale */
+  D.shift = (a, b) => {
+    const all = a.concat(b); if (a.length < 2 || b.length < 2 || all.length < 5) return null; let sxx = 0, sxy = 0;
+    for (const g of all) { const x = S.mean(g.map(p => p[0])), y = S.mean(g.map(p => p[1])); for (const p of g) { sxx += (p[0] - x) ** 2; sxy += (p[0] - x) * (p[1] - y); } }
+    const s = sxx > 0 ? sxy / sxx : NaN; if (!(s < 0)) return null;
+    const x0 = S.mean(all.flat().map(p => p[0])), u = g => S.mean(g.map(p => p[1] - s * (p[0] - x0))), ua = a.map(u), ub = b.map(u), n = all.length, ma = S.mean(ua), mb = S.mean(ub), ss = q => (q.length - 1) * S.sd(q) ** 2;
+    const d = mb - ma, h = S.t95(n - 2) * Math.sqrt((ss(ua) + ss(ub)) / (n - 2) * (1 / a.length + 1 / b.length));
+    return { d, lo: d - h, hi: d + h, real: Math.abs(d) > h, slope: s, kg: -d / s, kgLo: Math.min((h - d) / s, (-h - d) / s), kgHi: Math.max((h - d) / s, (-h - d) / s), x0, at: [x => ma + s * (x - x0), x => mb + s * (x - x0)], na: a.length, nb: b.length };
   };
   D.good = c => !!c && c.w <= D.WGOOD && c.d.N <= D.NGOOD;
 

@@ -1,7 +1,7 @@
 /* PalmLab · grafici dei salti: seduta in corso (Salti), seduta archiviata e andamento (Storico). Ognuno compare solo quando ha i dati che gli servono. */
 (function () {
   'use strict';
-  const PL = window.PL, A = PL.App, U = PL.U, S = PL.S, C = PL.C, J = PL.J, DAY = 864e5, esc = U.esc;
+  const PL = window.PL, A = PL.App, U = PL.U, S = PL.S, C = PL.C, J = PL.J, D = PL.D, X = A.extra, DAY = 864e5, esc = U.esc;
   const V = A.jumpViz = {}, INK = 'var(--ink)', ACC = 'var(--acc)', GREY = 'var(--ink3)', cm = j => j.h * 100, up = (a, b) => (a / b - 1) * 100;
   const sg = (x, d = 1) => (x < 0 ? '−' : '+') + U.n(Math.abs(x), d), nm = t => J.TESTS[t].name;
   const free = j => !(j.load > 0), isDemo = s => s.source === 'demo' || (s.jumps || []).some(j => j.src === 'demo');
@@ -16,7 +16,30 @@
   /* sedute dello stesso atleta; quelle simulate si confrontano solo tra loro */
   const past = (ath, demo, skip) => A.sessions.filter(s => s.type === 'jump' && s.athleteId === ath && s.id !== skip && isDemo(s) === demo);
   const sums = (ss, test) => ss.map(s => ({ t: s.startedAt, id: s.id, sm: J.summary(s.jumps.filter(j => j.test === test && free(j))) })).filter(r => r.sm.n).sort((a, b) => a.t - b.t);
-  const line = (el, pts, name, d, unit, o = {}) => C.xy(el, Object.assign({ h: 190, series: [{ type: 'line', marks: true, name, color: INK, pts }], x: tdom(pts.map(p => p[0])), y: {}, tipX: x => { const p = pts.find(q => q[0] === x); return [{ v: U.n(p[1], d) + (unit ? ' ' + unit : ''), l: name }]; }, aria: name + ' per seduta' }, o));
+  /* ---------- una misura nel tempo ----------
+     Tutti i dati si vedono (punti piccoli: le singole prove; grandi: il valore della seduta); sopra, l'andamento robusto e la fascia dell'errore tipico.
+     pts: [[t, valore, { mean, n }]], o: { d: decimali, unit, all: [[t, valore]], h, name, color } */
+  const time = V.time = (el, pts, o) => {
+    const T = D.trend(pts), ch = D.change(pts, A.set.jump.baseN), f = v => U.n(v, o.d), u = o.unit ? ' ' + o.unit : '', last = pts[pts.length - 1], xs = pts.map(p => p[0]); if (T && ch) T.sd = ch.te;
+    C.xy(el, { h: o.h || 220, series: (T ? X.trendLines(T, ACC, true) : []).concat(o.all ? [{ type: 'dots', color: GREY, r: 2.4, pts: o.all }] : [], [{ type: T ? 'dots' : 'line', marks: true, r: 4, name: o.name, color: INK, pts }, { type: 'line', color: 'none', end: f(last[1]), pts: [last] }]),
+      x: tdom(xs), y: { unit: o.unit }, tipX: x => { const p = pts.find(q => q[0] === x), m = p[2]; return [{ v: f(p[1]) + u, l: o.name }].concat(m && m.n > 1 ? [{ v: f(m.mean) + u, l: 'media di ' + m.n }] : [], T ? [{ v: f(T.at(x)) + u, l: 'andamento' }] : []); }, aria: `${o.name}: ultimo valore ${f(last[1])}${u}` });
+  };
+  /* che cosa si può dire: errore tipico, differenza minima reale, ultima seduta con il suo intervallo */
+  const sgn = (x, d) => (+Math.abs(x).toFixed(d) === 0 ? '' : x < 0 ? '−' : '+') + U.n(Math.abs(x), d);
+  V.say = (pts, o) => {
+    const c = D.change(pts, A.set.jump.baseN), u = o.unit ? ' ' + o.unit : ''; if (!c) return pts.length > 1 ? 'Con sei sedute vicine nel tempo compaiono l’errore tipico e la differenza minima reale.' : ''; const l = c.last;
+    return `Errore tipico da una seduta all’altra: ${U.n(c.te, o.d)}${u}${o.pct === false ? '' : ` (${U.n(c.cv * 100, 1)}%)`}. Due sedute sono diverse davvero, al 95%, da ${U.n(c.mdc, o.d)}${u} in su. Ultima: ${sgn(l.d, o.d)}${u} sulla media delle ${c.k} prima, IC 95% da ${sgn(l.lo, o.d)} a ${sgn(l.hi, o.d)}: ${l.real ? (l.d > 0 ? 'aumento reale' : 'calo reale') : 'entro la tua variabilità'}.`;
+  };
+  const line = (el, pts, name, d, unit) => time(el, pts, { name, d, unit, h: 200 });
+  /* il migliore di ogni seduta, con tutti i salti */
+  const jumpPts = (ss, test) => { const R = sums(ss, test), by = new Map(ss.map(s => [s.id, s])); return { R, pts: R.map(r => [r.t, r.sm.best * 100, { mean: r.sm.mean * 100, n: r.sm.n }]), all: R.flatMap(r => by.get(r.id).jumps.filter(j => j.test === test && free(j) && !j.excl).map(j => [r.t, cm(j)])) }; };
+  const KEY = 'Punti piccoli: tutti i salti; grandi: il migliore; linea: andamento; fascia: ± errore tipico';
+  /* riquadro principale di un test: grafico e lettura */
+  V.main = (el, ss, test) => {
+    const q = jumpPts(ss, test); if (!q.R.length) { el.innerHTML = ''; return false; }
+    el.innerHTML = `<div class="blk-h"><div><h3>${esc(nm(test))} nel tempo</h3><p>${KEY}</p></div></div><div class="chart" id="${el.id}C"></div><p class="read">${esc(V.say(q.pts, { d: 1, unit: 'cm' }))}</p>`;
+    time(document.getElementById(el.id + 'C'), q.pts, { name: 'migliore', d: 1, unit: 'cm', all: q.all, h: 260 }); return true;
+  };
 
   /* ---------- pezzi ---------- */
   const recent = (cur, ss, test) => {
@@ -30,7 +53,7 @@
   };
   const compare = js => {
     const T = ['SJ', 'CMJ', 'ABK'].map(t => [t, J.summary(js.filter(j => j.test === t && free(j)))]).filter(q => q[1].n); if (T.length < 2) return null; const b = Object.fromEntries(T.map(([t, s]) => [t, s.best]));
-    const say = [b.CMJ && b.SJ ? `Il contromovimento aggiunge ${sg(up(b.CMJ, b.SJ))}% allo SJ (indice elastico)` : '', b.ABK && b.CMJ ? `le braccia ${sg(up(b.ABK, b.CMJ))}% al CMJ` : ''].filter(Boolean).join('; ');
+    const say = [b.CMJ && b.SJ ? `Il contromovimento aggiunge ${sg(up(b.CMJ, b.SJ))}% allo SJ` : '', b.ABK && b.CMJ ? `le braccia ${sg(up(b.ABK, b.CMJ))}% al CMJ` : ''].filter(Boolean).join('; ');
     return { t: T.map(q => nm(q[0])).join(', '), p: (say || 'Salto migliore') + '. Migliore di ogni test, in cm', d: el => C.bars(el, { h: 210, groups: [{ label: '', bars: T.map(([t, s]) => ({ v: s.best * 100, x: nm(t), fill: t === 'CMJ' ? ACC : INK, label: U.n(s.best * 100, 1), tip: [{ v: U.n(s.best * 100, 1) + ' cm', l: nm(t) }, { v: U.n(s.mean * 100, 1) + ' cm', l: 'media di ' + s.n }] })) }], y: {}, aria: 'Salto migliore per test' }) };
   };
   const rsiMap = (js, test) => {
@@ -76,37 +99,53 @@
     grid(el, tests.flatMap(t => { const js = s.jumps.filter(j => j.test === t), f = js.filter(free); return js.length ? [recent(cur, ss, t), loss(f, t)].concat(contact(js, t), [js.some(j => j.load > 0) ? loads(near, t) : null, boxes(near, t)]) : []; }).concat([compare(s.jumps)]), pre);
   };
 
+  /* due misure con la stessa unità: punti e andamento di ognuna, nome e ultimo valore a destra */
+  const pair = (t, p, L) => ({ t, p, d: el => C.xy(el, { h: 220, series: L.flatMap(([n, color, pts]) => { const T = D.trend(pts); return (T ? X.trendLines(T, color, false) : []).concat([{ type: T ? 'dots' : 'line', marks: true, r: 3, name: n, color, pts }, { type: 'line', color: 'none', end: `${n} ${U.n(T ? T.at(pts[pts.length - 1][0]) : pts[pts.length - 1][1], 1)}`, pts: [pts[pts.length - 1]] }]); }), x: tdom(L.flatMap(q => q[2].map(z => z[0]))), y: { unit: 'cm' }, aria: L.map(q => q[0]).join(' e ') + ' per seduta' }) });
+  /* tutte le sedute in fila: dove cade l'ultima */
+  const spread = (v, test) => {
+    const last = v[v.length - 1], less = v.slice(0, -1).filter(x => x < last).length, w = Math.max(...v) - Math.min(...v) > 12 ? 2 : 1, a = Math.floor(Math.min(...v) / w) * w, z = Math.floor(Math.max(...v) / w) * w, bins = []; for (let x = a; x <= z; x += w) bins.push(x);
+    return { t: 'Dove sta l’ultima seduta', p: `${nm(test)}: meglio di ${less} sedute su ${v.length - 1}. Barre: quante sedute a ogni altezza, in cm; azzurro: l’ultima`, d: el => C.bars(el, { h: 210, groups: [{ label: '', bars: bins.map(x => { const n = v.filter(q => q >= x && q < x + w).length, me = last >= x && last < x + w; return { v: n, x: w > 1 ? x + '–' + (x + w) : x, fill: me ? ACC : INK, tip: [{ v: n === 1 ? 'una seduta' : n + ' sedute', l: `da ${x} a ${U.n(x + w - 0.1, 1)} cm` }] }; }) }], y: { whole: 1 }, aria: 'Distribuzione del salto migliore' }) };
+  };
+
   /* ---------- andamento nel periodo ---------- */
   const trends = (pool, test) => {
     const R = sums(pool, test), sj = new Map(sums(pool, 'SJ').map(r => [r.id, r.sm.best * 100])), cj = new Map(sums(pool, 'CMJ').map(r => [r.id, r.sm.best * 100])), it = [], ts = f => R.map(r => [r.t, f(r.sm)]).filter(p => U.isNum(p[1])), two = p => p.length > 1;
-    if (two(R)) it.push({ t: 'Migliore e media', p: 'Se si allontanano, i salti della seduta sono meno costanti. In cm', d: el => { const a = ts(s => s.best * 100), b = ts(s => s.mean * 100); C.xy(el, { h: 210, series: [{ type: 'line', marks: true, name: 'Media', color: ACC, w: 1.75, dash: '5 5', pts: b }, { type: 'line', marks: true, name: 'Migliore', color: INK, pts: a }], legend: [{ name: 'Migliore', color: INK, type: 'line' }, { name: 'Media', color: ACC, type: 'dash' }], x: tdom(a.map(p => p[0])), y: {}, aria: 'Salto migliore e medio per seduta' }); } });
-    const cv = ts(s => s.n > 2 ? s.cv * 100 : NaN); if (two(cv)) it.push({ t: 'Costanza dei salti', p: 'Coefficiente di variazione nella seduta, in %: più basso, più ripetibile', d: el => line(el, cv, 'CV', 1, '%') });
     if (test === 'CMJ' || test === 'SJ') {
-      const both = pool.filter(s => sj.has(s.id) && cj.has(s.id)).sort((a, b) => a.startedAt - b.startedAt), a = [...cj.keys()].length, t = m => pool.filter(s => m.has(s.id)).sort((p, q) => p.startedAt - q.startedAt).map(s => [s.startedAt, m.get(s.id)]);
-      if (a > 1 && sj.size > 1) it.push({ t: 'CMJ e SJ', p: 'Migliore di ogni seduta, in cm', d: el => { const p = t(cj), q = t(sj); C.xy(el, { h: 210, series: [{ type: 'line', marks: true, name: 'CMJ', color: ACC, pts: p }, { type: 'line', marks: true, name: 'SJ', color: INK, pts: q }], legend: [{ name: 'CMJ', color: ACC, type: 'line' }, { name: 'SJ', color: INK, type: 'line' }], x: tdom(p.concat(q).map(z => z[0])), y: {}, aria: 'CMJ e SJ per seduta' }); } });
-      if (two(both)) it.push({ t: 'Indice elastico', p: '(CMJ − SJ) / SJ, in %: quanto aggiunge il contromovimento', d: el => line(el, both.map(s => [s.startedAt, up(cj.get(s.id), sj.get(s.id))]), 'Indice elastico', 1, '%') });
+      const a = jumpPts(pool, 'CMJ').pts, b = jumpPts(pool, 'SJ').pts, both = pool.filter(s => sj.has(s.id) && cj.has(s.id)).sort((p, q) => p.startedAt - q.startedAt).map(s => [s.startedAt, up(cj.get(s.id), sj.get(s.id))]);
+      if (two(a) && two(b)) it.push(pair('CMJ e SJ', 'Migliore di ogni seduta e andamento', [['CMJ', ACC, a], ['SJ', INK, b]]));
+      if (two(both)) { const c = D.change(both, A.set.jump.baseN); it.push({ t: 'Vantaggio del CMJ sullo SJ', p: `(CMJ − SJ) / SJ. In media ${U.n(S.mean(both.map(p => p[1])), 1)}%${c ? `, ma in una seduta sola oscilla di ± ${U.n(c.te, 1)} punti: guarda la linea, non il singolo giorno` : ''}`, d: el => line(el, both, 'vantaggio', 1, '%') }); }
     }
     if (test === 'DEP') {
-      const dp = ts(s => s.best * 100), c = [...cj].map(([id, h]) => [pool.find(s => s.id === id).startedAt, h]).sort((a, b) => a[0] - b[0]);
-      if (two(dp) && two(c)) it.push({ t: 'Depth jump e CMJ', p: 'Migliore di ogni seduta, in cm: la distanza dice quanto sfrutti il rialzo', d: el => C.xy(el, { h: 210, series: [{ type: 'line', marks: true, name: 'Depth jump', color: ACC, pts: dp }, { type: 'line', marks: true, name: 'CMJ', color: INK, pts: c }], legend: [{ name: 'Depth jump', color: ACC, type: 'line' }, { name: 'CMJ', color: INK, type: 'line' }], x: tdom(dp.concat(c).map(z => z[0])), y: {}, aria: 'Depth jump e CMJ per seduta' }) });
+      const a = jumpPts(pool, 'DEP').pts, b = jumpPts(pool, 'CMJ').pts;
+      if (two(a) && two(b)) it.push(pair('Depth jump e CMJ', 'Migliore di ogni seduta: la distanza dice quanto sfrutti il rialzo', [['Depth', ACC, a], ['CMJ', INK, b]]));
     }
-    const pp = ts(s => s.bestJump.pp); if (two(pp)) it.push({ t: 'Potenza di picco', p: 'Stimata dal salto migliore e dal peso (Sayers et al., 1999), in W', d: el => line(el, pp, 'Potenza di picco', 0, 'W') });
+    if (R.length >= 10) it.push(spread(R.map(r => r.sm.best * 100), test));
     const tc = ts(s => s.tcMean * 1000), k = ts(s => s.kMean / 1000), bo = test === 'RJ' ? ts(s => s.bosco) : [];
     if (two(tc)) it.push({ t: 'Tempo di contatto', p: 'Media della seduta, in ms', d: el => line(el, tc, 'Contatto', 0, 'ms') });
     if (two(k)) it.push({ t: 'Rigidità verticale', p: 'Media della seduta, in kN/m', d: el => line(el, k, 'Rigidità', 1, 'kN/m') });
     if (two(bo)) it.push({ t: 'Potenza nei salti continui', p: 'Formula di Bosco, in W/kg', d: el => line(el, bo, 'Potenza', 1, 'W/kg') });
     it.push(pool.some(s => s.jumps.some(j => j.test === test && j.load > 0)) ? loads(pool, test) : null, boxes(pool, test)); return it;
   };
-  V.trend = (el, pool, test) => grid(el, trends(pool, test).concat([board(pool)]), 'hJX');
+  V.trend = (el, pool, test) => { const it = trends(pool, test).concat([board(pool)]), rs = sums(pool, test).map(r => [r.t, r.sm.rsiMean]).filter(p => U.isNum(p[1])); if (rs.length > 1) it.unshift(rsiT(rs)); grid(el, it, 'hJX'); };
+  const rsiT = rs => ({ t: 'RSI', p: 'Media della seduta: altezza di volo / tempo di contatto', d: e => line(e, rs, 'RSI', 2, '') });
 
   /* ---------- Salti, prima di saltare: le sedute già fatte con il test scelto ---------- */
   V.past = (el, test) => {
     const all = A.loaded ? past(A.athlete().id, false) : [], pool = all.filter(s => s.startedAt >= Date.now() - 365 * DAY), R = sums(pool, test), hide = () => { el.innerHTML = ''; el.classList.add('hide'); };
+    if (!all.length && A.loaded && !(A.js && A.js.jumps.length)) { el.classList.remove('hide'); el.innerHTML = A.jumpNone(A.athlete()); return; }
     if (!R.length) { const b = board(pool); if (!b) { hide(); return; } el.innerHTML = '<div id="jPg"></div>'; el.classList.remove('hide'); grid(el.firstChild, [b], 'jP'); return; }
     const l = R[R.length - 1], s = pool.find(q => q.id === l.id), js = s.jumps.filter(j => j.test === test && free(j)), top = R.reduce((a, b) => b.sm.best >= a.sm.best ? b : a), bef = R.slice(0, -1).slice(-A.set.jump.baseN), m = bef.length ? S.mean(bef.map(r => r.sm.best)) : NaN;
-    const st = [['Ultima, ' + U.date(l.t), U.n(l.sm.best * 100, 1), 'cm']].concat(bef.length ? [['Sul tuo solito', sg(up(l.sm.best, m)), '%'], ['Record, ' + U.date(top.t), U.n(top.sm.best * 100, 1), 'cm']] : [], U.isNum(l.sm.rsiMean) ? [['RSI medio, ultima', U.n(l.sm.rsiMean, 2), ''], ['Contatto medio, ultima', U.int(l.sm.tcMean * 1000), 'ms']] : [], [['Sedute in un anno', String(R.length), '']]);
-    el.classList.remove('hide'); el.innerHTML = `<div class="blk-h"><div><h3>${esc(nm(test))}: le tue sedute</h3><p>Salto migliore${bef.length ? `. Solito: media ${bef.length === 1 ? 'della seduta prima' : 'delle ' + bef.length + ' sedute prima'}` : ''}</p></div></div>${A.dayBtn(A.athlete().id) ? `<p style="margin:0 0 10px">${A.dayBtn(A.athlete().id)}</p>` : ''}<div class="stats">${st.map(([a, v, u]) => `<div><b>${v}<small>${u}</small></b><span>${esc(a)}</span></div>`).join('')}</div><div id="jPg" style="margin-top:18px"></div>`;
+    const st = [['Ultima, ' + U.date(l.t), U.n(l.sm.best * 100, 1), 'cm']].concat(bef.length ? [['Sul tuo solito', sg(up(l.sm.best, m)), '%'], ['Record, ' + U.date(top.t), U.n(top.sm.best * 100, 1), 'cm']] : [], U.isNum(l.sm.rsiMean) ? [['RSI medio, ultima', U.n(l.sm.rsiMean, 2), ''], ['Contatto medio, ultima', U.int(l.sm.tcMean * 1000), 'ms']] : [], [['Sedute in un anno', String(R.length), '']]), ch = D.change(R.map(r => [r.t, r.sm.best * 100]), A.set.jump.baseN); if (ch) st.push(['Errore tipico', U.n(ch.te, 1), 'cm'], ['Differenza reale, da', U.n(ch.mdc, 1), 'cm']);
+    el.classList.remove('hide'); el.innerHTML = `<div class="blk-h"><div><h3>${esc(nm(test))}: le tue sedute</h3><p>Salto migliore${bef.length ? `. Solito: media ${bef.length === 1 ? 'della seduta prima' : 'delle ' + bef.length + ' sedute prima'}` : ''}</p></div></div>${A.dayBtn(A.athlete().id) ? `<p style="margin:0 0 10px">${A.dayBtn(A.athlete().id)}</p>` : ''}<div class="stats">${st.map(([a, v, u]) => `<div><b>${v}<small>${u}</small></b><span>${esc(a)}</span></div>`).join('')}</div><div id="jPm" style="margin-top:18px"></div><div id="jPg" style="margin-top:18px"></div>${V.how()}`; V.main(document.getElementById('jPm'), pool, test);
     const rs = R.map(r => [r.t, r.sm.rsiMean]).filter(p => U.isNum(p[1])), T = trends(pool, test);
-    grid(document.getElementById('jPg'), [T.shift(), heights(js, test, l.t)].concat(js.some(j => j.tc > 0) ? [rsiMap(js, test), rs.length > 1 ? { t: 'RSI', p: 'Media della seduta: altezza di volo / tempo di contatto', d: e => line(e, rs, 'RSI', 2, '') } : null] : [], T, [board(pool)]), 'jP');
+    grid(document.getElementById('jPg'), [heights(js, test, l.t)].concat(js.some(j => j.tc > 0) ? [rsiMap(js, test), rs.length > 1 ? rsiT(rs) : null] : [], T, [board(pool)]), 'jP');
   };
+
+  const ref = (x, doi) => `<li>${x} <a href="https://doi.org/${doi}" target="_blank" rel="noopener">doi.org/${esc(doi)}</a></li>`;
+  V.how = () => `<details style="margin-top:14px"><summary class="d" style="font-size:20px;font-weight:600;cursor:pointer">Come leggere questi grafici</summary><div class="hint" style="max-width:74ch">
+    <p>L’errore tipico è quanto il tuo salto migliore cambia da una seduta all’altra senza che sia cambiato niente: deviazione standard delle differenze tra sedute vicine, divisa per √2. Comprende la misura, la tecnica e la giornata. Sotto la differenza minima reale due sedute non si distinguono.</p>
+    <p>L’ultima seduta si confronta con la media delle ${A.set.jump.baseN} prima. Se l’intervallo al 95% comprende lo zero il cambiamento può essere un caso; con tante sedute controllate, una su venti risulta «reale» anche quando non lo è: conta di più se si ripete.</p>
+    <p>Il vantaggio del CMJ sullo SJ non misura l’energia elastica: secondo Van Hooren e Zolotarjova dipende soprattutto da quanto il contromovimento mette in tensione i muscoli prima della spinta. Uno SJ poco allenato lo gonfia. È il rapporto di due misure, quindi oscilla più di ognuna.</p>
+    <p>La potenza stimata dal salto non ha un grafico suo: a peso costante è la stessa curva dell’altezza, in watt.</p>
+    <ul class="src">${ref('Errore tipico: Hopkins, 2000.', '10.2165/00007256-200030010-00001')}${ref('Differenza minima reale: Weir, 2005.', '10.1519/15184.1')}${ref('Perché il CMJ è più alto dello SJ: Van Hooren e Zolotarjova, 2017.', '10.1519/JSC.0000000000001913')}${ref('Rapporto CMJ/SJ poco utile per prevedere la prestazione (45 pallavolisti): Kozinc et al., 2021.', '10.3390/ijerph182211754')}</ul></div></details>`;
 })();

@@ -70,19 +70,21 @@
     el.innerHTML = `<h2>Readiness</h2>
       <div class="ctx sel"><label class="fld"><span>Atleta</span><select id="rAth">${A.opts(A.ath, at.id)}</select></label></div>
       ${V.ex ? '<div class="note-line"><span class="tag info"><i></i>Esempio con dati simulati</span><button class="lnk" id="rExX">Torna ai tuoi dati</button></div>' : ''}
-      <div id="rTop"></div>${V.ex ? '' : `<p style="margin:0 0 12px">${A.dayBtn(at.id)}</p>`}<div class="two"><div class="blk hide" id="rDev"></div><div class="blk hide" id="rNum"></div></div><div class="blk hide" id="rTr"></div><div class="blk hide" id="rInd"></div>
+      <div id="rTop"></div>${V.ex ? '' : `<p style="margin:0 0 12px">${A.dayBtn(at.id)}</p>`}<div class="two"><div class="blk hide" id="rDev"></div><div class="blk hide" id="rNum"></div></div><div class="blk hide" id="rTr"></div><div class="blk hide" id="rInd"></div><div class="blk hide" id="rCor"></div>
       <div class="blk"><details id="rHow"${V.open ? ' open' : ''}><summary class="d" style="font-size:23px;font-weight:600;cursor:pointer">Come si calcola</summary>${how(o)}</details></div>`;
     $('#rAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); V.render(); }; $('#rHow').ontoggle = e => { V.open = e.target.open; };
     if ($('#rExX')) $('#rExX').onclick = () => demo(false);
     if (!good) { V.empty(kinds, cnt, known); return; }
-    V.top(good, good === q && today, today && !q.n ? q : null); V.dev(good, o); V.trend(ser, o, per, D.some(d => d.t < from)); V.num(good); V.ind(D, known, from, o);
+    /* c'è lo squat ma nessun salto in archivio: si può completare da qui */
+    if (!V.ex && !A.sessions.some(s => s.type === 'jump' && s.athleteId === at.id) && !(A.js && A.js.jumps.length)) el.insertAdjacentHTML('beforeend', `<div class="blk">${A.jumpNone(at)}</div>`);
+    V.top(good, good === q && today, today && !q.n ? q : null); V.dev(good, o); V.trend(ser, o, per, D.some(d => d.t < from)); V.num(good); V.ind(D, known, from, o); V.cor(D, o);
   };
   V.empty = (kinds, cnt, known) => {
     const rows = known.map(id => [name(id), 2, cnt(id)]), miss = ['CMJ', 'SJ', 'squat'].filter(k => !kinds.has(k));
     $('#rTop').innerHTML = `<div class="empty"><p class="t">${known.length ? 'Ancora non basta' : 'Nessun dato'}</p><p>${FEW}</p>
       ${rows.length ? C.table([{ h: 'Indicatore' }, { h: 'Sedute negli ultimi 90 giorni', num: 1 }], rows.map(r => [r[0], r[2] >= r[1] ? r[2] + (r[2] === 1 ? ', basta' : ', bastano') : r[2] + ' su ' + r[1]]), null, 'tw') : ''}
       ${rows.length && miss.length ? `<p class="small" style="margin-top:10px">Ancora da provare: ${esc(list(miss))}.</p>` : ''}
-      <div class="row" style="margin-top:16px"><button class="b pri" data-go="jump">Vai ai salti</button>${V.ex ? '' : '<button class="b" id="rEx">Vedi un esempio</button>'}</div><p class="small" style="margin:14px 0 0">Hai già lo storico in FightTech? Importalo da Altro › Dati.</p></div>`;
+      <div class="row" style="margin-top:16px"><button class="b pri" data-go="jump">Vai ai salti</button>${V.ex ? '' : '<button class="b" id="rEx">Vedi un esempio</button>'}</div><p class="small" style="margin:14px 0 0">Hai già lo storico in FightTech? Importalo da Altro › Dati.</p></div>`; if (!V.ex && !A.sessions.some(s => s.type === 'jump' && s.athleteId === A.athlete().id)) $('#rTop').insertAdjacentHTML('beforeend', A.jumpNone(A.athlete()));
     if ($('#rEx')) $('#rEx').onclick = () => demo(true);
   };
   const ADV = ['Molto sotto il tuo solito. Controlla prima la misura: riscaldamento, spinta massima, stesso strumento. Se è confermata, alleggerisci la seduta.', 'Sotto il tuo solito. Scaldati ancora qualche minuto e ripeti il test: se resta così, valuta meno serie o uno stop di VL più basso.', 'Nella tua variabilità abituale: segui il programma.', 'Sopra il tuo solito: buon giorno per il lavoro pesante o per un test, se sono in programma.'];
@@ -126,6 +128,13 @@
       const c = $('#rI' + i); if (!c) return; const d = isJ(t.id) ? 1 : 2, band = t.pts.filter(p => U.isNum(p[2])).map(p => [p[0], p[2] - o.k * p[3], p[2] + o.k * p[3]]), a = t.pts[0][0], b = t.pts[t.pts.length - 1][0], pad = Math.max((b - a) * 0.05, 1.5 * DAY);
       C.xy(c, { h: 160, series: (band.length ? [{ band, color: 'var(--acc)', op: 0.14 }] : []).concat([{ type: 'line', marks: true, name: 'v', color: 'var(--ink)', pts: t.pts.map(p => [p[0], p[1]]) }]), x: { time: 1, n: tn(c), min: a - pad, max: b + pad }, y: { n: 3 }, tipX: x => { const p = t.pts.find(q => q[0] === x); return [{ v: U.n(p[1], d) + (d === 1 ? ' cm' : ' m/s') }].concat(U.isNum(p[2]) ? [{ v: U.n(p[2], d) + ' ± ' + U.n(p[3], d), l: 'solito' }] : []); }, aria: name(t.id) + ' nel tempo' });
     }));
+  };
+  /* salti e prima ripetizione di squat nella stessa giornata: gli scarti dal solito vanno insieme? Tutto lo storico, non solo il periodo scelto */
+  V.cor = (D, o) => {
+    const el = $('#rCor'), pts = R.series(D, o).map(q => { const j = q.ms.filter(m => isJ(m.id) && U.isNum(m.z)), s = q.ms.find(m => !isJ(m.id) && U.isNum(m.z)); return j.length && s ? [S.mean(j.map(m => m.z)), s.z, { t: q.t }] : null; }).filter(Boolean), c = pts.length >= 8 && PL.D.corr(pts); if (!c) return; el.classList.remove('hide');
+    const n = x => U.n(x, 2).replace('-', '−'), say = c.lo > 0 ? 'quando salti più del solito anche la prima ripetizione tende a essere più veloce: i salti anticipano qualcosa dello squat' : c.hi < 0 ? 'vanno in senso opposto: controlla che riscaldamento e ordine delle prove siano sempre gli stessi' : 'un legame non si vede, ma l’intervallo è ancora largo e non lo esclude. Per ora i salti da soli non bastano a prevedere lo squat: guarda tutti e due', lim = Math.max(2, ...pts.flatMap(p => [Math.abs(p[0]), Math.abs(p[1])])) * 1.08, X0 = Math.min(...pts.map(p => p[0])), X1 = Math.max(...pts.map(p => p[0]));
+    el.innerHTML = `<div class="blk-h"><div><h3>Salti e squat vanno insieme?</h3><p>Un punto per giornata, scarti dal solito in deviazioni standard</p></div></div><div class="chart" id="rCorC"></div><p class="read">${esc(`r = ${n(c.r)}, IC 95% da ${n(c.lo)} a ${n(c.hi)}, ${c.n} giornate: ${say}.`)}</p>`;
+    C.xy($('#rCorC'), { h: 270, hover: 'pt', series: [{ type: 'line', color: 'var(--rule)', w: 1, pts: [[-lim, 0], [lim, 0]] }, { type: 'line', color: 'var(--rule)', w: 1, pts: [[0, -lim], [0, lim]] }].concat(c.lo > 0 || c.hi < 0 ? [{ type: 'line', color: 'var(--acc)', w: 2, pts: [[X0, c.f.at(X0)], [X1, c.f.at(X1)]] }] : [], [{ type: 'dots', name: 'Giornata', color: 'var(--ink)', r: 4.5, pts }]), x: { min: -lim, max: lim, label: 'Salti: media di CMJ e SJ' }, y: { min: -lim, max: lim, unit: 'Squat' }, tip: p => [{ v: U.date(p[2].t) }, { v: sg(p[0], 1) + ' DS', l: 'salti' }, { v: sg(p[1], 1) + ' DS', l: 'squat' }], aria: `Scarti dei salti e dello squat, r ${n(c.r)}` });
   };
   /* una riga per indicatore e per giornata */
   V.csv = ser => PL.csv(['Data', 'Atleta', 'Readiness (1-100)', 'Livello', 'Indice DS', 'Indicatore', 'Valore', 'Unità', 'Solito', 'Deviazione standard', 'Scarto DS', 'Sedute di riferimento', 'Carichi kg', 'Salti'], ser.flatMap(q => q.ms.filter(m => U.isNum(m.z)).map(m => [U.date(q.t), A.athlete().name, q.score, LEV[q.level][0], q.z, name(m.id) + (isJ(m.id) ? '' : ' (prima ripetizione, ' + mv() + ')'), m.x, m.unit, m.m, m.s, m.z, m.b, m.loads ? m.loads.map(A.fmt.kg).join(' / ') : null, m.k])));

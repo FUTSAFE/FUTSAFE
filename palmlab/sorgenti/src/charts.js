@@ -105,7 +105,7 @@
     /* end: nome della linea scritto alla sua destra */
     const ends = sp.series.filter(s => s.end && s.pts.length);
     const mr = 10 + (refLab.length ? Math.min(150, Math.max(...refLab)) + 6 : 0) + (sp.mr || 0) + (ends.length ? Math.ceil(Math.max(...ends.map(s => tw(s.end, 16, 600)))) + 4 : 0);
-    const mt = sp.mt || 14, mb = xd.label ? 44 : 28;
+    const mt = sp.mt || (yd.unit ? 30 : 14), mb = xd.label ? 44 : 28;
     const pw = W - ml - mr, ph = H - mt - mb;
     const sx = v => ml + (v - X.lo) / (X.hi - X.lo || 1) * pw;
     const sy = v => mt + ph - (v - Y.lo) / (Y.hi - Y.lo || 1) * ph;
@@ -115,7 +115,7 @@
     for (const v of xt) { if (v < X.lo - 1e-9 || v > X.hi + 1e-9) continue; const x = sx(v); o += `<text class="tick" x="${x.toFixed(1)}" y="${H - mb + 20}" text-anchor="middle">${esc(fx(v))}</text>`; }
     o += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${mt + ph}" y2="${mt + ph}"/>`;
     if (xd.label) o += `<text class="alab" x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle">${esc(xd.label)}</text>`;
-    if (yd.label) o += `<text class="alab" x="${ml}" y="${mt - 2}" text-anchor="start" dy="-2"></text>`;
+    if (yd.unit) o += `<text class="alab" x="0" y="11">${esc(yd.unit)}</text>`;
     o += `<g clip-path="none">`;
     for (const s of sp.series) if (s.band) {
       const up = s.band.map(b => [sx(b[0]), sy(b[2])]), dn = s.band.map(b => [sx(b[0]), sy(b[1])]).reverse();

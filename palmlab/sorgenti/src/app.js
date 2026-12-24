@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.8', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.9', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -225,7 +225,7 @@
     if (e.detail === 'on') {
       A.wake(true);
       A.matStats = newStats();
-      A.matTick = setInterval(() => A.views.jump.diag(), 1000); A.gtLast = null;
+      A.matTick = setInterval(() => A.views.jump.diag(), 1000); A.gtLast = A.gtOut = null;
     } else if (e.detail === 'off') A.probe.on = false;
     A.views.jump.refresh();
   });
@@ -381,6 +381,9 @@
   A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: r.tc, cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot });
   /* ---------- GT01: volo e contatto (vedi J.gt01) ---------- */
   A.gtLast = null; let gtCt = null; /* contatto annunciato allo stacco */
+  /* ultimo stacco senza atterraggio: { t, c: contatto in ms }. Prima del primo salto si spiega; dopo è solo chi esce dalle barre */
+  A.gtOut = null; let outT = 0;
+  const PLACE = 'Metti la barra corta di fronte alla metà di quella lunga, stai vicino a quella lunga con tutti e due i piedi in mezzo, e salta sul posto.';
   /* riempie il salto dai due numeri grezzi; false se il volo non può essere un salto */
   A.gtFill = (j, ord) => {
     const r = J.gtRead(j.raw, ord); j.ord = ord; if (!r) return false;
@@ -412,7 +415,7 @@
   };
   A.gtJump = q => {
     /* il pacchetto dello stacco dice quale dei due numeri è il contatto */
-    const seen = J.gtSeen(q, gtCt); gtCt = null; if (seen && seen !== A.set.matOrd) { A.set.matOrd = seen; A.save(); A.gtRedo(seen, true); }
+    clearTimeout(outT); A.gtOut = null; const seen = J.gtSeen(q, gtCt); gtCt = null; if (seen && seen !== A.set.matOrd) { A.set.matOrd = seen; A.save(); A.gtRedo(seen, true); }
     const j = { src: 'mat', raw: q, t: Date.now(), test: A.set.jump.test }, good = A.gtFill(j, A.set.matOrd);
     A.gtLast = { q, t: j.t, ok: good }; if (!good) { A.views.jump.refresh(); return; }
     if (A.gtOdd(j)) j.excl = true; A.addJump(j);
@@ -450,7 +453,9 @@
     const map = A.demo.mat ? PL.Demo.matMap : A.set.matMap;
     /* con due ricevitori collegati conta solo quello del formato: per identificativo o, dopo un riavvio di Chrome, per nome */
     if (map && dev && A.mat.on.length > 1) { const m = A.mat.on.find(u => u.key === map.dev) || (map.name && A.mat.on.find(u => u.name === map.name)); if (m && m.key !== dev) return; }
-    const c = A.demo.mat ? null : J.gtOff(u8); if (c != null) { gtCt = c; return; }
+    const c = A.demo.mat ? null : J.gtOff(u8); if (c != null) {
+      gtCt = c; A.gtOut = { t, c }; clearTimeout(outT); outT = setTimeout(() => { if (!A.gtLast && A.gtOut && A.route === 'jump') { A.toast('Stacco visto, atterraggio no: resta tra le barre quando atterri', 4000); A.views.jump.diag(); } }, 1800); return;
+    }
     const q = A.demo.mat ? null : J.gt01(u8), d = q ? null : J.decodeMat(u8, map); if (!d && !q) return;
     const key = Array.from(u8).join(',');
     if ((key === lastMat.key && t - lastMat.t < 600) || (dev !== lastMat.dev && t - lastMat.t < 350)) return;
@@ -903,8 +908,8 @@ const rec = A.set.matRec, was = map && map.name;
     let state;
     if (!on.length) state = `<span class="tag warn"><i></i>Barre scollegate</span><p class="hint">PalmLab prova a ricollegarlo${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
     else if (pr.on) state = `<span class="tag info"><i></i>Ricerca del comando: ${hx(pr.cmd)}, ${pr.i} di ${pr.n}</span><p class="hint">Continua a fare piccoli saltelli, uno ogni 2 secondi. Mi fermo appena le barre mandano un dato.</p><button class="lnk" data-act="mat-probe-stop">Ferma la ricerca</button>`;
-    else if (good.length) state = `<span class="tag ok"><i></i>${us.length > 1 ? 'Arrivano dati da ' + good.map(nm).join(' e ') : 'Le barre mandano dati'}</span>${A.gtLast && !A.gtLast.ok ? `<p class="hint">L’ultimo segnale non è un salto: ${A.gtLast.q.map(U.int).join(' e ')} ms.</p>` : ''}${mute.length && st.n >= 3 ? `<p class="hint">${nm(mute[0])} non manda dati: puoi scollegarlo.</p>` : ''}${st.odd && !st.gt && !A.set.matMap && !A.learn.on ? '<p class="hint">Non è il solito formato del GT01. Se salti e il risultato non esce, PalmLab lo impara dai valori del display.</p><button class="lnk" data-act="learn-start">Impara il formato</button>' : ''}`;
-    else if (sec < (gt ? 40 : 5)) state = `<span class="tag info"><i></i>In ascolto</span><p class="hint">Fai un salto: il risultato arriva quando atterri.</p>`;
+    else if (good.length) state = `<span class="tag ok"><i></i>${us.length > 1 ? 'Arrivano dati da ' + good.map(nm).join(' e ') : 'Le barre mandano dati'}</span>${!A.gtLast && A.gtOut && Date.now() - A.gtOut.t > 1700 ? `<p class="hint">Ho visto lo stacco, dopo ${U.n(A.gtOut.c / 1000, 1)} s tra le barre, ma non l’atterraggio: l’altezza esce solo se atterri dentro i raggi. ${PLACE}</p>` : ''}${A.gtLast && !A.gtLast.ok ? `<p class="hint">L’ultimo segnale non è un salto: ${A.gtLast.q.map(U.int).join(' e ')} ms.</p>` : ''}${mute.length && st.n >= 3 ? `<p class="hint">${nm(mute[0])} non manda dati: puoi scollegarlo.</p>` : ''}${st.odd && !st.gt && !A.set.matMap && !A.learn.on ? '<p class="hint">Non è il solito formato del GT01. Se salti e il risultato non esce, PalmLab lo impara dai valori del display.</p><button class="lnk" data-act="learn-start">Impara il formato</button>' : ''}`;
+    else if (sec < (gt ? 40 : 5)) state = `<span class="tag info"><i></i>In ascolto</span><p class="hint">Fai un salto: il risultato arriva quando atterri. ${gt ? PLACE : ''}</p>`;
     else if (gt && !pr.end) state = `<span class="tag warn"><i></i>Nessun salto ancora</span><p class="hint">Se il display segna il salto ma qui non arriva niente, chiudi FightTech, spegni e riaccendi le barre e ricollegale.</p><div class="row">${search('')}</div>`;
     else if (us.length < 2 && !pr.end) state = `<span class="tag warn"><i></i>Nessun dato da ${nm(on[0])}</span><p class="hint">Se hai già saltato, forse questo non è il ricevitore che manda i risultati. Collega anche l’altro, quello con il display, e salta di nuovo. Se nella lista di Chrome non c’è un secondo nome, cerca il comando di avvio.</p><div class="row">${other('pri')}${search('')}<button class="lnk" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button></div>`;
     else {
@@ -917,7 +922,7 @@ const rec = A.set.matRec, was = map && map.name;
       <div class="scroll"><table class="dt"><thead><tr><th>Ricevitore</th><th class="n">Dati</th>${gt ? '' : '<th class="n">Risposte</th>'}<th class="n">Ultimo dato</th><th></th></tr></thead><tbody>${us.map(u => { const b = A.matBy(u); return `<tr><td>${esc(d.label(u))}${u.state === 'on' ? '' : ' (si ricollega)'}</td><td class="n">${b.n}</td>${gt ? '' : `<td class="n">${b.ack}</td>`}<td class="n">${ago(b.last)}</td><td><button class="x" data-act="mat-off" data-i="${d.units.indexOf(u)}">scollega</button></td></tr>`; }).join('')}</tbody></table></div>
       <div style="margin:12px 0 10px">${state}</div>
       <p class="small">${us.map(u => (us.length > 1 ? esc(d.label(u)) + ': ' : 'Canali: ') + esc(chans(u)) + '.').join(' ')}${A.set.matMap ? ' Formato appreso: ' + esc(A.mapDesc(A.set.matMap)) + '.' : st.gt ? ` Formato GT01: ${J.GT[A.set.matOrd]}.` : ''}${A.set.matRec ? ' Comandi come FightTech: ' + (A.matCmds().map(hx).join(', ') || 'nessuno') + '.' : A.matCmds().length ? ' Comando di avvio salvato: ' + A.matCmds().map(hx).join(', ') + '.' : ''}${st.last ? ' Ultimi dati (' + esc(st.last.ch) + '): ' + esc(st.seq.map(([u, dt]) => U.hex(u, 20) + (dt ? ' dopo ' + U.n(dt / 1000, 2) + ' s' : '')).join('; ')) + '.' : ''}${st.gt && st.odd ? ' Altro pacchetto: ' + esc(U.hex(st.odd.u8, 20)) + '.' : ''}${st.lastAck ? ' Ultima risposta: ' + esc(st.lastAck.ch + ' ' + U.hex(st.lastAck.u8, 20)) + '.' : ''}${pr.acks && pr.acks.length ? ' Risposte: ' + esc(pr.acks.map(a => hx(a[0]) + '→' + a[1]).join('; ')) + '.' : ''}${pr.bad && pr.bad.length ? ' Scollegato dopo: ' + pr.bad.map(hx).join(', ') + '.' : ''}</p>
-      ${matWorks() ? '' : '<p class="small">Se resta bloccato, fai uno screenshot di questo riquadro: contiene quello che serve per aggiungere il protocollo esatto.</p>'}`;
+      ${matWorks() || st.gt ? '' : '<p class="small">Se resta bloccato, fai uno screenshot di questo riquadro: contiene quello che serve per aggiungere il protocollo esatto.</p>'}`;
   };
   JV.hero = () => {
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1]; JV.el.classList.toggle('num', !!j && A.set.jump.src !== 'manual' && !A.learn.on);
@@ -1044,6 +1049,7 @@ const rec = A.set.matRec, was = map && map.name;
     'mat-rec': () => A.recSheet(),
     'gt-ask': () => A.gtAsk(),
     jday: b => A.dayExcl(b.dataset.ath),
+    'ath-go': b => { A.set.athleteId = b.dataset.ath; A.save(); if (A.route === 'jump') JV.render(); else A.views[A.route].show(); },
     'mat-probe-stop': () => { A.probe.on = false; A.probe.end = 'Ricerca fermata.'; JV.diag(); },
     'learn-start': () => { A.learn.start(); JV.panel(); },
     'learn-stop': () => { A.learn.stop(); JV.panel(); },

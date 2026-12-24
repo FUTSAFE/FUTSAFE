@@ -169,7 +169,7 @@ In **Storico** apri la seduta: c'è **modifica** accanto a ogni serie della tabe
 
 In **Salti › Barre GT01** premi **Collega barre** e scegli **VBTJUMP** seguito dal numero delle tue barre: è il ricevitore lungo con il display, l'unico da collegare. Chiudi FightTech prima di iniziare: le barre accettano un solo collegamento. Se si scollega basta **Ricollega**.
 
-Il GT01 è fatto di due barre: un emettitore corto e un ricevitore lungo, con il display. Il contatto comincia quando i piedi interrompono i raggi e finisce allo stacco. Tieni tutti e due i piedi tra le barre, allo stacco e all'atterraggio.
+Il GT01 è fatto di due barre: un emettitore corto e un ricevitore lungo, con il display. Il contatto comincia quando i piedi interrompono i raggi e finisce allo stacco. Tieni tutti e due i piedi tra le barre, allo stacco e all'atterraggio: se atterri fuori dai raggi il salto non si può misurare, e PalmLab te lo dice. Metti la barra corta di fronte alla metà di quella lunga e stai vicino a quella lunga, dove lo spazio coperto è più ampio.
 
 Il risultato compare quando atterri, senza niente da impostare. A ogni salto le barre mandano due pacchetti: `11` allo stacco, con il contatto, e `10` all'atterraggio, con il volo e lo stesso contatto, in millisecondi. Se l'altezza è diversa da quella del display tocca **Altezza diversa dal display?** e scrivi quella giusta: il volo non cambia, PalmLab adatta i centimetri da sommare.
 
@@ -229,11 +229,26 @@ La rigidità non si calcola nel depth jump: il modello massa-molla vale per i ri
 
 ### Grafici dei salti
 
-- **Salti**, prima di saltare: per il test scelto ultima seduta, scarto dal solito, record, andamento e confronto tra i test nell'ultimo anno.
-- **Salti**, durante la seduta, e dettaglio in **Storico**: ultime sedute (migliore e media), distanza di ogni salto dal migliore, SJ contro CMJ contro Abalakov con l'indice elastico; con il tempo di contatto anche altezza e contatto con le linee di pari RSI, RSI e rigidità salto per salto; con carichi diversi altezza e carico; nel drop jump RSI per altezza del rialzo, nel depth jump altezza per rialzo contro il CMJ.
-- **Storico › Salti**, nel periodo: migliore e media, costanza (CV), CMJ e SJ, indice elastico, potenza di picco (Sayers), contatto, rigidità, potenza di Bosco.
+In **Salti**, prima di saltare, e in **Storico › Salti**. Se non c'è ancora niente la pagina permette di importare subito il file di FightTech.
 
-Ogni grafico compare quando ci sono i dati che gli servono.
+- **Nel tempo:** tutti i salti (punti piccoli), il migliore di ogni seduta (grandi), andamento robusto e fascia dell'errore tipico. Sotto, in parole, se l'ultima seduta è cambiata davvero.
+- **Dove sta l'ultima seduta:** quante sedute a ogni altezza.
+- **CMJ e SJ**, **vantaggio del CMJ sullo SJ**, **Depth jump e CMJ**.
+- **Ultima seduta** salto per salto; con il contatto anche altezza e contatto con le linee di pari RSI, RSI, contatto e rigidità; con carichi diversi altezza e carico; per rialzo RSI (drop jump) o altezza contro il CMJ (depth jump).
+
+### Che cosa è un cambiamento reale
+
+| Grandezza | Come |
+|---|---|
+| Errore tipico | deviazione standard delle differenze tra sedute vicine / √2 (Hopkins, 2000, doi 10.2165/00007256-200030010-00001). Non contano quelle a cavallo di una pausa oltre sei settimane |
+| Differenza minima reale | t · √2 · errore tipico, al 95% (Weir, 2005, doi 10.1519/15184.1) |
+| Ultima seduta | differenza dalla media delle 6 prima, con intervallo al 95%: «reale» se non comprende lo zero |
+| Adesso e prima (Profilo) | ultimi 30 giorni contro i 90 prima, stessa ROM: pendenza comune, una velocità per seduta, t di Student. L'unità è la seduta, non il singolo punto |
+| Salti e squat (Readiness) | correlazione tra gli scarti della stessa giornata, intervallo di Fisher; da otto giornate in su |
+
+Servono almeno sei sedute vicine nel tempo. Controllando tante sedute, una su venti risulta «reale» per caso: conta di più se si ripete.
+
+Il vantaggio del CMJ sullo SJ non misura l'energia elastica: dipende soprattutto da quanto il contromovimento mette in tensione i muscoli prima della spinta (Van Hooren e Zolotarjova, 2017, doi 10.1519/JSC.0000000000001913), ed è poco utile per prevedere la prestazione (Kozinc et al., 2021, doi 10.3390/ijerph182211754). La potenza stimata dal salto non ha un grafico: a peso costante è la stessa curva dell'altezza.
 
 ## Readiness
 

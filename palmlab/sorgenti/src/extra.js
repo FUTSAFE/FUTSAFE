@@ -241,10 +241,17 @@
     el.innerHTML = `<div class="blk-h"><div><h3>Ripetizioni per zona di velocità</h3><p>${reps.length} ripetizioni valide nel periodo, per velocità media (zone di Mann)</p></div></div><div class="chart" id="hZC"></div>`;
     C.bars($('#hZC'), { h: 200, groups: [{ label: '', bars: A.ZONES.map((z, i) => ({ v: cnt[i], x: ['F. max', 'F. acc.', 'F-V', 'V-F', 'Vel.'][i], fill: `var(--o${i + 1})`, label: cnt[i] ? Math.round(cnt[i] / reps.length * 100) + '%' : '', tip: [{ v: cnt[i] + ' rip.', l: z.name }, { v: U.n(z.lo, 2) + '–' + (z.hi > 9 ? '…' : U.n(z.hi, 2)) + ' m/s' }] })) }], y: { whole: 1 }, aria: 'Ripetizioni per zona di velocità' });
   };
-  X.readyBand = (vAt) => {
-    const band = [];
-    vAt.forEach((p, i) => { const prev = vAt.slice(Math.max(0, i - 6), i).map(q => q[1]); if (prev.length >= 3) { const m = S.mean(prev), d = m * Math.max(0.02, S.cv(prev)); band.push([p[0], m - d, m + d]); } });
-    return band;
+  /* ---------- adesso e prima, a parità di carico e di ROM ----------
+     ultimi 30 giorni contro i 90 precedenti; la seduta è l'unità (D.shift in drop.js) */
+  X.nowThen = (el, ex, at, src, rg, met) => {
+    const now = Date.now(), pts = PL.lvPoints(src, { exerciseId: ex.id, athleteId: at.id, metric: met, off: A.set.lvOff, rom: rg }).filter(p => p.t >= now - 120 * DAY), by = f => { const m = new Map(); for (const p of pts) if (f(p.t)) { if (!m.has(p.sessionId)) m.set(p.sessionId, []); m.get(p.sessionId).push([p.load, p.v]); } return [...m.values()]; };
+    const cut = now - 30 * DAY, A0 = by(t => t < cut), B0 = by(t => t >= cut), q = PL.D.shift(A0, B0); if (!q) { none(el); return; }
+    const n2 = x => (Math.abs(x) < 0.005 ? '' : x < 0 ? '−' : '+') + U.n(Math.abs(x), 2), xs = A0.concat(B0).flat().map(p => p[0]), x0 = S.min(xs), x1 = S.max(xs), seg = f => [[x0, f(x0)], [x1, f(x1)]], M = met === 'mpv' ? 'MPV' : 'MV', kg = [q.kgLo, q.kgHi].map(x => Math.abs(x)).sort((a, b) => a - b);
+    const dx = (x1 - x0) * 0.012, side = (g, s) => g.flat().map(p => [p[0] + s * dx, p[1], p[0]]), txt = q.real ? `Differenza reale: a parità di carico sei ${q.d > 0 ? 'più veloce' : 'più lento'} di ${U.n(Math.abs(q.d), 2)} m/s (IC 95% da ${n2(q.lo)} a ${n2(q.hi)}), come avere circa ${U.n(Math.abs(q.kg), 0)} kg in ${q.d > 0 ? 'meno' : 'più'} sul bilanciere (da ${U.n(kg[0], 0)} a ${U.n(kg[1], 0)}).` : `Nessuna differenza dimostrabile: ${n2(q.d)} m/s, IC 95% da ${n2(q.lo)} a ${n2(q.hi)}.`;
+    el.classList.remove('hide');
+    el.innerHTML = `<div class="blk-h"><div><h3>Adesso e prima</h3><p>${M} più veloce a ogni carico${rg ? `, ROM da ${rg.a} a ${rg.b - 1} mm` : ''}. Ultimi 30 giorni (${q.nb} sedute) contro i 90 prima (${q.na})</p></div></div><div class="chart" id="pNowC"></div><p class="read">${esc(txt)}</p>`;
+    C.xy($('#pNowC'), { h: 250, hover: 'pt', series: [{ type: 'line', color: 'var(--ink3)', w: 2, dash: '6 5', pts: seg(q.at[0]) }, { type: 'line', color: 'var(--acc)', w: 2.5, pts: seg(q.at[1]) }, { type: 'dots', name: '90 giorni prima', color: 'var(--ink3)', r: 3.5, pts: side(A0, -1) }, { type: 'dots', name: 'Ultimi 30 giorni', color: 'var(--acc)', r: 4, pts: side(B0, 1) }],
+      legend: [{ name: 'Ultimi 30 giorni', color: 'var(--acc)', type: 'dot' }, { name: '90 giorni prima', color: 'var(--ink3)', type: 'dot' }], x: { min: Math.max(0, x0 - 5), max: x1 + 5, label: 'Carico (kg)' }, y: { unit: 'm/s' }, tip: (p, s) => [{ v: U.n(p[1], 2) + ' m/s', l: A.fmt.kg(p[2]) + ' kg' }, { v: s.name }], aria: txt });
   };
   X.board = () => {
     const el = $('#hBoard'); if (!el) return;
