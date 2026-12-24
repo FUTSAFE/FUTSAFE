@@ -48,7 +48,22 @@
     const ls = new Set(pts.map(p => p[0])); if (ls.size < 2) return null; const f = S.linfit(pts.map(p => [p[0], p[1]])), a = Math.min(...ls), z = Math.max(...ls);
     return { t: nm(test) + ', altezza e carico', p: `Migliore a ogni carico${f && f.b < 0 ? `: ${U.n(-f.b * 10, 1)} cm in meno ogni 10 kg` : ''}`, d: el => C.xy(el, { h: 230, hover: 'pt', series: (f ? [{ type: 'line', color: ACC, w: 2, pts: [[a, f.at(a)], [z, f.at(z)]] }] : []).concat([{ type: 'dots', name: 'Migliore', color: INK, r: 5, pts }]), x: { min: Math.max(0, a - 2), max: z + 3, label: 'Carico (kg)' }, y: {}, tip: p => [{ v: U.n(p[1], 1) + ' cm', l: A.fmt.kg(p[0]) + ' kg' }, { v: U.date(p[2].t) }], aria: 'Altezza del salto in funzione del carico' }) };
   };
-  const boxes = ss => {
+  /* salto per salto, per l'ultima seduta */
+  const heights = (js, test, when) => { const q = js.filter(j => !j.excl); return !q.length ? null : { t: nm(test) + ', ultima seduta', p: `${U.date(when)}: altezza di ogni salto, in cm`, d: el => { const v = q.map(cm), top = Math.max(...v); C.bars(el, { h: 210, groups: [{ label: '', bars: q.map((j, i) => ({ v: v[i], x: i + 1, fill: v[i] === top ? ACC : INK, label: v[i] === top ? U.n(top, 1) : '', tip: [{ v: U.n(v[i], 1) + ' cm', l: 'salto ' + (i + 1) }].concat(j.boxH > 0 ? [{ v: A.fmt.kg(j.boxH) + ' cm', l: 'rialzo' }] : [], j.tc > 0 ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto' }] : []) })) }], refs: q.length > 1 ? [{ y: S.mean(v), label: 'media ' + U.n(S.mean(v), 1) }] : [], y: {}, aria: 'Altezza di ogni salto dell’ultima seduta' }); } }; };
+  /* tutti i test a confronto: il migliore di ognuno nel periodo */
+  const board = ss => {
+    const T = ['SJ', 'CMJ', 'ABK', 'DJ', 'DEP'].map(t => { let b = null; for (const s of ss) for (const j of s.jumps) if (j.test === t && !j.excl && free(j) && U.isNum(j.h) && (!b || j.h > b.j.h)) b = { j, t: s.startedAt }; return b && Object.assign(b, { k: t }); }).filter(Boolean); if (T.length < 2) return null;
+    const S1 = { ABK: 'ABK', DJ: 'Drop', DEP: 'Depth' };
+    return { t: 'I tuoi test a confronto', p: 'Salto migliore di ognuno nel periodo, in cm', d: el => C.bars(el, { h: 220, groups: [{ label: '', bars: T.map(b => ({ v: cm(b.j), x: S1[b.k] || nm(b.k), fill: b.k === 'CMJ' ? ACC : INK, label: U.n(cm(b.j), 1), tip: [{ v: U.n(cm(b.j), 1) + ' cm', l: nm(b.k) }, { v: U.date(b.t) }].concat(b.j.boxH > 0 ? [{ v: A.fmt.kg(b.j.boxH) + ' cm', l: 'rialzo' }] : []) })) }], y: {}, aria: 'Salto migliore per test' }) };
+  };
+  /* depth jump: conta l'altezza, quindi il rialzo giusto è quello da cui si salta più in alto. Medie con medie, CMJ dello stesso periodo */
+  const depthBoxes = ss => {
+    const m = new Map(), c = []; for (const s of ss) for (const j of s.jumps) if (!j.excl && free(j) && U.isNum(j.h)) { if (j.test === 'CMJ') c.push(cm(j)); else if (j.test === 'DEP' && j.boxH > 0) { const q = m.get(j.boxH) || []; q.push(j); m.set(j.boxH, q); } }
+    if (!m.size || (m.size < 2 && !c.length)) return null; const q = [...m].sort((a, b) => a[0] - b[0]).map(([h, js]) => ({ h, n: js.length, v: S.mean(js.map(cm)), tc: S.mean(js.map(j => j.tc).filter(U.isNum)) })), top = q.reduce((a, b) => b.v > a.v ? b : a), ref = c.length ? S.mean(c) : NaN;
+    return { t: 'Depth jump, altezza e rialzo', p: `${q.length > 1 ? `Più in alto da ${A.fmt.kg(top.h)} cm` : `Da ${A.fmt.kg(top.h)} cm`}${c.length ? `: ${sg(up(top.v, ref))}% sul CMJ` : ''}. Media dei salti, in cm`, d: el => C.bars(el, { h: 220, groups: [{ label: '', bars: q.map(b => ({ v: b.v, x: A.fmt.kg(b.h) + ' cm', fill: b === top ? ACC : INK, label: U.n(b.v, 1), tip: [{ v: U.n(b.v, 1) + ' cm', l: 'da ' + A.fmt.kg(b.h) + ' cm' }, { v: b.n === 1 ? 'un salto' : b.n + ' salti' }].concat(U.isNum(b.tc) ? [{ v: U.int(b.tc * 1000) + ' ms', l: 'contatto' }] : []) })) }], refs: c.length ? [{ y: ref, label: 'CMJ ' + U.n(ref, 1) }] : [], y: {}, aria: 'Altezza del depth jump per rialzo' }) };
+  };
+  const boxes = (ss, test) => {
+    if (test === 'DEP') return depthBoxes(ss); if (test !== 'DJ') return null;
     const m = new Map(); for (const s of ss) for (const j of s.jumps) if (j.test === 'DJ' && !j.excl && j.rsi > 0 && j.boxH > 0) { const q = m.get(j.boxH) || []; q.push(j.rsi); m.set(j.boxH, q); } if (m.size < 2) return null; const q = [...m].sort((a, b) => a[0] - b[0]), top = q.reduce((a, b) => S.mean(b[1]) > S.mean(a[1]) ? b : a);
     return { t: 'Drop jump, RSI e altezza del rialzo', p: `RSI medio più alto da ${A.fmt.kg(top[0])} cm`, d: el => C.bars(el, { h: 210, groups: [{ label: '', bars: q.map(([h, r]) => ({ v: S.mean(r), x: A.fmt.kg(h) + ' cm', fill: h === top[0] ? ACC : INK, label: U.n(S.mean(r), 2), tip: [{ v: U.n(S.mean(r), 2), l: 'RSI medio da ' + A.fmt.kg(h) + ' cm' }, { v: r.length === 1 ? 'un salto' : r.length + ' salti' }] })) }], y: {}, aria: 'RSI per altezza del rialzo' }) };
   };
@@ -58,11 +73,11 @@
   V.session = (el, s, tests, pre) => {
     if (!s || !s.jumps.length) { grid(el, [], pre); return; }
     const cur = { t: s.startedAt, jumps: s.jumps }, ss = past(s.athleteId, isDemo(s), s.id), near = ss.filter(q => Math.abs(q.startedAt - s.startedAt) <= 90 * DAY && q.startedAt < s.startedAt).concat([s]);
-    grid(el, tests.flatMap(t => { const js = s.jumps.filter(j => j.test === t), f = js.filter(free); return js.length ? [recent(cur, ss, t), loss(f, t)].concat(contact(js, t), [js.some(j => j.load > 0) ? loads(near, t) : null, t === 'DJ' ? boxes(near) : null]) : []; }).concat([compare(s.jumps)]), pre);
+    grid(el, tests.flatMap(t => { const js = s.jumps.filter(j => j.test === t), f = js.filter(free); return js.length ? [recent(cur, ss, t), loss(f, t)].concat(contact(js, t), [js.some(j => j.load > 0) ? loads(near, t) : null, boxes(near, t)]) : []; }).concat([compare(s.jumps)]), pre);
   };
 
   /* ---------- andamento nel periodo ---------- */
-  V.trend = (el, pool, test) => {
+  const trends = (pool, test) => {
     const R = sums(pool, test), sj = new Map(sums(pool, 'SJ').map(r => [r.id, r.sm.best * 100])), cj = new Map(sums(pool, 'CMJ').map(r => [r.id, r.sm.best * 100])), it = [], ts = f => R.map(r => [r.t, f(r.sm)]).filter(p => U.isNum(p[1])), two = p => p.length > 1;
     if (two(R)) it.push({ t: 'Migliore e media', p: 'Se si allontanano, i salti della seduta sono meno costanti. In cm', d: el => { const a = ts(s => s.best * 100), b = ts(s => s.mean * 100); C.xy(el, { h: 210, series: [{ type: 'line', marks: true, name: 'Media', color: ACC, w: 1.75, dash: '5 5', pts: b }, { type: 'line', marks: true, name: 'Migliore', color: INK, pts: a }], legend: [{ name: 'Migliore', color: INK, type: 'line' }, { name: 'Media', color: ACC, type: 'dash' }], x: tdom(a.map(p => p[0])), y: {}, aria: 'Salto migliore e medio per seduta' }); } });
     const cv = ts(s => s.n > 2 ? s.cv * 100 : NaN); if (two(cv)) it.push({ t: 'Costanza dei salti', p: 'Coefficiente di variazione nella seduta, in %: più basso, più ripetibile', d: el => line(el, cv, 'CV', 1, '%') });
@@ -71,12 +86,27 @@
       if (a > 1 && sj.size > 1) it.push({ t: 'CMJ e SJ', p: 'Migliore di ogni seduta, in cm', d: el => { const p = t(cj), q = t(sj); C.xy(el, { h: 210, series: [{ type: 'line', marks: true, name: 'CMJ', color: ACC, pts: p }, { type: 'line', marks: true, name: 'SJ', color: INK, pts: q }], legend: [{ name: 'CMJ', color: ACC, type: 'line' }, { name: 'SJ', color: INK, type: 'line' }], x: tdom(p.concat(q).map(z => z[0])), y: {}, aria: 'CMJ e SJ per seduta' }); } });
       if (two(both)) it.push({ t: 'Indice elastico', p: '(CMJ − SJ) / SJ, in %: quanto aggiunge il contromovimento', d: el => line(el, both.map(s => [s.startedAt, up(cj.get(s.id), sj.get(s.id))]), 'Indice elastico', 1, '%') });
     }
+    if (test === 'DEP') {
+      const dp = ts(s => s.best * 100), c = [...cj].map(([id, h]) => [pool.find(s => s.id === id).startedAt, h]).sort((a, b) => a[0] - b[0]);
+      if (two(dp) && two(c)) it.push({ t: 'Depth jump e CMJ', p: 'Migliore di ogni seduta, in cm: la distanza dice quanto sfrutti il rialzo', d: el => C.xy(el, { h: 210, series: [{ type: 'line', marks: true, name: 'Depth jump', color: ACC, pts: dp }, { type: 'line', marks: true, name: 'CMJ', color: INK, pts: c }], legend: [{ name: 'Depth jump', color: ACC, type: 'line' }, { name: 'CMJ', color: INK, type: 'line' }], x: tdom(dp.concat(c).map(z => z[0])), y: {}, aria: 'Depth jump e CMJ per seduta' }) });
+    }
     const pp = ts(s => s.bestJump.pp); if (two(pp)) it.push({ t: 'Potenza di picco', p: 'Stimata dal salto migliore e dal peso (Sayers et al., 1999), in W', d: el => line(el, pp, 'Potenza di picco', 0, 'W') });
     const tc = ts(s => s.tcMean * 1000), k = ts(s => s.kMean / 1000), bo = test === 'RJ' ? ts(s => s.bosco) : [];
     if (two(tc)) it.push({ t: 'Tempo di contatto', p: 'Media della seduta, in ms', d: el => line(el, tc, 'Contatto', 0, 'ms') });
     if (two(k)) it.push({ t: 'Rigidità verticale', p: 'Media della seduta, in kN/m', d: el => line(el, k, 'Rigidità', 1, 'kN/m') });
     if (two(bo)) it.push({ t: 'Potenza nei salti continui', p: 'Formula di Bosco, in W/kg', d: el => line(el, bo, 'Potenza', 1, 'W/kg') });
-    it.push(pool.some(s => s.jumps.some(j => j.test === test && j.load > 0)) ? loads(pool, test) : null, test === 'DJ' ? boxes(pool) : null);
-    grid(el, it, 'hJX');
+    it.push(pool.some(s => s.jumps.some(j => j.test === test && j.load > 0)) ? loads(pool, test) : null, boxes(pool, test)); return it;
+  };
+  V.trend = (el, pool, test) => grid(el, trends(pool, test).concat([board(pool)]), 'hJX');
+
+  /* ---------- Salti, prima di saltare: le sedute già fatte con il test scelto ---------- */
+  V.past = (el, test) => {
+    const all = A.loaded ? past(A.athlete().id, false) : [], pool = all.filter(s => s.startedAt >= Date.now() - 365 * DAY), R = sums(pool, test), hide = () => { el.innerHTML = ''; el.classList.add('hide'); };
+    if (!R.length) { const b = board(pool); if (!b) { hide(); return; } el.innerHTML = '<div id="jPg"></div>'; el.classList.remove('hide'); grid(el.firstChild, [b], 'jP'); return; }
+    const l = R[R.length - 1], s = pool.find(q => q.id === l.id), js = s.jumps.filter(j => j.test === test && free(j)), top = R.reduce((a, b) => b.sm.best >= a.sm.best ? b : a), bef = R.slice(0, -1).slice(-A.set.jump.baseN), m = bef.length ? S.mean(bef.map(r => r.sm.best)) : NaN;
+    const st = [['Ultima, ' + U.date(l.t), U.n(l.sm.best * 100, 1), 'cm']].concat(bef.length ? [['Sul tuo solito', sg(up(l.sm.best, m)), '%'], ['Record, ' + U.date(top.t), U.n(top.sm.best * 100, 1), 'cm']] : [], U.isNum(l.sm.rsiMean) ? [['RSI medio, ultima', U.n(l.sm.rsiMean, 2), ''], ['Contatto medio, ultima', U.int(l.sm.tcMean * 1000), 'ms']] : [], [['Sedute in un anno', String(R.length), '']]);
+    el.classList.remove('hide'); el.innerHTML = `<div class="blk-h"><div><h3>${esc(nm(test))}: le tue sedute</h3><p>Salto migliore${bef.length ? `. Solito: media ${bef.length === 1 ? 'della seduta prima' : 'delle ' + bef.length + ' sedute prima'}` : ''}</p></div></div><div class="stats">${st.map(([a, v, u]) => `<div><b>${v}<small>${u}</small></b><span>${esc(a)}</span></div>`).join('')}</div><div id="jPg" style="margin-top:18px"></div>`;
+    const rs = R.map(r => [r.t, r.sm.rsiMean]).filter(p => U.isNum(p[1])), T = trends(pool, test);
+    grid(document.getElementById('jPg'), [T.shift(), heights(js, test, l.t)].concat(js.some(j => j.tc > 0) ? [rsiMap(js, test), rs.length > 1 ? { t: 'RSI', p: 'Media della seduta: altezza / tempo di contatto', d: e => line(e, rs, 'RSI', 2, '') } : null] : [], T, [board(pool)]), 'jP');
   };
 })();

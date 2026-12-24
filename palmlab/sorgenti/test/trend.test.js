@@ -1,0 +1,17 @@
+// andamento nel tempo (D.trend) e depth jump
+const PL = require('./load.js')(['core.js', 'vbt.js', 'drop.js', 'ble.js', 'jump.js']), { D, S, J, U } = PL; let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; }, DAY = 864e5, near = (a, b, t) => Math.abs(a - b) <= t;
+let sd = 9; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(R())) * Math.cos(2 * Math.PI * R());
+const days = (n, g = 6) => { let t = 0; return Array.from({ length: n }, () => (t += (g - 2 + 4 * R()) * DAY)); };
+ok(D.trend(days(3).map(t => [t, 100])) === null, 'meno di quattro sedute: nessun andamento');
+{ const T = D.trend(days(20).map(t => [t, 120])); ok(near(T.at(50 * DAY), 120, 1e-6) && T.sd < 1e-6 && T.seg.length === 1, 'valori costanti: linea piatta'); }
+{ let raw = 0, tr = 0, sds = 0, K = 300; for (let k = 0; k < K; k++) { const ts = days(40), f = t => 120 + 15 * t / ts[39] + 5 * Math.sin(t / ts[39] * 5), p = ts.map(t => [t, f(t) + gs() * 6]), T = D.trend(p); raw += S.mean(p.map(q => (q[1] - f(q[0])) ** 2)); tr += S.mean(ts.map(t => (T.at(t) - f(t)) ** 2)); sds += T.sd; }
+  const a = Math.sqrt(raw / K), b = Math.sqrt(tr / K); ok(b < a * 0.5 && near(sds / K, 6, 1.2), `300 storici simulati, rumore ± 6 kg: errore della singola seduta ${a.toFixed(1)} kg, della linea ${b.toFixed(1)} kg; scarto tipico stimato ${(sds / K).toFixed(1)}`); }
+{ const ts = days(20), p = ts.map(t => [t, 120 + gs()]), a = D.trend(p).at(ts[10]); p[10][1] = 200; const b = D.trend(p).at(ts[10]); ok(near(a, b, 1.5), `una seduta sballata (200 kg) sposta la linea di ${Math.abs(a - b).toFixed(1)} kg`); }
+{ const ts = days(10).concat(days(10).map(t => t + 130 * DAY)), T = D.trend(ts.map(t => [t, 120 + gs()])); ok(T.seg.length === 2 && T.jump.length === 1 && T.jump[0][0][0] === ts[9] && T.jump[0][1][0] === ts[10], 'pausa lunga: due tratti, uniti da un tratteggio'); }
+{ const ts = days(8), T = D.trend(ts.map((t, i) => [t, i < 7 ? 120 : 140])); ok(T.at(ts[7]) < 140, 'l’ultima seduta da sola non trascina la linea'); }
+// depth jump
+const j = J.enrich({ test: 'DEP', tf: J.tfFromH(0.4), tc: 0.35, boxH: 45 }, { mass: 75 }), d = J.enrich({ test: 'DJ', tf: J.tfFromH(0.32), tc: 0.19, boxH: 30 }, { mass: 75 });
+ok(J.TESTS.DEP.box && J.TESTS.DEP.tc && near(j.rsi, 0.4 / 0.35, 1e-9) && near(j.h, 0.4, 1e-9), `depth jump: 40 cm con 350 ms di contatto, RSI ${j.rsi.toFixed(2)}`);
+ok(j.k === undefined && d.k > 0 && !U.isNum(J.summary([j]).kMean), 'la rigidità massa-molla si calcola nel drop jump, non nel depth jump');
+ok(J.gtContact('DEP', 0.35) === 0.35 && J.gtContact('DJ', 0.2) === 0.2 && J.gtContact('CMJ', 0.35) === undefined && J.gtContact('RJT', 0.2) === 0.2, 'dal tappeto il contatto entra nel depth jump come nel drop jump, non nel CMJ');
+console.log(bad ? bad + ' TEST FALLITI' : 'TUTTI I TEST SUPERATI');

@@ -123,6 +123,25 @@
     const b = up || dn, r = b ? D.romRatio(kind, b.x, c) : NaN; if (!(r > 0)) return null; const e = Math.abs(Math.log(r)) / 3;
     return { from: [b.x], low: b.low, f: k => { const q = b.f(k), kg = q.kg * r; return { n: k, kg, lo: kg - Math.hypot((q.kg - q.lo) * r, kg * e), hi: kg + Math.hypot((q.hi - q.kg) * r, kg * e), v: NaN }; } };
   };
+  /* ---------- andamento nel tempo ----------
+     pts: [[t, valore, peso]] in ordine di tempo. Retta locale pesata e robusta (Cleveland, 1979): ogni seduta conta secondo la vicinanza nel tempo e la
+     precisione della stima; quelle fuori scala quasi niente. Ampiezza: tre volte l'intervallo tipico tra le sedute, tra 14 e 45 giorni.
+     Restituisce { at(t), sd: scarto tipico di una seduta dalla linea, seg: tratti [[t, v]…], jump: collegamenti tra tratti separati da una pausa lunga } */
+  D.trend = pts => {
+    const n = pts.length, DAY = 864e5; if (n < 4) return null;
+    const gap = pts.slice(1).map((p, i) => p[0] - pts[i][0]), h = U.clamp(3 * S.median(gap), 14 * DAY, 45 * DAY); let rob = pts.map(() => 1);
+    const at = x => {
+      let w = 0, a = 0, b = 0, aa = 0, ab = 0;
+      pts.forEach((p, i) => { const u = (p[0] - x) / h, g = Math.exp(-u * u / 2) * rob[i] * (p[2] || 1) + 1e-12 / (1 + u * u); w += g; a += g * u; b += g * p[1]; aa += g * u * u; ab += g * u * p[1]; });
+      /* pendenza frenata: ai bordi, con poche sedute, la retta non scappa */
+      const mx = a / w, my = b / w; return my - (ab / w - mx * my) / (aa / w - mx * mx + 0.25) * mx;
+    };
+    const res = () => pts.map(p => p[1] - at(p[0])), mad = r => S.median(r.map(Math.abs));
+    for (let k = 0; k < 3; k++) { const r = res(), m = 6 * mad(r); if (!(m > 0)) break; rob = r.map(q => Math.abs(q) < m ? (1 - (q / m) ** 2) ** 2 : 0); }
+    const seg = [[pts[0][0]]], jump = []; gap.forEach((g, i) => { const t = pts[i + 1][0]; if (g > 42 * DAY) { jump.push([pts[i][0], t]); seg.push([t]); } else seg[seg.length - 1].push(t); });
+    const fine = ts => { const a = ts[0], z = ts[ts.length - 1], m = Math.max(1, Math.ceil((z - a) / (h / 6))); return Array.from({ length: m + 1 }, (_, i) => a + (z - a) * i / m); };
+    return { at, h, sd: 1.4826 * mad(res()), seg: seg.map(s => (s.length > 1 ? fine(s) : s).map(t => [t, at(t)])), jump: jump.map(j => j.map(t => [t, at(t)])) };
+  };
   D.good = c => !!c && c.w <= D.WGOOD && c.d.N <= D.NGOOD;
 
   /* carico per k ripetizioni massime da più sedute: media pesata dei logaritmi. Peso: 1 / (errore² + 3%²), dove il 3% è quanto la forza cambia

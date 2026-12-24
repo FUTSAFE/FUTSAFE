@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.4', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.5', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -30,10 +30,12 @@
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', romStep: 100, romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
+    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
+  /* dalla 2.5 ogni stima usa solo serie con ROM simile (± 25 mm, prima ± 50): si applica una volta a chi aveva già le impostazioni salvate */
+  if (!(A.set.romV >= 2)) { A.set.romV = 2; A.set.romStep = 50; A.set.romSel = {}; if (A.set.rmv) A.set.rmv.roms = {}; }
   /* limiti sensati di ogni numero nelle impostazioni: fuori da qui il riconoscimento delle ripetizioni non funziona */
   A.LIM = { vlWarn: [1, 90], vlStop: [1, 90], 'target.lo': [0.05, 3], 'target.hi': [0.05, 3], minRom: [20, 1000], minPv: [0.05, 1], setGap: [5, 600], partialPct: [50, 99], fc: [4, 20], step: [0.25, 50], 'jump.off': [0, 10], 'jump.baseN': [3, 20], 'jump.swcK': [0.2, 3] };
   A.path = k => { const p = k.split('.'), last = p.pop(); return [p.reduce((o, q) => o[q], A.set), last, p.reduce((o, q) => o[q], DEF)]; };
@@ -360,7 +362,7 @@
   A.addJump = (j) => {
     const s = A.ensureJS(), jp = A.set.jump, at = A.athlete();
     j.t = j.t || Date.now(); j.test = j.test || jp.test;
-    if (j.test === 'DJ') j.boxH = jp.boxH;
+    if (J.TESTS[j.test].box) j.boxH = jp.boxH;
     if (jp.load > 0) j.load = jp.load;
     J.enrich(j, { offsetCm: jp.off, mass: (at.mass || 0) + (j.load || 0) });
     s.jumps.push(j);
@@ -495,8 +497,8 @@
       A.stopDemo('mat');
       let seq = 0;
       const tick = () => {
-        const test = A.set.jump.test, cont = test === 'RJ' || test === 'RJT' || test === 'DJ';
-        const tf = Math.round(cont ? PL.Demo.rnd(380, 470) : PL.Demo.rnd(500, 575)), tc = cont ? Math.round(PL.Demo.rnd(150, 230)) : 0;
+        const test = A.set.jump.test, cont = !!J.TESTS[test].tc, deep = test === 'DEP';
+        const tf = Math.round(cont && !deep ? PL.Demo.rnd(380, 470) : PL.Demo.rnd(500, 575)), tc = cont ? Math.round(deep ? PL.Demo.rnd(290, 410) : PL.Demo.rnd(150, 230)) : 0;
         const u8 = PL.Demo.matPacket(tf, tc, seq++);
         const t = Date.now(); A.logPkt('mat', { t, u8, ch: 'demo' }); A.onMatPacket(u8, t);
         A.demo.mat = setTimeout(tick, (cont ? 900 : 3200) / A.demoSpeed);
@@ -821,8 +823,8 @@
     JV.refresh();
   };
   JV.show = () => { if (!JV.el) JV.render(); else { const a = $('#jAth'); if (a) a.value = A.set.athleteId || ''; JV.refresh(); } };
-  JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; $('#jBoxF').classList.toggle('hide', A.set.jump.test !== 'DJ'); JV.panel(); JV.onJump(); };
-  JV.onJump = () => { A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-more', () => A.jumpViz.session($('#jB3'), A.js && curJumps().length ? A.js : null, [A.set.jump.test], 'jX')); A.later('j-list', () => JV.list()); };
+  JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; $('#jBoxF').classList.toggle('hide', !TESTS[A.set.jump.test].box); JV.panel(); JV.onJump(); };
+  JV.onJump = () => { A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
   /* il risultato si deve vedere: se il numero è fuori dallo schermo e da qualche secondo non si tocca nulla, la pagina torna su */
   JV.reveal = first => {
     const b = $('#jHero .big'); if (!b || A.route !== 'jump' || A.set.jump.src === 'manual' || (!first && Date.now() - (A.touched || 0) < 4000)) return;

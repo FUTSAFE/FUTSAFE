@@ -8,9 +8,12 @@
     CMJ: { name: 'CMJ', long: 'Countermovement jump' },
     SJ: { name: 'SJ', long: 'Squat jump' },
     ABK: { name: 'Abalakov', long: 'CMJ con le braccia' },
-    DJ: { name: 'Drop jump', long: 'Drop jump da un rialzo' },
-    RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)' },
-    RJT: { name: 'RJT 10/5', long: '10 salti, media dei 5 migliori RSI' }
+    /* box: si parte da un rialzo; tc: il tempo di contatto fa parte del test.
+       Drop jump: rimbalzo, contatto più breve possibile. Depth jump: si cerca l'altezza massima e il contatto può allungarsi */
+    DJ: { name: 'Drop jump', long: 'Drop jump: dal rialzo, contatto più breve possibile', box: true, tc: true },
+    DEP: { name: 'Depth jump', long: 'Depth jump: dal rialzo, più in alto possibile', box: true, tc: true },
+    RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)', tc: true },
+    RJT: { name: 'RJT 10/5', long: '10 salti, media dei 5 migliori RSI', tc: true }
   };
   /* altezza dal tempo di volo: h = g·t²/8 (+ eventuale compensazione per la punta dei piedi) */
   J.hFromTf = (tf, off = 0) => g * tf * tf / 8 + off;
@@ -28,7 +31,9 @@
   J.enrich = (j, o) => {
     const off = (o.offsetCm || 0) / 100;
     j.h = U.isNum(j.tf) ? J.hFromTf(j.tf, off) : j.h;
-    if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(j.h, j.tc); j.rsiR = j.tf / j.tc; j.k = J.stiff(o.mass, j.tf, j.tc); j.fm = J.fmax(o.mass, j.tf, j.tc); }
+    if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(j.h, j.tc); j.rsiR = j.tf / j.tc; }
+    /* massa-molla: vale per i rimbalzi, non per il piegamento ampio del depth jump */
+    if (U.isNum(j.tc) && j.tc > 0 && j.test !== 'DEP') { j.k = J.stiff(o.mass, j.tf, j.tc); j.fm = J.fmax(o.mass, j.tf, j.tc); }
     if (o.mass > 0 && (j.test === 'CMJ' || j.test === 'ABK' || j.test === 'SJ') && !(j.load > 0)) j.pp = J.sayers(j.h * 100, o.mass);
     return j;
   };
@@ -294,7 +299,7 @@
   /* vale la pena chiedere? solo se ci sono almeno due altezze che si distinguono */
   J.gtSplit = P => P.some(p => !twins(p.h, P[0].h));
   /* il contatto conta solo dove si rimbalza: prima di un CMJ è il tempo passato fermi sul tappeto */
-  J.gtContact = (test, tc) => ((test === 'DJ' || test === 'RJ' || test === 'RJT') && tc > 0.05 && tc <= 1.2 ? tc : undefined);
+  J.gtContact = (test, tc) => ((J.TESTS[test] || {}).tc && tc > 0.05 && tc <= 1.2 ? tc : undefined);
 
   /* decodifica un pacchetto con il formato appreso */
   J.decodeMat = (u8, map) => {

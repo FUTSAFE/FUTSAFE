@@ -103,7 +103,7 @@ Contano anche le serie fatte da stanchi; non contano le ripetizioni escluse e qu
 
 ### Un RM per ogni ROM
 
-Ogni stima usa solo serie con la stessa ROM (mediana delle ripetizioni valide). In **Profilo** scegli la ROM; **RM per ROM** mette in tabella e in grafico 1RM, 4RM, 6RM, 8RM e 10RM a 600, 500, 400, 300 mm e così via, con passo di 100 o 50 mm. Scegli tu quali ROM e quali RM (da 1 a 12) vedere e in che forma: una linea per RM, una linea per ROM o barre. In **Altre ROM e fonti** aggiungi una ROM qualsiasi, per esempio 350 mm. La scelta resta salvata. «500 mm» comprende le serie da 450 a 549 mm. In **Live** vale la ROM della serie in corso ± mezzo passo; in **Storico** quella principale della seduta. 
+Ogni stima usa solo serie con ROM simile: mediana delle ripetizioni valide entro ± 25 mm. Nello squat 50 mm di corsa in meno valgono in media un 1RM più alto del 10% circa (Martínez-Cava et al., 2019), quindi serie a profondità diverse non si possono mescolare. In **Profilo** si parte dalla ROM **Abituale**, quella attorno a cui hai più serie; accanto ci sono le altre. **RM per ROM** mette in tabella e in grafico 1RM, 4RM, 6RM, 8RM e 10RM a 600, 500, 400, 300 mm e così via, e, toccandole, a quelle in mezzo. Scegli tu quali ROM e quali RM (da 1 a 12) vedere e in che forma: una linea per RM, una linea per ROM o barre. In **Altre ROM e fonti** aggiungi una ROM qualsiasi, per esempio 350 mm. La scelta resta salvata. «500 mm» comprende le serie da 475 a 524 mm; con il passo di 100 mm, in **Altre ROM e fonti**, da 450 a 549. In **Live** vale la ROM della serie in corso ± 25 mm; in **Storico** quella principale della seduta.
 
 A una ROM senza serie utili il valore è segnato «stima» (punto vuoto, riga tratteggiata). Tra due ROM provate si interpola sui tuoi valori; fuori si parte dalla ROM più vicina e si usa il rapporto medio tra gli 1RM degli studi:
 
@@ -122,7 +122,7 @@ Per lo squat sotto i 364 mm si prosegue con la stessa pendenza, senza dati che l
 PalmLab legge quanto cala la velocità **concentrica** da una ripetizione all'altra, la prolunga fino al cedimento e ne ricava i carichi per 1, 4, 6, 8 e 10 ripetizioni massime. L'eccentrica non entra nel conto.
 
 - **Live**: velocità ripetizione per ripetizione con la curva fino al cedimento, carichi in chili con il loro intervallo, tabella (c'è anche il 3RM). Accanto al riepilogo della serie, le ripetizioni residue.
-- **Profilo**: gli stessi carichi come media delle sedute del periodo, e l'andamento nel tempo dei cinque valori, esportabile in CSV.
+- **Profilo**: gli stessi carichi come media delle sedute del periodo, e l'andamento nel tempo dei cinque valori, esportabile in CSV. **Tutti** mostra le cinque linee; toccando un RM si vedono le singole sedute e quanto se ne scostano di solito. La linea è una retta locale robusta (Cleveland, 1979): una seduta fuori scala quasi non la sposta.
 - **Storico**: curva e carichi di ogni serie, nel dettaglio della seduta.
 - La linea tratteggiata è la stima dal profilo carico-velocità (o dall'equazione): se le due vanno d'accordo il numero è più solido. Finché il calo non basta, i carichi vengono da lì.
 
@@ -172,7 +172,7 @@ In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli **VBTJUMP** seg
 Il risultato compare quando atterri. A ogni salto il tappeto manda due numeri, il salto e il contatto, senza dire quale dei due è il salto né se è un tempo di volo o un'altezza: al primo salto PalmLab mostra le altezze possibili e tu tocchi quella uguale al display. Serve una volta sola; se i valori non tornano, **Altezza diversa dal display?** riapre la domanda e corregge anche i salti già salvati.
 
 - L'altezza viene dal tempo di volo, h = g·t²/8 (se il tappeto manda l'altezza, il tempo di volo si ricava con la stessa formula).
-- Il contatto e l'RSI compaiono in drop jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi sul tappeto prima di saltare, quindi non si usa.
+- Il contatto e l'RSI compaiono in drop jump, depth jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi sul tappeto prima di saltare, quindi non si usa.
 - Un volo oltre 1,5 s non conta come salto: è chi scende dal tappeto e ci risale.
 
 ### Se è collegato ma non arriva niente
@@ -198,11 +198,25 @@ Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**
 
 Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
 
-Test disponibili: CMJ, SJ, Abalakov, drop jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI, rigidità verticale (Dalleau et al., 2004).
+Test disponibili: CMJ, SJ, Abalakov, drop jump, depth jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI e, tranne nel depth jump, rigidità verticale (Dalleau et al., 2004).
+
+### Drop jump e depth jump
+
+Tutti e due partono da un rialzo, di cui scrivi l'altezza in **Rialzo**. Cambia lo scopo:
+
+| | Drop jump | Depth jump |
+|---|---|---|
+| Consegna | contatto più breve possibile | più in alto possibile |
+| Contatto | breve, poco piegamento | più lungo, piegamento ampio |
+| Rialzo migliore | quello con l'RSI più alto | quello da cui salti più in alto |
+| Confronto | RSI per rialzo | altezza per rialzo, contro il CMJ dello stesso periodo |
+
+La rigidità non si calcola nel depth jump: il modello massa-molla vale per i rimbalzi.
 
 ### Grafici dei salti
 
-- **Salti** e dettaglio della seduta in **Storico**: ultime sedute (migliore e media), distanza di ogni salto dal migliore, SJ contro CMJ contro Abalakov con l'indice elastico; con il tempo di contatto anche altezza e contatto con le linee di pari RSI, RSI e rigidità salto per salto; con carichi diversi altezza e carico; nel drop jump RSI per altezza del rialzo.
+- **Salti**, prima di saltare: per il test scelto ultima seduta, scarto dal solito, record, andamento e confronto tra i test nell'ultimo anno.
+- **Salti**, durante la seduta, e dettaglio in **Storico**: ultime sedute (migliore e media), distanza di ogni salto dal migliore, SJ contro CMJ contro Abalakov con l'indice elastico; con il tempo di contatto anche altezza e contatto con le linee di pari RSI, RSI e rigidità salto per salto; con carichi diversi altezza e carico; nel drop jump RSI per altezza del rialzo, nel depth jump altezza per rialzo contro il CMJ.
 - **Storico › Salti**, nel periodo: migliore e media, costanza (CV), CMJ e SJ, indice elastico, potenza di picco (Sayers), contatto, rigidità, potenza di Bosco.
 
 Ogni grafico compare quando ci sono i dati che gli servono.
@@ -211,14 +225,14 @@ Ogni grafico compare quando ci sono i dati che gli servono.
 
 La sezione **Readiness** confronta tre test di oggi con lo storico dell'atleta: miglior CMJ, miglior SJ e prima ripetizione di squat. **Servono tutti e tre nello stesso giorno**: se ne manca uno l'indice non esce, e PalmLab dice quale manca. Lo stacco non conta.
 
-Serve uno storico: CMJ e SJ hanno bisogno di almeno tre sedute precedenti in 90 giorni, allo squat ne basta una. Con poche sedute di squat il suo scarto è meno preciso, quindi pesa meno. Se oggi hai usato carichi lontani da quelli in storico il confronto si fa lo stesso (fino a circa il doppio), con un margine d'errore che cresce con la distanza. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
+Serve uno storico: CMJ e SJ hanno bisogno di almeno tre sedute precedenti in 90 giorni. Lo squat basta farlo: se non c'è ancora una seduta confrontabile l'indice viene da CMJ e SJ, e PalmLab lo scrive; dalla volta dopo entra anche lui. Con poche sedute di squat il suo scarto è meno preciso, quindi pesa meno. Se oggi hai usato carichi lontani da quelli in storico il confronto si fa lo stesso (fino a circa il doppio), con un margine d'errore che cresce con la distanza. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
 
 ### Che cosa legge
 
 - **CMJ e SJ:** il salto migliore della giornata. Fai sempre lo stesso numero di salti: con più tentativi il migliore tende a salire. Contano i salti senza carico e non esclusi, nella prima mezz'ora: quelli rifatti dopo l'allenamento ne misurano la fatica. Tappeto ed encoder si confrontano ognuno con se stesso.
 - **Squat:** velocità della prima ripetizione valida a ogni carico mentre sali. Le serie dopo non contano, perché risentono della fatica della seduta. Vale per tutti gli esercizi con «squat» nel nome (se in un giorno ce ne sono due, conta quello con più storico); squat jump e split squat restano fuori.
 
-La velocità si confronta con le sedute passate agli stessi carichi di oggi. Se un carico manca, si ricava dai carichi vicini della stessa seduta oppure dalla pendenza carico-velocità dell'atleta, al massimo il 20% (o 10 kg) più in là.
+La velocità si confronta con le sedute passate agli stessi carichi di oggi e con ROM simile (± 25 mm): a parità di carico, scendere 50 mm in meno vale circa 0,12 m/s in più. Se non ce ne sono si usa la ROM più vicina, fino a 100 mm, con un margine d'errore più largo. Se un carico manca, si ricava dai carichi vicini della stessa seduta oppure dalla pendenza carico-velocità dell'atleta, al massimo il 20% (o 10 kg) più in là.
 
 ### Come si calcola
 

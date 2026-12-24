@@ -1,5 +1,6 @@
 /* PalmLab · readiness: miglior CMJ, miglior SJ e prima ripetizione di squat di oggi contro lo storico dello stesso atleta.
-   Servono tutti e tre nella stessa giornata, i salti con almeno tre sedute alle spalle, lo squat con almeno una: se ne manca uno non c'è indice.
+   Servono tutti e tre nella stessa giornata, i salti con almeno tre sedute alle spalle. Lo squat basta farlo: entra nell'indice appena c'è
+   una seduta precedente confrontabile; fino ad allora l'indice viene dai due salti, e la vista lo dice.
 
    Un valore per indicatore e per giorno:
      salti   il migliore della giornata, senza carico, stesso strumento. Vale la prima mezz'ora di test:
@@ -8,6 +9,8 @@
              le serie dopo risentono della fatica della seduta, non dello stato con cui si arriva.
              Si confronta con le sedute precedenti agli stessi carichi; se un carico manca, si ricava dai carichi vicini
              della stessa seduta e, all'esterno, dalla pendenza carico-velocità dell'atleta.
+             Solo sedute con ROM simile (± 25 mm): a parità di carico, 50 mm di corsa in meno valgono circa 0,12 m/s in più. Se non ce ne sono
+             si usa la ROM più vicina, fino a 100 mm, con un errore che cresce con la differenza.
    Confronto: scarto dalla media delle ultime N sedute, in deviazioni standard della variabilità da una seduta all'altra.
    Quella dell'atleta si stima dallo storico; finché è corto pesa anche quella degli studi (vale come 4 sedute):
      3,5% per i salti (tra una settimana e l'altra 2,7% con le fotocellule: Glatthorn et al., 2011)
@@ -17,7 +20,10 @@
 (function (G) {
   'use strict';
   const PL = G.PL, { U, S, J } = PL, DAY = 864e5;
-  const R = PL.R = { MIN: 3, MINL: 1, WIN: 90 * DAY, KEEP: 20, NU: 4, RHO: 0.5, SJ: 0.035, SV: 0.04, TJ: 18e5, TL: 54e5 };
+  const R = PL.R = { MIN: 3, MINL: 1, WIN: 90 * DAY, KEEP: 20, NU: 4, RHO: 0.5, SJ: 0.035, SV: 0.04, TJ: 18e5, TL: 54e5,
+    /* mm di ROM: simile, massima differenza; m/s di errore per ogni mm. Il carico massimo cambia dello 0,19% al mm (Martínez-Cava et al., 2019) e
+       nell'equazione dello squat un punto di %1RM vale circa 0,017 m/s: intorno all'80% fanno 0,0025 m/s al mm */
+    ROM: 25, ROMX: 100, SR: 0.0025 };
 
   R.kind = ex => {
     const n = (ex && ex.name || '').toLowerCase();
@@ -41,7 +47,7 @@
      Se la prima manca (aggiunta a mano, senza velocità) la serie non dà una prima ripetizione, ma il suo carico conta come già fatto */
   const firsts = (s, metric) => (s.sets || []).filter(x => x.load > 0).map(x => {
     const v = PL.validReps(x, true).filter(r => U.isNum(r[metric]) && r[metric] > 0), lost = !!x.reps[0] && PL.unseen(x.reps[0]);
-    return { lost, ex: x.exerciseId, ath: x.athleteId, load: x.load, t: x.startedAt || s.startedAt, rom: S.median(v.map(r => r.rom).filter(U.isNum)), c: lost ? [] : v.slice(0, 3).map(r => [r[metric], r.rom]) };
+    return { lost, nv: v.length, ex: x.exerciseId, ath: x.athleteId, load: x.load, t: x.startedAt || s.startedAt, rom: S.median(v.map(r => r.rom).filter(U.isNum)), c: lost ? [] : v.slice(0, 3).map(r => [r[metric], r.rom]) };
   }).filter(x => x.lost || x.c.length);
 
   /* o: { ath, ex: [{ id, eq }], metric, off: compensazione in m }. Giorni in ordine di tempo:
@@ -73,7 +79,8 @@
     let top = 0; const out = [];
     for (const s of sets) {
       if (!(s.load > top) || s.t - sets[0].t > R.TL) continue; top = s.load;
-      const c = s.c.find(([, r]) => !(rom > 0 && r > 0) || (r >= 0.8 * rom && r <= 1.25 * rom)); if (c) out.push({ load: s.load, v: c[0] });
+      /* vera ripetizione: ROM vicina a quella abituale o, se oggi si scende diversamente, a quella della sua serie */
+      const like = (r, m) => r >= 0.8 * m && r <= 1.25 * m, c = s.c.find(([, r]) => !(rom > 0 && r > 0) || like(r, rom) || (s.nv >= 3 && like(r, s.rom))); if (c) out.push({ load: s.load, v: c[0], rom: c[1] });
     }
     return out;
   };
@@ -117,10 +124,13 @@
     const q = lo || hi; if (!q) return NaN; const d = L - q.load;
     return Math.abs(d) <= Math.max(10, lim * L) + 1e-6 ? q.v + b * d : NaN;
   };
+  R.romOf = r => S.median(r.map(p => p.rom).filter(x => x > 0));
   /* prima ripetizione di oggi per un esercizio: x e m sono velocità medie sugli stessi carichi */
   R.lift = (days, i, ex, o) => {
     const T = days[i].ex[ex.id]; if (!T) return null;
-    let H = prev(days, i, q => q.ex[ex.id]);
+    const rom = R.romOf(T), off = q => { const r = R.romOf(q.ex[ex.id]); return rom > 0 && r > 0 ? Math.abs(r - rom) : 0; };
+    let H = prev(days, i, q => q.ex[ex.id] && off(q) <= R.ROM), dr = 0;
+    if (!H.length) { const all = prev(days, i, q => q.ex[ex.id] && off(q) <= R.ROMX), m = Math.min(...all.map(off)); H = all.filter(q => off(q) <= m + R.ROM); dr = H.length ? S.mean(H.map(off)) : 0; }
     /* il calcolo della velocità di FightTech non è identico: appena ci sono abbastanza sedute di PalmLab si usano solo quelle */
     if (!days[i].imp) { const own = H.filter(q => !q.imp); if (own.length >= R.MIN) H = own; }
     const rs = H.map(q => q.ex[ex.id]), top = T[T.length - 1];
@@ -128,13 +138,13 @@
     /* se nessuna seduta ha carichi vicini si va più lontano, fino al 50%, e l'errore cresce con la distanza (15% della pendenza) */
     const look = lim => T.map(p => { const v = rs.map(r => R.vAt(r, p.load, b, lim)); return { p, v, n: v.filter(U.isNum).length, w: p.v > 1 ? 0.5 : 1 }; }).filter(c => c.n).sort((a, q) => q.n - a.n || q.p.load - a.p.load);
     let cand = look(0.2), far = 0; if (!cand.length && (cand = look(0.5)).length) far = 0.15 * Math.abs(b) * S.mean(cand.map(c => Math.min(...rs.flat().map(p => Math.abs(p.load - c.p.load)))));
-    const out = { id: ex.id, x: top.v, b: cand.length ? cand[0].n : 0, unit: 'm/s', loads: [top.load], slope: b };
+    const out = { id: ex.id, x: top.v, b: cand.length ? cand[0].n : 0, unit: 'm/s', loads: [top.load], slope: b, rom, dr };
     if (out.b < R.MINL) return out;
     /* solo carichi che hanno quasi le stesse sedute alle spalle: così ogni seduta si confronta sullo stesso gruppo di carichi */
     const use = []; let on = null;
     for (const c of cand) { const k = rs.map((_, h) => (!on || on[h]) && U.isNum(c.v[h])), n = k.filter(Boolean).length; if (!on || n >= Math.max(R.MINL, 0.6 * on.filter(Boolean).length)) { on = k; use.push(c); } }
     const W = S.sum(use.map(c => c.w)), at = f => S.sum(use.map(c => c.w * f(c))) / W, xs = rs.map((_, h) => h).filter(h => on[h]).map(h => at(c => c.v[h]));
-    const q = R.base(xs, R.SV, o.N), se = Math.hypot(q.se, far), x = at(c => c.p.v);
+    const q = R.base(xs, R.SV, o.N), se = Math.hypot(q.se, far, R.SR * dr), x = at(c => c.p.v);
     return Object.assign(out, { x, b: xs.length, m: q.m, s: q.s, z: (x - q.m) / se, loads: use.map(c => c.p.load).sort((a, c) => a - c), kg: U.isNum(b) ? (x - q.m) / b : NaN });
   };
 
@@ -144,11 +154,12 @@
   R.score = z => U.clamp(Math.round(R.phi(z) * 100), 1, 99);
   /* 0 bassa, 1 ridotta, 2 nella norma, 3 alta; k: ampiezza della fascia in deviazioni standard */
   R.level = (z, k = 1) => z < -2 * k ? 0 : z < -k ? 1 : z <= k ? 2 : 3;
-  /* o: { ex: esercizi di squat, metric, N, k }. n: 3 se l'indice c'è, altrimenti 0; miss: che cosa manca; few: misurati oggi ma con poco storico */
+  /* o: { ex: esercizi di squat, metric, N, k }. n: indicatori nell'indice (3, o 2 se lo squat di oggi non ha ancora un confronto), 0 se l'indice non c'è;
+     miss: che cosa manca; few: misurati oggi ma con poco storico */
   R.at = (days, i, o) => {
     /* più tipi di squat nello stesso giorno: quello con più sedute alle spalle */
     const sq = o.ex.map(e => R.lift(days, i, e, o)).filter(Boolean).sort((a, b) => U.isNum(b.z) - U.isNum(a.z) || b.b - a.b)[0], all = [R.jump(days, i, 'CMJ', o.N), R.jump(days, i, 'SJ', o.N), sq || null];
-    const ms = all.filter(Boolean), ok = ms.filter(m => U.isNum(m.z)), full = ok.length === 3, out = { k: days[i].k, t: days[i].t, ms, n: full ? 3 : 0, miss: ['CMJ', 'SJ', 'squat'].filter((_, j) => !all[j]), few: ms.filter(m => !U.isNum(m.z)) }; if (!full) { for (const m of ok) m.level = R.level(m.z, o.k); return out; }
+    const ms = all.filter(Boolean), ok = ms.filter(m => U.isNum(m.z)), full = all.every(Boolean) && U.isNum(all[0].z) && U.isNum(all[1].z), out = { k: days[i].k, t: days[i].t, ms, n: full ? ok.length : 0, miss: ['CMJ', 'SJ', 'squat'].filter((_, j) => !all[j]), few: ms.filter(m => !U.isNum(m.z)) }; if (!full) { for (const m of ok) m.level = R.level(m.z, o.k); return out; }
     out.z = R.join(ok.map(m => m.z)); out.score = R.score(out.z); out.level = R.level(out.z, o.k); for (const m of ok) m.level = R.level(m.z, o.k);
     return out;
   };
@@ -156,15 +167,18 @@
 
   /* andamento di un indicatore con la sua fascia: [t, valore, media, deviazione standard]. Per la forza, al carico più usato */
   R.track = (days, id, o) => {
-    const ex = o.ex.find(e => e.id === id); let pts, L = null;
+    const ex = o.ex.find(e => e.id === id); let pts, L = null, rom = null;
     if (!ex) {
       const c = {}; for (const d of days) for (const g in d[id] || {}) c[g] = (c[g] || 0) + 1; const g = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (!g) return null;
       pts = days.filter(d => d[id] && d[id][g]).map(d => [d.t, d[id][g].x]);
     } else {
-      const q = days.filter(d => d.ex[id]), c = new Map(); if (!q.length) return null;
+      /* solo giornate con ROM simile: quella attorno a cui ce ne sono di più */
+      let q = days.filter(d => d.ex[id]); const c = new Map(); if (!q.length) return null;
+      const rs = q.map(d => R.romOf(d.ex[id])), near = m => rs.filter(r => Math.abs(r - m) <= R.ROM).length; rom = rs.filter(r => r > 0).reduce((b, r) => b == null || near(r) > near(b) ? r : b, null);
+      if (rom) q = q.filter((_, i) => !(rs[i] > 0) || Math.abs(rs[i] - rom) <= R.ROM);
       for (const d of q) for (const p of d.ex[id]) c.set(p.load, (c.get(p.load) || 0) + 1);
       L = [...c].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]; const b = R.slope(q.map(d => d.ex[id])); pts = q.map(d => [d.t, R.vAt(d.ex[id], L, b)]).filter(p => U.isNum(p[1]));
     }
-    return { id, load: L, pts: pts.map((p, i) => { const h = pts.slice(Math.max(0, i - R.KEEP), i).filter(q => p[0] - q[0] <= R.WIN).map(q => q[1]), b = h.length >= R.MIN ? R.base(h, ex ? R.SV : R.SJ * S.median(h), o.N) : null; return [p[0], p[1], b ? b.m : NaN, b ? b.s : NaN]; }) };
+    return { id, load: L, rom, pts: pts.map((p, i) => { const h = pts.slice(Math.max(0, i - R.KEEP), i).filter(q => p[0] - q[0] <= R.WIN).map(q => q[1]), b = h.length >= R.MIN ? R.base(h, ex ? R.SV : R.SJ * S.median(h), o.N) : null; return [p[0], p[1], b ? b.m : NaN, b ? b.s : NaN]; }) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

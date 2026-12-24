@@ -172,9 +172,13 @@
     for (const s of src) { if (!setsOf([s], exId, athId, rg).some(x => !rg || PL.setRom(x) > 0)) continue; const b = X.oneRM(s, exId, athId, rg).best; if (b && b.good) out.push([s.startedAt, b.kg, { off: FAM[b.key] !== 'r', key: b.key, se: b.se }]); }
     return out.sort((p, q) => p[0] - q[0]);
   };
+  /* linee di un andamento (D.trend): piene dove ci sono sedute, tratteggiate dove mancano per più di sei settimane; band: scarto tipico di una seduta */
+  X.trendLines = (T, color, band, w = 2.5) => (band ? T.seg.filter(s => s.length > 1).map(s => ({ band: s.map(([t, v]) => [t, v - T.sd, v + T.sd]), color, op: 0.14 })) : [])
+    .concat(T.jump.map(pts => ({ type: 'line', color, w: Math.min(w, 1.5), dash: '3 5', pts })), T.seg.filter(s => s.length > 1).map(pts => ({ type: 'line', color, w, pts })), T.seg.filter(s => s.length < 2).map(pts => ({ type: 'dots', color, r: w + 1, pts })));
   X.rmChart = (el, pts, xo) => {
     const mix = pts.some(p => p[2].off) && pts.some(p => !p[2].off);
-    C.xy(el, { h: 220, series: [{ type: 'line', marks: true, name: '1RM stimato', color: 'var(--ink)', pts }], legend: mix ? [{ name: 'Dalle ripetizioni', color: 'var(--ink)', type: 'dot' }, { name: 'Dalla velocità', color: 'var(--ink)', type: 'dot', hollow: true }] : null, x: Object.assign({ time: 1 }, xo), y: {}, tipX: x => { const p = pts.find(h => h[0] === x); return [{ v: A.fmt.kg(A.half(p[1])) + ' kg', l: U.isNum(p[2].se) ? '± ' + U.int(p[2].se) : '' }, { v: X.RMK[p[2].key] }]; }, aria: '1RM stimato per seduta, in kg' });
+    const T = PL.D.trend(pts.map(p => [p[0], p[1], 1 / ((p[2].se / p[1] || 0.08) ** 2 + 0.0009)])), line = T ? X.trendLines(T, 'var(--acc)', true) : [];
+    C.xy(el, { h: 220, series: line.concat([{ type: T ? 'dots' : 'line', marks: true, r: T ? 3.5 : 4.5, name: '1RM stimato', color: T ? 'var(--ink2)' : 'var(--ink)', pts }]), legend: T ? [{ name: 'Andamento', color: 'var(--acc)', type: 'line' }].concat(mix ? [{ name: 'Dalle ripetizioni', color: 'var(--ink2)', type: 'dot' }, { name: 'Dalla velocità', color: 'var(--ink2)', type: 'dot', hollow: true }] : [{ name: 'Sedute', color: 'var(--ink2)', type: 'dot' }]) : mix ? [{ name: 'Dalle ripetizioni', color: 'var(--ink)', type: 'dot' }, { name: 'Dalla velocità', color: 'var(--ink)', type: 'dot', hollow: true }] : null, x: Object.assign({ time: 1 }, xo), y: {}, tipX: x => { const p = pts.find(h => h[0] === x); return [{ v: A.fmt.kg(A.half(p[1])) + ' kg', l: U.isNum(p[2].se) ? '± ' + U.int(p[2].se) : '' }, { v: X.RMK[p[2].key] }]; }, aria: '1RM stimato per seduta, in kg' });
   };
 
   /* ---------- Live: forza/potenza dell'ultima ripetizione, prossimo carico, RPE ---------- */

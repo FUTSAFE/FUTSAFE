@@ -55,6 +55,8 @@
   const demo = on => { V.ex = on; V.render(); scrollTo(0, 0); };
   const PER = [['30', '30 g'], ['90', '90 g'], ['365', '1 anno'], ['all', 'Tutto']];
   const FEW = 'Servono tutti e tre nello stesso giorno: miglior CMJ, miglior SJ (in Salti) e prima ripetizione di squat (in Live). PalmLab li confronta da solo con le sedute precedenti.';
+  /* perché lo squat di oggi non è nell'indice, o ci pesa poco */
+  const sqNote = q => { const m = q.ms.find(x => !isJ(x.id)); return !m ? '' : !U.isNum(m.z) ? `Lo squat di quel giorno${m.rom > 0 ? ` (ROM ${U.int(m.rom)} mm)` : ''} non ha ancora una seduta confrontabile alle spalle, con ROM e carichi simili: l’indice viene da CMJ e SJ.` : m.dr > 0 ? `Per lo squat non c’è ancora una seduta con ROM simile: il confronto è con sedute a ${U.int(m.dr)} mm di differenza, quindi pesa meno.` : m.b < R.MIN ? 'Lo squat ha ancora poche sedute alle spalle: il suo scarto è meno preciso e pesa meno.' : ''; };
   V.render = () => {
     const el = V.el = $('#v-ready'); if (!A.loaded) { el.innerHTML = '<h2>Readiness</h2><p class="muted">Carico lo storico…</p>'; return; }
     const at = A.athlete(), o = optsOf(at.id), per = A.set.rdPer || '90', from = per === 'all' ? 0 : Date.now() - per * DAY;
@@ -75,9 +77,9 @@
     V.top(good, good === q && today, today && !q.n ? q : null); V.dev(good, o); V.trend(ser, o, per, D.some(d => d.t < from)); V.num(good); V.ind(D, known, from, o);
   };
   V.empty = (kinds, cnt, known) => {
-    const rows = known.map(id => [name(id), isJ(id) ? R.MIN + 1 : R.MINL + 1, cnt(id)]), miss = ['CMJ', 'SJ', 'squat'].filter(k => !kinds.has(k));
-    $('#rTop').innerHTML = `<div class="empty"><p class="t">${known.length ? 'Ancora non basta' : 'Nessun dato'}</p><p>${FEW} Per CMJ e SJ servono almeno tre sedute alle spalle, per lo squat ne basta una.</p>
-      ${rows.length ? C.table([{ h: 'Indicatore' }, { h: 'Sedute negli ultimi 90 giorni', num: 1 }], rows.map(r => [r[0], r[2] >= r[1] ? r[2] + ', bastano' : r[2] + ' su ' + r[1]]), null, 'tw') : ''}
+    const rows = known.map(id => [name(id), isJ(id) ? R.MIN + 1 : 1, cnt(id)]), miss = ['CMJ', 'SJ', 'squat'].filter(k => !kinds.has(k));
+    $('#rTop').innerHTML = `<div class="empty"><p class="t">${known.length ? 'Ancora non basta' : 'Nessun dato'}</p><p>${FEW} Per CMJ e SJ servono almeno tre sedute alle spalle; lo squat va bene già dalla prima volta.</p>
+      ${rows.length ? C.table([{ h: 'Indicatore' }, { h: 'Sedute negli ultimi 90 giorni', num: 1 }], rows.map(r => [r[0], r[2] >= r[1] ? r[2] + (r[2] === 1 ? ', basta' : ', bastano') : r[2] + ' su ' + r[1]]), null, 'tw') : ''}
       ${rows.length && miss.length ? `<p class="small" style="margin-top:10px">Ancora da provare: ${esc(list(miss))}.</p>` : ''}
       <div class="row" style="margin-top:16px"><button class="b pri" data-go="jump">Vai ai salti</button>${V.ex ? '' : '<button class="b" id="rEx">Vedi un esempio</button>'}</div><p class="small" style="margin:14px 0 0">Hai già lo storico in FightTech? Importalo da Altro › Dati.</p></div>`;
     if ($('#rEx')) $('#rEx').onclick = () => demo(true);
@@ -87,10 +89,10 @@
     const ok = q.ms.filter(m => U.isNum(m.z)), hi = ok.filter(m => m.level === 3), lo = ok.filter(m => m.level < 2), days = Math.round((new Date(U.dayKey(Date.now())) - new Date(q.k)) / DAY);
     const when = now ? 'Oggi alle ' + U.time(q.t) : days === 1 ? 'Ieri' : 'Ultima valutazione: ' + U.date(q.t);
     const mix = hi.length && lo.length ? `Indicatori discordi: ${list(lo.map(m => low(m.id)))} sotto il solito, ${list(hi.map(m => low(m.id)))} sopra. Ripeti le prove prima di decidere.` : ADV[q.level];
-    const why = half && (half.miss.length ? `Oggi manca${half.miss.length > 1 ? 'no' : ''}: ${list(half.miss)}. La readiness esce solo con miglior CMJ, miglior SJ e prima ripetizione di squat.` : `Oggi ci sono tutti e tre, ma ${list(half.few.map(m => `${low(m.id)} ha ${m.b === 1 ? 'una seduta confrontabile' : m.b + ' sedute confrontabili'} alle spalle`))}: per i salti ne servono ${R.MIN}, per lo squat una.`);
+    const why = half && (half.miss.length ? `Oggi manca${half.miss.length > 1 ? 'no' : ''}: ${list(half.miss)}. La readiness esce solo con miglior CMJ, miglior SJ e prima ripetizione di squat.` : `Oggi ci sono tutti e tre, ma ${list(half.few.filter(m => isJ(m.id)).map(m => `${low(m.id)} ha ${m.b === 1 ? 'una seduta confrontabile' : m.b + ' sedute confrontabili'} alle spalle`))}: ne servono ${R.MIN}.`);
     $('#rTop').innerHTML = `${why ? `<div class="note-line"><span>${esc(why)}</span></div>` : ''}<div class="hero rd"><div><div class="lab hl">${esc(when)}</div><div class="big">${q.score}<span class="u">su 100</span></div></div>
-      <div class="side"><span class="tag vl ${LEV[q.level][1]}"><i></i>${LEV[q.level][0]}</span><span class="lab">CMJ, SJ e squat</span></div></div>
-      <p class="lead">${esc(mix)}</p><p class="small">${now ? 'Oggi rendi' : 'Quel giorno rendevi'} meglio di circa ${q.score} tue giornate su 100.${ok.some(m => !isJ(m.id) && m.b < R.MIN) ? ' Lo squat ha ancora poche sedute alle spalle: il suo scarto è meno preciso e pesa meno.' : ''}</p>`;
+      <div class="side"><span class="tag vl ${LEV[q.level][1]}"><i></i>${LEV[q.level][0]}</span><span class="lab">${q.n === 3 ? 'CMJ, SJ e squat' : 'CMJ e SJ'}</span></div></div>
+      <p class="lead">${esc(mix)}</p><p class="small">${now ? 'Oggi rendi' : 'Quel giorno rendevi'} meglio di circa ${q.score} tue giornate su 100.${sqNote(q) ? ' ' + esc(now ? sqNote(q).replace('di quel giorno', 'di oggi') : sqNote(q)) : ''}</p>`;
   };
   V.dev = (q, o) => {
     const ok = q.ms.filter(m => U.isNum(m.z)), el = $('#rDev'), lifts = ok.some(m => !isJ(m.id)); el.classList.remove('hide');
@@ -111,14 +113,14 @@
   };
   V.num = q => {
     const el = $('#rNum'), ok = q.ms.filter(m => U.isNum(m.z)), kg = ok.filter(m => Math.abs(m.kg) >= 1); el.classList.remove('hide');
-    const from = m => (isJ(m.id) ? (m.k === 1 ? 'un salto' : 'migliore di ' + m.k) : kgs(m.loads)) + ', ' + m.b + ' sedute';
+    const from = m => (isJ(m.id) ? (m.k === 1 ? 'un salto' : 'migliore di ' + m.k) : kgs(m.loads) + (m.rom > 0 ? ', ROM ' + U.int(m.rom) + ' mm' : '')) + ', ' + (m.b === 1 ? 'una seduta' : m.b + ' sedute');
     el.innerHTML = `<div class="blk-h"><div><h3>I numeri</h3><p>Solito: media delle ultime sedute ± deviazione standard tra una seduta e l’altra. Salti in cm, squat in m/s</p></div></div>${C.table([{ h: 'Indicatore' }, { h: 'Oggi', num: 1 }, { h: 'Solito', num: 1 }, { h: 'Scarto', num: 1 }],
       ok.map(m => [{ html: `${esc(name(m.id))}<small>${esc(from(m))}</small>` }, val(m, m.x), `${val(m, m.m)} ± ${val(m, m.s)}`, isJ(m.id) ? sg((m.x - m.m) / m.m * 100, 1) + '%' : sg(m.x - m.m, 2)]), null, 'rdt')}
       ${kg.length ? `<p class="small" style="margin:10px 0 0">Con la tua pendenza carico-velocità è come avere sul bilanciere ${esc(list(kg.map(m => `${U.n(Math.abs(m.kg), 0)} kg in ${m.kg > 0 ? 'più' : 'meno'} ${nel(low(m.id))}`)))}: un ordine di grandezza, non un carico da impostare.</p>` : ''}`;
   };
   V.ind = (D, known, from, o) => {
     const el = $('#rInd'), T = known.map(id => R.track(D, id, o)).filter(Boolean).map(t => Object.assign(t, { pts: t.pts.filter(p => p[0] >= from) })).filter(t => t.pts.length > 1); if (!T.length) return; el.classList.remove('hide');
-    el.innerHTML = `<div class="blk-h"><div><h3>Indicatori nel tempo</h3><p>Fascia azzurra: il solito di quel momento ± ${o.k === 1 ? 'una deviazione standard' : U.n(o.k, 1) + ' deviazioni standard'}</p></div></div><div class="rgrid">${T.map((t, i) => `<div><p class="cap">${esc(isJ(t.id) ? t.id + ', migliore della giornata (cm)' : `${name(t.id)}, prima ripetizione a ${A.fmt.kg(t.load)} kg (m/s)`)}</p><div class="chart" id="rI${i}"></div></div>`).join('')}</div>`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Indicatori nel tempo</h3><p>Fascia azzurra: il solito di quel momento ± ${o.k === 1 ? 'una deviazione standard' : U.n(o.k, 1) + ' deviazioni standard'}</p></div></div><div class="rgrid">${T.map((t, i) => `<div><p class="cap">${esc(isJ(t.id) ? t.id + ', migliore della giornata (cm)' : `${name(t.id)}, prima ripetizione a ${A.fmt.kg(t.load)} kg${t.rom ? `, ROM ${U.int(t.rom)} ± ${R.ROM} mm` : ''} (m/s)`)}</p><div class="chart" id="rI${i}"></div></div>`).join('')}</div>`;
     T.forEach((t, i) => A.later('ready-i' + i, () => {
       const c = $('#rI' + i); if (!c) return; const d = isJ(t.id) ? 1 : 2, band = t.pts.filter(p => U.isNum(p[2])).map(p => [p[0], p[2] - o.k * p[3], p[2] + o.k * p[3]]), a = t.pts[0][0], b = t.pts[t.pts.length - 1][0], pad = Math.max((b - a) * 0.05, 1.5 * DAY);
       C.xy(c, { h: 160, series: (band.length ? [{ band, color: 'var(--acc)', op: 0.14 }] : []).concat([{ type: 'line', marks: true, name: 'v', color: 'var(--ink)', pts: t.pts.map(p => [p[0], p[1]]) }]), x: { time: 1, n: tn(c), min: a - pad, max: b + pad }, y: { n: 3 }, tipX: x => { const p = t.pts.find(q => q[0] === x); return [{ v: U.n(p[1], d) + (d === 1 ? ' cm' : ' m/s') }].concat(U.isNum(p[2]) ? [{ v: U.n(p[2], d) + ' ± ' + U.n(p[3], d), l: 'solito' }] : []); }, aria: name(t.id) + ' nel tempo' });
@@ -127,7 +129,7 @@
   /* una riga per indicatore e per giornata */
   V.csv = ser => PL.csv(['Data', 'Atleta', 'Readiness (1-100)', 'Livello', 'Indice DS', 'Indicatore', 'Valore', 'Unità', 'Solito', 'Deviazione standard', 'Scarto DS', 'Sedute di riferimento', 'Carichi kg', 'Salti'], ser.flatMap(q => q.ms.filter(m => U.isNum(m.z)).map(m => [U.date(q.t), A.athlete().name, q.score, LEV[q.level][0], q.z, name(m.id) + (isJ(m.id) ? '' : ' (prima ripetizione, ' + mv() + ')'), m.x, m.unit, m.m, m.s, m.z, m.b, m.loads ? m.loads.map(A.fmt.kg).join(' / ') : null, m.k])));
   const ref = (t, doi) => `<li>${t} <a href="https://doi.org/${doi}" target="_blank" rel="noopener">doi.org/${esc(doi)}</a></li>`;
-  const how = o => `<div class="hint" style="max-width:74ch"><p>Servono tutti e tre nello stesso giorno; se ne manca uno l’indice non esce. CMJ e SJ: il salto migliore, senza carico, nella prima mezz’ora di test; i salti rifatti dopo l’allenamento non contano. Fai sempre lo stesso numero di salti: con più tentativi il migliore tende a salire. Squat: ${mv()} della prima ripetizione a ogni carico mentre sali, confrontata con le sedute passate agli stessi carichi. Le serie dopo non contano, perché risentono della fatica della seduta.</p>
+  const how = o => `<div class="hint" style="max-width:74ch"><p>Servono tutti e tre nello stesso giorno; se ne manca uno l’indice non esce. Bastano pochi squat: se quello di oggi non ha ancora una seduta confrontabile, l’indice viene dai due salti e te lo dice. CMJ e SJ: il salto migliore, senza carico, nella prima mezz’ora di test; i salti rifatti dopo l’allenamento non contano. Fai sempre lo stesso numero di salti: con più tentativi il migliore tende a salire. Squat: ${mv()} della prima ripetizione a ogni carico mentre sali, confrontata con le sedute passate agli stessi carichi e con ROM simile (± ${R.ROM} mm; se non ce ne sono, la più vicina entro ${R.ROMX} mm, con meno peso). Le serie dopo non contano, perché risentono della fatica della seduta.</p>
     <p>Il solito è la media delle ultime ${o.N} sedute entro 90 giorni. La deviazione standard dice quanto cambi di norma da una seduta all’altra: si stima dal tuo storico e, finché è corto, pesano anche gli studi (3,5% per i salti, 0,04 m/s per la prima ripetizione).</p>
     <p>L’indice va da 1 a 100: 50 è una giornata tipica, sotto 16 ne capita circa una su sei. I tre indicatori pesano uguale; quando concordano lo scarto conta di più. Sedute di riferimento e ampiezza della fascia si cambiano in Altro › Salti e readiness.</p>
     <p>Per confronti validi: stesso riscaldamento, stessa ora, stesso strumento, sempre alla massima velocità. L’indice guarda solo la parte neuromuscolare: sonno, dolore e HRV restano fuori.</p>

@@ -39,7 +39,9 @@ ok(near(R.slope([[{ load: 60, v: 0.9 }, { load: 100, v: 0.5 }], [{ load: 60, v: 
 { const full = d => [jump(d, 'CMJ', [35, 34]), jump(d + 0.01, 'SJ', [32, 31]), lift(d + 0.05, 'bsq', [[80, 0.7]])], H = [0, 3, 6].flatMap(full), at = x => { const D = R.days([...H, ...x], O); return R.at(D, D.length - 1, O); }, [c, s, q] = full(9);
   ok([[c], [s], [q], [c, s], [c, q], [s, q]].every(x => { const r = at(x); return r.n === 0 && r.score === undefined && r.miss.length === 3 - x.length; }), 'solo squat, solo salti o due su tre: nessun indice, e dice che cosa manca');
   const r = at([c, s, q]); ok(r.n === 3 && r.score === 50 && !r.miss.length, `tutti e tre, uguali al solito: readiness ${r.score}`); ok(at([c, s, lift(9.05, 'dl', [[120, 0.5]])]).miss.join() === 'squat', 'lo stacco non sostituisce lo squat');
-  const n = at([c, s, lift(9.05, 'bsq', [[200, 0.3]])]); ok(n.n === 0 && !n.miss.length && n.few[0].id === 'bsq', 'squat a un carico mai visto: nessun indice, segnalato come poco storico'); }
+  const n = at([c, s, lift(9.05, 'bsq', [[200, 0.3]])]); ok(n.n === 2 && n.score === 50 && !n.miss.length && n.few[0].id === 'bsq' && n.ms.length === 3, 'squat a un carico mai visto: indice da CMJ e SJ, squat segnalato come senza confronto');
+  const j = [0, 3, 6].flatMap(d => full(d).slice(0, 2)), D = R.days([...j, c, s, q], O), z = R.at(D, D.length - 1, O); ok(z.n === 2 && z.score === 50 && z.few[0].b === 0, 'primo squat in assoluto: la readiness c’è già, dai due salti');
+  const few = R.days([...full(0).slice(0, 2), jump(0.2, 'CMJ', [35]), c, s, q], O), y = R.at(few, few.length - 1, O); ok(y.n === 0 && y.few.some(m => m.id === 'CMJ'), 'salti con poche sedute alle spalle: ancora nessun indice'); }
 ok(near(R.phi(0), 0.5, 1e-7) && near(R.phi(1), 0.8413447, 1e-6) && near(R.phi(-1.96), 0.0249979, 1e-6) && R.score(-9) === 1 && R.score(9) === 99, 'curva normale');
 ok(near(R.join([-1]), -1) && near(R.join([-1, -1]), -2 / Math.sqrt(3)) && near(R.join([1, -1]), 0), 'più indicatori concordi pesano di più, discordi si annullano');
 ok([-2.1, -1.5, 0, 0.99, 1.2].map(z => R.level(z)).join() === '0,1,2,2,3', 'livelli: bassa, ridotta, nella norma, alta');
@@ -56,6 +58,15 @@ const V = L => 1.35 - 0.0085 * L, day = (d, Ls, dv, ex = 'bsq', o) => lift(d, ex
   const e = m(day(15, [60, 80, 100, 150], -0.06)); ok(e.loads.join() === '60,80,100' && near(e.x - e.m, -0.06, 1e-9), 'il carico senza storico si lascia fuori, gli altri restano'); }
 { const H = [0, 3, 6, 9].map(d => day(d, [80], 0)), D = R.days([...H, day(12, [85], 0)], O), m = R.at(D, 4, O).ms[0]; ok(U.isNum(m.z) && m.slope < -0.004 && m.slope > -0.02, `un carico solo nello storico, oggi 5 kg in più: pendenza dall’equazione generale (${m.slope.toFixed(4)} m/s per kg), scarto ${(m.x - m.m).toFixed(3)}`); }
 { const F = [0, 3, 6].map(d => day(d, [60, 80], 0.1, 'bsq', { source: 'fighttech' })), P = [9, 12, 15].map(d => day(d, [60, 80], 0)), D = R.days([...F, ...P, day(18, [60, 80], 0)], O), m = R.at(D, 6, O).ms[0]; ok(m.b === 3 && near(m.x, m.m), 'con tre sedute di PalmLab quelle importate da FightTech non entrano nel confronto'); }
+
+/* ---- squat con ROM diverse: a parità di carico, 100 mm in meno valgono circa 0,25 m/s in più */
+{ const at = (d, rom, dv = 0) => lift(d, 'bsq', [60, 80, 100].map(L => [L, ...[0, 0, 0].map(() => ({ mv: V(L) + (500 - rom) * 0.0025 + dv, rom }))])), m = (h, f) => { const D = R.days([...h, f], O); return R.at(D, D.length - 1, O).ms[0]; };
+  const mix = [at(0, 500), at(3, 400), at(6, 510), at(9, 400), at(12, 490)], a = m(mix, at(15, 500)), b = m(mix, at(15, 400));
+  ok(a.b === 3 && Math.abs(a.z) < 0.35 && b.b === 2 && Math.abs(b.z) < 0.01 && a.dr === 0, `sedute a 500 e a 400 mm: ognuna si confronta solo con le sue (${a.z.toFixed(2)} e ${b.z.toFixed(2)} DS)`);
+  const c = m([at(0, 400), at(3, 400)], at(15, 450)); ok(c.b === 2 && near(c.dr, 50) && Math.abs(c.z) < 1, `solo sedute a 50 mm di differenza: confronto con errore più largo (${c.z.toFixed(2)} DS, senza correzione sarebbe ${((c.x - c.m) / (c.s * Math.sqrt(1.5))).toFixed(1)})`);
+  const e = m([at(0, 350), at(3, 350)], at(15, 500)); ok(e.b === 0 && !U.isNum(e.z), 'oltre 100 mm di differenza: nessun confronto');
+  const f = R.days([...[0, 3, 6, 9].map(d => at(d, 600)), at(12, 420)], O); ok(f[4].ex.bsq.length === 3, 'mezzo squat dopo tante sedute profonde: le ripetizioni sono vere, non lo stacco dal rack');
+  const k = R.track(R.days([...mix, at(15, 505)], O), 'bsq', O); ok(k.pts.length === 4 && Math.abs(k.rom - 500) <= 10, `andamento della prima ripetizione: solo le 4 sedute intorno a ${k.rom} mm`); }
 
 /* ---- atleti simulati */
 let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());

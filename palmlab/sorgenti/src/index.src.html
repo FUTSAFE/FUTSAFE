@@ -118,7 +118,7 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 /* tante opzioni: su telefono si vedono tutte, su più righe */
 .seg.wrap{gap:6px;border:0;background:none}.seg.wrap button{flex:0 0 auto;min-width:46px;border:2px solid var(--ink);padding:0 8px}
 @media (min-width:560px) and (max-width:999px){.seg.g3 button{padding:0 9px}}@media (max-width:345px){.seg button{padding:0 8px}}@media (max-width:290px){.seg button{font-size:17.5px;padding:0 7px}}
-@media (max-width:559px){.seg.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--ink)}.seg.g3 button{border:0;background:var(--bg);padding:0 4px}}@media (max-width:330px){.seg.g3 button{font-size:16px;padding:0 1px}}@media (max-width:290px){.seg.g3 button{font-size:14px;padding:0 1px}}
+@media (max-width:559px){.seg.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--ink)}.seg.g3 button{border:0;background:var(--bg);padding:0 4px}.seg.g3 button:last-child:nth-child(3n+1){grid-column:1/-1}.seg.g3 button:last-child:nth-child(3n+2){grid-column:span 2}}@media (max-width:330px){.seg.g3 button{font-size:16px;padding:0 1px}}@media (max-width:290px){.seg.g3 button{font-size:14px;padding:0 1px}}
 .seg.wrap button[aria-pressed=true],.seg.g3 button[aria-pressed=true]{background:var(--ink)}
 
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 18px;padding:10px 0 14px;border-bottom:1px solid var(--line)}
