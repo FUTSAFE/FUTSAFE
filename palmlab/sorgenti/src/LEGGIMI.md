@@ -223,9 +223,9 @@ Ogni grafico compare quando ci sono i dati che gli servono.
 
 ## Readiness
 
-La sezione **Readiness** confronta tre test di oggi con lo storico dell'atleta: miglior CMJ, miglior SJ e prima ripetizione di squat. **Servono tutti e tre nello stesso giorno**: se ne manca uno l'indice non esce, e PalmLab dice quale manca. Lo stacco non conta.
+La sezione **Readiness** confronta i test di oggi con lo storico dell'atleta: miglior CMJ, miglior SJ e prima ripetizione di squat. **Ne basta uno**, con almeno una seduta precedente confrontabile negli ultimi 90 giorni; l'indice unisce quelli che ci sono e PalmLab scrive quali. Con tutti e tre nello stesso giorno è più solido; con uno solo è fragile. Lo stacco non conta.
 
-Serve uno storico: CMJ e SJ hanno bisogno di almeno tre sedute precedenti in 90 giorni. Lo squat basta farlo: se non c'è ancora una seduta confrontabile l'indice viene da CMJ e SJ, e PalmLab lo scrive; dalla volta dopo entra anche lui. Con poche sedute di squat il suo scarto è meno preciso, quindi pesa meno. Se oggi hai usato carichi lontani da quelli in storico il confronto si fa lo stesso (fino a circa il doppio), con un margine d'errore che cresce con la distanza. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
+Con poche sedute alle spalle lo scarto è meno preciso, quindi pesa meno. Se oggi hai usato carichi lontani da quelli in storico il confronto si fa lo stesso (fino a circa il doppio), con un margine d'errore che cresce con la distanza. Finché non c'è niente da confrontare la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
 
 ### Che cosa legge
 
@@ -239,7 +239,7 @@ La velocità si confronta con le sedute passate agli stessi carichi di oggi e co
 1. **Solito:** media delle ultime 6 sedute. Le giornate oltre 2,5 deviazioni standard non la spostano.
 2. **Variabilità abituale:** quanto cambia di norma il valore da una seduta all'altra (deviazione standard). Si stima dalle ultime 20 sedute; finché lo storico è corto pesano anche gli studi, come se fossero 4 sedute: 3,5% per i salti, 0,04 m/s per la prima ripetizione.
 3. **Scarto:** distanza di oggi dal solito, in deviazioni standard.
-4. **Indice:** gli scarti si uniscono con lo stesso peso e si leggono sulla curva normale, da 1 a 100. Se più indicatori concordano, lo scarto conta di più.
+4. **Indice:** gli scarti disponibili si uniscono con lo stesso peso e si leggono sulla curva normale, da 1 a 100. Se più indicatori concordano, lo scarto conta di più.
 
 | Indice | Livello | Quanto capita di norma |
 |---|---|---|
@@ -270,7 +270,7 @@ Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 
 - ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano);
 - backup completo in JSON e ripristino;
-- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»). Le serie già importate non si duplicano.
+- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza si ricava dal tempo di volo: quella totale di FightTech ha in più la sua compensazione, di solito 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi sale o scende dal tappeto, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
 
 Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
 

@@ -15,6 +15,12 @@
     RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)', tc: true },
     RJT: { name: 'RJT 10/5', long: '10 salti, media dei 5 migliori RSI', tc: true }
   };
+  /* dal nome di un esercizio (FightTech, italiano o inglese) al test; null se non è uno di quelli */
+  J.testOf = name => {
+    const n = String(name || '').toLowerCase();
+    for (const [t, re] of [['ABK', /abalakov|\babk\b|\bcmja\b|con (le )?braccia|arm swing/], ['DEP', /depth ?jump/], ['DJ', /drop ?jump|\bdj\b|salto in caduta/], ['RJT', /10 ?[/\-] ?5|\brjt\b|rebound/], ['RJ', /continu|ripetut|repeated|bosco/], ['CMJ', /counter ?-?movement|contro ?-?movimento|\bcmj\b/], ['SJ', /squat ?-?jump|jump ?-?squat|salto (da|in|con) squat|\bsj\b/]]) if (re.test(n)) return t;
+    return null;
+  };
   /* altezza dal tempo di volo: h = g·t²/8 (+ eventuale compensazione per la punta dei piedi) */
   J.hFromTf = (tf, off = 0) => g * tf * tf / 8 + off;
   J.tfFromH = h => Math.sqrt(8 * h / g);
@@ -37,6 +43,8 @@
     if (o.mass > 0 && (j.test === 'CMJ' || j.test === 'ABK' || j.test === 'SJ') && !(j.load > 0)) j.pp = J.sayers(j.h * 100, o.mass);
     return j;
   };
+  /* salti fuori scala in un file importato (chi sale o scende dal tappeto): meno del 60% o più del 160% della mediana di quel test */
+  J.oddOnes = js => { const by = {}; for (const j of js) (by[j.test + '|' + (j.load || 0)] = by[j.test + '|' + (j.load || 0)] || []).push(j); const out = []; for (const k in by) { const m = S.median(by[k].map(j => j.h)); if (by[k].length >= 3) out.push(...by[k].filter(j => j.h < 0.6 * m || j.h > 1.6 * m)); } return out; };
   /* riepilogo di un gruppo di salti dello stesso test */
   J.summary = (jumps, o = {}) => {
     const js = jumps.filter(j => !j.excl && U.isNum(j.h));

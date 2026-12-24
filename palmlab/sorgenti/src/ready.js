@@ -1,6 +1,6 @@
 /* PalmLab · readiness: miglior CMJ, miglior SJ e prima ripetizione di squat di oggi contro lo storico dello stesso atleta.
-   Servono tutti e tre nella stessa giornata, i salti con almeno tre sedute alle spalle. Lo squat basta farlo: entra nell'indice appena c'è
-   una seduta precedente confrontabile; fino ad allora l'indice viene dai due salti, e la vista lo dice.
+   Basta uno dei tre, con almeno una seduta precedente confrontabile: l'indice unisce quelli che ci sono e la vista dice quali.
+   Con poco storico lo scarto è più incerto e pesa meno (vedi R.base).
 
    Un valore per indicatore e per giorno:
      salti   il migliore della giornata, senza carico, stesso strumento. Vale la prima mezz'ora di test:
@@ -20,7 +20,7 @@
 (function (G) {
   'use strict';
   const PL = G.PL, { U, S, J } = PL, DAY = 864e5;
-  const R = PL.R = { MIN: 3, MINL: 1, WIN: 90 * DAY, KEEP: 20, NU: 4, RHO: 0.5, SJ: 0.035, SV: 0.04, TJ: 18e5, TL: 54e5,
+  const R = PL.R = { MIN: 1, MINL: 1, FEW: 3, WIN: 90 * DAY, KEEP: 20, NU: 4, RHO: 0.5, SJ: 0.035, SV: 0.04, TJ: 18e5, TL: 54e5,
     /* mm di ROM: simile, massima differenza; m/s di errore per ogni mm. Il carico massimo cambia dello 0,19% al mm (Martínez-Cava et al., 2019) e
        nell'equazione dello squat un punto di %1RM vale circa 0,017 m/s: intorno all'80% fanno 0,0025 m/s al mm */
     ROM: 25, ROMX: 100, SR: 0.0025 };
@@ -132,7 +132,7 @@
     let H = prev(days, i, q => q.ex[ex.id] && off(q) <= R.ROM), dr = 0;
     if (!H.length) { const all = prev(days, i, q => q.ex[ex.id] && off(q) <= R.ROMX), m = Math.min(...all.map(off)); H = all.filter(q => off(q) <= m + R.ROM); dr = H.length ? S.mean(H.map(off)) : 0; }
     /* il calcolo della velocità di FightTech non è identico: appena ci sono abbastanza sedute di PalmLab si usano solo quelle */
-    if (!days[i].imp) { const own = H.filter(q => !q.imp); if (own.length >= R.MIN) H = own; }
+    if (!days[i].imp) { const own = H.filter(q => !q.imp); if (own.length >= R.FEW) H = own; }
     const rs = H.map(q => q.ex[ex.id]), top = T[T.length - 1];
     let b = R.slope(rs); if (!U.isNum(b)) b = R.slope([T]); if (!U.isNum(b)) b = eqSlope(ex.eq, o.metric, top);
     /* se nessuna seduta ha carichi vicini si va più lontano, fino al 50%, e l'errore cresce con la distanza (15% della pendenza) */
@@ -154,12 +154,12 @@
   R.score = z => U.clamp(Math.round(R.phi(z) * 100), 1, 99);
   /* 0 bassa, 1 ridotta, 2 nella norma, 3 alta; k: ampiezza della fascia in deviazioni standard */
   R.level = (z, k = 1) => z < -2 * k ? 0 : z < -k ? 1 : z <= k ? 2 : 3;
-  /* o: { ex: esercizi di squat, metric, N, k }. n: indicatori nell'indice (3, o 2 se lo squat di oggi non ha ancora un confronto), 0 se l'indice non c'è;
-     miss: che cosa manca; few: misurati oggi ma con poco storico */
+  /* o: { ex: esercizi di squat, metric, N, k }. n: indicatori nell'indice, da 1 a 3; 0 se oggi non c'è niente di confrontabile;
+     miss: che cosa non è stato misurato; few: misurati oggi ma senza una seduta precedente confrontabile */
   R.at = (days, i, o) => {
     /* più tipi di squat nello stesso giorno: quello con più sedute alle spalle */
     const sq = o.ex.map(e => R.lift(days, i, e, o)).filter(Boolean).sort((a, b) => U.isNum(b.z) - U.isNum(a.z) || b.b - a.b)[0], all = [R.jump(days, i, 'CMJ', o.N), R.jump(days, i, 'SJ', o.N), sq || null];
-    const ms = all.filter(Boolean), ok = ms.filter(m => U.isNum(m.z)), full = all.every(Boolean) && U.isNum(all[0].z) && U.isNum(all[1].z), out = { k: days[i].k, t: days[i].t, ms, n: full ? ok.length : 0, miss: ['CMJ', 'SJ', 'squat'].filter((_, j) => !all[j]), few: ms.filter(m => !U.isNum(m.z)) }; if (!full) { for (const m of ok) m.level = R.level(m.z, o.k); return out; }
+    const ms = all.filter(Boolean), ok = ms.filter(m => U.isNum(m.z)), full = ok.length > 0, out = { k: days[i].k, t: days[i].t, ms, n: full ? ok.length : 0, miss: ['CMJ', 'SJ', 'squat'].filter((_, j) => !all[j]), few: ms.filter(m => !U.isNum(m.z)) }; if (!full) { for (const m of ok) m.level = R.level(m.z, o.k); return out; }
     out.z = R.join(ok.map(m => m.z)); out.score = R.score(out.z); out.level = R.level(out.z, o.k); for (const m of ok) m.level = R.level(m.z, o.k);
     return out;
   };
@@ -179,6 +179,6 @@
       for (const d of q) for (const p of d.ex[id]) c.set(p.load, (c.get(p.load) || 0) + 1);
       L = [...c].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]; const b = R.slope(q.map(d => d.ex[id])); pts = q.map(d => [d.t, R.vAt(d.ex[id], L, b)]).filter(p => U.isNum(p[1]));
     }
-    return { id, load: L, rom, pts: pts.map((p, i) => { const h = pts.slice(Math.max(0, i - R.KEEP), i).filter(q => p[0] - q[0] <= R.WIN).map(q => q[1]), b = h.length >= R.MIN ? R.base(h, ex ? R.SV : R.SJ * S.median(h), o.N) : null; return [p[0], p[1], b ? b.m : NaN, b ? b.s : NaN]; }) };
+    return { id, load: L, rom, pts: pts.map((p, i) => { const h = pts.slice(Math.max(0, i - R.KEEP), i).filter(q => p[0] - q[0] <= R.WIN).map(q => q[1]), b = h.length >= R.FEW ? R.base(h, ex ? R.SV : R.SJ * S.median(h), o.N) : null; return [p[0], p[1], b ? b.m : NaN, b ? b.s : NaN]; }) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
