@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.6.1', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.7', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -29,15 +29,17 @@
     vlWarn: 20, vlStop: 30, metric: 'mv', stop: { n: 1, vl: false }, target: { on: false, lo: 0.5, hi: 0.75 },
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
-    jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
+    jump: { src: 'mat', test: 'CMJ', off: 6, boxH: 30, load: 0, baseN: 6, swcK: 1 },
     matMap: null, matOrd: null, matCand: null, matEv: null, matOwn: null, ftOff: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
+  /* dalla 2.7 «altezza» è quella di salto, volo + salita sulle punte: chi non aveva mai messo una compensazione passa a quella di FightTech */
+  if (!(A.set.offV >= 1)) { A.set.offV = 1; if (!(A.set.jump.off > 0)) A.set.jump.off = A.set.ftOff || J.OFF; }
   /* dalla 2.5 ogni stima usa solo serie con ROM simile (± 25 mm, prima ± 50): si applica una volta a chi aveva già le impostazioni salvate */
   if (!(A.set.romV >= 2)) { A.set.romV = 2; A.set.romStep = 50; A.set.romSel = {}; if (A.set.rmv) A.set.rmv.roms = {}; }
   /* limiti sensati di ogni numero nelle impostazioni: fuori da qui il riconoscimento delle ripetizioni non funziona */
-  A.LIM = { vlWarn: [1, 90], vlStop: [1, 90], 'target.lo': [0.05, 3], 'target.hi': [0.05, 3], minRom: [20, 1000], minPv: [0.05, 1], setGap: [5, 600], partialPct: [50, 99], fc: [4, 20], step: [0.25, 50], 'jump.off': [0, 10], 'jump.baseN': [3, 20], 'jump.swcK': [0.2, 3] };
+  A.LIM = { vlWarn: [1, 90], vlStop: [1, 90], 'target.lo': [0.05, 3], 'target.hi': [0.05, 3], minRom: [20, 1000], minPv: [0.05, 1], setGap: [5, 600], partialPct: [50, 99], fc: [4, 20], step: [0.25, 50], 'jump.off': [0, 15], 'jump.baseN': [3, 20], 'jump.swcK': [0.2, 3] };
   A.path = k => { const p = k.split('.'), last = p.pop(); return [p.reduce((o, q) => o[q], A.set), last, p.reduce((o, q) => o[q], DEF)]; };
   for (const k in A.LIM) { const [o, q, d] = A.path(k); o[q] = U.isNum(o[q]) ? U.clamp(o[q], ...A.LIM[k]) : d[q]; }
   /* tappeto: servizi in più, canale e comandi ricavati da una registrazione di FightTech */
@@ -70,7 +72,10 @@
   /* velocità di arresto per stimare le ripetizioni di riserva: non dove la letteratura le dà per inaffidabili */
   A.vFail = id => { const ex = A.ex.find(e => e.id === id) || {}; return (PL.EQ[ex.eq] || {}).noRir ? null : ex.mvt; };
   A.sessions = []; A.loaded = false;
-  A.addSession = s => { const i = A.sessions.findIndex(x => x.id === s.id); if (i < 0) A.sessions.push(s); else A.sessions[i] = s; A.touch(s); return s; };
+  /* tutti i salti con la stessa compensazione, qualunque fosse quando sono stati salvati */
+  A.level = s => { if (s && s.type === 'jump') for (const j of (s.jumps || []).concat(s.odd || [])) J.rescale(j, A.set.jump.off); return s; };
+  A.levelAll = () => { A.sessions.forEach(s => { if (s.type === 'jump') { A.level(s); PL.forget(s); } }); A.level(A.js); A.touch(); };
+  A.addSession = s => { A.level(s); const i = A.sessions.findIndex(x => x.id === s.id); if (i < 0) A.sessions.push(s); else A.sessions[i] = s; A.touch(s); return s; };
 
   /* ---------- utilità dell'interfaccia ---------- */
   let toastT;
@@ -428,7 +433,7 @@
     const L0 = A.gtLast; if (!L0 || A.learn.on || (A.set.matOrd && !again)) return;
     if (again && A.set.matCand) { A.set.matCand = null; A.save(); }
     const box = $('#gtPick'), open = $('#sheet').open, P = J.gtPicks(L0.q, A.gtRank()); if (open && box && !L0.ok) return;
-    const btn = p => `<button class="b" id="gt${p.o[0]}" data-o="${p.o[0]}"><b>${U.n(p.h, 1)} cm</b><small>volo ${U.int(p.tf)} ms</small><small>con ${A.fmt.kg(A.set.ftOff || 6)} cm in più: ${U.n(p.h + (A.set.ftOff || 6), 1)}</small></button>`;
+    const btn = p => `<button class="b" id="gt${p.o[0]}" data-o="${p.o[0]}"><b>${U.n(p.h + A.set.jump.off, 1)} cm</b><small>volo ${U.int(p.tf)} ms</small>${A.set.jump.off > 0 ? `<small>solo volo: ${U.n(p.h, 1)} cm</small>` : ''}</button>`;
     if (open && box) {
       shown = L0.q; const ord = [...box.children].map(x => x.dataset.o), at = o => P.find(p => p.o.includes(o)), old = ord.map(at), more = P.filter(p => !old.includes(p));
       box.innerHTML = ord.map((o, i) => old[i] && old.indexOf(old[i]) === i ? btn(old[i]) : `<button class="b" data-o="${o}" disabled><b>–</b></button>`).join('') + more.map(btn).join(''); return;
@@ -436,7 +441,7 @@
     if (again && !P.length) { A.toast('Fai un salto e riprova'); return; }
     /* altezze quasi uguali non si distinguono: si aspetta il salto dopo */
     if (!again && (open || A.route !== 'jump' || A.gtLater || !L0.ok || !J.gtSplit(P))) return;
-    shown = L0.q; A.sheet(`<h3>Quale altezza segna il display?</h3><p>Tocca quella uguale: serve una volta sola. Se il display somma la compensazione di FightTech, vale il numero sotto.</p>
+    shown = L0.q; A.sheet(`<h3>Quale altezza segna il display?</h3><p>Tocca quella uguale: serve una volta sola. ${A.set.jump.off > 0 ? 'Se il display segna solo il volo, vale il numero sotto.' : ''}</p>
       <div class="pick" id="gtPick">${P.map(btn).join('')}</div>
       <div class="foot"><button class="lnk" data-x="no">Nessuna di queste</button><button class="lnk" data-x="later">Più tardi</button></div>`, el => {
       $('#gtPick').onclick = e => { const b = e.target.closest('[data-o]'); if (!b || b.disabled) return; const all = J.gtPicks(shown, A.gtRank()), me = all.find(p => p.o.includes(b.dataset.o)); if (!me) return; A.closeSheet(); A.gtSet(J.gtLeft(all, me)); };
@@ -926,7 +931,7 @@ const rec = A.set.matRec, was = map && map.name;
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1]; JV.el.classList.toggle('num', !!j && A.set.jump.src !== 'manual' && !A.learn.on);
     if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab hl">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big" style="color:var(--line)">–<span class="u">cm</span></div></div></div>`; return; }
     el.innerHTML = `<div class="hero"><div><div class="lab hl">${esc(TESTS[j.test].name)}, salto ${js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
-      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(j.h / j.ttt, 2)}</span>` : ''}${JV.rd ? JV.rd.tag : ''}</div></div>`;
+      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms${A.set.jump.off > 0 ? ', ' + U.n(J.flight(j) * 100, 1) + ' cm' : ''}</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(J.flight(j) / j.ttt, 2)}</span>` : ''}${JV.rd ? JV.rd.tag : ''}</div></div>`;
   };
   JV.stats = () => {
     const el = $('#jStats'), js = curJumps(), sm = J.summary(js);
@@ -954,7 +959,7 @@ const rec = A.set.matRec, was = map && map.name;
     const withTc = js.filter(j => U.isNum(j.tc));
     if (!withTc.length) { b2.innerHTML = ''; b2.classList.add('hide'); return; }
     b2.classList.remove('hide');
-    b2.innerHTML = `<div class="blk-h"><div><h3>Tempo di contatto e RSI</h3><p>Contatto in ms per ogni salto; tocca una barra per l’RSI (altezza / contatto)</p></div></div><div class="chart" id="jC2"></div>`;
+    b2.innerHTML = `<div class="blk-h"><div><h3>Tempo di contatto e RSI</h3><p>Contatto in ms per ogni salto; tocca una barra per l’RSI (altezza di volo / contatto)</p></div></div><div class="chart" id="jC2"></div>`;
     C.bars($('#jC2'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: U.isNum(j.tc) ? j.tc * 1000 : NaN, x: i + 1, fill: 'var(--acc)', hollow: j.excl, tip: U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto, salto ' + (i + 1) }, { v: U.n(j.rsi, 2), l: 'RSI' }] : [{ v: 'senza contatto' }] })) }], y: {}, aria: 'Tempo di contatto per salto' });
   };
   /* elenco dei salti, uguale qui e in Storico; la fonte compare solo se ce n'è più di una */
@@ -1000,7 +1005,7 @@ const rec = A.set.matRec, was = map && map.name;
     'enc-vbt': () => { A.encMode = 'vbt'; A.resetStream(); JV.refresh(); L.refresh(); },
     jman: () => {
       const tf = U.parseNum($('#mTf').value), h = U.parseNum($('#mH').value), tc = U.parseNum($('#mTc').value);
-      let t = NaN; if (tf > 50 && tf < 1500) t = tf / 1000; else if (h > 0 && h < 150) t = J.tfFromH(h / 100);
+      let t = NaN; if (tf > 50 && tf < 1500) t = tf / 1000; else if (h > A.set.jump.off && h < 150) t = J.tfFromH((h - A.set.jump.off) / 100);
       if (!U.isNum(t)) { A.toast('Scrivi il tempo di volo in ms (es. 520) oppure l’altezza in cm'); return; }
       A.addJump({ src: 'manual', tf: t, tc: tc > 20 && tc < 3000 ? tc / 1000 : undefined });
       $('#mTf').value = ''; $('#mH').value = ''; $('#mTc').value = '';
@@ -1136,7 +1141,7 @@ const rec = A.set.matRec, was = map && map.name;
       catch (e) { A.oldDraft = d; A.toast('Non riesco a salvarla: resta in bozza', 4000); }
     } else if (k === 'go') {
       if (nS) { A.live = PL.LiveSession.from(d.vbt, { ctx: A.ctx }); const s = A.live.cur; A.set.athleteId = s.athleteId; A.set.exerciseId = s.exerciseId; A.set.load = s.load; }
-      if (nJ) { A.js = d.jump; if (!nS) A.set.athleteId = A.js.athleteId; }
+      if (nJ) { A.js = A.level(d.jump); if (!nS) A.set.athleteId = A.js.athleteId; }
       if (!A.ath.some(a => a.id === A.set.athleteId)) A.set.athleteId = A.ath[0].id;
       A.save(); A.go(nS ? 'live' : 'jump');
     } else A.oldDraft = d; /* chiusa senza scegliere: si richiede al prossimo avvio */
@@ -1155,7 +1160,7 @@ const rec = A.set.matRec, was = map && map.name;
     font.then(has => { if (has) A.redraw(); });
     /* dopo il primo disegno: leggere document.fonts.ready adesso costringerebbe a impaginare tutto subito */
     requestAnimationFrame(() => setTimeout(() => document.fonts.ready.then(A.redraw), 0));
-    try { await DB.load(a => { const have = new Set(A.sessions.map(s => s.id)); for (const s of a) if (!have.has(s.id)) A.sessions.push(s); }); }
+    try { await DB.load(a => { const have = new Set(A.sessions.map(s => s.id)); for (const s of a) if (!have.has(s.id)) A.sessions.push(A.level(s)); }); }
     catch (e) { A.toast('Non riesco a leggere lo storico: ' + (e && e.message || e), 6000); }
     A.loaded = true; A.touch(); try { sessionStorage.removeItem('plRetry'); } catch (e) { }
     if (A.route === 'live') { if (A.live) L.onRep(); } else if (A.route !== 'jump') A.views[A.route].show();

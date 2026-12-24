@@ -213,7 +213,7 @@
     });
     const last = rows[rows.length - 1], lb = band.length && band[band.length - 1][0] === last.s.startedAt ? band[band.length - 1] : null;
     const msg = lb ? (pts[pts.length - 1][1] < lb[1] ? 'Ultima seduta sotto la tua variabilità abituale' : pts[pts.length - 1][1] > lb[2] ? 'Ultima seduta sopra la tua variabilità abituale' : 'Ultima seduta nella norma') : 'Servono almeno 4 sedute per la fascia di riferimento';
-    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>${esc(J.TESTS[test].name)}: miglior salto per seduta</h3><p>${esc(msg)}. Fascia: media delle ${N} sedute precedenti ± ${k === 1 ? '' : U.n(k, 1) + ' × '}CV</p></div></div><div class="chart" id="hJ1"></div></div>${rows.some(r => U.isNum(r.sm.rsiMean)) ? `<div class="blk"><div class="blk-h"><div><h3>RSI medio per seduta</h3><p>Altezza / tempo di contatto</p></div></div><div class="chart" id="hJ2"></div></div>` : ''}<div class="blk hide" id="hJM"></div>`; A.jumpViz.trend($('#hJM'), pool, test);
+    el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>${esc(J.TESTS[test].name)}: miglior salto per seduta</h3><p>${esc(msg)}. Fascia: media delle ${N} sedute precedenti ± ${k === 1 ? '' : U.n(k, 1) + ' × '}CV</p></div></div><div class="chart" id="hJ1"></div></div>${rows.some(r => U.isNum(r.sm.rsiMean)) ? `<div class="blk"><div class="blk-h"><div><h3>RSI medio per seduta</h3><p>Altezza di volo / tempo di contatto</p></div></div><div class="chart" id="hJ2"></div></div>` : ''}<div class="blk hide" id="hJM"></div>`; A.jumpViz.trend($('#hJM'), pool, test);
     const ser = [];
     if (band.length) ser.push({ band, color: 'var(--acc)', op: 0.14 });
     ser.push({ type: 'line', marks: true, name: 'Miglior salto (cm)', color: 'var(--ink)', pts });
@@ -323,10 +323,10 @@
       </div><label class="row"><input type="checkbox" data-s="exclPartial"${s.exclPartial ? ' checked' : ''}> Escludi le ripetizioni parziali da VL e profilo</label>
       <p class="hint">La velocità istantanea si calcola dalla posizione (derivata, filtro di Hampel, Butterworth a fase zero): il canale di velocità del sensore è lisciato e in ritardo di circa 50 ms e sottostima i picchi. MV = ROM / durata della concentrica; MPV fino a quando l’accelerazione scende sotto −g (Sánchez-Medina et al., 2010).</p></div>
       <div class="sect"><h3>Salti e readiness</h3><div class="form">
-        <label class="fld"><span>Compensazione punta dei piedi (cm)</span><input data-s="jump.off" inputmode="decimal" value="${num(s.jump.off)}"></label>
+        <label class="fld"><span>Salita sulle punte, da sommare al volo (cm)</span><input data-s="jump.off" inputmode="decimal" value="${num(s.jump.off)}"></label>
         <label class="fld"><span>Sedute per la fascia di riferimento</span><input data-s="jump.baseN" inputmode="decimal" value="${num(s.jump.baseN)}"></label>
         <label class="fld"><span>Ampiezza fascia (× DS)</span><input data-s="jump.swcK" inputmode="decimal" value="${num(s.jump.swcK)}"></label>
-      </div><p class="hint">Altezza dal tempo di volo: h = g·t²/8. La compensazione aggiunge l’alzata sulle punte, come «height offset» di FightTech; lasciala a 0 per confrontare i dati con il tappeto.</p></div>
+      </div><p class="hint">Altezza di salto = altezza di volo (g·t²/8) + salita sulle punte. Il tappeto misura solo il volo; FightTech somma 6 cm fissi, e PalmLab fa lo stesso. Se cambi il valore si ricalcola tutto lo storico; con 0 vedi solo il volo. L’RSI usa sempre il volo.</p></div>
       <div class="sect"><h3>Aspetto</h3><div class="sel"><div class="fld"><span>Tema</span>${segHtml('mTheme', [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']], s.theme)}</div>${window.PalmSize && PalmSize.on ? `<div class="fld"><span id="mSizeL">Grandezza sul telefono</span>${segHtml('mSize', [[1, '100%'], [1.2, '120%'], [1.4, '140%']], s.size || PalmSize.def)}</div>` : ''}</div>${window.PalmSize && PalmSize.on ? '<p class="hint" id="mSizeH"></p>' : ''}
         <p class="d" style="font-size:22px;margin:12px 0 2px">Carattere: ${esc(fontState)}</p>
         <p class="hint">Juventus Fans è il carattere proprietario della Juventus: non posso pubblicarlo nel sito. Carica il file .ttf o .otf che hai sul telefono: resta salvato solo su questo dispositivo e sostituisce Teko in tutta l’app, grafici compresi.</p>
@@ -391,6 +391,7 @@
     if (s.vlStop < s.vlWarn) { if (key === 'vlStop') s.vlWarn = s.vlStop; else s.vlStop = s.vlWarn; }
     if (s.target.hi < s.target.lo) { if (key === 'target.hi') s.target.lo = s.target.hi; else s.target.hi = s.target.lo; }
     for (const q of ['vlWarn', 'vlStop', 'target.lo', 'target.hi', key]) { const f = $(`[data-s="${q}"]`, M.el); if (f && A.LIM[q]) { const [o, z] = A.path(q); f.value = num(o[z]); } }
+    if (key === 'jump.off') { s.offMine = true; A.levelAll(); if (A.views.jump.el) A.views.jump.render(); A.toast('Altezze ricalcolate in tutto lo storico'); }
     A.save(); A.applyDetCfg();
   };
   /* stato della custodia dei dati: ultimo backup e protezione dalla pulizia automatica di Chrome */
@@ -485,12 +486,12 @@
     A.sheet(`<h3>Importa i salti da FightTech</h3><p>${cnt(() => true)} salti in ${days} giornate, dal ${U.date(S.min(sets.map(x => x.t)))} al ${U.date(S.max(sets.map(x => x.t)))}.</p>
       <div class="form" style="grid-template-columns:1fr">${names.map((n, i) => `<label class="fld"><span>${n ? esc(n) + ' in FightTech' : 'Senza nome'}: assegna a</span><select data-n="${i}">${(own(n) || !n ? '' : `<option value="+">Nuovo atleta: ${esc(n)}</option>`) + opts(A.ath, (own(n) || (names.length === 1 ? A.athlete() : {})).id)}</select></label>`).join('')}
       ${drills.map((d, i) => `<label class="fld"><span>${esc(d)} (${cnt(x => x.drill === d)} salti)</span><select data-d="${i}"><option value="">Non importare</option>${T.map(([k, t]) => `<option value="${k}"${J.testOf(d) === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
-      <p class="hint">L’altezza si ricava dal tempo di volo${A.set.jump.off ? `, più la tua compensazione di ${U.n(A.set.jump.off, 1)} cm` : off > 0 ? `; quella totale di FightTech ha in più ${U.n(off, 1)} cm di compensazione, che qui non si contano` : ''}. I salti già importati non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
+      <p class="hint">L’altezza si ricava dal tempo di volo${(A.set.offMine ? A.set.jump.off : off || A.set.jump.off) > 0 ? ` più ${A.fmt.kg(A.set.offMine ? A.set.jump.off : off || A.set.jump.off)} cm di salita sulle punte${A.set.offMine ? ', come nelle tue impostazioni' : off > 0 ? ', come in FightTech' : ''}` : ''}. I salti già importati non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
       el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
       el.querySelector('[data-x="1"]').onclick = async () => {
         const who = names.map((n, i) => el.querySelector(`[data-n="${i}"]`).value), tests = drills.map((d, i) => el.querySelector(`[data-d="${i}"]`).value); A.closeSheet();
         try {
-          if (off > 0) A.set.ftOff = off; who.forEach((v, i) => { if (v === '+') { const a = { id: U.uid(), name: names[i], mass: 75 }; A.ath.push(a); who[i] = a.id; } }); A.save();
+          if (off > 0) { A.set.ftOff = off; if (!A.set.offMine && A.set.jump.off !== off) { A.set.jump.off = off; A.levelAll(); } } who.forEach((v, i) => { if (v === '+') { const a = { id: U.uid(), name: names[i], mass: 75 }; A.ath.push(a); who[i] = a.id; } }); A.save();
           const r = await M.doJumps(sets, n => who[names.indexOf(n)], d => tests[drills.indexOf(d)]);
           A.toast([r.added ? `Importati ${r.added} salti` : 'Nessun salto nuovo: erano già nello storico', r.odd ? `${r.odd} fuori scala, segnati come esclusi` : '', r.gone ? `tolte ${r.gone} serie lette male` : ''].filter(Boolean).join('; '), 7000);
           if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render();

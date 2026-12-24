@@ -99,13 +99,13 @@
 
   const prev = (days, i, has) => { const out = []; for (let k = i - 1; k >= 0 && out.length < R.KEEP && days[i].t - days[k].t <= R.WIN; k--) if (has(days[k])) out.unshift(days[k]); return out; };
   /* altezza di oggi per un test: { id, x, n (salti), m, s, z, b (sedute di riferimento) } */
-  R.jump = (days, i, test, N) => {
+  R.jump = (days, i, test, N, off = 0) => {
     const d = days[i][test]; if (!d) return null;
     const g = Object.keys(d).sort((a, b) => d[b].n - d[a].n)[0], H = prev(days, i, q => q[test] && q[test][g]), xs = H.map(q => q[test][g].x), t = d[g];
     const out = { id: test, x: t.x, k: t.n, src: g, b: xs.length, unit: 'cm' }; if (xs.length < R.MIN) return out;
-    const b = R.base(xs, R.SJ * S.median(xs), N);
+    const fl = x => x - off * 100, b = R.base(xs, R.SJ * fl(S.median(xs)), N); /* variabilità in % del volo: la compensazione è fissa e non varia */
     /* pochi salti oggi rispetto al solito: il migliore è più incerto (3% da un salto all'altro) */
-    const few = Math.max(0, 1 / t.n - 1 / S.median(H.map(q => q[test][g].n))) * (0.03 * b.m) ** 2;
+    const few = Math.max(0, 1 / t.n - 1 / S.median(H.map(q => q[test][g].n))) * (0.03 * fl(b.m)) ** 2;
     return Object.assign(out, { m: b.m, s: b.s, z: (t.x - b.m) / Math.sqrt(b.se * b.se + few) });
   };
 
@@ -158,7 +158,7 @@
      miss: che cosa non è stato misurato; few: misurati oggi ma senza una seduta precedente confrontabile */
   R.at = (days, i, o) => {
     /* più tipi di squat nello stesso giorno: quello con più sedute alle spalle */
-    const sq = o.ex.map(e => R.lift(days, i, e, o)).filter(Boolean).sort((a, b) => U.isNum(b.z) - U.isNum(a.z) || b.b - a.b)[0], all = [R.jump(days, i, 'CMJ', o.N), R.jump(days, i, 'SJ', o.N), sq || null];
+    const sq = o.ex.map(e => R.lift(days, i, e, o)).filter(Boolean).sort((a, b) => U.isNum(b.z) - U.isNum(a.z) || b.b - a.b)[0], all = [R.jump(days, i, 'CMJ', o.N, o.off), R.jump(days, i, 'SJ', o.N, o.off), sq || null];
     const ms = all.filter(Boolean), ok = ms.filter(m => U.isNum(m.z)), full = ok.length > 0, out = { k: days[i].k, t: days[i].t, ms, n: full ? ok.length : 0, miss: ['CMJ', 'SJ', 'squat'].filter((_, j) => !all[j]), few: ms.filter(m => !U.isNum(m.z)) }; if (!full) { for (const m of ok) m.level = R.level(m.z, o.k); return out; }
     out.z = R.join(ok.map(m => m.z)); out.score = R.score(out.z); out.level = R.level(out.z, o.k); for (const m of ok) m.level = R.level(m.z, o.k);
     return out;
@@ -179,6 +179,6 @@
       for (const d of q) for (const p of d.ex[id]) c.set(p.load, (c.get(p.load) || 0) + 1);
       L = [...c].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]; const b = R.slope(q.map(d => d.ex[id])); pts = q.map(d => [d.t, R.vAt(d.ex[id], L, b)]).filter(p => U.isNum(p[1]));
     }
-    return { id, load: L, rom, pts: pts.map((p, i) => { const h = pts.slice(Math.max(0, i - R.KEEP), i).filter(q => p[0] - q[0] <= R.WIN).map(q => q[1]), b = h.length >= R.FEW ? R.base(h, ex ? R.SV : R.SJ * S.median(h), o.N) : null; return [p[0], p[1], b ? b.m : NaN, b ? b.s : NaN]; }) };
+    return { id, load: L, rom, pts: pts.map((p, i) => { const h = pts.slice(Math.max(0, i - R.KEEP), i).filter(q => p[0] - q[0] <= R.WIN).map(q => q[1]), b = h.length >= R.FEW ? R.base(h, ex ? R.SV : R.SJ * (S.median(h) - (o.off || 0) * 100), o.N) : null; return [p[0], p[1], b ? b.m : NaN, b ? b.s : NaN]; }) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

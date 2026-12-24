@@ -14,4 +14,10 @@ const j = J.enrich({ test: 'DEP', tf: J.tfFromH(0.4), tc: 0.35, boxH: 45 }, { ma
 ok(J.TESTS.DEP.box && J.TESTS.DEP.tc && near(j.rsi, 0.4 / 0.35, 1e-9) && near(j.h, 0.4, 1e-9), `depth jump: 40 cm con 350 ms di contatto, RSI ${j.rsi.toFixed(2)}`);
 ok(j.k === undefined && d.k > 0 && !U.isNum(J.summary([j]).kMean), 'la rigidità massa-molla si calcola nel drop jump, non nel depth jump');
 ok(J.gtContact('DEP', 0.35) === 0.35 && J.gtContact('DJ', 0.2) === 0.2 && J.gtContact('CMJ', 0.35) === undefined && J.gtContact('RJT', 0.2) === 0.2, 'dal tappeto il contatto entra nel depth jump come nel drop jump, non nel CMJ');
+// altezza di salto = volo + salita sulle punte
+{ const o = { offsetCm: 6, mass: 75 }, c = J.enrich({ test: 'CMJ', tf: 0.481, ttt: 0.7 }, o), z = J.enrich({ test: 'CMJ', tf: 0.481 }, { offsetCm: 0, mass: 75 }), k = J.enrich({ test: 'DJ', tf: 0.48, tc: 0.2 }, o), k0 = J.enrich({ test: 'DJ', tf: 0.48, tc: 0.2 }, { mass: 75 });
+  ok(near(c.h * 100, 34.37, 0.02) && near(J.flight(c) * 100, 28.37, 0.02), `volo di 481 ms: salto ${(c.h * 100).toFixed(1)} cm, di cui volo ${(J.flight(c) * 100).toFixed(1)}`);
+  ok(near(k.rsi, k0.rsi, 1e-12) && near(J.summary([c]).mrsi, J.flight(c) / 0.7, 1e-12), 'RSI e mRSI dal volo: non cambiano con la compensazione');
+  ok(near(c.pp - z.pp, 60.7 * 6, 1e-6), 'la potenza di Sayers usa l’altezza di salto');
+  const m = J.rescale({ ...z }, 6); ok(near(m.h, c.h, 1e-12) && near(m.pp, c.pp, 1e-6) && near(J.rescale(m, 6).pp, c.pp, 1e-6) && near(J.rescale(m, 0).h, z.h, 1e-12), 'un salto già salvato si riporta alla compensazione nuova, quante volte si vuole'); }
 console.log(bad ? bad + ' TEST FALLITI' : 'TUTTI I TEST SUPERATI');

@@ -35,8 +35,8 @@
   };
   const rsiMap = (js, test) => {
     const q = js.filter(j => !j.excl && j.tc > 0); if (q.length < 2) return null; const xs = q.map(j => j.tc * 1000), ys = q.map(cm), x0 = Math.max(0, Math.min(...xs) * 0.85), x1 = Math.max(...xs) * 1.1, y0 = Math.max(0, Math.min(...ys) * 0.85), y1 = Math.max(...ys) * 1.12;
-    const iso = [0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(r => ({ r, a: Math.max(x0, y0 * 10 / r), z: Math.min(x1, y1 * 10 / r) })).filter(q => q.z > q.a);
-    return { t: nm(test) + ', altezza e contatto', p: 'Un punto per salto. Linee grigie: stesso RSI; più in alto a sinistra, più reattivo', d: el => C.xy(el, { h: 240, hover: 'pt', series: iso.map(i => ({ type: 'line', color: GREY, w: 1, dash: '3 4', pts: [[i.a, i.a * i.r / 10], [i.z, i.z * i.r / 10]], lab: p => p[0] === i.z ? U.n(i.r, 1) : '' })).concat([{ type: 'dots', name: 'Salto', color: INK, r: 5.5, pts: q.map((j, i) => [j.tc * 1000, cm(j), { j, i }]) }]), x: { min: x0, max: x1, label: 'Contatto (ms)' }, y: { min: y0, max: y1 }, tip: p => [{ v: 'RSI ' + U.n(p[2].j.rsi, 2), l: 'salto ' + (p[2].i + 1) }, { v: U.n(p[1], 1) + ' cm' }, { v: U.int(p[0]) + ' ms', l: 'contatto' }], aria: 'Altezza e tempo di contatto di ogni salto' }) };
+    const off = A.set.jump.off, iso = [0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(r => ({ r, a: Math.max(x0, (y0 - off) * 10 / r), z: Math.min(x1, (y1 - off) * 10 / r) })).filter(q => q.z > q.a); /* RSI dal volo, asse con l'altezza di salto */
+    return { t: nm(test) + ', altezza e contatto', p: 'Un punto per salto. Linee grigie: stesso RSI; più in alto a sinistra, più reattivo', d: el => C.xy(el, { h: 240, hover: 'pt', series: iso.map(i => ({ type: 'line', color: GREY, w: 1, dash: '3 4', pts: [[i.a, i.a * i.r / 10 + off], [i.z, i.z * i.r / 10 + off]], lab: p => p[0] === i.z ? U.n(i.r, 1) : '' })).concat([{ type: 'dots', name: 'Salto', color: INK, r: 5.5, pts: q.map((j, i) => [j.tc * 1000, cm(j), { j, i }]) }]), x: { min: x0, max: x1, label: 'Contatto (ms)' }, y: { min: y0, max: y1 }, tip: p => [{ v: 'RSI ' + U.n(p[2].j.rsi, 2), l: 'salto ' + (p[2].i + 1) }, { v: U.n(p[1], 1) + ' cm' }, { v: U.int(p[0]) + ' ms', l: 'contatto' }], aria: 'Altezza e tempo di contatto di ogni salto' }) };
   };
   const perJump = (js, test, k, t, p, d, unit, f = x => x) => {
     const q = js.filter(j => !j.excl && U.isNum(j[k])); if (q.length < 2) return null; const v = q.map(j => f(j[k])), top = Math.max(...v);
@@ -67,7 +67,7 @@
     const m = new Map(); for (const s of ss) for (const j of s.jumps) if (j.test === 'DJ' && !j.excl && j.rsi > 0 && j.boxH > 0) { const q = m.get(j.boxH) || []; q.push(j.rsi); m.set(j.boxH, q); } if (m.size < 2) return null; const q = [...m].sort((a, b) => a[0] - b[0]), top = q.reduce((a, b) => S.mean(b[1]) > S.mean(a[1]) ? b : a);
     return { t: 'Drop jump, RSI e altezza del rialzo', p: `RSI medio più alto da ${A.fmt.kg(top[0])} cm`, d: el => C.bars(el, { h: 210, groups: [{ label: '', bars: q.map(([h, r]) => ({ v: S.mean(r), x: A.fmt.kg(h) + ' cm', fill: h === top[0] ? ACC : INK, label: U.n(S.mean(r), 2), tip: [{ v: U.n(S.mean(r), 2), l: 'RSI medio da ' + A.fmt.kg(h) + ' cm' }, { v: r.length === 1 ? 'un salto' : r.length + ' salti' }] })) }], y: {}, aria: 'RSI per altezza del rialzo' }) };
   };
-  const contact = (js, test) => js.some(j => j.tc > 0) ? [rsiMap(js, test), perJump(js, test, 'rsi', 'RSI', 'Altezza / tempo di contatto, salto per salto', 2, ''), perJump(js, test, 'k', 'rigidità verticale', 'Modello massa-molla (Dalleau et al., 2004), in kN/m', 1, 'kN/m', x => x / 1000)] : [];
+  const contact = (js, test) => js.some(j => j.tc > 0) ? [rsiMap(js, test), perJump(js, test, 'rsi', 'RSI', 'Altezza di volo / tempo di contatto, salto per salto', 2, ''), perJump(js, test, 'k', 'rigidità verticale', 'Modello massa-molla (Dalleau et al., 2004), in kN/m', 1, 'kN/m', x => x / 1000)] : [];
 
   /* ---------- seduta: in corso (test scelto) o archiviata (tutti i test) ---------- */
   V.session = (el, s, tests, pre) => {
@@ -107,6 +107,6 @@
     const st = [['Ultima, ' + U.date(l.t), U.n(l.sm.best * 100, 1), 'cm']].concat(bef.length ? [['Sul tuo solito', sg(up(l.sm.best, m)), '%'], ['Record, ' + U.date(top.t), U.n(top.sm.best * 100, 1), 'cm']] : [], U.isNum(l.sm.rsiMean) ? [['RSI medio, ultima', U.n(l.sm.rsiMean, 2), ''], ['Contatto medio, ultima', U.int(l.sm.tcMean * 1000), 'ms']] : [], [['Sedute in un anno', String(R.length), '']]);
     el.classList.remove('hide'); el.innerHTML = `<div class="blk-h"><div><h3>${esc(nm(test))}: le tue sedute</h3><p>Salto migliore${bef.length ? `. Solito: media ${bef.length === 1 ? 'della seduta prima' : 'delle ' + bef.length + ' sedute prima'}` : ''}</p></div></div><div class="stats">${st.map(([a, v, u]) => `<div><b>${v}<small>${u}</small></b><span>${esc(a)}</span></div>`).join('')}</div><div id="jPg" style="margin-top:18px"></div>`;
     const rs = R.map(r => [r.t, r.sm.rsiMean]).filter(p => U.isNum(p[1])), T = trends(pool, test);
-    grid(document.getElementById('jPg'), [T.shift(), heights(js, test, l.t)].concat(js.some(j => j.tc > 0) ? [rsiMap(js, test), rs.length > 1 ? { t: 'RSI', p: 'Media della seduta: altezza / tempo di contatto', d: e => line(e, rs, 'RSI', 2, '') } : null] : [], T, [board(pool)]), 'jP');
+    grid(document.getElementById('jPg'), [T.shift(), heights(js, test, l.t)].concat(js.some(j => j.tc > 0) ? [rsiMap(js, test), rs.length > 1 ? { t: 'RSI', p: 'Media della seduta: altezza di volo / tempo di contatto', d: e => line(e, rs, 'RSI', 2, '') } : null] : [], T, [board(pool)]), 'jP');
   };
 })();

@@ -21,9 +21,19 @@
     for (const [t, re] of [['ABK', /abalakov|\babk\b|\bcmja\b|con (le )?braccia|arm swing/], ['DEP', /depth ?jump/], ['DJ', /drop ?jump|\bdj\b|salto in caduta/], ['RJT', /10 ?[/\-] ?5|\brjt\b|rebound/], ['RJ', /continu|ripetut|repeated|bosco/], ['CMJ', /counter ?-?movement|contro ?-?movimento|\bcmj\b/], ['SJ', /squat ?-?jump|jump ?-?squat|salto (da|in|con) squat|\bsj\b/]]) if (re.test(n)) return t;
     return null;
   };
-  /* altezza dal tempo di volo: h = g·t²/8 (+ eventuale compensazione per la punta dei piedi) */
+  /* due altezze diverse:
+     volo    dal distacco all'apice, h = g·t²/8: la sola che un tappeto misura
+     salto   dalla posizione in piedi all'apice: volo + salita sulle punte (off, di serie 6 cm come FightTech). È quella mostrata come «altezza».
+     Il volo resta alla base di RSI e mRSI; la potenza di Sayers vuole l'altezza di salto (jump-and-reach) */
+  J.OFF = 6;
   J.hFromTf = (tf, off = 0) => g * tf * tf / 8 + off;
   J.tfFromH = h => Math.sqrt(8 * h / g);
+  J.flight = j => U.isNum(j.tf) ? J.hFromTf(j.tf) : j.h;
+  /* un salto già calcolato, riportato alla compensazione di adesso: il tempo di volo non cambia */
+  J.rescale = (j, offCm) => {
+    if (!U.isNum(j.tf)) return j; const h = J.hFromTf(j.tf, (offCm || 0) / 100);
+    if (U.isNum(j.pp) && U.isNum(j.h)) j.pp += 60.7 * (h - j.h) * 100; j.h = h; if (j.tc > 0) j.rsi = J.rsi(J.flight(j), j.tc); return j;
+  };
   J.rsi = (h, tc) => (tc > 0 ? h / tc : NaN);                   // m/s (Flanagan e Comyns, 2008)
   /* potenza media nei salti continui, W/kg (Bosco et al., 1983) */
   J.bosco = (tfSum, tTot, n) => (tTot > tfSum && n > 0 ? g * g * tfSum * tTot / (4 * n * (tTot - tfSum)) : NaN);
@@ -37,14 +47,14 @@
   J.enrich = (j, o) => {
     const off = (o.offsetCm || 0) / 100;
     j.h = U.isNum(j.tf) ? J.hFromTf(j.tf, off) : j.h;
-    if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(j.h, j.tc); j.rsiR = j.tf / j.tc; }
+    if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(J.flight(j), j.tc); j.rsiR = j.tf / j.tc; }
     /* massa-molla: vale per i rimbalzi, non per il piegamento ampio del depth jump */
     if (U.isNum(j.tc) && j.tc > 0 && j.test !== 'DEP') { j.k = J.stiff(o.mass, j.tf, j.tc); j.fm = J.fmax(o.mass, j.tf, j.tc); }
     if (o.mass > 0 && (j.test === 'CMJ' || j.test === 'ABK' || j.test === 'SJ') && !(j.load > 0)) j.pp = J.sayers(j.h * 100, o.mass);
     return j;
   };
   /* salti fuori scala in un file importato (chi sale o scende dal tappeto): meno del 60% o più del 160% della mediana di quel test */
-  J.oddOnes = js => { const by = {}; for (const j of js) (by[j.test + '|' + (j.load || 0)] = by[j.test + '|' + (j.load || 0)] || []).push(j); const out = []; for (const k in by) { const m = S.median(by[k].map(j => j.h)); if (by[k].length >= 3) out.push(...by[k].filter(j => j.h < 0.6 * m || j.h > 1.6 * m)); } return out; };
+  J.oddOnes = js => { const by = {}; for (const j of js) (by[j.test + '|' + (j.load || 0)] = by[j.test + '|' + (j.load || 0)] || []).push(j); const out = []; for (const k in by) { const m = S.median(by[k].map(J.flight)); if (by[k].length >= 3) out.push(...by[k].filter(j => J.flight(j) < 0.6 * m || J.flight(j) > 1.6 * m)); } return out; };
   /* riepilogo di un gruppo di salti dello stesso test */
   J.summary = (jumps, o = {}) => {
     const js = jumps.filter(j => !j.excl && U.isNum(j.h));
@@ -62,7 +72,7 @@
       if (withTc.length >= 6) { const k = Math.floor(withTc.length / 3); const a = S.mean(withTc.slice(0, k).map(j => j.h)), b = S.mean(withTc.slice(-k).map(j => j.h)); out.fatigue = (a - b) / a; }
     }
     const tt = js.filter(j => U.isNum(j.ttt) && j.ttt > 0);
-    if (tt.length) out.mrsi = S.mean(tt.map(j => j.h / j.ttt));
+    if (tt.length) out.mrsi = S.mean(tt.map(j => J.flight(j) / j.ttt));
     return out;
   };
 

@@ -171,9 +171,15 @@ In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli **VBTJUMP** seg
 
 Il risultato compare quando atterri. A ogni salto il tappeto manda due tempi, volo e contatto, senza dire quale è l'uno e quale l'altro. Se hai già uno storico di salti, anche importato da FightTech, PalmLab lo capisce da solo in un paio di salti: il volo è il numero che somiglia ai tuoi. Senza storico mostra le altezze possibili e tu tocchi quella uguale al display, una volta sola. Se i valori non tornano, **Altezza diversa dal display?** riapre la domanda e corregge anche i salti già salvati.
 
-L'altezza di PalmLab è quella di volo. FightTech nell'altezza totale aggiunge una compensazione fissa, di solito 6 cm: per avere gli stessi numeri scrivi 6 in **Altro › Salti e readiness › Compensazione punta dei piedi**. Vale per i salti nuovi e per quelli importati dopo; non cambiarla a metà, o l'andamento farà un salto che non c'è.
+### Altezza di salto e altezza di volo
 
-- L'altezza viene dal tempo di volo, h = g·t²/8 (se il tappeto manda l'altezza, il tempo di volo si ricava con la stessa formula).
+- **Altezza di salto**, quella che PalmLab mostra: dalla posizione in piedi all'apice. È l'altezza di volo più la salita sulle punte.
+- **Altezza di volo**: dal distacco all'apice, h = g·t²/8. È l'unica che un tappeto misura; compare in piccolo accanto al salto e nel CSV.
+
+La salita sulle punte non si misura con un tappeto: FightTech somma 6 cm fissi e PalmLab fa lo stesso, quindi i numeri coincidono. È una stima uguale per tutti: con metodi che misurano il centro di massa la differenza è in genere più grande, circa 10–12 cm. Tra le sedute dello stesso atleta non cambia nulla; per confrontare atleti misurati con strumenti diversi guarda il volo.
+
+Si cambia in **Altro › Salti e readiness**: PalmLab ricalcola tutto lo storico, così l'andamento non fa scalini. Con 0 resta solo il volo. RSI e mRSI usano sempre il volo; la potenza di Sayers l'altezza di salto, come nello studio originale. La Readiness non dipende dalla compensazione.
+
 - Il contatto e l'RSI compaiono in drop jump, depth jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi sul tappeto prima di saltare, quindi non si usa.
 - Un volo oltre 1,5 s non conta come salto: è chi scende dal tappeto e ci risale.
 
@@ -272,7 +278,7 @@ Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 
 - ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano);
 - backup completo in JSON e ripristino;
-- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza si ricava dal tempo di volo: quella totale di FightTech ha in più la sua compensazione, di solito 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi sale o scende dal tappeto, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
+- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi sale o scende dal tappeto, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
 
 Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
 

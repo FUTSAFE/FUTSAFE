@@ -42,6 +42,8 @@ ok(near(R.slope([[{ load: 60, v: 0.9 }, { load: 100, v: 0.5 }], [{ load: 60, v: 
   const n = at([c, s, lift(9.05, 'bsq', [[200, 0.3]])]); ok(n.n === 2 && n.score === 50 && !n.miss.length && n.few[0].id === 'bsq' && n.ms.length === 3, 'squat a un carico mai visto: indice da CMJ e SJ, squat segnalato come senza confronto');
   const j = [0, 3, 6].flatMap(d => full(d).slice(0, 2)), D = R.days([...j, c, s, q], O), z = R.at(D, D.length - 1, O); ok(z.n === 2 && z.score === 50 && z.few[0].b === 0, 'primo squat in assoluto: la readiness c’è già, dai due salti');
 const o = R.days([lift(0, 'dl', [[120, 0.5]]), lift(9, 'dl', [[120, 0.5]])], O); ok(!o.length, 'solo stacco: niente indice'); }
+{ const S1 = [0, 3, 6, 9, 12].flatMap((d, i) => [jump(d, 'CMJ', [27 + i % 3, 26]), jump(d + 0.01, 'SJ', [24 + i % 2, 23, 24])]).concat([jump(15, 'CMJ', [25]), jump(15.01, 'SJ', [22.5, 22])]), at = off => { const o = { ...O, off }, D = R.days(S1, o); return R.at(D, D.length - 1, o); }, a = at(0), b = at(0.06);
+  ok(near(a.z, b.z, 1e-9) && near(b.ms[0].x - a.ms[0].x, 6, 1e-9) && near(b.ms[0].m - a.ms[0].m, 6, 1e-9) && near(a.ms[0].s, b.ms[0].s, 1e-9), `con 6 cm di compensazione le altezze salgono, la readiness resta ${a.score}`); }
 ok(near(R.phi(0), 0.5, 1e-7) && near(R.phi(1), 0.8413447, 1e-6) && near(R.phi(-1.96), 0.0249979, 1e-6) && R.score(-9) === 1 && R.score(9) === 99, 'curva normale');
 ok(near(R.join([-1]), -1) && near(R.join([-1, -1]), -2 / Math.sqrt(3)) && near(R.join([1, -1]), 0), 'più indicatori concordi pesano di più, discordi si annullano');
 ok([-2.1, -1.5, 0, 0.99, 1.2].map(z => R.level(z)).join() === '0,1,2,2,3', 'livelli: bassa, ridotta, nella norma, alta');

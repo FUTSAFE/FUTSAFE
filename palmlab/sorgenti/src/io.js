@@ -142,11 +142,11 @@
     return PL.csv(head, rows);
   };
   PL.exportJumpCSV = (sessions, names) => {
-    const head = ['Data', 'Ora', 'Atleta', 'Test', 'Salto', 'Origine', 'Tempo di volo ms', 'Contatto ms', 'Altezza cm', 'RSI m/s', 'Profondità contromovimento cm', 'Tempo al decollo s', 'mRSI', 'Rigidità kN/m', 'Potenza di picco W', 'Rialzo cm', 'Carico kg', 'Escluso'];
+    const head = ['Data', 'Ora', 'Atleta', 'Test', 'Salto', 'Origine', 'Tempo di volo ms', 'Contatto ms', 'Altezza di salto cm', 'Altezza di volo cm', 'RSI m/s', 'Profondità contromovimento cm', 'Tempo al decollo s', 'mRSI', 'Rigidità kN/m', 'Potenza di picco W', 'Rialzo cm', 'Carico kg', 'Escluso'];
     const rows = [];
     for (const ss of sessions) (ss.jumps || []).forEach((j, i) => {
       const t = j.t || ss.startedAt;
-      rows.push([U.date(t), U.time(t), names.ath(ss.athleteId), (PL.J.TESTS[j.test] || {}).name || j.test, i + 1, j.src, j.tf * 1000, U.isNum(j.tc) ? j.tc * 1000 : null, j.h * 100, j.rsi, U.isNum(j.cmDepth) ? j.cmDepth * 100 : null, j.ttt, U.isNum(j.ttt) ? j.h / j.ttt : null, U.isNum(j.k) ? j.k / 1000 : null, j.pp, j.boxH, j.load, j.excl ? 'sì' : '']);
+      rows.push([U.date(t), U.time(t), names.ath(ss.athleteId), (PL.J.TESTS[j.test] || {}).name || j.test, i + 1, j.src, j.tf * 1000, U.isNum(j.tc) ? j.tc * 1000 : null, j.h * 100, PL.J.flight(j) * 100, j.rsi, U.isNum(j.cmDepth) ? j.cmDepth * 100 : null, j.ttt, U.isNum(j.ttt) ? PL.J.flight(j) / j.ttt : null, U.isNum(j.k) ? j.k / 1000 : null, j.pp, j.boxH, j.load, j.excl ? 'sì' : '']);
     });
     return PL.csv(head, rows);
   };
