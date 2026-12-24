@@ -1,4 +1,4 @@
-/* PalmLab · salti: calcoli dal tempo di volo, rilevamento con l'encoder alla cintura, apprendimento del formato del tappeto GT01. */
+/* PalmLab · salti: calcoli dal tempo di volo, rilevamento con l'encoder alla cintura, apprendimento del formato delle barre GT01. */
 (function (G) {
   'use strict';
   const PL = G.PL, { S, F, U } = PL, DT = PL.DT, g = PL.g;
@@ -22,7 +22,7 @@
     return null;
   };
   /* due altezze diverse:
-     volo    dal distacco all'apice, h = g·t²/8: la sola che un tappeto misura
+     volo    dal distacco all'apice, h = g·t²/8: la sola che le barre misurano
      salto   dalla posizione in piedi all'apice: volo + salita sulle punte (off, di serie 6 cm come FightTech). È quella mostrata come «altezza».
      Il volo resta alla base di RSI e mRSI; la potenza di Sayers vuole l'altezza di salto (jump-and-reach) */
   J.OFF = 6;
@@ -53,7 +53,7 @@
     if (o.mass > 0 && (j.test === 'CMJ' || j.test === 'ABK' || j.test === 'SJ') && !(j.load > 0)) j.pp = J.sayers(j.h * 100, o.mass);
     return j;
   };
-  /* salti fuori scala in un file importato (chi sale o scende dal tappeto): meno del 60% o più del 160% della mediana di quel test */
+  /* salti fuori scala in un file importato (chi entra o esce dalle barre): meno del 60% o più del 160% della mediana di quel test */
   J.oddOnes = js => { const by = {}; for (const j of js) (by[j.test + '|' + (j.load || 0)] = by[j.test + '|' + (j.load || 0)] || []).push(j); const out = []; for (const k in by) { const m = S.median(by[k].map(J.flight)); if (by[k].length >= 3) out.push(...by[k].filter(j => J.flight(j) < 0.6 * m || J.flight(j) > 1.6 * m)); } return out; };
   /* riepilogo di un gruppo di salti dello stesso test */
   J.summary = (jumps, o = {}) => {
@@ -79,7 +79,7 @@
   /* ---------- salto misurato con l'encoder alla cintura ----------
      In volo il bacino segue una parabola con accelerazione −g. Si stimano apice (A, t0) con i minimi quadrati
      a g fissa, si trova l'atterraggio dove la velocità si stacca dalla caduta libera; il decollo si ricava per
-     simmetria (stessa ipotesi del tappeto: stessa postura a decollo e atterraggio). */
+     simmetria (stessa ipotesi delle barre: stessa postura a decollo e atterraggio). */
   J.analyzeEncoderJump = (posMm, dir) => {
     const n = posMm.length; if (n < 60) return null;
     const y = Float64Array.from(posMm, p => dir * p / 1000);
@@ -169,10 +169,10 @@
   }
   J.EncoderJumpDetector = EncoderJumpDetector;
 
-  /* ---------- tappeto a infrarossi GT01: formato appreso dai primi salti ----------
+  /* ---------- barre a infrarossi GT01: formato appreso dai primi salti ----------
      Il protocollo non è pubblico. Per ogni pacchetto ricevuto tra un salto e il successivo si provano tutte le
      posizioni e i tipi numerici; si cerca il campo che, a meno di un fattore di scala costante, riproduce i valori
-     mostrati dal tappeto (tempo di volo in ms o altezza in cm). */
+     mostrati dalle barre (tempo di volo in ms o altezza in cm). */
   const DEC = {
     u8: (u, o) => u[o],
     u16le: (u, o) => u[o] | (u[o + 1] << 8),
@@ -273,59 +273,21 @@
     return out.sort((a, b) => SIZE[b.d] - SIZE[a.d]).slice(0, 8);
   };
   /* ---------- GT01: formato noto ----------
-     Visto su un VBTJUMP-0299: a ogni salto un pacchetto da 5 byte, 10 AA AA BB BB, con due numeri a 16 bit (u16 LE). Uno descrive il salto,
-     l'altro è il contatto in ms; dai soli pacchetti non si capisce quale dei due sia, né se il salto è scritto come tempo di volo o come altezza.
-     Lo dice il confronto con il display, chiesto una volta. Fino ad allora vale la lettura più plausibile. */
+     Barre a infrarossi (emettitore corto, ricevitore lungo con display), viste su un VBTJUMP-0299. Due pacchetti per salto, numeri a 16 bit in ms (u16 LE):
+       11 CC CC          allo stacco: contatto appena finito
+       10 VV VV CC CC    all'atterraggio: volo, e di nuovo lo stesso contatto
+     Registrazione vera del 24/12/2026: 11 b7 05, dopo 0,66 s 10 08 02 b7 05 (volo 520, contatto 1463), dopo 1,05 s 11 b4 04, dopo 0,60 s 10 cc 01 b4 04
+     (volo 460, contatto 1204). Ogni 10 ripete il contatto dell'11 prima, e arriva 140 ms dopo la fine del volo.
+     Conferma indipendente: nelle esportazioni di FightTech l'altezza è sempre 9,8·t²/8 troncata al decimo, quindi il dato di partenza è il volo in ms. */
   J.gt01 = u8 => u8.length === 5 && u8[0] === 0x10 ? [u8[1] | u8[2] << 8, u8[3] | u8[4] << 8] : null;
-  const gtBytes = q => Uint8Array.of(0x10, q[0] & 255, q[0] >> 8, q[1] & 255, q[1] >> 8);
-  /* letture possibili: posizione del salto, unità per metro (0 = volo in ms), nome, peso di partenza (ln) */
-  J.GT = { fc: [0, 0, 'volo e contatto', 0], cf: [1, 0, 'contatto e volo', -1], hc: [0, 1e4, 'altezza e contatto', -1.7], ch: [1, 1e4, 'contatto e altezza', -2.6], mc: [0, 1e3, 'altezza in mm e contatto', -2], cm: [1, 1e3, 'contatto e altezza in mm', -2.6] };
-  /* ord: una delle letture, oppure un formato appreso */
-  J.gtRead = (q, ord) => { if (ord.main) return J.decodeMat(gtBytes(q), ord); const [i, k] = J.GT[ord], tf = k ? J.tfFromH(q[i] / k) : q[i] / 1000; return tf >= 0.08 && tf <= 1.5 ? { tf, tc: q[1 - i] / 1000 } : null; };
-  /* Il tappeto manda i due tempi, non l'altezza: in un'esportazione vera di FightTech (211 salti) l'altezza è sempre 9,8·t²/8 troncata al decimo,
-     più 6 cm nella colonna totale, quindi il dato di partenza è il volo in ms. Resta da capire solo quale dei due numeri è il volo */
-  J.GTT = ['fc', 'cf'];
-  /* voli abituali dell'atleta, in ms: mediana ± 18% (in altezza da −33% a +39%); null con meno di sei salti */
-  J.flights = tfs => { if (tfs.length < 6) return null; const m = S.median(tfs) * 1000; return [0.82 * m, 1.18 * m]; };
-  /* quale dei due numeri sembra un volo dell'atleta? null se nessuno o tutti e due */
-  J.gtVote = (q, rg) => { const a = q[0] >= rg[0] && q[0] <= rg[1], b = q[1] >= rg[0] && q[1] <= rg[1]; return a === b ? null : a ? 'fc' : 'cf'; };
-  /* deciso quando una lettura è avanti di due salti */
-  J.gtWin = v => { const d = v ? (v.fc || 0) - (v.cf || 0) : 0; return d >= 2 ? 'fc' : d <= -2 ? 'cf' : null; };
-  /* ln della verosimiglianza di una lettura: volo umano intorno a 480 ± 130 ms, oppure (15%) qualcuno sceso e risalito dopo almeno mezzo secondo; contatto da 50 ms in su, ogni ordine di grandezza uguale */
-  J.gtLike = (q, ord) => {
-    const [i, k] = J.GT[ord], v = Math.max(1, q[i]), c = Math.max(1, q[1 - i]), t = k ? J.tfFromH(v / k) * 1000 : v;
-    return Math.log((0.85 * Math.exp(-((t - 480) ** 2) / 33800) / 326 + (t > 500 ? 0.15 / (4.8 * t) : 1e-5)) * (k ? t / (2 * v) : 1)) - Math.log(7.2 * c) - (c < 50 ? 4 : 0);
-  };
-  /* ev.p: plausibilità, media sugli ultimi salti e non somma, perché quelli della stessa persona si somigliano e tanti saltelli bassi non provano più di uno.
-     ev.s: intervalli. dt = ms dal pacchetto precedente; chi resta sul tappeto fa contatto + volo proprio in quel tempo, quindi con la lettura giusta la somma torna */
-  J.gtLearn = (ev, q, dt) => {
-    const e = ev || { n: 0, p: {}, s: {} }, n = Math.min(8, e.n + 1), K = Object.keys(J.GT), L = K.map(o => J.gtLike(q, o)), top = Math.max(...L), out = { n, p: {}, s: {} };
-    K.forEach((o, i) => {
-      const was = e.p[o] || 0, r = dt > 0 && J.gtRead(q, o);
-      out.p[o] = +(was + (Math.max(L[i] - top, -14) - was) / n).toFixed(2); out.s[o] = Math.min(15, (e.s[o] || 0) + (r && Math.abs((r.tf + r.tc) * 1000 - dt) < 80 ? 3 : 0));
-    });
-    return out;
-  };
-  /* letture ancora possibili, la più plausibile per prima */
-  J.gtRank = (ev, cand) => { const w = o => J.GT[o][3] + (ev ? (ev.p[o] || 0) + (ev.s[o] || 0) : 0); return (cand || Object.keys(J.GT)).slice().sort((a, b) => w(b) - w(a)); };
-  /* altezze possibili di un pacchetto, in cm, nell'ordine dato; quelle che sul display si leggerebbero uguali stanno insieme */
-  J.gtPicks = (q, rank) => {
-    const out = [];
-    for (const o of rank) { const r = J.gtRead(q, o); if (!r) continue; const h = J.hFromTf(r.tf) * 100, tw = out.find(p => Math.abs(p.h - h) < 0.15); if (tw) tw.o.push(o); else out.push({ o: [o], h, tf: r.tf * 1000 }); }
-    return out;
-  };
-  /* letture rimaste dopo aver toccato l'altezza p: se il display segna solo i centimetri interi, 32,8 e 33,4 si leggono uguali e restano in dubbio */
-  const twins = (a, b) => Math.round(a) === Math.round(b) || Math.floor(a) === Math.floor(b);
-  J.gtLeft = (P, p) => p.o.concat(...P.filter(x => x !== p && twins(x.h, p.h)).map(x => x.o));
-  /* un formato appreso dai valori scritti che coincide con una delle letture: si usa quella, che conosce anche il contatto */
-  J.gtFromMap = m => {
-    if (!m || m.type !== 0x10 || m.len !== 5 || m.main.d !== 'u16le') return null;
-    const k = m.main.kind === 'tf' ? (m.main.scale === 1 ? 0 : -1) : m.main.scale * 100;
-    return Object.keys(J.GT).find(o => J.GT[o][0] * 2 + 1 === m.main.o && J.GT[o][1] === k) || null;
-  };
-  /* vale la pena chiedere? solo se ci sono almeno due altezze che si distinguono */
-  J.gtSplit = P => P.some(p => !twins(p.h, P[0].h));
-  /* il contatto conta solo dove si rimbalza: prima di un CMJ è il tempo passato fermi sul tappeto */
+  J.gtOff = u8 => u8.length === 3 && u8[0] === 0x11 ? u8[1] | u8[2] << 8 : null;
+  /* ord: fc è il formato visto; cf se un modello scambiasse i due numeri, cosa che si vede dal contatto dell'11 (c) */
+  J.GT = { fc: 'volo e contatto', cf: 'contatto e volo' };
+  J.gtSeen = (q, c) => c == null || q[0] === q[1] ? null : q[1] === c ? 'fc' : q[0] === c ? 'cf' : null;
+  J.gtRead = (q, ord) => { const i = ord === 'cf' ? 1 : 0, tf = q[i] / 1000; return tf >= 0.08 && tf <= 1.5 ? { tf, tc: q[1 - i] / 1000 } : null; };
+  /* volo fuori scala rispetto a quelli dell'atleta (tfs, almeno sei): in altezza meno del 60% o più del 160% della mediana. Di solito è chi entra o esce dalle barre */
+  J.gtOdd = (tf, tfs) => { if (tfs.length < 6) return false; const r = (tf / S.median(tfs)) ** 2; return r < 0.6 || r > 1.6; };
+  /* il contatto conta solo dove si rimbalza: prima di un CMJ è il tempo passato fermi tra le barre */
   J.gtContact = (test, tc) => ((J.TESTS[test] || {}).tc && tc > 0.05 && tc <= 1.2 ? tc : undefined);
 
   /* decodifica un pacchetto con il formato appreso */

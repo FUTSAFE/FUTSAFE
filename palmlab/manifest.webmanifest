@@ -1,7 +1,7 @@
 {
  "name": "PalmLab",
  "short_name": "PalmLab",
- "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01.",
+ "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con le barre a infrarossi Queling GT01.",
  "lang": "it",
  "dir": "ltr",
  "start_url": "./",

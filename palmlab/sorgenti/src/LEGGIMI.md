@@ -1,6 +1,6 @@
 # PalmLab
 
-App web per Chrome che sostituisce FightTech per due sensori Queling: l'encoder lineare **VBT01** (`$ENCODE-xxxx`) e il tappeto a infrarossi per i salti **GT01**. Funziona su Android e su computer (Windows, macOS, ChromeOS) con Chrome o Edge. Su iPhone e iPad Web Bluetooth non esiste, quindi lì l'app mostra solo i dati.
+App web per Chrome che sostituisce FightTech per due sensori Queling: l'encoder lineare **VBT01** (`$ENCODE-xxxx`) e le barre a infrarossi per i salti **GT01**. Funziona su Android e su computer (Windows, macOS, ChromeOS) con Chrome o Edge. Su iPhone e iPad Web Bluetooth non esiste, quindi lì l'app mostra solo i dati.
 
 Indirizzo: https://futsafe.github.io/FUTSAFE/palmlab/
 
@@ -165,46 +165,52 @@ In **Storico** apri la seduta: c'è **modifica** accanto a ogni serie della tabe
 - Alla prima correzione PalmLab mette da parte la seduta com'era registrata, curve comprese: **Ripristina com'era registrata** annulla tutte le correzioni. Il backup contiene tutte e due le versioni. Solo eliminare l'unica serie di una seduta non si può annullare, perché cancella la seduta.
 - **Escludi**, nella tabella delle ripetizioni, è diverso: la ripetizione resta nel numero e nel volume ma esce dai calcoli.
 
-## Tappeto GT01
+## Barre GT01
 
-In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli **VBTJUMP** seguito dal numero del tuo tappeto: è il ricevitore con il display, l'unico da collegare. Chiudi FightTech prima di iniziare: il tappeto accetta un solo collegamento. Se si scollega basta **Ricollega**.
+In **Salti › Barre GT01** premi **Collega barre** e scegli **VBTJUMP** seguito dal numero delle tue barre: è il ricevitore lungo con il display, l'unico da collegare. Chiudi FightTech prima di iniziare: le barre accettano un solo collegamento. Se si scollega basta **Ricollega**.
 
-Il risultato compare quando atterri. A ogni salto il tappeto manda due tempi, volo e contatto, senza dire quale è l'uno e quale l'altro. Se hai già uno storico di salti, anche importato da FightTech, PalmLab lo capisce da solo in un paio di salti: il volo è il numero che somiglia ai tuoi. Senza storico mostra le altezze possibili e tu tocchi quella uguale al display, una volta sola. Se i valori non tornano, **Altezza diversa dal display?** riapre la domanda e corregge anche i salti già salvati.
+Il GT01 è fatto di due barre: un emettitore corto e un ricevitore lungo, con il display. Il contatto comincia quando i piedi interrompono i raggi e finisce allo stacco. Tieni tutti e due i piedi tra le barre, allo stacco e all'atterraggio.
+
+Il risultato compare quando atterri, senza niente da impostare. A ogni salto le barre mandano due pacchetti: `11` allo stacco, con il contatto, e `10` all'atterraggio, con il volo e lo stesso contatto, in millisecondi. Se l'altezza è diversa da quella del display tocca **Altezza diversa dal display?** e scrivi quella giusta: il volo non cambia, PalmLab adatta i centimetri da sommare.
+
+In CMJ, SJ e Abalakov un'altezza di volo sotto il 60% o sopra il 160% della tua mediana (con almeno sei salti in archivio) entra come esclusa: di solito è chi entra o esce dalle barre. Se era un salto vero tocca **includi** nell'elenco.
+
+**Escludi i salti di oggi**, in Salti e in Readiness, toglie dai calcoli tutti quelli della giornata, per esempio dopo una prova dell'attrezzatura. Restano in archivio e si rimettono con lo stesso pulsante; quelli che fai dopo contano normalmente.
 
 ### Altezza di salto e altezza di volo
 
 - **Altezza di salto**, quella che PalmLab mostra: dalla posizione in piedi all'apice. È l'altezza di volo più la salita sulle punte.
-- **Altezza di volo**: dal distacco all'apice, h = g·t²/8. È l'unica che un tappeto misura; compare in piccolo accanto al salto e nel CSV.
+- **Altezza di volo**: dal distacco all'apice, h = g·t²/8. È l'unica che le barre misurano; compare in piccolo accanto al salto e nel CSV.
 
-La salita sulle punte non si misura con un tappeto: FightTech somma 6 cm fissi e PalmLab fa lo stesso, quindi i numeri coincidono. È una stima uguale per tutti: con metodi che misurano il centro di massa la differenza è in genere più grande, circa 10–12 cm. Tra le sedute dello stesso atleta non cambia nulla; per confrontare atleti misurati con strumenti diversi guarda il volo.
+La salita sulle punte non si misura con le barre: FightTech somma 6 cm fissi e PalmLab fa lo stesso, quindi i numeri coincidono. È una stima uguale per tutti: con metodi che misurano il centro di massa la differenza è in genere più grande, circa 10–12 cm. Tra le sedute dello stesso atleta non cambia nulla; per confrontare atleti misurati con strumenti diversi guarda il volo.
 
 Si cambia in **Altro › Salti e readiness**: PalmLab ricalcola tutto lo storico, così l'andamento non fa scalini. Con 0 resta solo il volo. RSI e mRSI usano sempre il volo; la potenza di Sayers l'altezza di salto, come nello studio originale. La Readiness non dipende dalla compensazione.
 
-- Il contatto e l'RSI compaiono in drop jump, depth jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi sul tappeto prima di saltare, quindi non si usa.
-- Un volo oltre 1,5 s non conta come salto: è chi scende dal tappeto e ci risale.
+- Il contatto e l'RSI compaiono in drop jump, depth jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi tra le barre prima di saltare, quindi non si usa.
+- Un volo oltre 1,5 s non conta come salto: è chi esce dalle barre e rientra.
 
 ### Se è collegato ma non arriva niente
 
-Il riquadro **Collegamento del tappeto** conta i dati ricevuti (quando i salti arrivano scende in fondo alla pagina). Procedi in quest'ordine:
+Il riquadro **Collegamento delle barre** conta i dati ricevuti (quando i salti arrivano scende in fondo alla pagina). Procedi in quest'ordine:
 
-1. Chiudi FightTech, spegni e riaccendi il tappeto e ricollegalo.
+1. Chiudi FightTech, spegni e riaccendi le barre e ricollegale.
 2. **Cerca il comando di avvio** e fai piccoli saltelli, uno ogni 2 secondi: PalmLab prova 45 comandi uno alla volta (circa un minuto e mezzo), si ferma su quello giusto e lo reinvia a ogni collegamento. Se non basta, **Ricerca estesa** ne prova altri 48 con un parametro.
 3. **Leggi una registrazione di FightTech**. È la strada sicura: Android registra il traffico Bluetooth mentre usi FightTech e dal file PalmLab ricava il ricevitore, il canale e i comandi esatti.
    - Impostazioni › Informazioni sul telefono: tocca 7 volte **Numero build**.
    - In **Opzioni sviluppatore** attiva il log **HCI Bluetooth** (completo, non filtrato), poi spegni e riaccendi il Bluetooth.
-   - Apri FightTech, collega il tappeto, fai tre salti e chiudi FightTech.
+   - Apri FightTech, collega le barre, fai tre salti e chiudi FightTech.
    - In **Opzioni sviluppatore** crea una **segnalazione di bug** e salva lo `.zip` sul telefono.
-   - In PalmLab scegli il file e premi **Fai come FightTech**, poi ricollega il tappeto.
+   - In PalmLab scegli il file e premi **Fai come FightTech**, poi ricollega le barre.
 
-Il file si legge solo sul telefono. Lo `.zip` contiene dati privati, non mandarlo a nessuno: se serve aiuto, **Salva il traffico** crea un testo con i soli messaggi del tappeto. Alla fine disattiva il log HCI.
+Il file si legge solo sul telefono. Lo `.zip` contiene dati privati, non mandarlo a nessuno: se serve aiuto, **Salva il traffico** crea un testo con i soli messaggi delle barre. Alla fine disattiva il log HCI.
 
-Se nessuna delle altezze proposte è quella del display, o i dati hanno un altro formato, PalmLab lo impara: fai un salto, scrivi il valore del display, premi **Registra salto** e ripeti con altezze diverse. Al terzo salto trova il formato; controlla i valori e premi **Usa questo formato**.
+Se i dati hanno un altro formato, per esempio con un modello diverso, PalmLab lo impara: fai un salto, scrivi il valore del display, premi **Registra salto** e ripeti con altezze diverse. Al terzo salto trova il formato; controlla i valori e premi **Usa questo formato**.
 
-Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**, contiene quello che serve per aggiungere il protocollo esatto. Se il tappeto usa un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
+Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**, contiene quello che serve per aggiungere il protocollo esatto. Se le barre usano un servizio Bluetooth che PalmLab non conosce, il suo UUID si aggiunge in **Altro › Bluetooth › Registro dei pacchetti**.
 
-### Senza tappeto
+### Senza barre
 
-Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
+Senza barre i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
 
 Test disponibili: CMJ, SJ, Abalakov, drop jump, depth jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI e, tranne nel depth jump, rigidità verticale (Dalleau et al., 2004).
 
@@ -237,7 +243,7 @@ Con poche sedute alle spalle lo scarto è meno preciso, quindi pesa meno. Se ogg
 
 ### Che cosa legge
 
-- **CMJ e SJ:** il salto migliore della giornata. Fai sempre lo stesso numero di salti: con più tentativi il migliore tende a salire. Contano i salti senza carico e non esclusi, nella prima mezz'ora: quelli rifatti dopo l'allenamento ne misurano la fatica. Tappeto ed encoder si confrontano ognuno con se stesso.
+- **CMJ e SJ:** il salto migliore della giornata. Fai sempre lo stesso numero di salti: con più tentativi il migliore tende a salire. Contano i salti senza carico e non esclusi, nella prima mezz'ora: quelli rifatti dopo l'allenamento ne misurano la fatica. Barre ed encoder si confrontano ognuno con se stesso.
 - **Squat:** velocità della prima ripetizione valida a ogni carico mentre sali. Le serie dopo non contano, perché risentono della fatica della seduta. Vale per tutti gli esercizi con «squat» nel nome (se in un giorno ce ne sono due, conta quello con più storico); squat jump e split squat restano fuori.
 
 La velocità si confronta con le sedute passate agli stessi carichi di oggi e con ROM simile (± 25 mm): a parità di carico, scendere 50 mm in meno vale circa 0,12 m/s in più. Se non ce ne sono si usa la ROM più vicina, fino a 100 mm, con un margine d'errore più largo. Se un carico manca, si ricava dai carichi vicini della stessa seduta oppure dalla pendenza carico-velocità dell'atleta, al massimo il 20% (o 10 kg) più in là.
@@ -278,7 +284,7 @@ Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 
 - ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano);
 - backup completo in JSON e ripristino;
-- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi sale o scende dal tappeto, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
+- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi entra o esce dalle barre, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
 
 Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
 

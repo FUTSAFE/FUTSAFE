@@ -20,8 +20,7 @@
   const isDemo = s => s.source === 'demo' || (s.jumps || []).some(j => j.src === 'demo');
   const pool = from => {
     const now = []; if (A.live && A.live.sets.some(s => s.reps.length)) now.push(Object.assign({}, A.liveSess(), { source: A.live.source })); if (A.js && A.js.jumps.length) now.push(A.js);
-    /* salti del tappeto non ancora confrontati con il display: le altezze possono essere sbagliate */
-    const demo = now.length ? now.some(isDemo) : false, sure = s => !!A.set.matOrd || !(s.jumps || []).some(j => j.raw); return A.sessions.filter(s => s.startedAt >= from && isDemo(s) === demo).concat(now).filter(sure);
+    const demo = now.length ? now.some(isDemo) : false; return A.sessions.filter(s => s.startedAt >= from && isDemo(s) === demo).concat(now);
   };
   /* valutazione di oggi: null se oggi non c'è ancora niente */
   A.rdToday = ath => {
@@ -71,7 +70,7 @@
     el.innerHTML = `<h2>Readiness</h2>
       <div class="ctx sel"><label class="fld"><span>Atleta</span><select id="rAth">${A.opts(A.ath, at.id)}</select></label></div>
       ${V.ex ? '<div class="note-line"><span class="tag info"><i></i>Esempio con dati simulati</span><button class="lnk" id="rExX">Torna ai tuoi dati</button></div>' : ''}
-      <div id="rTop"></div><div class="two"><div class="blk hide" id="rDev"></div><div class="blk hide" id="rNum"></div></div><div class="blk hide" id="rTr"></div><div class="blk hide" id="rInd"></div>
+      <div id="rTop"></div>${V.ex ? '' : `<p style="margin:0 0 12px">${A.dayBtn(at.id)}</p>`}<div class="two"><div class="blk hide" id="rDev"></div><div class="blk hide" id="rNum"></div></div><div class="blk hide" id="rTr"></div><div class="blk hide" id="rInd"></div>
       <div class="blk"><details id="rHow"${V.open ? ' open' : ''}><summary class="d" style="font-size:23px;font-weight:600;cursor:pointer">Come si calcola</summary>${how(o)}</details></div>`;
     $('#rAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); V.render(); }; $('#rHow').ontoggle = e => { V.open = e.target.open; };
     if ($('#rExX')) $('#rExX').onclick = () => demo(false);

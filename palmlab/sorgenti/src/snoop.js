@@ -1,5 +1,5 @@
 /* PalmLab · registrazione Bluetooth di Android (btsnoop, anche dentro lo .zip della segnalazione di bug).
-   Serve quando il tappeto si collega ma non manda dati: dal traffico di FightTech si ricavano il ricevitore a cui si collega,
+   Serve quando le barre si collegano ma non mandano dati: dal traffico di FightTech si ricavano il ricevitore a cui si collega,
    il canale e i comandi che gli manda. È lo stesso metodo con cui è stato ricavato il protocollo dell'encoder. Tutto in locale. */
 (function (G) {
   'use strict';

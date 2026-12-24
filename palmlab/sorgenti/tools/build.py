@@ -24,7 +24,7 @@ page = page.replace('</head>', f'<style>{faces}{css}</style>\n<script>{head}</sc
 for f in ICONS: shutil.copy(R/'icon'/'out'/f, OUT/f)
 shutil.copy(SRC/'fonts'/'OFL.txt', OUT/'OFL-Teko.txt'); shutil.copy(SRC/'LEGGIMI.md', OUT/'LEGGIMI.md')
 ico = lambda f, s, p: {"src": f, "sizes": f"{s}x{s}", "type": "image/png", "purpose": p}
-man = {"name": "PalmLab", "short_name": "PalmLab", "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01.", "lang": "it", "dir": "ltr", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#000000", "theme_color": "#000000", "categories": ["sports", "fitness"], "launch_handler": {"client_mode": ["focus-existing", "auto"]},
+man = {"name": "PalmLab", "short_name": "PalmLab", "description": "Velocità del bilanciere con l'encoder Queling VBT01 e test di salto con le barre a infrarossi Queling GT01.", "lang": "it", "dir": "ltr", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#000000", "theme_color": "#000000", "categories": ["sports", "fitness"], "launch_handler": {"client_mode": ["focus-existing", "auto"]},
        "icons": [ico('palmlab-192.png', 192, 'any'), ico('palmlab-512.png', 512, 'any'), ico('palmlab-maskable-512.png', 512, 'maskable')],
        "shortcuts": [{"name": n, "url": './#' + h, "icons": [ico('palmlab-192.png', 192, 'any')]} for n, h in (('Live', 'live'), ('Salti', 'jump'), ('Readiness', 'ready'), ('Storico', 'history'))]}
 (OUT/'manifest.webmanifest').write_text(json.dumps(man, ensure_ascii=False, indent=1))

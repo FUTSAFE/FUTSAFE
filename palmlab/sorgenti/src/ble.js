@@ -67,7 +67,7 @@
     get key() { return this.dev && this.dev.id || this.name; }
     static ok() { return typeof navigator !== 'undefined' && !!navigator.bluetooth; }
     emit(type, detail) { if (type === 'state') this.state = detail; this.dispatchEvent(new CustomEvent(type, { detail })); }
-    /* cosa mostrare nel selettore di Chrome; per il tappeto si toglie l'encoder, che ha lo stesso prefisso */
+    /* cosa mostrare nel selettore di Chrome; per le barre si toglie l'encoder, che ha lo stesso prefisso */
     static opts(role, all) {
       if (all) return { acceptAllDevices: true, optionalServices: optSvcs() };
       if (role === 'encoder') return { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: optSvcs() };
@@ -206,8 +206,8 @@
   }
   PL.QDevice = QDevice;
 
-  /* Il tappeto GT01 è fatto di un trasmettitore, un ricevitore principale e uno o più secondari (scheda del produttore). Sul sensore
-     provato si vede in Bluetooth solo il principale (VBTJUMP-0299), che manda i risultati. Se un altro modello ne mostrasse di più, MatSet tiene collegati più ricevitori e per il resto dell'app si comporta come un tappeto solo; ogni pacchetto dice da chi arriva. */
+  /* Le barre GT01 è fatto di un trasmettitore, un ricevitore principale e uno o più secondari (scheda del produttore). Sul sensore
+     provato si vede in Bluetooth solo il principale (VBTJUMP-0299), che manda i risultati. Se un altro modello ne mostrasse di più, MatSet tiene collegati più ricevitori e per il resto dell'app si comportano come un sensore solo; ogni pacchetto dice da chi arriva. */
   class MatSet extends EventTarget {
     constructor() { super(); this.units = []; this.state = 'off'; }
     get on() { return this.units.filter(u => u.state === 'on'); }

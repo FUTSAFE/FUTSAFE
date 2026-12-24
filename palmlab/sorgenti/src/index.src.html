@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <title>PalmLab</title>
-<meta name="description" content="PalmLab: velocità del bilanciere con l'encoder Queling VBT01 e test di salto con il tappeto Queling GT01, per Chrome.">
+<meta name="description" content="PalmLab: velocità del bilanciere con l'encoder Queling VBT01 e test di salto con le barre a infrarossi Queling GT01, per Chrome.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="palmlab-48.png">
@@ -67,7 +67,7 @@ main{grid-column:2;padding:0 max(var(--pad),env(safe-area-inset-right)) 14px var
   <h1 class="logo"><span class="mark" aria-hidden="true"></span><span class="wm">PalmLab</span></h1>
   <div class="devs">
     <button class="dv" id="dvEnc" data-act="sheet-dev" data-role="encoder"><span class="dot"></span>Encoder<small id="dvEncB"></small></button>
-    <button class="dv" id="dvMat" data-act="sheet-dev" data-role="mat"><span class="dot"></span>Tappeto<small id="dvMatB"></small></button>
+    <button class="dv" id="dvMat" data-act="sheet-dev" data-role="mat"><span class="dot"></span>Barre<small id="dvMatB"></small></button>
   </div>
 </header>
 <nav class="tabs" aria-label="Sezioni">
@@ -231,8 +231,6 @@ dialog.sheet{border:3px solid var(--ink);background:var(--bg);color:var(--ink);p
 dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 .sheet .in{padding:18px 18px 16px;overflow:auto}
 .sheet h3{font-size:30px;margin-bottom:8px}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.pick .b{white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 3px;min-height:76px}.pick b{font:600 min(34px,var(--W)*.086)/1 var(--disp)}.pick small{font:14px/1.2 var(--txt);color:var(--ink2)}@media (max-width:290px){.pick small{font-size:12px}}
-@media (max-height:520px) and (orientation:landscape){.pick{grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 0}.pick .b{min-height:56px;padding:5px 3px;gap:2px}.pick b{font-size:28px}}
 .sheet .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:14px}
 .toast{position:fixed;left:50%;bottom:86px;width:max-content;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:11px 15px;font:500 18px/1.2 var(--disp);max-width:calc(100% - 24px)}
 @media (min-width:1000px){.toast{bottom:24px}}

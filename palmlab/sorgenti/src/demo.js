@@ -1,4 +1,4 @@
-/* PalmLab · dati simulati per la demo e per i test (flusso encoder realistico, salti con l'encoder, tappeto). */
+/* PalmLab · dati simulati per la demo e per i test (flusso encoder realistico, salti con l'encoder, barre). */
 (function (G) {
   'use strict';
   const PL = G.PL, DT = PL.DT, g = PL.g;
@@ -129,7 +129,7 @@
     }
     return out;
   };
-  /* tappeto: formato SIMULATO, solo per la demo e per provare l'apprendimento del formato */
+  /* barre: formato SIMULATO, solo per la demo e per provare l'apprendimento del formato */
   D.matPacket = (tfMs, tcMs, seq) => Uint8Array.of(0x5a, 0x01, tfMs & 255, tfMs >> 8, tcMs & 255, tcMs >> 8, seq & 255);
   D.matMap = { type: 0x5a, len: 7, main: { o: 2, d: 'u16le', scale: 1, kind: 'tf' }, tc: { o: 4, d: 'u16le', scale: 1, kind: 'tc' } };
   D.rnd = rn;
