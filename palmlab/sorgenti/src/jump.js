@@ -272,6 +272,15 @@
   J.GT = { fc: [0, 0, 'volo e contatto', 0], cf: [1, 0, 'contatto e volo', -1], hc: [0, 1e4, 'altezza e contatto', -1.7], ch: [1, 1e4, 'contatto e altezza', -2.6], mc: [0, 1e3, 'altezza in mm e contatto', -2], cm: [1, 1e3, 'contatto e altezza in mm', -2.6] };
   /* ord: una delle letture, oppure un formato appreso */
   J.gtRead = (q, ord) => { if (ord.main) return J.decodeMat(gtBytes(q), ord); const [i, k] = J.GT[ord], tf = k ? J.tfFromH(q[i] / k) : q[i] / 1000; return tf >= 0.08 && tf <= 1.5 ? { tf, tc: q[1 - i] / 1000 } : null; };
+  /* Il tappeto manda i due tempi, non l'altezza: in un'esportazione vera di FightTech (211 salti) l'altezza è sempre 9,8·t²/8 troncata al decimo,
+     più 6 cm nella colonna totale, quindi il dato di partenza è il volo in ms. Resta da capire solo quale dei due numeri è il volo */
+  J.GTT = ['fc', 'cf'];
+  /* voli abituali dell'atleta, in ms: mediana ± 18% (in altezza da −33% a +39%); null con meno di sei salti */
+  J.flights = tfs => { if (tfs.length < 6) return null; const m = S.median(tfs) * 1000; return [0.82 * m, 1.18 * m]; };
+  /* quale dei due numeri sembra un volo dell'atleta? null se nessuno o tutti e due */
+  J.gtVote = (q, rg) => { const a = q[0] >= rg[0] && q[0] <= rg[1], b = q[1] >= rg[0] && q[1] <= rg[1]; return a === b ? null : a ? 'fc' : 'cf'; };
+  /* deciso quando una lettura è avanti di due salti */
+  J.gtWin = v => { const d = v ? (v.fc || 0) - (v.cf || 0) : 0; return d >= 2 ? 'fc' : d <= -2 ? 'cf' : null; };
   /* ln della verosimiglianza di una lettura: volo umano intorno a 480 ± 130 ms, oppure (15%) qualcuno sceso e risalito dopo almeno mezzo secondo; contatto da 50 ms in su, ogni ordine di grandezza uguale */
   J.gtLike = (q, ord) => {
     const [i, k] = J.GT[ord], v = Math.max(1, q[i]), c = Math.max(1, q[1 - i]), t = k ? J.tfFromH(v / k) * 1000 : v;

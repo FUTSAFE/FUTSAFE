@@ -169,7 +169,9 @@ In **Storico** apri la seduta: c'è **modifica** accanto a ogni serie della tabe
 
 In **Salti › Tappeto GT01** premi **Collega tappeto** e scegli **VBTJUMP** seguito dal numero del tuo tappeto: è il ricevitore con il display, l'unico da collegare. Chiudi FightTech prima di iniziare: il tappeto accetta un solo collegamento. Se si scollega basta **Ricollega**.
 
-Il risultato compare quando atterri. A ogni salto il tappeto manda due numeri, il salto e il contatto, senza dire quale dei due è il salto né se è un tempo di volo o un'altezza: al primo salto PalmLab mostra le altezze possibili e tu tocchi quella uguale al display. Serve una volta sola; se i valori non tornano, **Altezza diversa dal display?** riapre la domanda e corregge anche i salti già salvati.
+Il risultato compare quando atterri. A ogni salto il tappeto manda due tempi, volo e contatto, senza dire quale è l'uno e quale l'altro. Se hai già uno storico di salti, anche importato da FightTech, PalmLab lo capisce da solo in un paio di salti: il volo è il numero che somiglia ai tuoi. Senza storico mostra le altezze possibili e tu tocchi quella uguale al display, una volta sola. Se i valori non tornano, **Altezza diversa dal display?** riapre la domanda e corregge anche i salti già salvati.
+
+L'altezza di PalmLab è quella di volo. FightTech nell'altezza totale aggiunge una compensazione fissa, di solito 6 cm: per avere gli stessi numeri scrivi 6 in **Altro › Salti e readiness › Compensazione punta dei piedi**. Vale per i salti nuovi e per quelli importati dopo; non cambiarla a metà, o l'andamento farà un salto che non c'è.
 
 - L'altezza viene dal tempo di volo, h = g·t²/8 (se il tappeto manda l'altezza, il tempo di volo si ricava con la stessa formula).
 - Il contatto e l'RSI compaiono in drop jump, depth jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi sul tappeto prima di saltare, quindi non si usa.

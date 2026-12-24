@@ -358,7 +358,7 @@
     $('#mFT').onchange = async e => { const f = e.target.files[0]; await M.importFT(f); e.target.value = ''; };
     $('#mWipe').onclick = async () => { if (await A.ask('Eliminare tutti i dati?', 'Sessioni, atleti, esercizi e impostazioni verranno cancellati da questo dispositivo. Fai prima un backup se ti servono.', 'Elimina tutto', true)) { await DB.clear('sessions'); await DB.clear('kv'); try { Object.keys(localStorage).filter(k => k.startsWith('palmlab.')).forEach(k => localStorage.removeItem(k)); } catch (er) { } location.reload(); } };
     $('#mLogX').onclick = () => A.act['log-export']();
-    if ($('#mMapX')) $('#mMapX').onclick = () => { s.matMap = s.matOrd = s.matCand = s.matEv = null; A.save(); M.render(); A.toast('Formato del tappeto dimenticato'); };
+    if ($('#mMapX')) $('#mMapX').onclick = () => { s.matMap = s.matOrd = s.matCand = s.matEv = s.matOwn = null; A.save(); M.render(); A.toast('Formato del tappeto dimenticato'); };
     if ($('#mStX')) $('#mStX').onclick = () => { s.matStart = null; s.matRec = null; A.save(); A.applyMat(); M.render(); A.toast('Comandi di avvio dimenticati: ricollega il tappeto'); };
     $('#mUuidGo').onclick = () => { const r = PL.parseUuids($('#mUuid').value); if (r.bad.length) { A.toast('UUID non valido o non ammesso da Chrome: ' + r.bad.join(', ')); return; } s.btExtra = r.ok.join(', '); A.save(); A.applyMat(); A.toast(r.ok.length ? 'Salvato: ricollega il tappeto' : 'Nessun servizio aggiuntivo'); };
     $('#mHexGo').onclick = async () => { const v = $('#mHex').value.trim(); if (!/^[0-9a-f\s]+$/i.test(v)) { A.toast('Solo cifre esadecimali, per esempio 20 oppure 30'); return; } const ok = await A.mat.sendHex(v); A.toast(ok ? 'Inviato' : 'Tappeto non collegato o comando rifiutato'); };
@@ -481,16 +481,16 @@
   /* salti di FightTech: a chi vanno, e che test sono gli esercizi con un nome che non dice niente */
   M.askJumps = sets => {
     const names = [...new Set(sets.map(x => x.name))], drills = [...new Set(sets.map(x => x.drill))], cnt = f => sets.filter(f).reduce((a, x) => a + x.jumps.length, 0), slug = x => x.trim().toLowerCase();
-    const days = new Set(sets.map(x => U.dayKey(x.t))).size, own = n => A.ath.find(a => slug(a.name) === slug(n)), T = Object.entries(J.TESTS).map(([k, t]) => [k, t.name]);
+    const off = S.median(sets.map(x => x.off).filter(U.isNum)), days = new Set(sets.map(x => U.dayKey(x.t))).size, own = n => A.ath.find(a => slug(a.name) === slug(n)), T = Object.entries(J.TESTS).map(([k, t]) => [k, t.name]);
     A.sheet(`<h3>Importa i salti da FightTech</h3><p>${cnt(() => true)} salti in ${days} giornate, dal ${U.date(S.min(sets.map(x => x.t)))} al ${U.date(S.max(sets.map(x => x.t)))}.</p>
       <div class="form" style="grid-template-columns:1fr">${names.map((n, i) => `<label class="fld"><span>${n ? esc(n) + ' in FightTech' : 'Senza nome'}: assegna a</span><select data-n="${i}">${(own(n) || !n ? '' : `<option value="+">Nuovo atleta: ${esc(n)}</option>`) + opts(A.ath, (own(n) || (names.length === 1 ? A.athlete() : {})).id)}</select></label>`).join('')}
       ${drills.map((d, i) => `<label class="fld"><span>${esc(d)} (${cnt(x => x.drill === d)} salti)</span><select data-d="${i}"><option value="">Non importare</option>${T.map(([k, t]) => `<option value="${k}"${J.testOf(d) === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
-      <p class="hint">L’altezza si ricava dal tempo di volo${A.set.jump.off ? `, più la tua compensazione di ${U.n(A.set.jump.off, 1)} cm` : '; quella totale di FightTech ha in più la sua compensazione, di solito 6 cm'}. I salti già importati non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
+      <p class="hint">L’altezza si ricava dal tempo di volo${A.set.jump.off ? `, più la tua compensazione di ${U.n(A.set.jump.off, 1)} cm` : off > 0 ? `; quella totale di FightTech ha in più ${U.n(off, 1)} cm di compensazione, che qui non si contano` : ''}. I salti già importati non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
       el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
       el.querySelector('[data-x="1"]').onclick = async () => {
         const who = names.map((n, i) => el.querySelector(`[data-n="${i}"]`).value), tests = drills.map((d, i) => el.querySelector(`[data-d="${i}"]`).value); A.closeSheet();
         try {
-          who.forEach((v, i) => { if (v === '+') { const a = { id: U.uid(), name: names[i], mass: 75 }; A.ath.push(a); who[i] = a.id; } }); A.save();
+          if (off > 0) A.set.ftOff = off; who.forEach((v, i) => { if (v === '+') { const a = { id: U.uid(), name: names[i], mass: 75 }; A.ath.push(a); who[i] = a.id; } }); A.save();
           const r = await M.doJumps(sets, n => who[names.indexOf(n)], d => tests[drills.indexOf(d)]);
           A.toast([r.added ? `Importati ${r.added} salti` : 'Nessun salto nuovo: erano già nello storico', r.odd ? `${r.odd} fuori scala, segnati come esclusi` : '', r.gone ? `tolte ${r.gone} serie lette male` : ''].filter(Boolean).join('; '), 7000);
           if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render();

@@ -7,6 +7,7 @@ const rows = [H, ...set('2026-08-03 15:56', 'Anna', 'Squat jump', 1, [440, 459, 
 const S = PL.parseFightTechJumps(rows); ok(S.length === 4 && S.map(s => s.jumps.length).join() === '4,3,3,1', 'quattro serie, undici salti');
 ok(new Date(S[0].t).getDate() === 3 && new Date(S[0].t).getHours() === 15 && S[2].t > S[1].t && S[3].name === 'Luca' && S[3].load === 10 && S[3].set === 5, 'data, ora, atleta, carico e numero di serie');
 ok(Math.abs(S[0].jumps[1].tf - 0.459) < 1e-9 && Math.abs(J.hFromTf(S[0].jumps[1].tf) * 100 - 25.8) < 0.1, 'altezza dal tempo di volo: 25,8 cm, senza i 6 di compensazione');
+ok(S.every(s => s.off === 6), 'compensazione di FightTech letta dal file: 6 cm');
 ok(PL.parseFightTechJumps([['Titolo', 'x'], ...rows.slice(1)]).length === 4, 'si riconosce anche con altri titoli');
 const T = { 'Squat jump': 'SJ', 'Counter movement jump': 'CMJ', 'Countermovement Jump': 'CMJ', 'Salto contromovimento': 'CMJ', 'Salto con contromovimento': 'CMJ', 'Drop jump': 'DJ', 'Depth jump': 'DEP', 'Abalakov': 'ABK', 'Continuous jump': 'RJ', 'RJT 10/5': 'RJT', 'Allenamento libero': null, 'Back squat': null };
 ok(Object.entries(T).every(([n, t]) => J.testOf(n) === t), 'nomi dei test, in italiano e in inglese; «Allenamento libero» si chiede');

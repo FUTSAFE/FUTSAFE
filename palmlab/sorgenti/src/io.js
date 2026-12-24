@@ -220,8 +220,8 @@
      Stesso foglio «All», altre colonne: data, nome, durata, esercizio, carico («0KG»), serie, salti previsti, altezza totale, altezza di volo, potenza, forza,
      contatto, tempo di volo, RSI, rigidità. Una riga per salto; la prima di ogni serie porta anche l'intestazione.
      Si riconosce dai numeri e non dai titoli, che cambiano con la lingua: solo qui, a 4 e 8 colonne dal carico, altezza = g·t²/8.
-     L'altezza totale ha in più la compensazione di FightTech (di serie 6 cm): si parte dal tempo di volo, come per i salti fatti con PalmLab.
-     Restituisce null se il file non è di salti, altrimenti [{ t, name, drill, set, load, jumps: [{ tf, tc }] }] (secondi) */
+     off: centimetri che FightTech aggiunge. L'altezza totale ha in più la compensazione di FightTech (di serie 6 cm): si parte dal tempo di volo, come per i salti fatti con PalmLab.
+     Restituisce null se il file non è di salti, altrimenti [{ t, name, drill, set, load, off, jumps: [{ tf, tc }] }] (secondi) */
   PL.parseFightTechJumps = rows => {
     const isKg = v => typeof v === 'string' && KG.test(v), cols = [...new Set(rows.flatMap(r => r.map((v, c) => isKg(v) ? c : -1)))].filter(c => c >= 0).sort((a, b) => a - b);
     for (const L of cols) {
@@ -229,8 +229,8 @@
       if (good < 1 || good < q.length * 0.9 || q.length < rows.filter(r => isKg(r[L])).length * 0.8) continue;
       const out = []; let cur = null;
       for (const r of rows) {
-        if (isKg(r[L])) { const t = toDate(r[L - 4]); cur = { t: isFinite(t) ? t : cur ? cur.t : NaN, name: String(r[L - 3] == null ? '' : r[L - 3]).trim(), drill: String(r[L - 1] == null ? '' : r[L - 1]).trim() || 'Senza nome', set: num(r[L + 1]), load: num(r[L]) || 0, jumps: [] }; if (isFinite(cur.t)) out.push(cur); }
-        const tf = num(r[L + 8]), tc = num(r[L + 7]); if (cur && tf > 40 && tf < 2000) cur.jumps.push({ tf: tf / 1000, tc: tc > 0 ? tc / 1000 : NaN });
+        if (isKg(r[L])) { const t = toDate(r[L - 4]); cur = { t: isFinite(t) ? t : cur ? cur.t : NaN, name: String(r[L - 3] == null ? '' : r[L - 3]).trim(), drill: String(r[L - 1] == null ? '' : r[L - 1]).trim() || 'Senza nome', set: num(r[L + 1]), load: num(r[L]) || 0, off: NaN, jumps: [] }; if (isFinite(cur.t)) out.push(cur); }
+        const tf = num(r[L + 8]), tc = num(r[L + 7]); if (cur && tf > 40 && tf < 2000) { const d = num(r[L + 3]) - num(r[L + 4]); if (isFinite(d) && !isFinite(cur.off)) cur.off = Math.round(d * 10) / 10; } if (cur && tf > 40 && tf < 2000) cur.jumps.push({ tf: tf / 1000, tc: tc > 0 ? tc / 1000 : NaN });
       }
       const res = out.filter(s => s.jumps.length); if (!res.length) throw new Error('nei salti di FightTech non trovo le date'); return res;
     }

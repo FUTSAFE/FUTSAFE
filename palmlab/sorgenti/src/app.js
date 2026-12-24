@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.6', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.6.1', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -30,7 +30,7 @@
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
+    matMap: null, matOrd: null, matCand: null, matEv: null, matOwn: null, ftOff: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
@@ -374,8 +374,14 @@
   A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: r.tc, cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot });
   /* ---------- GT01: due numeri per salto, il display dice come leggerli (vedi J.gt01) ---------- */
   A.gtLast = null; A.gtLater = false; A.gtNo = 0;
-  A.gtRank = () => J.gtRank(A.set.matEv, A.set.matCand);
-  A.gtOrd = () => A.set.matOrd || A.gtRank()[0];
+  A.gtRank = () => J.gtRank(A.set.matEv, A.set.matCand || J.GTT);
+  A.gtOrd = () => { const v = A.set.matOwn; return A.set.matOrd || (v && v.fc !== v.cf ? v.fc > v.cf ? 'fc' : 'cf' : A.gtRank()[0]); };
+  /* voli già noti dell'atleta: stesso test o, per i salti da fermo, CMJ, SJ e Abalakov insieme. Quelli del tappeto non ancora confermati non contano */
+  A.gtFlights = () => {
+    const t = A.set.jump.test, id = A.js && A.js.athleteId || A.set.athleteId, still = ['CMJ', 'SJ', 'ABK'], js = A.sessions.filter(s => s.type === 'jump' && s.athleteId === id && s.source !== 'demo').sort((a, b) => b.startedAt - a.startedAt).slice(0, 40).flatMap(s => s.jumps.filter(j => !j.excl && !j.raw && !(j.load > 0) && j.tf > 0));
+    return J.flights(js.filter(j => j.test === t).map(j => j.tf)) || (still.includes(t) ? J.flights(js.filter(j => still.includes(j.test)).map(j => j.tf)) : null);
+  };
+  let gtTry = 0;
   const gtId = ord => ord.main ? ['map', ord.main.o, ord.main.kind, ord.main.scale].join('|') : ord;
   /* riempie il salto dai due numeri grezzi; false se con questa lettura non può essere un salto */
   A.gtFill = (j, ord) => {
@@ -400,18 +406,21 @@
     if (all) for (const s of A.sessions.filter(s => s.type === 'jump' && need(s))) { fix(s); try { A.addSession(await DB.saveSession(s)); } catch (e) { A.toast('Una seduta in archivio non è stata aggiornata: ' + (e && e.message || e), 5000); } }
   };
   A.gtJump = q => {
+    let own = null;
     if (!A.set.matOrd) {
-      const was = A.gtOrd(); A.set.matEv = J.gtLearn(A.set.matEv, q, A.gtLast ? Date.now() - A.gtLast.t : 0); A.save(); if (A.gtOrd() !== was) A.gtRedo(A.gtOrd());
+      const was = A.gtOrd(), rg = A.gtFlights(), v = rg && J.gtVote(q, rg); if (v) { const o = A.set.matOwn || { fc: 0, cf: 0 }; o[v]++; A.set.matOwn = o; own = J.gtWin(o); } gtTry = rg ? gtTry + 1 : 99;
+      A.set.matEv = J.gtLearn(A.set.matEv, q, A.gtLast ? Date.now() - A.gtLast.t : 0); A.save(); if (A.gtOrd() !== was) A.gtRedo(A.gtOrd());
     }
     const j = { src: 'mat', raw: q, t: Date.now(), test: A.set.jump.test }, good = A.gtFill(j, A.gtOrd());
     A.gtLast = { q, t: j.t, ok: good };
     if (good) A.addJump(j); else A.views.jump.refresh();
-    A.gtAsk();
+    /* con uno storico si decide da soli; si chiede il display solo se dopo quattro salti non è ancora chiaro */
+    if (own) { A.closeSheet(); A.gtSet([own], 'Tappeto pronto: riconosciuto dai tuoi salti precedenti'); } else if (A.set.matOrd || gtTry > 4) A.gtAsk();
   };
   /* like: letture che danno la stessa altezza di quella scelta; se ce n'è più di una decide il salto dopo */
-  A.gtSet = async like => {
+  A.gtSet = async (like, say) => {
     const o = like[0], sure = like.length < 2; A.set.matOrd = sure ? o : null; A.set.matCand = sure ? null : like; A.set.matEv = sure ? null : { n: 1, p: { [o]: 12 }, s: {} }; A.save();
-    await A.gtRedo(o, sure); A.toast(sure ? 'Tappeto pronto' : 'Quasi pronto: te lo richiedo al prossimo salto', sure ? undefined : 4000); A.views.jump.refresh(); A.views.jump.reveal(true);
+    await A.gtRedo(o, sure); A.toast(sure ? say || 'Tappeto pronto' : 'Quasi pronto: te lo richiedo al prossimo salto', sure ? undefined : 4000); A.views.jump.refresh(); A.views.jump.reveal(true);
   };
   /* domanda unica: quale altezza segna il display? Se nel frattempo arriva un altro salto i valori si aggiornano, ognuno al suo posto */
   let shown = null; /* pacchetto di cui si vedono le altezze nella domanda */
@@ -419,7 +428,7 @@
     const L0 = A.gtLast; if (!L0 || A.learn.on || (A.set.matOrd && !again)) return;
     if (again && A.set.matCand) { A.set.matCand = null; A.save(); }
     const box = $('#gtPick'), open = $('#sheet').open, P = J.gtPicks(L0.q, A.gtRank()); if (open && box && !L0.ok) return;
-    const btn = p => `<button class="b" id="gt${p.o[0]}" data-o="${p.o[0]}"><b>${U.n(p.h, 1)} cm</b><small>volo ${U.int(p.tf)} ms</small></button>`;
+    const btn = p => `<button class="b" id="gt${p.o[0]}" data-o="${p.o[0]}"><b>${U.n(p.h, 1)} cm</b><small>volo ${U.int(p.tf)} ms</small><small>con ${A.fmt.kg(A.set.ftOff || 6)} cm in più: ${U.n(p.h + (A.set.ftOff || 6), 1)}</small></button>`;
     if (open && box) {
       shown = L0.q; const ord = [...box.children].map(x => x.dataset.o), at = o => P.find(p => p.o.includes(o)), old = ord.map(at), more = P.filter(p => !old.includes(p));
       box.innerHTML = ord.map((o, i) => old[i] && old.indexOf(old[i]) === i ? btn(old[i]) : `<button class="b" data-o="${o}" disabled><b>–</b></button>`).join('') + more.map(btn).join(''); return;
@@ -427,7 +436,7 @@
     if (again && !P.length) { A.toast('Fai un salto e riprova'); return; }
     /* altezze quasi uguali non si distinguono: si aspetta il salto dopo */
     if (!again && (open || A.route !== 'jump' || A.gtLater || !L0.ok || !J.gtSplit(P))) return;
-    shown = L0.q; A.sheet(`<h3>Quale altezza segna il display?</h3><p>Tocca quella uguale: serve una volta sola, poi i salti escono da soli.</p>
+    shown = L0.q; A.sheet(`<h3>Quale altezza segna il display?</h3><p>Tocca quella uguale: serve una volta sola. Se il display somma la compensazione di FightTech, vale il numero sotto.</p>
       <div class="pick" id="gtPick">${P.map(btn).join('')}</div>
       <div class="foot"><button class="lnk" data-x="no">Nessuna di queste</button><button class="lnk" data-x="later">Più tardi</button></div>`, el => {
       $('#gtPick').onclick = e => { const b = e.target.closest('[data-o]'); if (!b || b.disabled) return; const all = J.gtPicks(shown, A.gtRank()), me = all.find(p => p.o.includes(b.dataset.o)); if (!me) return; A.closeSheet(); A.gtSet(J.gtLeft(all, me)); };
@@ -858,7 +867,7 @@
     if (!on) {
 const rec = A.set.matRec, was = map && map.name;
       const who = rec ? `Nella lista di Chrome scegli <b>${esc(rec.name)}</b>: è il ricevitore a cui si collega FightTech.` : was ? `Nella lista di Chrome scegli <b>${esc(was)}</b>: l’ultima volta i risultati arrivavano da lì.` : 'Nella lista di Chrome scegli <b>VBTJUMP</b> seguito dal numero del tuo tappeto: è il ricevitore con il display, l’unico da collegare.';
-      el.innerHTML = `<div class="empty"><p class="t">Collega il tappeto</p><p>Accendi il GT01 e chiudi FightTech. ${who}</p>${map || A.set.matOrd ? '' : '<p>Al primo salto ti chiedo quale altezza segna il display, una volta sola.</p>'}<div class="row">${A.connectBtns('mat')}<button class="b" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button><button class="b" data-act="demo" data-kind="mat">Tappeto simulato</button></div></div>`;
+      el.innerHTML = `<div class="empty"><p class="t">Collega il tappeto</p><p>Accendi il GT01 e chiudi FightTech. ${who}</p>${map || A.set.matOrd ? '' : A.gtFlights() ? '<p>Le altezze le riconosco da solo in un paio di salti, confrontandole con i tuoi precedenti.</p>' : '<p>Al primo salto ti chiedo quale altezza segna il display, una volta sola.</p>'}<div class="row">${A.connectBtns('mat')}<button class="b" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button><button class="b" data-act="demo" data-kind="mat">Tappeto simulato</button></div></div>`;
       return;
     }
     /* finché non arriva un salto il riquadro del collegamento sta in alto; poi scende in fondo e lascia il posto al risultato */

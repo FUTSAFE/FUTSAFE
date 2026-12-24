@@ -54,5 +54,10 @@ for (const o in J.GT) for (const refc of [false, true]) {
 }
 ok(J.gtFromMap(null) === null && J.gtFromMap({ type: 0x5a, len: 7, main: { o: 2, d: 'u16le', scale: 1, kind: 'tf' } }) === null && J.gtFromMap({ type: 0x10, len: 5, main: { o: 1, d: 'u16le', scale: 2, kind: 'tf' } }) === null, 'formati diversi: restano quelli appresi');
 { const m = { type: 0x10, len: 5, main: { o: 1, d: 'u16le', scale: 2, kind: 'tf' } }; ok(near(J.gtRead([1000, 700], m).tf, 0.5, 1e-9), 'i salti grezzi si rileggono anche con un formato appreso'); }
+/* con uno storico di salti si decide da soli quale numero è il volo */
+{ const hist = Array.from({ length: 30 }, () => rnd(430, 480) / 1000), rg = J.flights(hist); ok(rg[0] > 360 && rg[0] < 385 && rg[1] > 525 && rg[1] < 550 && J.flights(hist.slice(0, 5)) === null, `voli abituali: da ${rg[0].toFixed(0)} a ${rg[1].toFixed(0)} ms; con cinque salti è presto`);
+  ok(J.gtVote([450, 1600], rg) === 'fc' && J.gtVote([1600, 450], rg) === 'cf' && J.gtVote([450, 480], rg) === null && J.gtVote([110, 2000], rg) === null, 'un salto vota solo se uno solo dei due numeri somiglia a un volo');
+  let wrong = 0, open = 0, tot = 0, N = 3000; for (const o of J.GTT) for (let k = 0; k < N; k++) { let v = { fc: 0, cf: 0 }, w = null, n = 0; while (!w && n < 8) { const f = rnd(0, 1) < 0.08 ? rnd(80, 300) : rnd(420, 490), c = rnd(0, 1) < 0.5 ? rnd(40, 400) : rnd(400, 3000), q = o === 'fc' ? [f, c] : [c, f], x = J.gtVote(q, rg); if (x) v[x]++; w = J.gtWin(v); n++; } tot += n; if (!w) open++; else if (w !== o) wrong++; }
+  ok(wrong / (2 * N) < 0.003 && open / (2 * N) < 0.005, `6000 inizi simulati, con l’8% di falsi salti: lettura sbagliata ${wrong} volte, ancora aperta dopo otto salti ${open}, in media ${(tot / 2 / N).toFixed(1)} salti`); }
 { const q = [824, 1428]; console.log('     foto 1, dalla più plausibile: ' + J.gtRank(J.gtLearn(null, q)).map(o => `${J.GT[o][2]} ${cm(q, o).toFixed(1)} cm`).join(' | ')); }
 console.log(bad ? bad + ' TEST FALLITI' : 'TUTTI I TEST SUPERATI');
