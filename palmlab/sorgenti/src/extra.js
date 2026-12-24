@@ -43,11 +43,11 @@
   };
 
   /* profilo carico-velocità recente (90 giorni + sessione in corso) */
-  X.recentProfile = (exId, athId) => {
+  X.recentProfile = (exId, athId, rg) => {
     const t0 = Date.now() - 90 * DAY, ex = A.exercise(exId);
     let src = A.sessions.filter(s => isVbt(s) && s.startedAt >= t0);
     if (A.live) src = src.concat([A.liveSess()]);
-    const pts = lvOf(src, ex, athId);
+    const pts = lvOf(src, ex, athId, rg);
     return { lv: PL.lvProfile(pts, ex.mvt), pts };
   };
   const roundLoad = l => Math.round(l / (A.set.step || 2.5)) * (A.set.step || 2.5);
@@ -55,61 +55,80 @@
   /* ---------- 1RM stimato ----------
      Il calcolo è in vbt.js (PL.oneRM); qui si scelgono i dati: la seduta, i 90 giorni prima, i punti esclusi a mano. */
   const exOf = id => A.ex.find(e => e.id === id);
-  const lvOf = (src, ex, athId) => PL.lvPoints(src, { exerciseId: ex.id, athleteId: athId, metric: A.set.metric, off: A.set.lvOff });
-  const setsOf = (src, exId, athId) => src.flatMap(s => (s.sets || []).filter(x => x.exerciseId === exId && x.athleteId === athId && x.reps.length));
+  const lvOf = (src, ex, athId, rg) => PL.lvPoints(src, { exerciseId: ex.id, athleteId: athId, metric: A.set.metric, off: A.set.lvOff, rom: rg });
+  const setsOf = (src, exId, athId, rg) => src.flatMap(s => (s.sets || []).filter(x => x.exerciseId === exId && x.athleteId === athId && x.reps.length && PL.inRom(x, rg)));
+  /* ---------- ROM ----------
+     Ogni 1RM vale per una corsa del bilanciere. Le classi sono ogni 100 mm (o 50): «500 mm» = da 450 a 549.
+     Per una serie o una seduta si prende invece la sua ROM ± mezzo passo, così una serie da 548 e una da 552 mm non finiscono divise */
+  const half = () => (A.set.romStep === 50 ? 50 : 100) / 2, rkey = rg => rg ? rg.a + '-' + rg.b : '';
+  X.romAt = r => { if (!(r > 0)) return null; const c = Math.round(r / 10) * 10; return { a: c - half(), b: c + half(), r: c }; };
+  X.romClass = c => ({ a: c - half(), b: c + half(), r: c });
+  /* classi presenti, dalla più lunga: { c, n: serie, med: ROM mediana } */
+  X.roms = sets => {
+    const m = new Map(), st = half() * 2; for (const x of sets) { const r = PL.setRom(x); if (!(r > 0)) continue; const c = Math.floor(r / st + 0.5) * st; if (!m.has(c)) m.set(c, []); m.get(c).push(r); }
+    return [...m].map(([c, v]) => ({ c, n: v.length, med: S.median(v) })).sort((a, b) => b.c - a.c);
+  };
+  /* ROM principale di un gruppo di serie: dove ce ne sono di più */
+  X.mainRom = sets => {
+    const rs = sets.map(x => PL.setRom(x)).filter(r => r > 0); if (!rs.length) return null; const h = half(); let best = null;
+    for (const r of new Set(rs.map(x => Math.round(x / 10) * 10))) { const q = rs.filter(x => x >= r - h && x < r + h), d = Math.abs(S.median(q) - r); if (!best || q.length > best.n || (q.length === best.n && (d < best.d || (d === best.d && r > best.r)))) best = { n: q.length, r, d }; }
+    return X.romAt(best.r);
+  };
+  X.romTxt = rg => rg ? 'ROM ' + U.int(rg.r) + ' mm' : '';
   const before = s => A.sessions.filter(q => isVbt(q) && q.id !== s.id && q.startedAt < s.startedAt && q.startedAt >= s.startedAt - 90 * DAY);
   /* trazioni e simili: si solleva tutto il corpo, il carico è la zavorra */
   const whole = ex => (ex.bw || 0) >= 90;
   const bodyOf = (ex, sets) => whole(ex) && sets.length ? sets[sets.length - 1].bodyMass || 0 : 0;
   /* calo di velocità nella serie: come si legge per un esercizio, e la serie più informativa di ogni seduta (D.pick in drop.js) */
   X.dropOpt = ex => ({ metric: A.set.metric, exclPartial: A.set.exclPartial, vFail: A.vFail(ex.id), eq: ex.eq || null, body: s => whole(ex) ? s.bodyMass || 0 : 0 });
-  X.drops = (ex, athId, src) => {
+  X.drops = (ex, athId, src, rg) => {
     const o = X.dropOpt(ex); if (!(o.vFail > 0)) return [];
-    const key = ['dp', ex.id, athId, o.metric, o.exclPartial, o.vFail, o.eq, whole(ex)].join('|');
-    return src.map(s => { const c = PL.cached(s, key, () => PL.D.pick(setsOf([s], ex.id, athId), o)); return c && { s, t: s.startedAt, c }; }).filter(Boolean).sort((p, q) => p.t - q.t);
+    const key = ['dp', ex.id, athId, o.metric, o.exclPartial, o.vFail, o.eq, whole(ex), rkey(rg)].join('|');
+    return src.map(s => { const c = PL.cached(s, key, () => PL.D.pick(setsOf([s], ex.id, athId, rg), o)); return c && { s, t: s.startedAt, c }; }).filter(Boolean).sort((p, q) => p.t - q.t);
   };
-  X.dropOne = (ex, athId, src) => {
-    const all = X.drops(ex, athId, src), ok = all.filter(d => PL.D.good(d.c)), cs = (ok.length ? ok : all.slice(-1)).map(d => d.c); if (!cs.length) return null;
+  X.dropOne = (ex, athId, src, rg) => {
+    const all = X.drops(ex, athId, src, rg), ok = all.filter(d => PL.D.good(d.c)), cs = (ok.length ? ok : all.slice(-1)).map(d => d.c); if (!cs.length) return null;
     const r = PL.D.mean(cs, 1), c = cs[cs.length - 1], B = c.q.body;
     return { kg: r.kg, se: (r.hi - r.lo) / 2, load: c.set.load, reps: c.d.n, N: c.d.N, n: cs.length, rel: (c.set.load + B) / (r.kg + B), good: ok.length > 0 };
   };
-  X.estimate = (ex, athId, src, prev, pts) => {
-    const sets = setsOf(src, ex.id, athId);
-    return PL.oneRM({ mvt: ex.mvt, eq: ex.eq, metric: A.set.metric, pts: pts || lvOf(src, ex, athId), sets, hist: prev && prev.length ? PL.lvProfile(lvOf(prev, ex, athId), ex.mvt) : null, body: bodyOf(ex, sets), drop: X.dropOne(ex, athId, src) });
+  X.floorOf = (ex, sets) => PL.D.floor(sets, X.dropOpt(ex));
+  X.estimate = (ex, athId, src, prev, pts, rg) => {
+    const sets = setsOf(src, ex.id, athId, rg);
+    return PL.oneRM({ floor: X.floorOf(ex, sets), mvt: ex.mvt, eq: ex.eq, metric: A.set.metric, pts: pts || lvOf(src, ex, athId, rg), sets, hist: prev && prev.length ? PL.lvProfile(lvOf(prev, ex, athId, rg), ex.mvt) : null, body: bodyOf(ex, sets), drop: X.dropOne(ex, athId, src, rg) });
   };
-  X.oneRM = (sess, exId, athId) => {
-    const ex = exOf(exId); if (!ex) return { list: [], best: null, top: null };
-    const go = () => X.estimate(ex, athId, [sess], before(sess));
-    return A.live && sess.id === A.live.id ? go() : A.memo('rm|' + [sess.id, exId, athId, A.set.metric].join('|'), go);
+  /* rg: ROM a cui si riferisce; se manca, quella principale della seduta. Il risultato la porta con sé */
+  X.oneRM = (sess, exId, athId, rg) => {
+    const ex = exOf(exId); if (!ex) return { list: [], best: null, top: null, rank: [] }; if (!rg) rg = X.mainRom(setsOf([sess], exId, athId));
+    const go = () => Object.assign(X.estimate(ex, athId, [sess], before(sess), null, rg), { rg });
+    return A.live && sess.id === A.live.id ? go() : A.memo('rm|' + [sess.id, exId, athId, A.set.metric, rkey(rg)].join('|'), go);
   };
   X.before = before;
-  /* 1RM serie per serie, per tabelle ed esportazione: pendenza individuale (seduta e 90 giorni prima), equazione o RPE */
+  /* 1RM serie per serie, per tabelle ed esportazione: dalle ripetizioni (RPE o calo); se non basta, pendenza individuale alla stessa ROM o equazione */
   X.setRMs = (sess) => {
     const memo = new Map();
     return (set) => {
       const ex = exOf(set.exerciseId); if (!ex || !(set.load > 0) || !set.reps.length) return null;
-      const k = set.exerciseId + '|' + set.athleteId;
-      if (!memo.has(k)) memo.set(k, PL.lvProfile(lvOf(before(sess).concat([sess]), ex, set.athleteId), ex.mvt));
-      /* se c'è una pendenza individuale si usa solo quella: nella stessa tabella i metodi non si mescolano */
+      const rg = X.romAt(PL.setRom(set)), k = set.exerciseId + '|' + set.athleteId + '|' + rkey(rg);
+      if (!memo.has(k)) memo.set(k, PL.lvProfile(lvOf(before(sess).concat([sess]), ex, set.athleteId, rg), ex.mvt));
       const one = { id: sess.id, startedAt: sess.startedAt, sets: [set] }, h = memo.get(k), ind = PL.lvGood(h, 0.8);
-      const r = PL.oneRM({ mvt: ex.mvt, eq: ind ? null : ex.eq, metric: A.set.metric, pts: PL.lvPoints([one], { exerciseId: ex.id, athleteId: set.athleteId, metric: A.set.metric }), sets: ind ? [] : [set], hist: ind ? h : null, body: bodyOf(ex, [set]), drop: ind ? null : X.dropOne(ex, set.athleteId, [one]) });
+      const r = PL.oneRM({ mvt: ex.mvt, eq: ind ? null : ex.eq, metric: A.set.metric, pts: PL.lvPoints([one], { exerciseId: ex.id, athleteId: set.athleteId, metric: A.set.metric }), sets: [set], floor: X.floorOf(ex, [set]), hist: ind ? h : null, body: bodyOf(ex, [set]), drop: X.dropOne(ex, set.athleteId, [one]) });
       return r.best && r.best.good ? r.best : null;
     };
   };
   /* stime della stessa famiglia nelle ultime sedute (al massimo 6 in 90 giorni): il metodo cambia il livello, non si mescolano */
-  const FAM = { day: 'v', slope: 'v', eq: 'eq', reps: 'reps', drop: 'drop' };
-  X.usual = (sess, exId, athId, key) => A.memo('usual|' + [sess.id, exId, athId, FAM[key], A.set.metric].join('|'), () => {
+  const FAM = { day: 'v', slope: 'v', eq: 'eq', reps: 'r', drop: 'r', min: 'min' };
+  X.usual = (sess, exId, athId, key, rg) => A.memo('usual|' + [sess.id, exId, athId, FAM[key], A.set.metric, rkey(rg)].join('|'), () => {
     const v = [];
     for (const s of before(sess).sort((a, b) => b.startedAt - a.startedAt)) {
-      if (!setsOf([s], exId, athId).length) continue;
-      const x = X.oneRM(s, exId, athId).list.find(q => FAM[q.key] === FAM[key] && q.good);
+      if (!setsOf([s], exId, athId, rg).length) continue;
+      const x = X.oneRM(s, exId, athId, rg).list.find(q => FAM[q.key] === FAM[key] && q.good);
       if (x && v.push(x.kg) === 6) break;
     }
     return v.length >= 2 ? { kg: S.mean(v), sd: S.sd(v), n: v.length } : null;
   });
   /* carico in frazione di 1RM; nelle trazioni conta anche il corpo */
   X.relSet = (set, kg) => { const ex = exOf(set.exerciseId) || {}, b = whole(ex) ? set.bodyMass || 0 : 0; return Math.min(1, (set.load + b) / (kg + b)); };
-  X.RMK = { day: 'profilo carico-velocità', slope: 'pendenza individuale', eq: 'equazione generale', reps: 'ripetizioni e RPE', drop: 'calo nella serie' };
+  X.RMK = { day: 'profilo carico-velocità', slope: 'pendenza individuale', eq: 'equazione generale', reps: 'ripetizioni e RPE', drop: 'calo nella serie', min: 'ripetizioni fatte' };
   const pc = x => Math.round(Math.min(1, x) * 100) + '%';
   /* «all’84%», «al 94%» */
   const alPc = x => { const n = Math.round(Math.min(1, x) * 100); return (n === 8 || n === 11 || (n >= 80 && n <= 89) ? 'all’' : 'al ') + n + '%'; };
@@ -119,10 +138,11 @@
     slope: () => `Dalla tua pendenza degli ultimi 90 giorni e dalla velocità ${live ? 'di oggi ' : ''}a ${A.fmt.kg(x.load)} kg, ${pc(x.rel)} dell’1RM${live ? '. Vale se hai spinto alla massima velocità' : ''}`,
     eq: () => `Dall’equazione generale (${x.src}) a ${A.fmt.kg(x.load)} kg, ${pc(x.rel)} dell’1RM${live ? '. Vale se hai spinto alla massima velocità' : ''}`,
     reps: () => `Da ${x.reps} ripetizioni a ${A.fmt.kg(x.load)} kg con RPE ${x.rpe}, ${pc(x.rel)} dell’1RM (Nuzzo et al., 2024)`,
-    drop: () => x.n > 1 ? `Dal calo di velocità nella serie, media di ${x.n} sedute` : `Dal calo di velocità in ${x.reps} ripetizioni ${x.load > 0 ? 'a ' + A.fmt.kg(x.load) + ' kg' : 'a corpo libero'}: cedimento stimato alla ripetizione ${Math.max(x.reps, Math.round(x.N))}`
-  })[x.key]();
-  const rmRow = (x, live, best) => ({ v: x.kg, se: x.se, main: x === best, weak: !x.good, label: { day: live ? 'Profilo di oggi' : 'Profilo', slope: 'Tua pendenza', eq: 'Equazione', reps: 'Rip. e RPE', drop: 'Calo nella serie' }[x.key], tip: x.good ? '' : 'solo indicativo' });
-  X.kit = { whole, setsOf, roundLoad, alPc, exOf };
+    drop: () => x.n > 1 ? `Dal calo di velocità nella serie, media di ${x.n} sedute` : `Dal calo di velocità in ${x.reps} ripetizioni ${x.load > 0 ? 'a ' + A.fmt.kg(x.load) + ' kg' : 'a corpo libero'}: cedimento stimato alla ripetizione ${Math.max(x.reps, Math.round(x.N))}`,
+    min: () => `Da ${x.reps} ripetizioni fatte a ${A.fmt.kg(x.load)} kg, contate come se fossero il massimo: se te ne restavano, l’1RM è più alto`
+  })[x.key]() + (x.up ? '. Alzato a quanto dimostrano le ripetizioni già fatte' : '');
+  const rmRow = (x, live, best) => ({ v: x.kg, se: x.se, main: x === best, weak: !x.good, label: { day: live ? 'Profilo di oggi' : 'Profilo', slope: 'Tua pendenza', eq: 'Equazione', reps: 'Rip. e RPE', drop: 'Calo nella serie', min: 'Rip. fatte' }[x.key], tip: x.key === 'min' ? 'valore minimo' : x.good ? '' : 'solo indicativo' });
+  X.kit = { whole, before, lvOf, setsOf, roundLoad, alPc, exOf };
   X.rmRel = (kg, ex, mass) => mass > 0 ? (whole(ex) ? kg + mass : kg) / mass : NaN;
   X.rmBlock = (el, est, o) => {
     const b = est.best, ex = o.ex, live = o.live;
@@ -139,7 +159,7 @@
     const side = [U.isNum(b.se) ? '± ' + U.int(b.se) + ' kg' : '', U.isNum(rel) ? U.n(rel, 2) + ' volte il peso corporeo' : '', us ? (d >= 0 ? '+' : '−') + U.n(Math.abs(d), 1) + '% sulle ultime ' + us.n + ' sedute' : ''].filter(Boolean);
     /* niente carichi da una stima solo indicativa; nelle trazioni la percentuale della zavorra non ha senso */
     const loads = !b.good || whole(ex) ? '' : `<p class="cap" style="margin-top:14px">Carichi per percentuale</p><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[90, 85, 80, 75, 70, 60].map(p => `<div><b>${A.fmt.kg(roundLoad(b.kg * p / 100))}<small>kg</small></b><span>${p}% 1RM</span></div>`).join('')}</div>`;
-    el.innerHTML = `<div class="blk-h"><div><h3>${live ? '1RM stimato oggi' : 'Come nasce la stima'}</h3><p>${esc(ex.name)}${whole(ex) ? ' (zavorra)' : ''}. ${esc(X.rmHow(b, live))}${b.good ? '' : '. Stima solo indicativa: ' + (b.key === 'day' ? 'servono carichi più distanti tra loro o più alti' : 'serve un carico più alto')}</p></div></div>
+    el.innerHTML = `<div class="blk-h"><div><h3>${live ? (b.key === 'min' ? '1RM: almeno' : '1RM stimato oggi') : 'Come nasce la stima'}</h3><p>${esc(ex.name)}${whole(ex) ? ' (zavorra)' : ''}${o.rg ? ', ' + X.romTxt(o.rg) : ''}. ${esc(X.rmHow(b, live))}${b.good || b.key === 'min' ? '' : '. Stima solo indicativa: ' + (b.key === 'day' ? 'servono carichi più distanti tra loro o più alti' : 'serve un carico più alto')}</p></div></div>
       ${live ? `<div class="rm"><b>${A.fmt.kg(A.half(b.kg))}<small>kg</small></b><span>${side.map(esc).join('<br>')}</span></div>` : ''}
       ${rows.length > 1 ? `<div class="chart" id="${el.id}F" data-forest="1"></div><p class="small" style="margin:4px 0 0">Metodi a confronto, in kg. Linea: ± 1 errore standard${us ? ' (per le ultime sedute, ± 1 deviazione standard)' : ''}.</p>` : ''}
       ${o.note ? `<p class="small" style="margin:4px 0 0">${o.note}</p>` : ''}${live ? loads : ''}`;
@@ -147,14 +167,14 @@
     if (f) C.forest(f, { rows, unit: 'kg', fmt: v => U.n(A.half(v), 1), fmtSe: v => U.int(v), aria: '1RM stimato con metodi diversi' });
   };
   /* andamento dell'1RM: una stima per seduta; vuoti i punti che non vengono dalla velocità individuale */
-  X.rmTrend = (exId, athId, src) => {
+  X.rmTrend = (exId, athId, src, rg) => {
     const ex = exOf(exId), out = []; if (!ex) return out;
-    for (const s of src) { if (!setsOf([s], exId, athId).length) continue; const b = X.oneRM(s, exId, athId).best; if (b && b.good) out.push([s.startedAt, b.kg, { off: FAM[b.key] !== 'v', key: b.key, se: b.se }]); }
+    for (const s of src) { if (!setsOf([s], exId, athId, rg).some(x => !rg || PL.setRom(x) > 0)) continue; const b = X.oneRM(s, exId, athId, rg).best; if (b && b.good) out.push([s.startedAt, b.kg, { off: FAM[b.key] !== 'r', key: b.key, se: b.se }]); }
     return out.sort((p, q) => p[0] - q[0]);
   };
   X.rmChart = (el, pts, xo) => {
     const mix = pts.some(p => p[2].off) && pts.some(p => !p[2].off);
-    C.xy(el, { h: 220, series: [{ type: 'line', marks: true, name: '1RM stimato', color: 'var(--ink)', pts }], legend: mix ? [{ name: 'Dal tuo profilo', color: 'var(--ink)', type: 'dot' }, { name: 'Da equazione, RPE o calo', color: 'var(--ink)', type: 'dot', hollow: true }] : null, x: Object.assign({ time: 1 }, xo), y: {}, tipX: x => { const p = pts.find(h => h[0] === x); return [{ v: A.fmt.kg(A.half(p[1])) + ' kg', l: U.isNum(p[2].se) ? '± ' + U.int(p[2].se) : '' }, { v: X.RMK[p[2].key] }]; }, aria: '1RM stimato per seduta, in kg' });
+    C.xy(el, { h: 220, series: [{ type: 'line', marks: true, name: '1RM stimato', color: 'var(--ink)', pts }], legend: mix ? [{ name: 'Dalle ripetizioni', color: 'var(--ink)', type: 'dot' }, { name: 'Dalla velocità', color: 'var(--ink)', type: 'dot', hollow: true }] : null, x: Object.assign({ time: 1 }, xo), y: {}, tipX: x => { const p = pts.find(h => h[0] === x); return [{ v: A.fmt.kg(A.half(p[1])) + ' kg', l: U.isNum(p[2].se) ? '± ' + U.int(p[2].se) : '' }, { v: X.RMK[p[2].key] }]; }, aria: '1RM stimato per seduta, in kg' });
   };
 
   /* ---------- Live: forza/potenza dell'ultima ripetizione, prossimo carico, RPE ---------- */
@@ -174,12 +194,12 @@
   X.rm = () => {
     const el = $('#l1RM'), s = curSet(); if (!s) { none(el); return; }
     const est = A.liveRM(s);
-    X.rmBlock(el, est, { ex: A.exercise(s.exerciseId), live: true, mass: s.bodyMass, usual: est.best ? X.usual(A.liveSess(), s.exerciseId, s.athleteId, est.best.key) : null });
+    X.rmBlock(el, est, { ex: A.exercise(s.exerciseId), live: true, mass: s.bodyMass, rg: est.rg, usual: est.best ? X.usual(A.liveSess(), s.exerciseId, s.athleteId, est.best.key, est.rg) : null });
   };
   X.next = () => {
     const nx = $('#lNext'), s = curSet(); if (!s) { none(nx); return; }
     nx.classList.remove('hide');
-    const { lv } = X.recentProfile(s.exerciseId, s.athleteId), ex = A.exercise(s.exerciseId), b = A.liveRM(s).best, bk = b && b.good ? b.kg : NaN;
+    const { lv } = X.recentProfile(s.exerciseId, s.athleteId, X.romAt(PL.setRom(s))), ex = A.exercise(s.exerciseId), b = A.liveRM(s).best, bk = b && b.good ? b.kg : NaN;
     const tg = A.set.target.on ? (A.set.target.lo + A.set.target.hi) / 2 : null;
     /* carico per una velocità: dal profilo individuale, altrimenti dall'equazione generale applicata all'1RM di oggi */
     const loadAt = lv.ok ? v => lv.fit.inv(v) : ex.eq && U.isNum(bk) ? v => { const p = PL.pct1RM(ex.eq, A.set.metric, v); return U.isNum(p) ? bk * p / 100 : NaN; } : null;
@@ -227,7 +247,7 @@
     if (A.ath.length < 2) { el.innerHTML = ''; el.classList.add('hide'); return; }
     el.classList.remove('hide');
     const ex = A.exercise(), rows = A.ath.map(at => {
-      const { pts } = X.recentProfile(ex.id, at.id), rm = PL.oneRM({ mvt: ex.mvt, eq: ex.eq, metric: A.set.metric, pts }).best;
+      const src = A.sessions.filter(s => isVbt(s) && s.startedAt >= Date.now() - 90 * DAY), sets = setsOf(src, ex.id, at.id), rm = sets.length ? X.estimate(ex, at.id, src, null, null, X.mainRom(sets)).best : null;
       let bestV = NaN, cmj = NaN;
       for (const s of A.sessions) {
         if (isVbt(s)) { for (const x of s.sets) if (x.athleteId === at.id && x.exerciseId === ex.id) { const v = PL.setSummary(x, {}).best; if (v > (bestV || 0)) bestV = v; } }
@@ -236,7 +256,7 @@
       const rel = rm && at.mass ? rm.kg / at.mass : NaN;
       return [at.name, rm ? U.int(rm.kg) : '–', U.isNum(rel) ? U.n(rel, 2) : '–', U.isNum(bestV) ? U.n(bestV, 2) : '–', U.isNum(cmj) ? U.n(cmj * 100, 1) : '–', rel];
     }).sort((p, q) => (U.isNum(q[5]) ? q[5] : -1) - (U.isNum(p[5]) ? p[5] : -1)).map(r => r.slice(0, 5));
-    el.innerHTML = `<div class="blk-h"><div><h3>Classifica atleti</h3><p>${esc(ex.name)}: 1RM stimato dagli ultimi 90 giorni, relativo al peso corporeo; miglior CMJ di sempre</p></div></div>${C.table([{ h: 'Atleta' }, { h: '1RM kg', num: 1 }, { h: '1RM / peso', num: 1 }, { h: 'Vel. migliore', num: 1 }, { h: 'CMJ cm', num: 1 }], rows)}`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Classifica atleti</h3><p>${esc(ex.name)}: 1RM stimato dagli ultimi 90 giorni alla ROM più usata da ognuno, relativo al peso corporeo; miglior CMJ di sempre</p></div></div>${C.table([{ h: 'Atleta' }, { h: '1RM kg', num: 1 }, { h: '1RM / peso', num: 1 }, { h: 'Vel. migliore', num: 1 }, { h: 'CMJ cm', num: 1 }], rows)}`;
   };
   /* dettaglio: grandezza mostrata dalle strisce */
   X.METRICS = [['mv', 'MV', 'm/s', 2], ['mpv', 'MPV', 'm/s', 2], ['pv', 'PV', 'm/s', 2], ['mp', 'Potenza', 'W', 0], ['rom', 'ROM', 'mm', 0], ['ttpv', 'Tempo al picco', 's', 2]];

@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.2', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '2.3', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -30,7 +30,7 @@
     voice: 'mv', vib: true, beep: true,
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 0, boxH: 30, load: 0, baseN: 6, swcK: 1 },
-    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
+    matMap: null, matOrd: null, matCand: null, matEv: null, matStart: null, matRec: null, btExtra: '', romStep: 100, romSel: {}, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   A.set = deep(DEF, LS.get('settings', {}));
@@ -623,7 +623,8 @@
   /* tra una ripetizione e l'altra la seduta non cambia: 1RM e riepiloghi si calcolano una volta sola per ripetizione */
   const once = (k, fn) => { if (!now.has(k)) now.set(k, fn()); return now.get(k); };
   A.liveSess = () => once('s', () => A.live.toJSON());
-  A.liveRM = set => once('rm|' + set.exerciseId + '|' + set.athleteId, () => A.extra.oneRM(A.liveSess(), set.exerciseId, set.athleteId));
+  /* 1RM alla ROM della serie: solo con le serie della stessa corsa */
+  A.liveRM = set => { const rg = A.extra.romAt(PL.setRom(set)); return once('rm|' + set.exerciseId + '|' + set.athleteId + '|' + (rg ? rg.r : ''), () => A.extra.oneRM(A.liveSess(), set.exerciseId, set.athleteId, rg)); };
   L.render = () => {
     const el = L.el = $('#v-live');
     el.innerHTML = `<h2 class="vh">Live</h2>
@@ -808,6 +809,7 @@
       <div id="jHero" class="hb"></div>
       <div id="jStats"></div>
       <div class="two"><div class="blk" id="jB1"></div><div class="blk" id="jB2"></div></div>
+      <div class="blk hide" id="jB3"></div>
       <div class="blk" id="jList"></div>
       <div id="jTech"></div>
       <div class="actions" id="jAct"></div>`;
@@ -820,7 +822,7 @@
   };
   JV.show = () => { if (!JV.el) JV.render(); else { const a = $('#jAth'); if (a) a.value = A.set.athleteId || ''; JV.refresh(); } };
   JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; $('#jBoxF').classList.toggle('hide', A.set.jump.test !== 'DJ'); JV.panel(); JV.onJump(); };
-  JV.onJump = () => { A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-list', () => JV.list()); };
+  JV.onJump = () => { A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-more', () => A.jumpViz.session($('#jB3'), A.js && curJumps().length ? A.js : null, [A.set.jump.test], 'jX')); A.later('j-list', () => JV.list()); };
   /* il risultato si deve vedere: se il numero è fuori dallo schermo e da qualche secondo non si tocca nulla, la pagina torna su */
   JV.reveal = first => {
     const b = $('#jHero .big'); if (!b || A.route !== 'jump' || A.set.jump.src === 'manual' || (!first && Date.now() - (A.touched || 0) < 4000)) return;

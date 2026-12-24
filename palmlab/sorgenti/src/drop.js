@@ -85,6 +85,27 @@
     };
     return of(first, true) || of(next, false);
   };
+  /* ---------- quello che le ripetizioni fatte dimostrano ----------
+     Chi chiude n ripetizioni con un carico ha un nRM almeno pari a quel carico: vale per ogni serie, anche con la fatica addosso.
+     hard(k): il carico più alto fatto per almeno k ripetizioni. c: la serie che, contata come se fosse finita a esaurimento, dà l'1RM più alto
+     (fino a 15 ripetizioni: oltre, la tabella ripetizioni–%1RM dice poco). o: { eq, exclPartial, body(set) } */
+  D.count = (set, o) => set.reps.filter(r => !r.excl && !(o.exclPartial !== false && r.partial)).length;
+  D.floor = (sets, o) => {
+    const body = o.body || (() => 0), all = []; let c = null, top = -Infinity;
+    for (const set of sets) {
+      const n = D.count(set, o), B = body(set); if (!n || !(set.load + B > 0)) continue; all.push([n, set.load]);
+      if (n > 15) continue; const q = { load: set.load, eq: o.eq, body: B }, d = { n, N: n, lo: n, hi: n + 1 }, kg = D.load(d, 1, q).kg; if (kg > top) { top = kg; c = { set, d, q }; }
+    }
+    if (!all.length) return null;
+    const hard = k => all.reduce((m, [n, l]) => n >= k - 1e-9 && l > m ? l : m, -Infinity);
+    return { c, hard, kg: Math.max(top, hard(1)) };
+  };
+  /* una stima { kg, lo, hi } non può contraddire le ripetizioni fatte */
+  D.bound = (f, fl) => !fl ? f : k => {
+    const r = f(k), F = fl.c ? D.load(fl.c.d, k, fl.c.q) : null, h = fl.hard(k), kg = Math.max(r.kg, F ? F.kg : -Infinity, h);
+    if (kg <= r.kg + 1e-9) return Object.assign({}, r, { lo: Math.min(kg, Math.max(r.lo, h)) });
+    return Object.assign({}, r, { kg, lo: Math.min(kg, Math.max(r.lo, h, F ? F.lo : -Infinity)), hi: Math.max(r.hi, F ? F.hi : -Infinity, kg), up: true });
+  };
   D.good = c => !!c && c.w <= D.WGOOD && c.d.N <= D.NGOOD;
 
   /* carico per k ripetizioni massime da più sedute: media pesata dei logaritmi. Peso: 1 / (errore² + 3%²), dove il 3% è quanto la forza cambia

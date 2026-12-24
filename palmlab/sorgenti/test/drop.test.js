@@ -57,7 +57,7 @@ ok(near(m1.kg, a, 1e-9) && m2.kg > Math.min(a, b) && m2.kg < Math.max(a, b) && (
 // 10) nella stima dell'1RM: riempie i vuoti, non scavalca la velocità; con l'RPE vince l'errore più piccolo
 const pt = (load, v) => ({ load, v, mv: v, mpv: v }), dr = { kg: 130, se: 8, load: 100, reps: 6, N: 9, n: 1, rel: .77, good: true }, S = [{ load: 100, rpe: 9, reps: Array(5).fill({}) }];
 let r = PL.oneRM({ mvt: .2, eq: null, metric: 'mv', pts: [pt(100, .5)], sets: [], drop: dr }); ok(r.best.key === 'drop' && r.best.kg === 130, 'senza equazione e con un carico solo: 1RM dal calo');
-r = PL.oneRM({ mvt: .3, eq: 'squat', metric: 'mv', pts: [pt(100, .6)], sets: [], drop: dr }); ok(r.best.key === 'eq' && r.list.some(x => x.key === 'drop'), 'con l’equazione resta quella, il calo si vede a confronto');
+r = PL.oneRM({ mvt: .3, eq: 'squat', metric: 'mv', pts: [pt(100, .6)], sets: [], drop: dr }); ok(r.best.key === 'drop' && r.rank[1].key === 'eq', 'anche con l’equazione comanda il calo nella serie, la velocità si vede a confronto');
 r = PL.oneRM({ mvt: .2, eq: null, metric: 'mv', pts: [pt(100, .5)], sets: S, drop: { ...dr, se: 25 } }); const r2 = PL.oneRM({ mvt: .2, eq: null, metric: 'mv', pts: [pt(100, .5)], sets: S, drop: { ...dr, se: 1 } }); ok(r.best.key === 'reps' && r2.best.key === 'drop', 'tra RPE e calo vince quello con l’errore più piccolo');
 r = PL.oneRM({ mvt: .2, eq: null, metric: 'mv', pts: [pt(100, .5)], sets: [], drop: { ...dr, good: false } }); ok(r.best.key === 'drop' && !r.best.good, 'stima larga: solo indicativa');
 console.log(bad ? bad + ' FALLITI' : 'TUTTI I TEST SUPERATI'); process.exit(bad ? 1 : 0);

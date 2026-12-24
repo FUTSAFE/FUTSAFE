@@ -293,6 +293,11 @@
   PL.unseen = r => !!r.man && !(r.mv > 0);
   PL.validReps = (set, exclPartial) => set.reps.filter(r => !r.excl && !PL.unseen(r) && !(exclPartial && r.partial));
 
+  /* ROM di una serie: mediana delle ripetizioni valide, in mm. rg: { a, b, r } = da a (compreso) a b (escluso), centro r.
+     Una serie senza ROM (scritta a mano) vale per tutte. Le stime si fanno solo tra serie con la stessa ROM: a corsa più corta si solleva di più */
+  PL.setRom = set => PL.cached(set, 'rom', () => S.median(PL.validReps(set, true).map(r => r.rom).filter(x => x > 0)));
+  PL.inRom = (set, rg) => { if (!rg) return true; const r = PL.setRom(set); return !(r > 0) || (r >= rg.a && r < rg.b); };
+
   /* VL dal più veloce (standard) o dalla prima ripetizione */
   PL.setSummary = (set, o = {}) => PL.cached(set, 's|' + (o.metric || 'mv') + '|' + (o.exclPartial !== false), () => summary(set, o));
   const summary = (set, o) => {
@@ -367,7 +372,7 @@
   const sessPts = (ss, f) => {
     const best = new Map();
     for (const set of ss.sets || []) {
-      if (set.exerciseId !== f.exerciseId || (f.athleteId && set.athleteId !== f.athleteId) || !(set.load > 0)) continue;
+      if (set.exerciseId !== f.exerciseId || (f.athleteId && set.athleteId !== f.athleteId) || !(set.load > 0) || !PL.inRom(set, f.rom)) continue;
       const reps = PL.validReps(set, true); if (!reps.length) continue;
       const top = m => { let x = 0; for (const r of reps) if (r[m] > x) x = r[m]; return x; }, v = top(f.metric); if (!(v > 0)) continue;
       const cur = best.get(set.load);
@@ -376,7 +381,7 @@
     return [...best.values()];
   };
   PL.lvPoints = (sessions, f) => {
-    const out = [], key = 'p|' + f.exerciseId + '|' + (f.athleteId || '') + '|' + f.metric;
+    const out = [], key = 'p|' + f.exerciseId + '|' + (f.athleteId || '') + '|' + f.metric + (f.rom ? '|' + f.rom.a + '-' + f.rom.b : '');
     for (const ss of sessions) for (const p of PL.cached(ss, key, () => sessPts(ss, f))) out.push(f.off && f.off[p.sessionId + '|' + p.load] ? Object.assign({}, p, { off: true }) : p);
     return out.sort((a, b) => a.load - b.load || a.t - b.t);
   };
@@ -409,14 +414,15 @@
   };
 
   /* ---------- stima dell'1RM ----------
-     Cinque vie, dalla più individuale alla più generica:
+     Prima le ripetizioni (reps, drop), poi la velocità del primo tentativo (day, slope, eq). Nessuna può stare sotto quello che le
+     ripetizioni fatte dimostrano (o.floor, da D.floor in drop.js); se non c'è altro, quel minimo è la stima (min):
      day    retta carico-velocità dei carichi dati (almeno due), letta alla MVT
      slope  pendenza abituale dell'atleta, fatta passare per il carico più alto di oggi
      eq     equazione generale dell'esercizio, sul carico più alto di oggi
      reps   ripetizioni eseguite + riserva ricavata dall'RPE, con la tabella qui sopra
      drop   ripetizioni fino al cedimento stimate dal calo di velocità nella serie, con la stessa tabella (drop.js)
      Ogni stima porta con sé vel(kg), la velocità attesa a un carico, e vm, la grandezza a cui si riferisce (MV o MPV).
-     o: { mvt, eq, metric, pts: [{ load, v, mv, mpv, off }], sets, hist: lvProfile delle sedute precedenti, body: kg, drop: { kg, se, load, reps, N, n, rel, good } }
+     o: { floor: D.floor(serie), mvt, eq, metric, pts: [{ load, v, mv, mpv, off }], sets, hist: lvProfile delle sedute precedenti, body: kg, drop: { kg, se, load, reps, N, n, rel, good } }
      body è la massa corporea sollevata per intero (trazioni): lì il carico è la zavorra. */
   /* Errore standard delle due stime individuali, in kg: dispersione della retta nel punto dell'1RM più la variabilità
      della velocità all'1RM tra una persona e l'altra (DS 0,02–0,04 m/s negli studi citati sopra: 0,03).
@@ -430,11 +436,11 @@
     const pts = (o.pts || []).filter(p => !p.off && p.load > 0 && p.v > 0), list = [];
     const top = pts.reduce((a, p) => !a || p.load > a.load || (p.load === a.load && p.v > a.v) ? p : a, null);
     const vm = U.isNum(o.mvt) && o.mvt > 0 ? o.mvt : NaN, q = PL.EQ[o.eq], B = o.body || 0;
-    if (!q && !U.isNum(vm)) return { list, best: null, top };
+    const fl = o.floor || null; if (!q && !U.isNum(vm)) return { list, best: null, top, rank: [], floor: fl };
     const relOf = (L, kg) => (L + B) / (kg + B);
     const gm = q && q[o.metric] ? o.metric : 'mpv', genVel = kg => q ? l => PL.eqVel(o.eq, gm, l / kg * 100) : null;
     /* chi ha sollevato un carico ha un 1RM almeno pari a quel carico */
-    const add = (key, kg, x) => { if (!(kg > 0) || !isFinite(kg)) return; kg = Math.max(kg, top ? top.load : 0); list.push(Object.assign({ key, kg, rel: top ? relOf(top.load, kg) : NaN, load: top ? top.load : NaN }, x, { se: x.se > 0 ? x.se : NaN })); };
+    const add = (key, kg, x) => { if (!(kg > 0) || !isFinite(kg)) return; const min = Math.max(top ? top.load : 0, fl ? fl.kg : 0), up = kg < min - 1e-9; kg = Math.max(kg, min); list.push(Object.assign({ key, up, rel: top ? relOf(top.load, kg) : NaN, load: top ? top.load : NaN }, x, { kg, se: x.se > 0 ? x.se : NaN })); };
     if (top && U.isNum(vm)) {
       const lv = PL.lvProfile(pts, vm);
       /* oltre tre volte il tratto misurato non è più una stima */
@@ -458,12 +464,13 @@
       const N = rs.n + rs.rir, p = PL.rmPct(N, o.eq), kg = (rs.s.load + B) / (p / 100) - B;
       /* errore: differenze tra persone, più circa una ripetizione se la riserva è stimata */
       const sp = (PL.rmPct(N, o.eq, 1) - PL.rmPct(N, o.eq, -1)) / 2, sr = rs.rir ? (PL.rmPct(Math.max(1, N - 1), o.eq) - PL.rmPct(N + 1, o.eq)) / 2 : 0;
-      add('reps', kg, { load: rs.s.load, reps: rs.n, rpe: rs.s.rpe, rel: p / 100, se: (kg + B) * Math.hypot(sp, sr) / p, good: N <= 10, vel: genVel(kg), vm: gm });
+      add('reps', kg, { load: rs.s.load, reps: rs.n, rpe: rs.s.rpe, rel: p / 100, se: (kg + B) * Math.hypot(sp, sr) / p, good: N <= 12, vel: genVel(kg), vm: gm });
     }
     if (o.drop) add('drop', o.drop.kg, Object.assign({ vel: genVel(o.drop.kg), vm: gm }, o.drop));
+    if (fl && fl.c && fl.c.d.n > 1) { const r = PL.D.load(fl.c.d, 1, fl.c.q); add('min', fl.kg, { load: fl.c.set.load, reps: fl.c.d.n, rel: relOf(fl.c.set.load, fl.kg), se: (r.hi - r.lo) / 2, good: false, vel: genVel(fl.kg), vm: gm }); }
     const by = k2 => list.find(x => x.key === k2), good = x => x && x.good;
-    /* prima la velocità; tra RPE e calo nella serie, la stima con l'errore più piccolo */
-    const best = ['day', 'slope', 'eq'].map(by).find(good) || ['reps', 'drop'].map(by).filter(good).sort((a, b) => a.se / a.kg - b.se / b.kg)[0] || ['slope', 'eq', 'reps', 'drop', 'day'].map(by).find(Boolean) || null;
-    return { list, best, top };
+    /* prima le ripetizioni: tra RPE e calo nella serie, la stima con l'errore più piccolo; poi la velocità */
+    const rank = ['reps', 'drop'].map(by).filter(good).sort((a, b) => a.se / a.kg - b.se / b.kg).concat(['day', 'slope', 'eq'].map(by).filter(good));
+    return { list, best: rank[0] || ['reps', 'drop', 'min', 'slope', 'eq', 'day'].map(by).find(Boolean) || null, top, rank, floor: fl };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

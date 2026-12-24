@@ -1,7 +1,7 @@
 /* readiness: estrazione dei dati, riferimento individuale, scarti, indice. Prima casi fatti a mano, poi atleti simulati di cui si conosce lo stato vero. */
 const load = require('./load.js'); const PL = load(['core.js', 'vbt.js', 'ble.js', 'jump.js', 'demo.js', 'ready.js']); const { R, J, S, U } = PL;
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'KO   ') + m); if (!c) bad++; }, near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
-const DAY = 864e5, T0 = Date.UTC(2026, 8, 1, 10), EX = [{ id: 'bsq', name: 'Back squat', eq: 'squat' }, { id: 'dl', name: 'Stacco da terra', eq: 'dead' }], O = { ath: 'a', ex: EX, metric: 'mv', N: 6, k: 1 };
+const DAY = 864e5, T0 = Date.UTC(2026, 8, 1, 10), EX = [{ id: 'bsq', name: 'Back squat', eq: 'squat' }], O = { ath: 'a', ex: EX, metric: 'mv', N: 6, k: 1 };
 let id = 0; const jump = (d, test, hs, o = {}) => ({ id: 's' + id++, type: 'jump', athleteId: 'a', startedAt: T0 + d * DAY, jumps: hs.map((h, i) => Object.assign({ test, src: 'mat', tf: J.tfFromH(h / 100), h: h / 100, t: T0 + d * DAY + i * 3e4 }, o)) });
 const rep = (i, mv, rom = 500, o = {}) => Object.assign({ i, mv, mpv: mv * 1.05, rom, partial: false }, o);
 const lift = (d, ex, sets, o = {}) => Object.assign({ id: 's' + id++, type: 'vbt', startedAt: T0 + d * DAY, sets: sets.map(([load, ...reps], n) => ({ id: 'x' + id++, n: n + 1, athleteId: 'a', exerciseId: ex, load, reps: reps.map((r, i) => typeof r === 'number' ? rep(i + 1, r) : Object.assign(rep(i + 1, r.mv), r)) })) }, o);
@@ -13,8 +13,8 @@ ok([['Panca piana', 'bench'], ['Squat jump con bilanciere', null], ['Split squat
 
 /* ---- salti: media della giornata */
 { const d = R.days([jump(0, 'CMJ', [30, 32, 34, 20]), jump(0.01, 'CMJ', [33], { excl: true }), jump(0.01, 'CMJ', [50], { load: 20 }), jump(0.06, 'CMJ', [25, 26, 25]), jump(0.2, 'SJ', [28, 29], { src: 'encoder' }), jump(0.2, 'DJ', [40])], O)[0];
-  ok(near(d.CMJ.mat.x, 32, 1e-9) && d.CMJ.mat.n === 3, `CMJ: media ${d.CMJ.mat.x.toFixed(2)} di 3 salti; esclusi, con carico, prove sotto l’85% del migliore e salti rifatti dopo un’ora e mezza non contano`);
-  ok(near(d.SJ.enc.x, 28.5, 1e-9) && !d.SJ.mat && !d.DJ, 'SJ con l’encoder tenuto separato dal tappeto; il drop jump non entra'); }
+  ok(near(d.CMJ.mat.x, 34, 1e-9) && d.CMJ.mat.n === 4, `CMJ: migliore ${d.CMJ.mat.x.toFixed(2)} di 4 salti; esclusi, con carico e salti rifatti dopo un’ora e mezza non contano`);
+  ok(near(d.SJ.enc.x, 29, 1e-9) && !d.SJ.mat && !d.DJ, 'SJ con l’encoder tenuto separato dal tappeto; il drop jump non entra'); }
 /* ---- prima ripetizione: la prima serie a ogni carico, in salita */
 { const d = R.days([lift(0, 'bsq', [[60, 0.95, 0.97], [80, 0.80, 0.82], [100, 0.62, 0.6], [100, 0.55, 0.5], [90, 0.66], [110, 0.5]])], O)[0].ex.bsq;
   ok(JSON.stringify(d.map(p => [p.load, p.v])) === '[[60,0.95],[80,0.8],[100,0.62],[110,0.5]]', 'salita: 60, 80, 100, 110; la seconda serie a 100 e lo scarico a 90 non contano'); }
@@ -32,9 +32,14 @@ ok(near(R.slope([[{ load: 60, v: 0.9 }, { load: 100, v: 0.5 }], [{ load: 60, v: 
 { const xs = [34, 35, 36, 35], p1 = 34.5, p2 = 35, e = [(36 - p1) / Math.sqrt(1.5), (35 - p2) / Math.sqrt(1 + 1 / 3)], s0 = 0.035 * 35, s = Math.sqrt((4 * s0 * s0 + e[0] ** 2 + e[1] ** 2) / 6), b = R.base(xs, s0, 6);
   ok(near(b.m, 35) && near(b.s, s) && b.n === 4 && near(b.se, s * Math.sqrt(1.25)), `media 35,0 cm, DS ${b.s.toFixed(3)} (a mano ${s.toFixed(3)})`); }
 { const a = R.base([35, 35.4, 34.7, 35.2, 34.9, 35.1, 27], 0.035 * 35, 6); ok(near(a.m, S.mean([35.4, 34.7, 35.2, 34.9, 35.1])) && a.s < 1.5, `una giornata fuori scala (27 cm) non sposta la media: ${a.m.toFixed(2)}, DS ${a.s.toFixed(2)}`); }
-{ const H = [0, 3, 6, 9].map((d, i) => jump(d, 'CMJ', [35, 35.5, 34.5].map(h => h + [0, 0.5, -0.5, 0][i]))), t = jump(12, 'CMJ', [32, 32.4, 31.6]), D = R.days([...H, t], O), q = R.at(D, 4, O), m = q.ms[0], b = R.base([35, 35.5, 34.5, 35], 0.035 * 35, 6);
-  ok(near(m.x, 32) && near(m.z, (32 - 35) / b.se) && near(q.z, m.z) && q.score === R.score(q.z) && q.level === (q.z < -2 ? 0 : 1), `CMJ 32,0 contro 35,0: ${m.z.toFixed(2)} DS, readiness ${q.score}`);
-  ok(R.at(D, 2, O).ms[0].b === 2 && R.at(D, 2, O).n === 0 && R.at(D, 3, O).n === 1, 'con due sedute precedenti ancora niente indice, dalla quarta giornata sì'); }
+{ const H = [0, 3, 6, 9].map((d, i) => jump(d, 'CMJ', [35, 35.5, 34.5].map(h => h - 0.5 + [0, 0.5, -0.5, 0][i]))), t = jump(12, 'CMJ', [32, 31.4, 31.6]), D = R.days([...H, t], O), q = R.at(D, 4, O), m = q.ms[0], b = R.base([35, 35.5, 34.5, 35], 0.035 * 35, 6);
+  ok(near(m.x, 32) && near(m.z, (32 - 35) / b.se) && q.n === 0 && q.score === undefined && q.miss.join() === 'SJ,squat', `CMJ 32,0 contro 35,0: ${m.z.toFixed(2)} DS; da solo non dà la readiness`);
+  ok(R.at(D, 2, O).ms[0].b === 2 && !U.isNum(R.at(D, 2, O).ms[0].z) && U.isNum(R.at(D, 3, O).ms[0].z), 'con due sedute precedenti ancora nessuno scarto, dalla quarta giornata sì'); }
+/* ---- l'indice esce solo con miglior CMJ, miglior SJ e prima ripetizione di squat */
+{ const full = d => [jump(d, 'CMJ', [35, 34]), jump(d + 0.01, 'SJ', [32, 31]), lift(d + 0.05, 'bsq', [[80, 0.7]])], H = [0, 3, 6].flatMap(full), at = x => { const D = R.days([...H, ...x], O); return R.at(D, D.length - 1, O); }, [c, s, q] = full(9);
+  ok([[c], [s], [q], [c, s], [c, q], [s, q]].every(x => { const r = at(x); return r.n === 0 && r.score === undefined && r.miss.length === 3 - x.length; }), 'solo squat, solo salti o due su tre: nessun indice, e dice che cosa manca');
+  const r = at([c, s, q]); ok(r.n === 3 && r.score === 50 && !r.miss.length, `tutti e tre, uguali al solito: readiness ${r.score}`); ok(at([c, s, lift(9.05, 'dl', [[120, 0.5]])]).miss.join() === 'squat', 'lo stacco non sostituisce lo squat');
+  const n = at([c, s, lift(9.05, 'bsq', [[200, 0.3]])]); ok(n.n === 0 && !n.miss.length && n.few[0].id === 'bsq', 'squat a un carico mai visto: nessun indice, segnalato come poco storico'); }
 ok(near(R.phi(0), 0.5, 1e-7) && near(R.phi(1), 0.8413447, 1e-6) && near(R.phi(-1.96), 0.0249979, 1e-6) && R.score(-9) === 1 && R.score(9) === 99, 'curva normale');
 ok(near(R.join([-1]), -1) && near(R.join([-1, -1]), -2 / Math.sqrt(3)) && near(R.join([1, -1]), 0), 'più indicatori concordi pesano di più, discordi si annullano');
 ok([-2.1, -1.5, 0, 0.99, 1.2].map(z => R.level(z)).join() === '0,1,2,2,3', 'livelli: bassa, ridotta, nella norma, alta');

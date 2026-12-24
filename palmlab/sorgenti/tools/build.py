@@ -2,7 +2,7 @@
 Uso: build.py [--leggibile]   Serve esbuild (npm i esbuild) in $ESBUILD o nel PATH; senza, lo script resta leggibile."""
 import base64, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 R = pathlib.Path(__file__).resolve().parent.parent; SRC = R/'src'; OUT = R/'dist'/'palmlab'; OUT.mkdir(parents=True, exist_ok=True)
-ORDER = ['core.js', 'vbt.js', 'drop.js', 'ble.js', 'snoop.js', 'jump.js', 'demo.js', 'charts.js', 'io.js', 'fix.js', 'ready.js', 'app.js', 'views.js', 'extra.js', 'dropview.js', 'readyview.js', 'fixview.js', 'main.js']
+ORDER = ['core.js', 'vbt.js', 'drop.js', 'ble.js', 'snoop.js', 'jump.js', 'demo.js', 'charts.js', 'io.js', 'fix.js', 'ready.js', 'app.js', 'views.js', 'extra.js', 'dropview.js', 'jumpview.js', 'readyview.js', 'fixview.js', 'main.js']
 ICONS = ['palmlab-48.png', 'palmlab-180.png', 'palmlab-192.png', 'palmlab-512.png', 'palmlab-maskable-512.png']
 esb = os.environ.get('ESBUILD') or shutil.which('esbuild'); plain = '--leggibile' in sys.argv or not esb
 def mini(txt, kind):

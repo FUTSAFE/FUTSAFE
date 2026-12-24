@@ -1,10 +1,10 @@
-/* PalmLab · readiness: CMJ, SJ e prima ripetizione di squat e stacco di oggi contro lo storico dello stesso atleta.
+/* PalmLab · readiness: miglior CMJ, miglior SJ e prima ripetizione di squat di oggi contro lo storico dello stesso atleta.
+   Servono tutti e tre nella stessa giornata, ognuno con almeno tre sedute alle spalle: se ne manca uno non c'è indice.
 
    Un valore per indicatore e per giorno:
-     salti   media delle altezze della giornata (più sensibile del salto migliore: Claudino et al., 2017), senza carico, stesso strumento;
-             un salto sotto l'85% del migliore del giorno è una prova sbagliata e non conta. Vale la prima mezz'ora di test:
+     salti   il migliore della giornata, senza carico, stesso strumento. Vale la prima mezz'ora di test:
              i salti rifatti dopo l'allenamento ne misurano la fatica, non lo stato di partenza
-     forza   velocità della prima ripetizione a ogni carico della salita (la prima serie a ciascun carico, finché il carico cresce):
+     squat   velocità della prima ripetizione a ogni carico della salita (la prima serie a ciascun carico, finché il carico cresce):
              le serie dopo risentono della fatica della seduta, non dello stato con cui si arriva.
              Si confronta con le sedute precedenti agli stessi carichi; se un carico manca, si ricava dai carichi vicini
              della stessa seduta e, all'esterno, dalla pendenza carico-velocità dell'atleta.
@@ -62,7 +62,7 @@
       const out = { k: d.k, t: d.t, imp: d.imp, ex: {} };
       for (const t in d.h) {
         out[t] = {}; const t0 = S.min(Object.values(d.h[t]).flat().map(p => p[1]));
-        for (const g in d.h[t]) { const hs = d.h[t][g].filter(p => p[1] - t0 <= R.TJ).map(p => p[0]), top = S.max(hs), ok = hs.filter(h => h >= 0.85 * top); if (ok.length) out[t][g] = { x: (S.mean(ok) + (o.off || 0)) * 100, n: ok.length }; }
+        for (const g in d.h[t]) { const hs = d.h[t][g].filter(p => p[1] - t0 <= R.TJ).map(p => p[0]), top = S.max(hs); if (hs.length) out[t][g] = { x: (top + (o.off || 0)) * 100, n: hs.length }; }
       }
       for (const id in d.sets) { const r = R.ramp(d.sets[id], rom[id]); if (r.length) out.ex[id] = r; }
       return out;
@@ -97,7 +97,7 @@
     const g = Object.keys(d).sort((a, b) => d[b].n - d[a].n)[0], H = prev(days, i, q => q[test] && q[test][g]), xs = H.map(q => q[test][g].x), t = d[g];
     const out = { id: test, x: t.x, k: t.n, src: g, b: xs.length, unit: 'cm' }; if (xs.length < R.MIN) return out;
     const b = R.base(xs, R.SJ * S.median(xs), N);
-    /* pochi salti oggi rispetto al solito: la media è più incerta (3% da un salto all'altro) */
+    /* pochi salti oggi rispetto al solito: il migliore è più incerto (3% da un salto all'altro) */
     const few = Math.max(0, 1 / t.n - 1 / S.median(H.map(q => q[test][g].n))) * (0.03 * b.m) ** 2;
     return Object.assign(out, { m: b.m, s: b.s, z: (t.x - b.m) / Math.sqrt(b.se * b.se + few) });
   };
@@ -142,10 +142,11 @@
   R.score = z => U.clamp(Math.round(R.phi(z) * 100), 1, 99);
   /* 0 bassa, 1 ridotta, 2 nella norma, 3 alta; k: ampiezza della fascia in deviazioni standard */
   R.level = (z, k = 1) => z < -2 * k ? 0 : z < -k ? 1 : z <= k ? 2 : 3;
-  /* o: { ex, metric, N, k } */
+  /* o: { ex: esercizi di squat, metric, N, k }. n: 3 se l'indice c'è, altrimenti 0; miss: che cosa manca; few: misurati oggi ma con poco storico */
   R.at = (days, i, o) => {
-    const ms = ['CMJ', 'SJ'].map(t => R.jump(days, i, t, o.N)).concat(o.ex.map(e => R.lift(days, i, e, o))).filter(Boolean), ok = ms.filter(m => U.isNum(m.z));
-    const out = { k: days[i].k, t: days[i].t, ms, n: ok.length }; if (!ok.length) return out;
+    /* più tipi di squat nello stesso giorno: quello con più sedute alle spalle */
+    const sq = o.ex.map(e => R.lift(days, i, e, o)).filter(Boolean).sort((a, b) => U.isNum(b.z) - U.isNum(a.z) || b.b - a.b)[0], all = [R.jump(days, i, 'CMJ', o.N), R.jump(days, i, 'SJ', o.N), sq || null];
+    const ms = all.filter(Boolean), ok = ms.filter(m => U.isNum(m.z)), full = ok.length === 3, out = { k: days[i].k, t: days[i].t, ms, n: full ? 3 : 0, miss: ['CMJ', 'SJ', 'squat'].filter((_, j) => !all[j]), few: ms.filter(m => !U.isNum(m.z)) }; if (!full) { for (const m of ok) m.level = R.level(m.z, o.k); return out; }
     out.z = R.join(ok.map(m => m.z)); out.score = R.score(out.z); out.level = R.level(out.z, o.k); for (const m of ok) m.level = R.level(m.z, o.k);
     return out;
   };

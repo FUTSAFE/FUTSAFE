@@ -91,6 +91,20 @@ Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel de
 | Stacco da terra | −80,188·MV + 124,929; −71,681·MPV + 121,118 | 5,6; 5,6 | 0,33 |
 | Stacco trap bar (maniglie alte) | −68,648·MPV + 118,79 | 4,4 | 0,25 |
 
+### RM dalle ripetizioni fatte
+
+Prima di tutto contano le ripetizioni. Chi chiude 10 ripetizioni con 115 kg ha un 10RM di almeno 115 kg, quindi un 8RM più alto: nessuna stima può dire il contrario.
+
+1. **Ripetizioni fatte + di riserva.** Le ripetizioni di riserva vengono dall'RPE, se lo segni, o dal calo di velocità nella serie; vince la stima con l'errore più piccolo.
+2. **Velocità del primo tentativo** (profilo o equazione): solo quando mancano RPE e un calo leggibile. Nei grafici resta come confronto.
+3. **Minimo garantito.** Ogni valore viene alzato, se serve, a quanto dimostrano le ripetizioni già fatte: kRM non sta mai sotto un carico fatto per almeno k ripetizioni, e la serie migliore (fino a 15 ripetizioni) si conta come se fosse finita a esaurimento. Se non c'è altro, i carichi compaiono come valori minimi.
+
+Contano anche le serie fatte da stanchi; non contano le ripetizioni escluse e quelle parziali.
+
+### Un RM per ogni ROM
+
+Ogni stima usa solo serie con la stessa ROM (mediana delle ripetizioni valide). In **Profilo** scegli la ROM; **RM per ROM** mette in tabella e in grafico 1RM, 4RM, 6RM, 8RM e 10RM a 600, 500, 400 mm e così via, con passo di 100 o 50 mm. «500 mm» comprende le serie da 450 a 549 mm. In **Live** vale la ROM della serie in corso ± mezzo passo; in **Storico** quella principale della seduta. A una ROM mai provata non c'è stima. La MVT resta quella dell'esercizio: a corsa molto ridotta la velocità di cedimento può essere diversa, quindi lì l'RPE è più affidabile.
+
 ### 1RM, 4RM, 6RM, 8RM e 10RM dal calo di velocità
 
 PalmLab legge quanto cala la velocità **concentrica** da una ripetizione all'altra, la prolunga fino al cedimento e ne ricava i carichi per 1, 4, 6, 8 e 10 ripetizioni massime. L'eccentrica non entra nel conto.
@@ -174,16 +188,23 @@ Senza tappeto i salti si misurano anche con l'**encoder alla cintura** (altezza 
 
 Test disponibili: CMJ, SJ, Abalakov, drop jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI, rigidità verticale (Dalleau et al., 2004).
 
+### Grafici dei salti
+
+- **Salti** e dettaglio della seduta in **Storico**: ultime sedute (migliore e media), distanza di ogni salto dal migliore, SJ contro CMJ contro Abalakov con l'indice elastico; con il tempo di contatto anche altezza e contatto con le linee di pari RSI, RSI e rigidità salto per salto; con carichi diversi altezza e carico; nel drop jump RSI per altezza del rialzo.
+- **Storico › Salti**, nel periodo: migliore e media, costanza (CV), CMJ e SJ, indice elastico, potenza di picco (Sayers), contatto, rigidità, potenza di Bosco.
+
+Ogni grafico compare quando ci sono i dati che gli servono.
+
 ## Readiness
 
-La sezione **Readiness** confronta i test di oggi con lo storico dell'atleta: CMJ, SJ e prima ripetizione di squat e stacco. Fa tutto da sola: l'indice compare in Salti e in Live accanto al numero, si aggiorna a ogni salto e a ogni prima ripetizione, e toccandolo si apre il dettaglio.
+La sezione **Readiness** confronta tre test di oggi con lo storico dell'atleta: miglior CMJ, miglior SJ e prima ripetizione di squat. **Servono tutti e tre nello stesso giorno**: se ne manca uno l'indice non esce, e PalmLab dice quale manca. Lo stacco non conta.
 
-Serve uno storico: ogni indicatore entra nel conto dalla quarta seduta in 90 giorni. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
+Serve uno storico: ognuno dei tre ha bisogno di almeno tre sedute precedenti in 90 giorni. Fino ad allora la sezione dice a che punto sei, e **Vedi un esempio** mostra come sarà con dati simulati. Le sedute importate da FightTech valgono finché non ce ne sono almeno tre fatte con PalmLab.
 
 ### Che cosa legge
 
-- **CMJ e SJ:** media delle altezze della giornata, più sensibile del salto migliore. Contano i salti senza carico e non esclusi, nella prima mezz'ora: quelli rifatti dopo l'allenamento ne misurano la fatica. Una prova sotto l'85% del migliore del giorno si scarta. Tappeto ed encoder si confrontano ognuno con se stesso.
-- **Squat e stacco:** velocità della prima ripetizione valida a ogni carico mentre sali. Le serie dopo non contano, perché risentono della fatica della seduta. Vale per tutti gli esercizi con «squat», «stacco» o «trap bar» nel nome, ognuno per conto suo; squat jump e split squat restano fuori.
+- **CMJ e SJ:** il salto migliore della giornata. Fai sempre lo stesso numero di salti: con più tentativi il migliore tende a salire. Contano i salti senza carico e non esclusi, nella prima mezz'ora: quelli rifatti dopo l'allenamento ne misurano la fatica. Tappeto ed encoder si confrontano ognuno con se stesso.
+- **Squat:** velocità della prima ripetizione valida a ogni carico mentre sali. Le serie dopo non contano, perché risentono della fatica della seduta. Vale per tutti gli esercizi con «squat» nel nome (se in un giorno ce ne sono due, conta quello con più storico); squat jump e split squat restano fuori.
 
 La velocità si confronta con le sedute passate agli stessi carichi di oggi. Se un carico manca, si ricava dai carichi vicini della stessa seduta oppure dalla pendenza carico-velocità dell'atleta, al massimo il 20% (o 10 kg) più in là.
 
@@ -207,7 +228,7 @@ In **Altro › Salti e readiness** si cambiano le sedute di riferimento e l'ampi
 
 Confronta sempre con lo stesso riscaldamento, alla stessa ora e alla massima velocità. L'indice guarda solo la parte neuromuscolare: sonno, dolore e HRV restano fuori. La differenza in chili sul bilanciere è un ordine di grandezza, non un carico da impostare: la velocità segue le variazioni di forza, ma da sola non è abbastanza precisa per decidere i carichi del giorno (Hughes et al., 2019).
 
-- Claudino et al., 2017, media del CMJ: https://doi.org/10.1016/j.jsams.2016.08.011
+- Claudino et al., 2017, meta-analisi in cui la media del CMJ segue la fatica meglio del migliore (qui si usa il migliore): https://doi.org/10.1016/j.jsams.2016.08.011
 - Glatthorn et al., 2011, SJ e CMJ con fotocellule, variabilità 2,7% a una settimana: https://doi.org/10.1519/JSC.0b013e3181ccb18d
 - Grgic et al., 2020, errore della velocità media tra sedute 0,03–0,06 m/s in squat e stacco: https://doi.org/10.3389/fphys.2020.561682
 - Watkins et al., 2017, meno salto prima della seduta e meno volume nello squat (r = 0,65): https://doi.org/10.1519/JSC.0000000000002231
