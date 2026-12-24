@@ -67,7 +67,10 @@
 
   /* montaggio con ridisegno al cambio di larghezza. La larghezza di ogni riquadro si ricorda tra un disegno e l'altro (misurarla subito
      dopo aver scritto l'HTML costerebbe un'impaginazione intera); se non è più quella, l'osservatore ridisegna prima che si veda. */
-  const wC = new Map(); addEventListener('resize', () => wC.clear());
+  const wC = new Map(); let page = 0, one = null; addEventListener('resize', () => { wC.clear(); page = 0; one = null; });
+  /* un riquadro mai visto, su una colonna sola, è largo quanto la pagina: lo si sa già, e se non è così l'osservatore corregge prima che si veda */
+  const guess = () => { if (one == null) one = matchMedia('(max-width:759px)').matches; if (one && !page) { const m = document.getElementById('main'), c = m && getComputedStyle(m); page = m ? Math.round(m.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)) : 0; } return one ? page : 0; };
+  C.width = el => el.id && wC.get(el.id) || guess() || el.clientWidth;
   const RO = new ResizeObserver(es => {
     for (const e of es) {
       const el = e.target, w = Math.round(e.contentRect.width);
@@ -76,7 +79,7 @@
     }
   });
   const mount = (el, draw) => {
-    let w = el.id && wC.get(el.id); if (!w) { w = el.clientWidth; if (w && el.id) wC.set(el.id, w); }
+    let w = el.id && wC.get(el.id); if (!w) { w = guess() || el.clientWidth; if (w && el.id) wC.set(el.id, w); }
     el._plDraw = draw; el._plW = w; if (!el._plObs) { el._plObs = 1; RO.observe(el); } draw();
   };
   /* dopo un cambio di tema o di carattere */
@@ -93,8 +96,8 @@
     const eat = (x, y) => { if (isFinite(x)) { if (x < x0) x0 = x; if (x > x1) x1 = x; } if (isFinite(y)) { if (y < y0) y0 = y; if (y > y1) y1 = y; } };
     for (const s of sp.series) { if (s.band) for (const b of s.band) { eat(b[0], b[1]); eat(b[0], b[2]); } else for (const p of s.pts || []) eat(p[0], p[1]); }
     for (const r of sp.refs || []) eat(r.x == null ? NaN : r.x, r.y == null ? NaN : r.y);
-    const xd = sp.x || {}, yd = sp.y || {}, nx = xd.n || Math.max(3, xd.time ? Math.floor((W - 60) / 60) : Math.round(W / 110));
-    const X = C.ticks(xd.min != null ? xd.min : x0, xd.max != null ? xd.max : x1, nx, xd.whole);
+    const xd = sp.x || {}, yd = sp.y || {}, a0 = xd.min != null ? xd.min : x0, a1 = xd.max != null ? xd.max : x1; let nx = xd.n || Math.max(3, xd.time ? Math.floor((W - 60) / 60) : Math.round((W - 60) / 52)), X = C.ticks(a0, a1, nx, xd.whole);
+    if (!xd.time && !xd.n && !xd.ticks) for (const fit = () => Math.max(...X.t.map(v => tw((xd.fmt || (q => U.n(q, dec(X.step))))(v), 14))) + 12 <= (W - 70) * X.step / (a1 - a0 || 1); nx > 3 && !fit();) X = C.ticks(a0, a1, --nx, xd.whole);
     const Y = C.ticks(yd.min != null ? yd.min : y0, yd.max != null ? yd.max : y1, yd.n || 4, yd.whole);
     if (xd.min != null) X.lo = xd.min; if (xd.max != null) X.hi = xd.max;
     if (yd.min != null) Y.lo = yd.min; if (yd.max != null) Y.hi = yd.max;
@@ -132,10 +135,33 @@
       if (s.type === 'line' && pts.length > 1) o += `<path d="${pathOf(pts)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}${s.op ? ` stroke-opacity="${s.op}"` : ''}/>`;
       /* con tanti punti i segni si rimpiccioliscono; oltre uno ogni 3 px resta solo la linea */
       const gap = s.marks && pts.length > 1 ? (pts[pts.length - 1][0] - pts[0][0]) / (pts.length - 1) : 99, r = s.marks ? Math.min(s.r || 4.5, gap * 0.42) : s.r || 4.5;
-      if (s.type === 'dots' || (s.marks && gap >= 3)) pts.forEach((p, i) => { const hol = src[i][2] && src[i][2].off; o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${hol ? 'var(--bg)' : s.color}" stroke="${hol ? s.color : 'var(--bg)'}" stroke-width="${r < 3 ? 1 : 2}"/>`; });
+      /* centinaia di punti: un tracciato solo, un poco trasparente, così si vede dove si addensano e la pagina resta leggera */
+      if (s.type === 'dots' && pts.length > 150 && !src.some(p => p[2] && p[2].off)) o += `<path d="${pts.map(p => `M${p[0].toFixed(1)} ${p[1].toFixed(1)}h0`).join('')}" fill="none" stroke="${s.color}" stroke-width="${(2 * r).toFixed(1)}" stroke-linecap="round" stroke-opacity=".7"/>`;
+      else if (s.type === 'dots' || (s.marks && gap >= 3)) pts.forEach((p, i) => { const hol = src[i][2] && src[i][2].off; o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${hol ? 'var(--bg)' : s.color}" stroke="${hol ? s.color : 'var(--bg)'}" stroke-width="${r < 3 ? 1 : 2}"/>`; });
     }
+    /* etichette: ognuna prova la posizione preferita e quelle vicine, e prende la prima che non copre punti, altre etichette o il bordo.
+       tries: [x, base del testo, allineamento, da dove far partire un filo se è lontana] */
+    const pin = [], box = [], fin = p => isFinite(p[0]) && isFinite(p[1]);
+    for (const s of sp.series) if (!s.band && s.color !== 'none' && (s.type === 'dots' || s.marks)) for (const p of s.pts || []) if (fin(p)) pin.push([sx(p[0]), sy(p[1]), s.r || 4.5]);
+    for (const a of sp.notes || []) if (isFinite(a.x) && isFinite(a.y)) pin.push([sx(a.x), sy(a.y), 6]);
+    for (const r of sp.refs || []) if (r.y != null && r.label && r.inside) { const w = tw(r.label, FS - 1), y = sy(r.y) - 6, x = r.inside === 'l' ? ml + 4 : W - mr - w; box.push([x, y - 11, x + w, y + 1]); }
+    const write = (cls, txt, tries) => {
+      const w = tw(txt, 16, 600); let best = null;
+      tries.forEach(([x, y, an, from], i) => {
+        if (an === 'middle') x = Math.max(ml + w / 2 + 3, Math.min(W - w / 2, x)); const x0 = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x, b = [x0, y - 12, x0 + w, y + 1]; let c = i * 0.15;
+        if (b[0] < ml - 2) c += 6; if (b[2] > W) c += 8; if (b[1] < 0) c += 8; if (b[3] > mt + ph) c += 5;
+        for (const [px, py, r] of pin) if (px + r > b[0] && px - r < b[2] && py + r > b[1] && py - r < b[3]) c++;
+        for (const q of box) if (q[2] > b[0] && q[0] < b[2] && q[3] > b[1] && q[1] < b[3]) c += 4;
+        if (!best || c < best.c) best = { c, x, y, an, b, from };
+      });
+      box.push(best.b); if (best.from) o += `<line class="lead" x1="${best.from[0].toFixed(1)}" y1="${best.from[1].toFixed(1)}" x2="${best.from[0].toFixed(1)}" y2="${(best.y < best.from[1] ? best.y + 4 : best.y - 14).toFixed(1)}"/>`;
+      o += `<text class="${cls}" x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}"${best.an === 'start' ? '' : ` text-anchor="${best.an}"`}>${esc(txt)}</text>`;
+    };
     /* lab: valore scritto sopra i punti (a destra, se side lo dice), dopo tutte le linee così nessuna lo copre */
-    for (const s of sp.series) if (s.lab) for (const p of s.pts) { const t = s.lab(p), r = s.r || 4.5, sd = s.side && s.side(p); if (t && isFinite(p[1])) o += `<text class="blab" x="${(sd ? sx(p[0]) + r + 5 : Math.max(ml + tw(t, 16, 600) / 2 + 3, sx(p[0]))).toFixed(1)}" y="${(sy(p[1]) - (sd ? 3 : r + 6)).toFixed(1)}"${sd ? '' : ' text-anchor="middle"'}>${esc(t)}</text>`; }
+    for (const s of sp.series) if (s.lab) for (const p of s.pts) {
+      const t = s.lab(p), r = s.r || 4.5; if (!t || !fin(p)) continue; const x = sx(p[0]), y = sy(p[1]), up = [x, y - r - 6, 'middle'], rt = [x + r + 5, y - 3, 'start'];
+      write('blab', t, (s.side && s.side(p) ? [rt, up] : [up]).concat([[x, y + r + 16, 'middle'], [x + r + 3, y - r - 4, 'start'], [x - r - 3, y - r - 4, 'end'], [x - r - 5, y + 5, 'end'], [x + r + 5, y + 5, 'start'], [x, y - r - 20, 'middle'], [x, y + r + 30, 'middle']]));
+    }
     if (ends.length) {
       const e = ends.map(s => ({ s, y: sy(s.pts[s.pts.length - 1][1]) })).sort((a, b) => a.y - b.y), gap = 17;
       for (let k = 0, mv = true; k < 60 && mv; k++) { mv = false; for (let i = 1; i < e.length; i++) { const d = gap - (e[i].y - e[i - 1].y); if (d > 0.4) { e[i - 1].y -= d / 2; e[i].y += d / 2; mv = true; } } const up = mt + 4 - e[0].y, dn = e[e.length - 1].y - (mt + ph); if (up > 0.4) { e[0].y += up; mv = true; } else if (dn > 0.4) { e[e.length - 1].y -= dn; mv = true; } }
@@ -143,10 +169,10 @@
     }
     for (const a of sp.notes || []) {
       if (!isFinite(a.x) || !isFinite(a.y)) continue;
-      const x = sx(a.x), y = sy(a.y), right = x > ml + pw * 0.62;
+      const x = sx(a.x), y = sy(a.y), right = x > ml + pw * 0.62, sg = right ? -1 : 1, an = right ? 'end' : 'start', na = right ? 'start' : 'end';
       o += `<circle cx="${x}" cy="${y}" r="6" fill="${a.color || 'var(--ink)'}" stroke="var(--bg)" stroke-width="2"/>`;
-      const below = a.below !== false && y + 30 < mt + ph;
-      o += `<text class="note" x="${right ? x - 10 : x + 10}" y="${below ? y + 26 : y - 12}" text-anchor="${right ? 'end' : 'start'}">${esc(a.text)}</text>`;
+      const dn = [[x + sg * 10, y + 26, an], [x - sg * 10, y + 26, na]], up = [[x + sg * 10, y - 12, an], [x - sg * 10, y - 12, na]], far = k => [x, y + k, 'middle', [x, y + (k > 0 ? 7 : -7)]];
+      write('note', a.text, (a.below !== false && y + 30 < mt + ph ? dn.concat(up) : up.concat(dn)).concat([-28, -42, -58, 44, 60, 78].map(far)));
     }
     o += `</g><line class="xh" x1="0" x2="0" y1="${mt}" y2="${mt + ph}" visibility="hidden"/><rect class="hit" x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
     if (sp.legend && sp.legend.length) o = `<div class="lg">${sp.legend.map(l => `<span><i class="${l.type === 'line' ? 'ln' : l.type === 'dash' ? 'ln da' : l.type === 'dot' ? (l.hollow ? 'c o' : 'c') : l.hollow ? 'h' : ''}" style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
@@ -192,7 +218,7 @@
     const pw = W - ml - mr, ph = H - mt - mb;
     const nb = groups.reduce((a, g2) => a + g2.bars.length, 0), gaps = Math.max(0, groups.length - 1);
     const unit = pw / Math.max(1, nb + gaps * 0.9);
-    const bw = Math.max(1.5, Math.min(24, unit * 0.64));
+    const bw = sp.wide ? unit * 0.94 : Math.max(1.5, Math.min(24, unit * 0.64)); /* wide: istogramma, barre accostate */
     const sy = v => mt + ph - (v - Y.lo) / (Y.hi - Y.lo) * ph;
     /* etichette sotto le barre: tutte se ci stanno, altrimenti una ogni tante */
     let lw = 0; if (sp.xlab !== false) for (const g2 of groups) g2.bars.forEach((b, i) => { lw = Math.max(lw, tw(b.x != null ? b.x : i + 1, 14)); });

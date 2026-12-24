@@ -131,7 +131,7 @@
         <div class="hint" style="max-width:74ch"><p>${kind === 'dead' ? 'Stacco: 191,7 kg da terra e 226,0 kg da poco sopra il ginocchio. Lo studio non riporta le corse: la differenza di circa 300 mm è una mia approssimazione.' : kind === 'bench' ? 'Panca: 77,8 kg a 433 mm, 90,9 a 296, 111,8 a 148.' : kind ? 'Squat: 87,3 kg a 639 mm, 94,3 a 540, 131,4 a 364. Sotto i 364 mm si prosegue con la stessa pendenza, senza dati che la confermino.' : 'Per questo esercizio non ho dati su come cambia il carico con la ROM: compaiono solo le ROM provate e quelle in mezzo.'} Sono medie di gruppo: statura e tecnica spostano il rapporto.</p>
         <ul class="src">${kind === 'dead' ? ref('Stacco parziale e completo (18 lottatori): Gillingham et al., 2023.', '10.1519/JSC.0000000000004342') : kind === 'bench' ? '<li>Panca a tre ROM (42 uomini): Martínez-Cava et al., 2019. J Sports Sci Med 18:645–652.</li>' : kind ? ref('Squat a tre profondità, con corsa del bilanciere: Martínez-Cava et al., 2019.', '10.1080/02640414.2018.1544187') : ''}</ul></div></details>`;
     X.romChart($('#pROMc'), rows, ks, rows.length > 1 || V.v !== 'rom' ? V.v : 'rm');
-    const redo = () => { A.save(); X.romBox(el, ex, who, src, prev, cur); }, flip = (a, k) => a.includes(k) ? a.filter(x => x !== k) : a.concat(k), hit = (id, fn) => { $('#' + id).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.k); }; };
+    const redo = () => { A.savePref(); X.romBox(el, ex, who, src, prev, cur); }, flip = (a, k) => a.includes(k) ? a.filter(x => x !== k) : a.concat(k), hit = (id, fn) => { $('#' + id).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.k); }; };
     hit('pcR', k => { const a = flip(on, +k); if (a.length) { V.roms[ex.id] = a; redo(); } else A.toast('Almeno una ROM'); });
     hit('pcK', k => { const a = flip(ks, +k); if (a.length) { V.ks = a; redo(); } else A.toast('Almeno un RM'); });
     hit('pcV', k => { V.v = k; redo(); }); $('#pcO').ontoggle = e => { X.romOpen = e.target.open; };
@@ -151,7 +151,7 @@
     const show = cur.ok ? { set: s, d: cur } : c, mine = use && use.set.n === s.n;
     const tired = use && !use.fresh ? ' (non è la prima a questo carico: con la fatica escono un po’ bassi)' : '';
     const from = !main ? '' : main.low ? 'Carichi minimi, in kg' : main !== drop ? `Carichi stimati ${main.say}, in kg${RMT.some(k => main.f(k).up) && est.floor.c ? `, alzati a quanto dimostrano ${est.floor.c.d.n === 1 ? 'una ripetizione' : est.floor.c.d.n + ' ripetizioni'} ${load(est.floor.c.set, ex)}` : ''}` : mine ? 'Carichi stimati da questa serie, in kg' + tired : use ? `Carichi stimati dalla serie ${use.set.n}, in kg${use.fresh && use.set.load === s.load ? ` (la prima ${load(s, ex)}: le altre risentono della fatica)` : tired}` : '';
-    const past = A.memo('rom90|' + ex.id + '|' + s.athleteId, () => A.sessions.filter(q => (q.type || 'vbt') === 'vbt' && q.startedAt >= Date.now() - 90 * 864e5)), want = X.romWant(ex, setsOf(past.concat([A.liveSess()]), ex.id, s.athleteId)), rows = X.romRows(ex, s.athleteId, past.concat([A.liveSess()]), null, want).filter(q => !want.length || want.includes(q.c));
+    const past = A.memo('rom90|' + ex.id + '|' + s.athleteId, () => A.vbtOf(s.athleteId).filter(q => q.startedAt >= Date.now() - 90 * 864e5)), want = X.romWant(ex, setsOf(past.concat([A.liveSess()]), ex.id, s.athleteId)), rows = X.romRows(ex, s.athleteId, past.concat([A.liveSess()]), null, want).filter(q => !want.length || want.includes(q.c));
     el.innerHTML = `<div class="blk-h"><div><h3>${TIT}${est.rg ? ' a ' + est.rg.r + ' mm di ROM' : ''}</h3><p>${esc(cur.ok ? fallText(s, cur, ex) : whyText(cur, ex) + (show ? ` Qui sotto la serie ${show.set.n}: cedimento stimato alla ripetizione ${at(show.d)}${fra(show.d)}.` : ''))}</p></div></div>
       ${show ? `<p class="cap">${mv()} in m/s, prolungata fino al cedimento</p><div class="chart" id="lFall"></div>` : ''}
       ${main ? `<p class="cap" style="margin-top:${show ? 12 : 0}px">${esc(from)}</p><div class="chart" id="lRMc"></div>${X.rmTab(main, alt)}<p class="small" style="margin:6px 0 0">${main.low ? esc(lowText(main.c, ex)) : NOTE(drop, main.vel ? main : alt, ex)}</p>${rows.length > 1 ? `<p class="cap" style="margin-top:14px">Per ogni ROM, ultimi 90 giorni, in kg</p>${X.romTab(rows)}${rows.some(q => q.from) ? '<p class="small" style="margin:6px 0 0">«Stima»: nessuna serie utile a quella ROM, valore indicativo ricavato dalle altre.</p>' : ''}` : ''}` : show ? '<p class="small" style="margin:8px 0 0">Per i carichi la stima è ancora troppo larga: porta la serie più vicino al cedimento, o aggiungi un carico più alto.</p>' : ''}`;
@@ -160,10 +160,10 @@
   };
 
   /* ---------- Profilo ---------- */
+  /* o: { ex, at, src, all, est, rg }. La stima del periodo serve ai carichi e, per una nota, all'andamento: si fa una volta */
+  const period = o => o.got || (o.got = (() => { const ds = X.drops(o.ex, o.at.id, o.src, o.rg).filter(d => D.good(d.c)), cs = ds.map(d => d.c); return Object.assign({ ds, cs }, rmMain(o.est, cs, o.ex, o.at.mass)); })());
   X.rmsProfile = (o) => {
-    const { ex, at: who, src, all, est, rg, prev } = o, el = $('#pRM'), tr = $('#pRMt'), op = X.dropOpt(ex), has = op.vFail > 0, TR = TIT + (rg ? ` a ${rg.r} mm di ROM` : '');
-    const ds = X.drops(ex, who.id, src, rg).filter(d => D.good(d.c)), cs = ds.map(d => d.c), { main, alt, drop, fl } = rmMain(est, cs, ex, who.mass);
-    X.romBox($('#pROM'), ex, who, src, prev, rg && rg.r);
+    const { ex, est, rg } = o, el = $('#pRM'), op = X.dropOpt(ex), has = op.vFail > 0, TR = TIT + (rg ? ` a ${rg.r} mm di ROM` : ''), { ds, cs, main, alt, drop, fl } = period(o);
     if (!main) { if (has && est.top) { el.classList.remove('hide'); el.innerHTML = `<div class="blk-h"><div><h3>${TR}</h3><p>Compaiono con una serie di almeno tre ripetizioni in cui la velocità concentrica cala del 10% o più.</p></div></div>`; } else none(el); }
     else {
       el.classList.remove('hide');
@@ -175,18 +175,21 @@
       X.rmCurve($('#pRMc'), main, alt, ds.map(d => ({ x: d.c.d.N, y: d.c.set.load, t: d.t, l: `serie ${d.c.set.n}, ${d.c.d.n} rip., VL ${Math.round(d.c.d.vl * 100)}%` })));
       $('#pRMh').ontoggle = e => { X.howOpen = e.target.open; };
     }
-    /* andamento: una stima per seduta, su tutto lo storico */
-    const T = X.drops(ex, who.id, all, rg).filter(d => D.good(d.c)).map(d => { const fl = X.floorOf(ex, setsOf([d.s], ex.id, who.id, rg)); return Object.assign({}, d, { f: D.bound(k => D.load(d.c.d, k, d.c.q), fl) }); }); if (T.length < 2) { none(tr); return; }
+  };
+  /* andamento: una stima per seduta, su tutto lo storico */
+  X.rmsTime = (o) => {
+    const { ex, at: who, all, rg } = o, tr = $('#pRMt'), { main } = period(o), key = 'rt|' + X.dropKey(ex, who.id, rg);
+    const T = X.drops(ex, who.id, all, rg).filter(d => D.good(d.c)).map(d => Object.assign({}, d, PL.cached(d.s, key, () => { const f = D.bound(k => D.load(d.c.d, k, d.c.q), X.floorOf(ex, setsOf([d.s], ex.id, who.id, rg))); return { f, row: X.RMS.map(k => f(k).kg) }; }))); if (T.length < 2) { none(tr); return; }
     tr.classList.remove('hide');
     /* cinque linee di andamento, oppure una sola con le sedute e la fascia: tutto insieme non si legge */
     const has2 = T.length >= 4, sel = has2 && X.RMS.includes(+A.set.rmT) ? +A.set.rmT : 'all', ks = sel === 'all' ? X.RMS : [sel], out = new Set(setsOf(all, ex.id, who.id).length ? all.filter(s => { const q = setsOf([s], ex.id, who.id); return q.length && !setsOf([s], ex.id, who.id, rg).length; }).map(s => s.id) : []).size;
-    const row = T.map(d => X.RMS.map(k => d.f(k).kg)), wt = d => 1 / (d.c.w * d.c.w + 0.0009), tn = ks.map(k => { const j = X.RMS.indexOf(k); return { k, j, T: has2 && D.trend(T.map((d, i) => [d.t, row[i][j], wt(d)])), color: sel === 'all' ? A.ordinal(X.RMS.length - 1 - j, X.RMS.length) : 'var(--acc)' }; });
+    const row = T.map(d => d.row), wt = d => 1 / (d.c.w * d.c.w + 0.0009), tn = ks.map(k => { const j = X.RMS.indexOf(k); return { k, j, T: has2 && D.trend(T.map((d, i) => [d.t, row[i][j], wt(d)])), color: sel === 'all' ? A.ordinal(X.RMS.length - 1 - j, X.RMS.length) : 'var(--acc)' }; });
     const a = T[0].t, b = T[T.length - 1].t, pad = Math.max((b - a) * 0.05, 1.5 * 864e5), rt = rg ? `ROM da ${rg.a} a ${rg.b - 1} mm` : '';
     tr.innerHTML = `<div class="blk-h"><div><h3>${sel === 'all' ? TIT : sel + 'RM'} nel tempo${rg ? `, a ${rg.r} mm di ROM` : ''}</h3><p>${has2 ? sel === 'all' ? 'Andamento in kg. Tocca un RM per vedere le singole sedute' : 'In kg. Linea: andamento; punti: le sedute; fascia: quanto se ne scosta di solito una seduta' : 'Una stima per seduta, in kg; con quattro sedute compare l’andamento'}</p></div><button class="lnk" id="pRMx">CSV</button></div>
       ${has2 ? `<div class="seg" id="pRMk" style="margin-bottom:12px">${[['all', 'Tutti']].concat(X.RMS.map(k => [k, k + 'RM'])).map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === sel}">${n}</button>`).join('')}</div>` : ''}<div class="chart" id="pRMn"></div>
       <p class="small" style="margin:6px 0 0">${T.length} sedute${rt ? ' con ' + rt : ''}.${out ? ` ${out === 1 ? 'Un’altra, a corsa diversa, resta fuori' : `Altre ${out}, a corsa diversa, restano fuori`}: il carico cambia con la profondità.` : ''}${has2 && main && !main.low && D.trend(T.map((d, i) => [d.t, row[i][0], wt(d)])).at(b) < main.f(1).kg * 0.97 ? ' La linea è il livello tipico delle sedute: può stare sotto l’1RM stimato sopra, che tiene conto anche della tua serie migliore.' : ''}${tn[0].T && tn[0].T.jump.length ? ' Tratteggio: più di sei settimane senza sedute a questa ROM.' : ''}</p>`;
     $('#pRMx').onclick = () => PL.download('palmlab-rm-' + U.dayKey(Date.now()) + '.csv', X.rmCsv(T, ex, who), 'text/csv');
-    if (has2) $('#pRMk').onclick = e => { const q = e.target.closest('button'); if (!q) return; A.set.rmT = q.dataset.k; A.save(); X.rmsProfile(o); };
+    if (has2) $('#pRMk').onclick = e => { const q = e.target.closest('button'); if (!q) return; A.set.rmT = q.dataset.k; A.savePref(); X.rmsTime(o); };
     const end = q => `${q.k}RM ${kg(q.T ? q.T.at(b) : row[row.length - 1][q.j])}`, pts = q => T.map((d, i) => [d.t, row[i][q.j]]);
     C.xy($('#pRMn'), { h: 270, series: tn.flatMap(q => !q.T ? [{ type: 'line', marks: true, r: 4, w: 2, name: q.k + 'RM', color: q.color, end: end(q), pts: pts(q) }] : X.trendLines(q.T, q.color, sel !== 'all').concat(sel === 'all' ? [{ type: 'line', name: q.k + 'RM', color: 'none', end: end(q), pts: T.map(d => [d.t, q.T.at(d.t)]) }] : [{ type: 'dots', r: 3.5, name: q.k + 'RM', color: 'var(--ink2)', pts: pts(q) }, { type: 'line', color: 'none', end: end(q), pts: [[b, q.T.at(b)]] }])), x: { time: 1, min: a - pad, max: b + pad }, y: {},
       tipX: x => { const i = T.findIndex(d => d.t === x), c = T[i].c; return tn.map(q => ({ v: kg(q.T ? q.T.at(x) : row[i][q.j]) + ' kg', l: q.k + 'RM' + (q.T ? ', seduta ' + kg(row[i][q.j]) : '') })).concat([{ v: `${c.d.n} rip. ${load(c.set, ex)}`, l: 'VL ' + Math.round(c.d.vl * 100) + '%' }]); }, aria: tn.map(end).join(', ') + ' kg: andamento per seduta' });

@@ -58,6 +58,17 @@
     return 100;
   };
 
+  /* apre la lista di Chrome. picker: errore nato lì (di solito l'ha chiusa la persona), da non confondere con quelli del sensore, che possono avere lo stesso nome */
+  const ask = o => navigator.bluetooth.requestDevice(o).catch(e => { try { e.picker = true; } catch (x) { } throw e; });
+  /* che cosa dire quando un collegamento non riesce */
+  PL.btWhy = e => {
+    const n = e && e.name, m = String(e && e.message || e);
+    if (n === 'NotFoundError' || /no services|no characteristics|caratteristica/i.test(m)) return 'questo dispositivo non risponde come un sensore Queling. Se è quello giusto, spegnilo, riaccendilo e riprova';
+    if (n === 'NetworkError' || /gatt|disconnect|connection|non risponde/i.test(m)) return 'il sensore non risponde. Chiudi FightTech, spegnilo e riaccendilo, poi riprova';
+    if (n === 'SecurityError' || n === 'NotAllowedError') return 'Chrome non ha il permesso di usare il Bluetooth. Controlla «Dispositivi nelle vicinanze» nelle impostazioni del telefono';
+    return m;
+  };
+
   class QDevice extends EventTarget {
     constructor(role) {
       super(); this.role = role; this.state = 'off'; this.name = ''; this.volts = null;
@@ -73,13 +84,14 @@
       if (role === 'encoder') return { filters: [{ namePrefix: '$ENCODE' }, { namePrefix: '$ENC' }, { services: [NUS] }], optionalServices: optSvcs() };
       return { filters: [{ namePrefix: 'VBTJUMP' }, { namePrefix: '$' }, { services: [NUS] }], exclusionFilters: [{ namePrefix: '$ENC' }], optionalServices: optSvcs() };
     }
-    async connect(all) { await this.use(await navigator.bluetooth.requestDevice(QDevice.opts(this.role, all))); }
+    async connect(all) { await this.use(await ask(QDevice.opts(this.role, all))); }
     async use(dev) {
       if (this.dev && this.dev !== dev) await this.disconnect();
       this.dev = dev; this.name = dev.name || 'Senza nome';
       if (!dev._plBound) { dev.addEventListener('gattserverdisconnected', () => this._lost()); dev._plBound = true; }
       this.want = true; this.emit('state', 'connecting');
-      await this._open();
+      /* se si interrompe a metà il collegamento va chiuso: un sensore rimasto agganciato non compare più nella lista finché non lo si spegne */
+      try { await this._open(); } catch (e) { this.want = false; this.gen++; try { dev.gatt.disconnect(); } catch (x) { } throw e; }
     }
     /* ricollega il sensore già scelto senza passare dalla lista di Chrome; se non risponde entro `ms` si rinuncia */
     async again(ms = 12000) {
@@ -236,7 +248,7 @@
     own(u) { return this.units.filter(x => x.name === u.name).length > 1 ? '' : u.name; }
     /* apre il selettore di Chrome; torna false se il ricevitore scelto è già collegato */
     async connect(all) {
-      const dev = await navigator.bluetooth.requestDevice(QDevice.opts('mat', all)), u = this._unit(dev);
+      const dev = await ask(QDevice.opts('mat', all)), u = this._unit(dev);
       if (u.state === 'on') return false;
       try { await u.use(dev); } catch (e) { u.want = false; u.emit('state', 'off'); throw e; }
       return true;

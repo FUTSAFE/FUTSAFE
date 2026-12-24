@@ -20,13 +20,13 @@
   /* ===================================================================== PROFILO */
   const P = A.views.profile = { el: null };
   P.show = () => { P.render(); };
-  P.render = () => {
-    const el = P.el = $('#v-profile'), ex = A.exercise(), at = A.athlete(), met = A.set.metric;
-    if (!A.loaded) { waiting(el, 'Profilo'); return; }
+  P.render = () => { const el = P.el = $('#v-profile'); if (!A.loaded) { waiting(el, 'Profilo'); return; } A.hold(el, () => P.draw(el)); };
+  P.draw = el => {
+    const ex = A.exercise(), at = A.athlete(), met = A.set.metric;
     const open = !!$('#pPts.open');
     const key = at.id + '|' + ex.id;
     A.set.lvOff = A.set.lvOff || {}; A.set.lvMan = A.set.lvMan || {};
-    const vbtS = A.sessions.filter(isVbt);
+    const vbtS = A.vbtOf(at.id);
     let src = vbtS, scope = '';
     if (A.set.pPeriod === 'last') {
       /* l'ultima seduta con almeno due carichi; se non c'è, l'ultima con un carico solo */
@@ -43,8 +43,9 @@
     const prev = past ? A.extra.before(past) : null, est = A.extra.estimate(ex, at.id, src, prev, pts, rg), rm = est.best;
     const one = !lv.ok && !!rm && !!ex.eq, eqm = ex.eq && PL.EQ[ex.eq][met] && met === 'mv' ? 'MV' : 'MPV';
     const title = rm ? `1RM ${rm.key === 'min' ? 'almeno' : 'stimato'} ${A.fmt.kg(A.half(rm.kg))} kg` : !U.isNum(ex.mvt) && !ex.eq ? 'Profilo carico-velocità' : !pts.length ? 'Nessun dato' : 'Servono almeno due carichi';
-    el.innerHTML = `<h2>${esc(title)}</h2>
-      <p class="muted" style="margin:-6px 0 10px">${esc(ex.name)}, ${esc(at.name)}, ${esc(scope)}${rg ? ', ROM ' + rg.r + ' mm' : ''}.${lv.ok && U.isNum(ex.mvt) ? ` MVT ${U.n(ex.mvt, 2)} m/s, ${lv.n} punti.` : ''}</p>
+    const sim = vbtS.length && A.isDemo(vbtS[0]);
+    el.innerHTML = `<h2>${esc(title)}${rm && rm.key !== 'min' && U.isNum(rm.se) ? ` <small>± ${U.int(rm.se)}</small>` : ''}</h2>
+      <p class="muted" style="margin:-6px 0 10px">${esc(ex.name)}, ${esc(at.name)}, ${esc(scope)}${sim ? ', dati simulati' : ''}${rg ? ', ROM ' + rg.r + ' mm' : ''}.${lv.ok && U.isNum(ex.mvt) ? ` MVT ${U.n(ex.mvt, 2)} m/s, ${lv.n} punti.` : ''}</p>
       <div class="ctx sel">
         <label class="fld"><span>Atleta</span><select id="pAth">${opts(A.ath, at.id)}</select></label>
         <label class="fld"><span>Esercizio</span><select id="pEx">${opts(A.ex, ex.id)}</select></label>
@@ -61,10 +62,10 @@
       <div class="two"><div class="blk" id="pTargets"></div><div class="blk" id="pHist"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Aggiungi un punto</h3><p>Per esempio da un test fatto con un altro strumento</p></div></div>
         <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end"><label class="fld"><span>Carico (kg)</span><input id="pAddL" inputmode="decimal"></label><label class="fld"><span>Velocità (m/s)</span><input id="pAddV" inputmode="decimal"></label><button class="b" id="pAdd">Aggiungi</button></div></div>`;
-    $('#pAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); P.render(); };
-    $('#pEx').onchange = e => { A.set.exerciseId = e.target.value; A.save(); P.render(); };
-    bindSeg('pPer', k => { A.set.pPeriod = k; A.save(); P.render(); });
-    bindSeg('pRomS', k => { A.set.romSel = A.set.romSel || {}; if (k) A.set.romSel[ex.id] = +k; else delete A.set.romSel[ex.id]; A.save(); P.render(); });
+    $('#pAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); P.render(); };
+    $('#pEx').onchange = e => { A.set.exerciseId = e.target.value; A.savePref(); P.render(); };
+    bindSeg('pPer', k => { A.set.pPeriod = k; A.savePref(); P.render(); });
+    bindSeg('pRomS', k => { A.set.romSel = A.set.romSel || {}; if (k) A.set.romSel[ex.id] = +k; else delete A.set.romSel[ex.id]; A.savePref(); P.render(); });
     bindSeg('pMet', k => { A.set.metric = k; A.save(); P.render(); });
     $('#pAdd').onclick = () => { const l = U.parseNum($('#pAddL').value), v = U.parseNum($('#pAddV').value); if (!(l > 0 && v > 0 && v < 3)) { A.toast('Scrivi carico in kg e velocità in m/s'); return; } (A.set.lvMan[key] = A.set.lvMan[key] || []).push({ load: l, v, t: Date.now() }); A.save(); P.render(); };
     /* grafico */
@@ -77,22 +78,26 @@
       const band = []; for (let k = 0; k <= 40; k++) { const x = x0 + (x1 - x0) * k / 40, b = lv.fit.band(x); if (b) band.push([x, b[0], b[1]]); }
       if (band.length) series.push({ band, color: 'var(--acc)', op: 0.12 });
       series.push({ type: 'line', name: 'Retta', color: 'var(--acc)', pts: [[x0, lv.fit.at(x0)], [x1, lv.fit.at(x1)]] });
-      if (U.isNum(ex.mvt)) { refs.push({ y: ex.mvt, label: 'MVT ' + U.n(ex.mvt, 2) }); if (lv.e1rm > 0) notes.push({ x: lv.e1rm, y: ex.mvt, text: (rm && rm.key === 'day' && !rm.up ? '1RM ' : 'dalla velocità ') + A.fmt.kg(Math.round(lv.e1rm * 2) / 2) + ' kg' }); }
+      if (U.isNum(ex.mvt)) { refs.push({ y: ex.mvt, label: 'MVT ' + U.n(ex.mvt, 2) }); if (lv.e1rm > 0) notes.push({ x: lv.e1rm, y: ex.mvt, text: (rm && rm.key === 'day' && !rm.up ? '1RM ' : 'dalla velocità ') + A.fmt.kg(Math.round(lv.e1rm * 2) / 2) + ' kg', color: 'var(--acc)' }); }
     }
-    series.push({ type: 'dots', name: met === 'mpv' ? 'MPV' : 'MV', color: 'var(--ink)', r: 5.5, pts: pts.map(p => [p.load, p.v, p]) });
+    /* con tanti punti i segni si rimpiccioliscono; l'ultima seduta risalta sulle altre: si vede se sta sopra o sotto la retta */
+    const top = pts.reduce((m, p) => !p.manual && !p.off && (!m || p.t > m.t) ? p : m, null), isTop = p => !top || p.manual || p.sessionId === top.sessionId, many = pts.some(p => !isTop(p)), rd = pts.length > 60 ? 3.4 : pts.length > 25 ? 4.4 : 5.5, dots = (f, color, r) => ({ type: 'dots', name: met === 'mpv' ? 'MPV' : 'MV', color, r, pts: pts.filter(f).map(p => [p.load, p.v, p]) });
+    if (many) series.push(dots(p => !isTop(p), 'var(--ink3)', rd)); series.push(dots(isTop, 'var(--ink)', many ? Math.max(4.6, rd) : rd));
     /* con un carico solo la retta individuale non c'è: si mostra l'equazione generale riportata sull'1RM stimato */
-    let legend = null, xmin = Math.max(0, Math.floor(xlo * 0.8 / 10) * 10);
+    let legend = many ? [{ name: 'Ultima seduta', color: 'var(--ink)', type: 'dot' }, { name: 'Sedute prima', color: 'var(--ink3)', type: 'dot' }] : null, xmin = Math.max(0, Math.floor(xlo * 0.8 / 10) * 10);
     if (one) {
       xmin = Math.max(0, Math.floor(Math.min(xlo, rm.kg * 0.4) / 10) * 10); xmax = Math.max(xmax, rm.kg * 1.05);
       const gen = []; for (let p = 100; p >= 30; p -= 2) { const v = PL.eqVel(ex.eq, met, p); if (U.isNum(v) && rm.kg * p / 100 >= xmin) gen.push([rm.kg * p / 100, v]); }
       series.unshift({ type: 'line', name: 'Equazione generale (' + eqm + ')', color: 'var(--acc)', dash: '6 4', pts: gen });
-      notes.push({ x: rm.kg, y: gen[0][1], text: '1RM ' + A.fmt.kg(A.half(rm.kg)) + ' kg' });
+      notes.push({ x: rm.kg, y: gen[0][1], text: '1RM ' + A.fmt.kg(A.half(rm.kg)) + ' kg', color: 'var(--acc)' });
       legend = [{ name: (met === 'mpv' ? 'MPV' : 'MV') + ' misurata', color: 'var(--ink)', type: 'dot' }, { name: 'Equazione generale (' + eqm + ')', color: 'var(--acc)', type: 'line' }];
     }
-    A.extra.rmBlock($('#p1RM'), est, { ex, rg, live: false, mass: at.mass, note: 'Le stime dalla velocità tendono a superare il massimale vero, in media del 3,7%, con un errore standard del 9,8% (meta-analisi, Greig et al., 2023).' });
+    const block = () => A.extra.rmBlock($('#p1RM'), est, { ex, rg, live: false, mass: at.mass, note: 'Le stime dalla velocità tendono a superare il massimale vero, in media del 3,7%, con un errore standard del 9,8% (meta-analisi, Greig et al., 2023).' });
     if (pts.length) C.xy($('#pLV'), { h: 300, series, refs, notes, legend, hover: 'pt', x: { min: xmin, max: xmax, label: 'Carico (kg)' }, y: { min: 0 }, aria: 'Profilo carico-velocità', tip: (p) => [{ v: U.n(p[1], 2) + ' m/s', l: (met === 'mpv' ? 'MPV' : 'MV') + ' a ' + A.fmt.kg(p[0]) + ' kg' }, { v: p[2] && p[2].manual ? 'inserito a mano' : p[2] ? U.date(p[2].t) : '', l: p[2] && p[2].off ? 'escluso' : '' }].concat(lv.ok ? [{ v: U.n(p[1] - lv.fit.at(p[0]), 3), l: 'scarto dalla retta' }] : []) });
     else $('#pLV').innerHTML = `<div class="empty"><p class="t" style="font-size:30px">Nessun dato</p><p>Esegui serie a carichi diversi (per esempio 3 rip. a 40, 60, 80% del massimale) oppure scegli un periodo più ampio.</p></div>`;
-    $('#pPts').innerHTML = C.table([{ h: 'kg', num: 1 }, { h: 'm/s', num: 1 }, { h: 'Data' }, { act: 1 }], pts.map(p => [A.fmt.kg(p.load), U.n(p.v, 3), p.manual ? 'a mano' : U.date(p.t), { html: `<button class="x" data-pk="${esc(p.k)}">${p.off ? 'includi' : 'escludi'}</button>${p.manual ? ` <button class="x" data-pdel="${esc(p.k)}">elimina</button>` : ''}` }]), pts.map(p => p.off));
+    const table = () => { $('#pPts').innerHTML = C.table([{ h: 'kg', num: 1 }, { h: 'm/s', num: 1 }, { h: 'Data' }, { act: 1 }], pts.map(p => [A.fmt.kg(p.load), U.n(p.v, 3), p.manual ? 'a mano' : U.date(p.t), { html: `<button class="x" data-pk="${esc(p.k)}">${p.off ? 'includi' : 'escludi'}</button>${p.manual ? ` <button class="x" data-pdel="${esc(p.k)}">elimina</button>` : ''}` }]), pts.map(p => p.off)); };
+    /* la tabella si scrive solo quando la si apre: con anni di sedute sono centinaia di righe */
+    if (open) table(); else $('#pPts')._fill = table;
     $('#pPts').onclick = e => {
       const b = e.target.closest('[data-pk]'), d = e.target.closest('[data-pdel]');
       if (b) { const k = b.dataset.pk; if (A.set.lvOff[k]) delete A.set.lvOff[k]; else A.set.lvOff[k] = 1; A.save(); P.render(); }
@@ -102,71 +107,76 @@
       ['Velocità a carico zero (v₀)', U.n(lv.v0, 2), 'm/s'], ['Carico a velocità zero (L₀)', U.int(lv.l0), 'kg'],
       ['Pendenza ogni 10 kg', U.n(lv.slope * 10, 3), 'm/s'], ['Errore della retta (SEE)', U.isNum(lv.fit.see) ? U.n(lv.fit.see, 3) : '–', 'm/s']] : [];
     if (rm) { const rel = A.extra.rmRel(rm.kg, ex, at.mass); cells.push(['Errore standard dell’1RM', U.isNum(rm.se) ? '± ' + U.int(rm.se) : '–', 'kg'], ['1RM / peso corporeo', U.isNum(rel) ? U.n(rel, 2) : '–', '']); }
-    $('#pStats').innerHTML = cells.length ? statsHtml(cells) : '';
-    A.extra.nowThen($('#pNow'), ex, at, A.live ? vbtS.concat([A.liveSess()]) : vbtS, rg, met);
-    A.extra.rmsProfile({ ex, at, src, all: vbtS, est, rg, prev });
     /* velocità attesa a ogni percentuale: dalla retta individuale, altrimenti dall'equazione generale */
     const mine = rm && PL.lvGood(lv), vel = mine ? l => lv.fit.at(l) : rm && ex.eq ? (l, p) => PL.eqVel(ex.eq, met, p) : lv.ok ? l => lv.fit.at(l) : null;
-    if (rm && vel) {
+    const targets = () => { if (!rm || !vel) { $('#pTargets').innerHTML = ''; return; }
       const rows = []; for (let p = 40; p <= 100; p += 5) { const l = rm.kg * p / 100; rows.push([p + '%', A.fmt.kg(A.half(l)), U.n(vel(l, p), 2)]); }
       $('#pTargets').innerHTML = `<div class="blk-h"><div><h3>Velocità bersaglio</h3><p>${mine ? 'Dal tuo profilo' : ex.eq ? 'Dall’equazione generale, finché non hai un profilo tuo' : 'Dalla tua retta'}: carico e velocità attesa per ogni percentuale</p></div></div>${C.table([{ h: '% 1RM' }, { h: 'Carico kg', num: 1 }, { h: (mine || !ex.eq ? (met === 'mpv' ? 'MPV' : 'MV') : eqm) + ' m/s', num: 1 }], rows)}`;
-    } else $('#pTargets').innerHTML = '';
+    };
     /* andamento dell'1RM, una stima per seduta */
     /* se c'è già il grafico di 1RM, 4RM, 6RM, 8RM e 10RM nel tempo questo sarebbe un doppione: resta in Storico */
+    const history = () => {
     const twin = !$('#pRMt').classList.contains('hide'), hist = twin ? [] : A.extra.rmTrend(ex.id, at.id, vbtS, rg); $('#pHist').classList.toggle('hide', twin);
     if (twin) $('#pHist').innerHTML = ''; else if (hist.length >= 2) {
       $('#pHist').innerHTML = `<div class="blk-h"><div><h3>1RM stimato nel tempo</h3><p>Una stima per ogni seduta, in kg${rg ? ', a ' + rg.r + ' mm di ROM' : ''}</p></div></div><div class="chart" id="pHC"></div>`;
       A.extra.rmChart($('#pHC'), hist, tdom(hist));
     } else $('#pHist').innerHTML = U.isNum(ex.mvt) || ex.eq ? `<div class="blk-h"><div><h3>1RM stimato nel tempo</h3><p>Compare dalla seconda seduta.</p></div></div>` : '';
-    A.extra.profile(lv, pts, ex, at);
+    };
+    const rmO = { ex, at, src, all: vbtS, est, rg };
+    A.stage('p-', [['now', () => A.extra.nowThen($('#pNow'), ex, at, A.live ? vbtS.concat([A.liveSess()]) : vbtS, rg, met)], ['rom', () => A.extra.romBox($('#pROM'), ex, at, src, prev, rg && rg.r)], ['rms', () => A.extra.rmsProfile(rmO)], ['time', () => A.extra.rmsTime(rmO)],
+      ['est', () => { block(); $('#pStats').innerHTML = cells.length ? statsHtml(cells) : ''; }], ['pow', () => A.extra.profile(lv, pts, ex, at)], ['vel', targets], ['hist', history]], 'profile');
   };
 
   /* ===================================================================== STORICO */
   const H = A.views.history = { el: null, open: null, selSet: 0, n: 0, y: 0 };
   H.show = () => { H.render(); };
   /* chiude il dettaglio e torna all'elenco, dove si era */
-  H.shut = () => { H.open = null; H.cv = null; H.el.onclick = null; H.render(); window.scrollTo(0, H.y); };
-  H.render = () => {
-    const el = H.el = $('#v-history'), at = A.athlete(), type = A.set.hType;
-    if (!A.loaded) { waiting(el, 'Storico'); return; }
-    if (H.open) { H.detail(); return; }
+  H.shut = () => { H.open = null; H.cv = null; H.el.onclick = null; H.render(); A.flush(); window.scrollTo(0, H.y); };
+  H.render = () => { const el = H.el = $('#v-history'); if (!A.loaded) { waiting(el, 'Storico'); return; } if (H.open) { H.detail(); return; } A.hold(el, () => H.draw(el)); };
+  H.draw = el => {
+    const at = A.athlete(), type = A.set.hType, due = M.due();
     const t0 = since(A.set.period);
     const pool = A.sessions.filter(s => s.startedAt >= t0 && (type === 'vbt' ? isVbt(s) && (s.sets || []).some(x => x.athleteId === at.id) : s.type === 'jump' && s.athleteId === at.id)).sort((a, b) => b.startedAt - a.startedAt);
     const all = A.sessions.filter(s => isVbt(s) ? (s.sets || []).some(x => x.athleteId === at.id) : s.athleteId === at.id), nJ = all.filter(s => !isVbt(s)).length, nT = {}; for (const s of pool) if (!isVbt(s)) for (const k of new Set(s.jumps.filter(j => !j.excl).map(j => j.test))) nT[k] = (nT[k] || 0) + 1;
-    /* il test scelto l'ultima volta può non avere salti nel periodo: si mostra quello che ne ha di più */
-    const top = nT.CMJ ? 'CMJ' : Object.keys(nT).sort((a, b) => nT[b] - nT[a])[0]; if (type !== 'vbt' && top && !nT[A.set.jump.test]) A.set.jump.test = top;
+    /* il test che si guarda qui è separato da quello che si registra in Salti. Se nel periodo non ha salti si mostra quello che ne ha di più, senza cambiare la scelta */
+    const top = nT.CMJ ? 'CMJ' : Object.keys(nT).sort((a, b) => nT[b] - nT[a])[0]; H.tk = J.TESTS[A.set.hTest] ? A.set.hTest : A.set.jump.test; if (type !== 'vbt' && top && !nT[H.tk]) H.tk = top;
     el.innerHTML = `<h2>Storico</h2>
       <div class="ctx sel">
         <label class="fld"><span>Atleta</span><select id="hAth">${opts(A.ath, at.id)}</select></label>
         <div class="fld"><span>Tipo</span>${segHtml('hType', [['vbt', 'Ripetizioni ' + (all.length - nJ)], ['jump', 'Salti ' + nJ]], type)}</div>
         <div class="fld wide"><span>Periodo</span>${segHtml('hPer', [['30', '30 g'], ['90', '90 g'], ['365', '1 anno'], ['all', 'Tutto']], A.set.period)}</div>
-        ${type === 'vbt' ? `<label class="fld"><span>Esercizio</span><select id="hEx">${opts(A.ex, A.set.exerciseId)}</select></label>` : `<label class="fld"><span>Test</span><select id="hTest">${Object.entries(J.TESTS).map(([k, t]) => `<option value="${k}"${k === A.set.jump.test ? ' selected' : ''}>${esc(t.name)}${nT[k] ? ` (${nT[k]})` : ''}</option>`).join('')}</select></label>`}
+        ${type === 'vbt' ? `<label class="fld"><span>Esercizio</span><select id="hEx">${opts(A.ex, A.set.exerciseId)}</select></label>` : `<label class="fld"><span>Test</span><select id="hTest">${Object.entries(J.TESTS).map(([k, t]) => `<option value="${k}"${k === H.tk ? ' selected' : ''}>${esc(t.name)}${nT[k] ? ` (${nT[k]})` : ''}</option>`).join('')}</select></label>`}
       </div>
+      ${due ? `<div class="note-line"><span>${due === 1 ? 'Una seduta non è' : due + ' sedute non sono'} ancora in un backup: ${due === 1 ? 'esiste' : 'esistono'} solo su questo dispositivo.</span><button class="lnk" data-act="bak">Fai il backup</button><button class="lnk" data-act="bak-later">Più tardi</button></div>` : ''}
       <div id="hTrend"></div>
       <div class="blk"><div class="blk-h"><div><h3>Sessioni</h3><p>${pool.length ? pool.length + ' nel periodo' : 'Nessuna sessione nel periodo'}</p></div></div><div class="list" id="hList"></div><button class="b hide" id="hMore" style="margin-top:14px">Mostra altre</button></div>`;
-    const redo = () => { H.n = 0; A.save(); H.render(); };
+    const redo = () => { H.n = 0; A.savePref(); H.render(); };
     $('#hAth').onchange = e => { A.set.athleteId = e.target.value; redo(); };
     bindSeg('hType', k => { A.set.hType = k; redo(); });
     bindSeg('hPer', k => { A.set.period = k; redo(); });
-    if ($('#hEx')) $('#hEx').onchange = e => { A.set.exerciseId = e.target.value; A.save(); H.render(); };
-    if ($('#hTest')) $('#hTest').onchange = e => { A.set.jump.test = e.target.value; A.save(); H.render(); };
-    if (type === 'vbt') H.vbtTrend(pool, at); else H.jumpTrend(pool, at);
+    if ($('#hEx')) $('#hEx').onchange = e => { A.set.exerciseId = e.target.value; A.savePref(); H.render(); };
+    if ($('#hTest')) $('#hTest').onchange = e => { A.set.hTest = e.target.value; A.savePref(); H.render(); };
+    /* i dati simulati restano nell'elenco, dove si possono eliminare, ma non entrano nei grafici insieme a quelli veri */
+    const real = pool.filter(s => !A.isDemo(s)), use = real.length ? real : pool;
+    const parts = type === 'vbt' ? H.vbtTrend(use, at) : H.jumpTrend(use, at);
     const row = s => {
+      const right = (big, small, g = '') => `<div class="r">${g}<div class="rt"><b>${big}</b><small>${esc(small)}</small></div></div>`;
       if (isVbt(s)) {
         const sets = s.sets.filter(x => x.athleteId === at.id), reps = sets.reduce((a, x) => a + x.reps.length, 0);
         const exs = [...new Set(sets.map(x => A.names.ex(x.exerciseId)))].join(', ');
-        const best = sets.map(x => PL.setSummary(x, { metric: A.set.metric }).best).filter(U.isNum);
-        return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(exs)}: ${sets.length} serie, ${reps} ripetizioni${s.source === 'fighttech' ? ', da FightTech' : s.source === 'demo' ? ', simulata' : ''}</div></div><div class="r">${C.spark(best)}${best.length ? U.n(S.max(best), 2) : ''}</div></button>`;
+        /* il carico più alto dell'esercizio scelto, con la sua velocità migliore; se quel giorno non c'era, il più alto della seduta con il suo nome */
+        const full = sets.filter(x => x.reps.length), own = full.filter(x => x.exerciseId === A.set.exerciseId), w = (own.length ? own : full).reduce((a, x) => !a || x.load > a.load ? x : a, null), v = w && S.max(own.filter(x => x.load === w.load).map(x => PL.setSummary(x, { metric: A.set.metric }).best).filter(U.isNum));
+        return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(exs)}: ${sets.length} serie, ${U.many(reps, 'ripetizione', 'ripetizioni')}${s.source === 'fighttech' ? ', da FightTech' : s.source === 'demo' ? ', simulata' : ''}</div></div>${w ? right(A.fmt.kg(w.load) + ' kg', !own.length ? A.names.ex(w.exerciseId) : U.isNum(v) ? U.n(v, 2) + ' m/s' : '') : ''}</button>`;
       }
-      const sm = J.summary(s.jumps); const tests = [...new Set(s.jumps.map(j => J.TESTS[j.test].name))].join(', ');
-      return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(tests)}: ${s.jumps.length} salti${s.source === 'demo' ? ', simulata' : s.source === 'fighttech' ? ', da FightTech' : ''}</div></div><div class="r">${C.spark(s.jumps.filter(j => !j.excl).map(j => j.h * 100))}${sm.n ? U.n(sm.best * 100, 1) + ' cm' : ''}</div></button>`;
+      /* un test alla volta: mettere insieme SJ e CMJ farebbe sembrare un progresso il passaggio da uno all'altro */
+      const ts = [...new Set(s.jumps.map(j => j.test))], tk = ts.includes(H.tk) ? H.tk : ts[0], js = s.jumps.filter(j => j.test === tk && !j.excl), sm = J.summary(js), tests = [...new Set(s.jumps.map(j => J.TESTS[j.test].name))].join(', ');
+      return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(tests)}: ${U.many(s.jumps.length, 'salto', 'salti')}${s.source === 'demo' ? ', simulata' : s.source === 'fighttech' ? ', da FightTech' : ''}</div></div>${tk ? right(sm.n ? U.n(sm.best * 100, 1) + ' cm' : '–', tk !== H.tk ? J.TESTS[tk].name : U.isNum(sm.rsiMean) ? 'RSI ' + U.n(sm.rsiMean, 2) : sm.n > 1 ? 'media ' + U.n(sm.mean * 100, 1) : '', C.spark(js.map(j => j.h * 100), 72)) : ''}</button>`;
     };
     /* l'elenco si allunga da solo mentre lo si scorre */
     const list = $('#hList'), more = $('#hMore'), first = Math.max(30, H.n); H.n = 0;
     const add = k => { list.insertAdjacentHTML('beforeend', pool.slice(H.n, H.n + k).map(row).join('')); H.n = Math.min(pool.length, H.n + k); more.classList.toggle('hide', H.n >= pool.length); };
-    add(first); more.onclick = () => add(40);
-    if (H.io) H.io.disconnect();
-    H.io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && H.n < pool.length) add(40); }, { rootMargin: '500px' }); H.io.observe(more);
+    more.onclick = () => add(40); if (H.io) H.io.disconnect();
+    A.stage('h-', (parts || []).concat([['list', () => { add(first); H.io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && H.n < pool.length) add(40); }, { rootMargin: '500px' }); H.io.observe(more); }]]).map(([k, f]) => [k, () => { if (!H.open) f(); }]), 'history');
     list.onclick = e => { const b = e.target.closest('[data-open]'); if (b) { H.y = window.scrollY; H.open = b.dataset.open; H.selSet = 0; H.render(); window.scrollTo(0, 0); } };
   };
   /* con tante sedute una barra ciascuna non si legge: il volume si somma per settimana o per mese, compresi i periodi vuoti */
@@ -186,28 +196,28 @@
     const ml = mainLoadOf(rows.flatMap(r => r.sets));
     const rmG = A.extra.mainRom(rows.flatMap(r => r.sets)), vAt = rows.map(r => { const v = S.max(r.sets.filter(x => x.load === ml && PL.inRom(x, rmG)).map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum)); return [r.s.startedAt, v]; }).filter(p => U.isNum(p[1]));
     const rom = rows.map(r => [r.s.startedAt, S.median(r.sets.flatMap(x => PL.validReps(x, false)).map(x => x.rom).filter(U.isNum))]).filter(p => U.isNum(p[1]));
-    const rmT = A.extra.rmTrend(ex.id, at.id, rows.map(r => r.s), rmG), vb = buckets(rows);
+    const vb = buckets(rows), inR = p => !rmG || (p[1] >= rmG.a && p[1] < rmG.b), nIn = rom.filter(inR).length;
     el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Velocità migliore a ${A.fmt.kg(ml)} kg</h3><p>${met === 'mpv' ? 'MPV' : 'MV'}. Il carico più usato nel periodo${rmG ? `, ROM da ${rmG.a} a ${rmG.b - 1} mm` : ''}: la velocità si confronta solo a parità di carico e di corsa. Linea: andamento; fascia: ± errore tipico</p></div></div><div class="chart" id="hT1"></div><p class="read">${esc(A.jumpViz.say(vAt, { d: 2, unit: 'm/s' }))}</p></div>
-      ${rmT.length >= 2 ? `<div class="blk"><div class="blk-h"><div><h3>1RM stimato per seduta</h3><p>In kg${rmG ? ', a ' + rmG.r + ' mm di ROM, la più usata nel periodo' : ''}: dalle ripetizioni fatte e di riserva; dove non bastano, dalla velocità</p></div></div><div class="chart" id="hRM"></div></div>` : ''}
-      <div class="two"><div class="blk"><div class="blk-h"><div><h3>ROM mediana per seduta</h3><p>Corsa del bilanciere. Se cambia, cambiano anche velocità e carichi</p></div></div><div class="chart" id="hT2"></div></div>
+      <div class="blk hide" id="hRMb"><div class="blk-h"><div><h3>1RM stimato per seduta</h3><p>In kg${rmG ? ', a ' + rmG.r + ' mm di ROM, la più usata nel periodo' : ''}: dalle ripetizioni fatte e di riserva; dove non bastano, dalla velocità</p></div></div><div class="chart" id="hRM"></div></div>
+      <div class="two"><div class="blk"><div class="blk-h"><div><h3>ROM mediana per seduta</h3><p>Corsa del bilanciere: se cambia, cambiano anche velocità e carichi.${rmG && rom.length ? ` Fascia azzurra: quella abituale, ${nIn === rom.length ? (nIn === 1 ? 'dove sta la seduta' : 'dove stanno tutte le ' + nIn + ' sedute') : nIn + (nIn === 1 ? ' seduta su ' : ' sedute su ') + rom.length}` : ''}</p></div></div><div class="chart" id="hT2"></div></div>
       <div class="blk"><div class="blk-h"><div><h3>Volume e perdita di velocità</h3><p>Barre: kg × ripetizioni ${vb.per}. Nel riquadro anche la VL media delle serie</p></div></div><div class="chart" id="hT3"></div></div></div>
       <div class="two"><div class="blk" id="hZones"></div><div class="blk" id="hBoard"></div></div>`;
     if (vAt.length) A.jumpViz.time($('#hT1'), vAt, { name: (met === 'mpv' ? 'MPV' : 'MV') + ' migliore', d: 2, unit: 'm/s', h: 240 });
     else $('#hT1').innerHTML = '<p class="small">Nessuna seduta a questo carico.</p>';
-    if ($('#hRM')) A.extra.rmChart($('#hRM'), rmT, tdom(rmT));
-    A.extra.zones(rows); A.extra.board();
-    A.jumpViz.time($('#hT2'), rom, { name: 'ROM mediana', d: 0, unit: 'mm', h: 200 });
-    C.bars($('#hT3'), { h: 200, groups: [{ label: '', bars: vb.list.map(q => { const sets = q.rows.flatMap(r => r.sets), v = sets.reduce((a, x) => a + x.load * x.reps.length, 0), vl = S.mean(sets.map(x => PL.setSummary(x, { metric: met }).vl).filter(U.isNum)) * 100; return { v, x: q.x, fill: 'var(--ink)', tip: [{ v: U.int(v) + ' kg', l: q.name }, { v: U.isNum(vl) ? U.n(vl, 0) + '%' : '–', l: 'VL media delle serie' }].concat(q.rows.length > 1 ? [{ v: q.rows.length + ' sedute' }] : []) }; }) }], y: { fmt: v => v >= 10000 ? U.n(v / 1000, 0) + 'k' : U.int(v) }, aria: 'Volume ' + vb.per });
+    return [['rm', () => { const T = A.extra.rmTrend(ex.id, at.id, rows.map(r => r.s), rmG); if (T.length < 2) return; $('#hRMb').classList.remove('hide'); A.extra.rmChart($('#hRM'), T, tdom(T)); }],
+    /* punti e basta: con due profondità diverse una linea di andamento passerebbe in mezzo, dove non c'è nessuna seduta */
+    ['rom', () => { if (rom.length) C.xy($('#hT2'), { h: 200, zones: rmG ? [{ lo: rmG.a, hi: rmG.b, color: 'var(--acc)', op: 0.16 }] : [], series: [[p => !inR(p), 'var(--ink3)'], [inR, 'var(--ink)']].map(([f, color]) => ({ type: 'dots', name: 'ROM mediana', color, r: rom.length > 60 ? 3 : 4, pts: rom.filter(f) })), x: tdom(rom), y: { min: Math.min(...rom.map(p => p[1]), rmG ? rmG.a : 1e9) - 15, max: Math.max(...rom.map(p => p[1]), rmG ? rmG.b : 0) + 15, unit: 'mm' }, tipX: x => { const p = rom.find(q => q[0] === x); return [{ v: U.int(p[1]) + ' mm', l: inR(p) ? 'corsa abituale' : 'altra corsa' }]; }, aria: 'ROM mediana di ogni seduta' }); }],
+    ['vol', () => C.bars($('#hT3'), { h: 200, groups: [{ label: '', bars: vb.list.map(q => { const sets = q.rows.flatMap(r => r.sets), v = sets.reduce((a, x) => a + x.load * x.reps.length, 0), vl = S.mean(sets.map(x => PL.setSummary(x, { metric: met }).vl).filter(U.isNum)) * 100; return { v, x: q.x, fill: 'var(--ink)', tip: [{ v: U.int(v) + ' kg', l: q.name }, { v: U.isNum(vl) ? U.n(vl, 0) + '%' : '–', l: 'VL media delle serie' }].concat(q.rows.length > 1 ? [{ v: q.rows.length + ' sedute' }] : []) }; }) }], y: { fmt: v => v >= 10000 ? U.n(v / 1000, 0) + 'k' : U.int(v) }, aria: 'Volume ' + vb.per })], ['zone', () => A.extra.zones(rows)], ['board', () => A.extra.board()]];
   };
   H.jumpTrend = (pool, at) => {
-    const test = A.set.jump.test, el = $('#hTrend');
+    const test = H.tk, el = $('#hTrend');
     if (!pool.some(s => s.jumps.some(j => j.test === test))) {
       const any = A.sessions.filter(s => s.type === 'jump' && s.athleteId === at.id).length;
       el.innerHTML = !any ? A.jumpNone(at) : `<div class="empty"><p class="t" style="font-size:32px">Nessun salto in questo periodo</p><p>In archivio ce ne sono ${any === 1 ? 'da una seduta' : 'da ' + any + ' sedute'}, più vecchie.</p><button class="b pri" id="hAllJ">Mostra tutto lo storico</button></div>`;
-      if ($('#hAllJ')) $('#hAllJ').onclick = () => { A.set.period = 'all'; A.save(); H.render(); }; return;
+      if ($('#hAllJ')) $('#hAllJ').onclick = () => { A.set.period = 'all'; A.savePref(); H.render(); }; return;
     }
     el.innerHTML = `<div class="blk" id="hJMain"></div><div class="blk hide" id="hJM"></div><div class="blk">${A.jumpViz.how()}</div>`;
-    if (!A.jumpViz.main($('#hJMain'), pool, test)) $('#hJMain').remove(); A.jumpViz.trend($('#hJM'), pool, test);
+    if (!A.jumpViz.main($('#hJMain'), pool, test)) $('#hJMain').remove(); return [['jt', () => A.jumpViz.trend($('#hJM'), pool, test)]];
   };
   /* ---------- dettaglio della sessione ---------- */
   H.detail = () => {
@@ -259,7 +269,7 @@
     else { el._plDraw = null; el.innerHTML = c === undefined ? '' : '<p class="small">Curve non disponibili per questa serie.</p>'; }
   };
   H.jumpDetail = (s, head) => {
-    const el = H.el, tests = [...new Set(s.jumps.map(j => j.test))], one = tests.includes(A.set.jump.test) ? A.set.jump.test : tests[0];
+    const el = H.el, tests = [...new Set(s.jumps.map(j => j.test))], one = tests.includes(H.tk) ? H.tk : tests[0];
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc(A.names.ath(s.athleteId))}${s.source === 'demo' ? ', dati simulati' : s.source === 'fighttech' ? ', importata da FightTech' : ''}</p>
       ${statsHtml(tests.map(t => { const sm = J.summary(s.jumps.filter(j => j.test === t)); return [J.TESTS[t].name + ' migliore', sm.n ? U.n(sm.best * 100, 1) : '–', 'cm']; }))}
       <div class="blk"><div class="blk-h"><div><h3>Tutti i salti</h3><p>Altezza in cm</p></div></div><div class="chart" id="djB"></div></div>
@@ -267,7 +277,7 @@
       <div class="blk">${A.jumpTable(s.jumps, i => `data-jx="${i}"`)}</div>
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
     C.bars($('#djB'), { h: 220, groups: tests.map(t => ({ label: J.TESTS[t].name, bars: s.jumps.filter(j => j.test === t).map((j, i) => ({ v: j.h * 100, x: i + 1, fill: 'var(--ink)', hollow: j.excl, tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: J.TESTS[t].name }] })) })), aria: 'Altezza dei salti' });
-    A.jumpViz.session($('#djM'), s, [one], 'djX'); bindSeg('djT', k => { A.set.jump.test = k; A.save(); A.jumpViz.session($('#djM'), s, [k], 'djX'); });
+    A.jumpViz.session($('#djM'), s, [one], 'djX'); bindSeg('djT', k => { A.set.hTest = H.tk = k; A.savePref(); A.jumpViz.session($('#djM'), s, [k], 'djX'); });
   };
   H.remove = async s => { try { await DB.delSession(s.id); } catch (e) { A.toast('Non riesco a eliminarla: ' + (e && e.message || e), 5000); return; } A.sessions = A.sessions.filter(x => x !== s); A.touch(); H.shut(); A.toast('Sessione eliminata'); };
   H.detailClick = async (e) => {
@@ -325,17 +335,17 @@
         <p class="hint">Importa da FightTech: il file .xlsx esportato dall’app, dell’encoder o dei salti; PalmLab capisce da solo quale. Le ripetizioni arrivano con velocità, ROM, tempi eccentrici e potenze, senza curve; i salti con tempo di volo e altezza.</p>
         <div class="row" style="margin-top:14px"><button class="b warnb" id="mWipe">Elimina tutti i dati</button></div></div>
       <div class="sect"><h3>Bluetooth</h3>
-        <p class="d" style="font-size:20px;margin:0">Encoder: ${A.enc.state === 'on' ? esc(A.enc.name) : 'non collegato'}. Barre: ${A.mat.state === 'on' ? esc(A.mat.name) + (A.mat.tx ? ' (UART)' : ' (servizi: ' + A.mat.chars.length + ')') : 'non collegato'}${s.matMap ? ', formato appreso' : ''}.</p>${A.mat.state === 'on' && A.mat.chars.length ? `<p class="small">${A.mat.chars.map(c => esc(c.uuid.slice(4, 8) + ' ' + c.props.join('/'))).join(', ')}</p>` : ''}
+        <p class="d" style="font-size:20px;margin:0">Encoder: ${A.enc.state === 'on' ? esc(A.enc.name) : 'non collegato'}. Barre: ${A.mat.state === 'on' ? esc(A.mat.name) + (A.mat.tx ? ' (UART)' : ' (servizi: ' + A.mat.chars.length + ')') : 'non collegate'}${s.matMap ? ', formato appreso' : ''}.</p>${A.mat.state === 'on' && A.mat.chars.length ? `<p class="small">${A.mat.chars.map(c => esc(c.uuid.slice(4, 8) + ' ' + c.props.join('/'))).join(', ')}</p>` : ''}
         <p class="hint">Encoder VBT01: servizio Nordic UART, comandi 0x20 (batteria), 0x30 (avvio), 0x31 (arresto); pacchetti 0x33 con 20 coppie posizione/velocità a 100 Hz. Il protocollo è stato ricavato da un registro Bluetooth dell’app FightTech dalla comunità (progetto open source danho96/vbt) e verificato su un sensore $ENCODE. Barre GT01 (VBTJUMP): stesso servizio; 0x11 allo stacco con il contatto, 0x10 all’atterraggio con volo e contatto, a 16 bit, in ms.</p>
         <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio delle barre</button><button class="b sm" data-act="mat-rec">Leggi una registrazione di FightTech</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato delle barre</button>' : ''}${s.matStart || s.matRec ? '<button class="b sm" id="mStX">Dimentica i comandi di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
           <div class="form" style="align-items:end"><label class="fld"><span>Servizio Bluetooth aggiuntivo (UUID)</span><input id="mUuid" value="${esc(s.btExtra || '')}" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></label><button class="b sm" id="mUuidGo">Salva</button></div>
           <div class="form" style="align-items:end;margin-top:10px"><label class="fld"><span>Invia alle barre (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
-      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva; dal calo di velocità nella serie, ripetizioni fino al cedimento (spiegato in Profilo). Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p></div>`;
+      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva; dal calo di velocità nella serie, ripetizioni fino al cedimento (spiegato in Profilo). Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p>${A.errs.length ? `<details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Errori recenti (${A.errs.length})</summary><p class="hint">Se qualcosa non funziona, lo screenshot di queste righe dice dove. Restano solo su questo dispositivo.</p><div class="log" style="white-space:pre-wrap;margin:8px 0">${A.errs.slice().reverse().map(e => esc(`${U.date(e.t)} ${U.time(e.t)}  v${e.v}${e.n > 1 ? ' ×' + e.n : ''}  ${e.m}`)).join('\n')}</div><button class="b sm" id="mErrX">Cancella</button></details>` : ''}</div>`;
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
     bindSeg('mMet', k => { s.metric = k; A.save(); });
-    bindSeg('mTheme', k => { s.theme = k; A.save(); A.applyTheme(); });
+    bindSeg('mTheme', k => { s.theme = k; A.savePref(); A.applyTheme(); });
     /* la pagina cambia altezza: il comando resta sotto il dito */
-    bindSeg('mSize', k => { s.size = +k; A.save(); const b = $('#mSize'), y = b.getBoundingClientRect().top / innerHeight; PalmSize.set(s.size); M.sizeHint(); scrollBy(0, b.getBoundingClientRect().top - y * innerHeight); }); M.sizeHint();
+    bindSeg('mSize', k => { s.size = +k; A.savePref(); const b = $('#mSize'), y = b.getBoundingClientRect().top / innerHeight; PalmSize.set(s.size); M.sizeHint(); scrollBy(0, b.getBoundingClientRect().top - y * innerHeight); }); M.sizeHint();
     el.onclick = M.click;
     $('#mFont').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { await PL.Font.set(f); A.toast('Carattere applicato: ' + f.name); A.redraw(); M.render(); } catch (err) { A.toast('Non riesco a leggere questo file di carattere'); } };
     if ($('#mFontX')) $('#mFontX').onclick = async () => { await PL.Font.clear(); A.redraw(); M.render(); };
@@ -347,10 +357,11 @@
     $('#mFT').onchange = async e => { const f = e.target.files[0]; await M.importFT(f); e.target.value = ''; };
     $('#mWipe').onclick = async () => { if (await A.ask('Eliminare tutti i dati?', 'Sessioni, atleti, esercizi e impostazioni verranno cancellati da questo dispositivo. Fai prima un backup se ti servono.', 'Elimina tutto', true)) { await DB.clear('sessions'); await DB.clear('kv'); try { Object.keys(localStorage).filter(k => k.startsWith('palmlab.')).forEach(k => localStorage.removeItem(k)); } catch (er) { } location.reload(); } };
     $('#mLogX').onclick = () => A.act['log-export']();
+    if ($('#mErrX')) $('#mErrX').onclick = () => { A.errs = []; PL.LS.set('errs', []); M.render(); };
     if ($('#mMapX')) $('#mMapX').onclick = () => { s.matMap = null; A.save(); M.render(); A.toast('Formato delle barre dimenticato'); };
     if ($('#mStX')) $('#mStX').onclick = () => { s.matStart = null; s.matRec = null; A.save(); A.applyMat(); M.render(); A.toast('Comandi di avvio dimenticati: ricollega le barre'); };
     $('#mUuidGo').onclick = () => { const r = PL.parseUuids($('#mUuid').value); if (r.bad.length) { A.toast('UUID non valido o non ammesso da Chrome: ' + r.bad.join(', ')); return; } s.btExtra = r.ok.join(', '); A.save(); A.applyMat(); A.toast(r.ok.length ? 'Salvato: ricollega le barre' : 'Nessun servizio aggiuntivo'); };
-    $('#mHexGo').onclick = async () => { const v = $('#mHex').value.trim(); if (!/^[0-9a-f\s]+$/i.test(v)) { A.toast('Solo cifre esadecimali, per esempio 20 oppure 30'); return; } const ok = await A.mat.sendHex(v); A.toast(ok ? 'Inviato' : 'Barre non collegato o comando rifiutato'); };
+    $('#mHexGo').onclick = async () => { const v = $('#mHex').value.trim(); if (!/^[0-9a-f\s]+$/i.test(v)) { A.toast('Solo cifre esadecimali, per esempio 20 oppure 30'); return; } const ok = await A.mat.sendHex(v); A.toast(ok ? 'Inviato' : 'Barre non collegate o comando rifiutato'); };
     M.onPacket();
     if (M.localJF === undefined && document.fonts) document.fonts.load('20px "Juventus Fans"').then(fs => { M.localJF = fs.some(f => f.family.replace(/"/g, '') === 'Juventus Fans'); if (M.localJF && A.route === 'more') M.render(); }).catch(() => { M.localJF = false; });
   };
@@ -359,7 +370,7 @@
     if (A.route !== 'more' || !M.el) return;
     const el = $('#mLog'); if (!el || !el.closest('details').open && el.textContent) return;
     if (Date.now() - logT < 300) return; logT = Date.now();
-    el.textContent = A.matLog.slice(-60).map(p => U.time(p.t) + ':' + U.two(new Date(p.t).getSeconds()) + '.' + String(p.t % 1000).padStart(3, '0') + '  ' + (p.who === 'enc' ? 'ENC ' : (p.who === 'out' ? 'INVIO' : 'TAP') + (p.unit || '') + ' ') + U.hex(p.u8, 28)).join('\n') || 'Nessun pacchetto ricevuto.';
+    el.textContent = A.matLog.slice(-60).map(p => U.time(p.t) + ':' + U.two(new Date(p.t).getSeconds()) + '.' + String(p.t % 1000).padStart(3, '0') + '  ' + (p.who === 'enc' ? 'ENC ' : (p.who === 'out' ? 'INVIO' : 'BARRE') + (p.unit || '') + ' ') + U.hex(p.u8, 28)).join('\n') || 'Nessun pacchetto ricevuto.';
   };
   /* un numero fuori dai limiti si riporta al limite più vicino, un testo non valido lascia il valore di prima; il campo mostra sempre quello che vale */
   const num = x => U.n(x, x % 1 === 0 ? 0 : Math.round(x * 10) === x * 10 ? 1 : 2);
@@ -389,11 +400,15 @@
     let keepT = ''; try { if (navigator.storage && navigator.storage.persisted) keepT = (await navigator.storage.persisted()) ? 'Chrome non cancella questi dati da solo.' : 'Se manca spazio Chrome può cancellarli: installa PalmLab sulla schermata Home e tieni un backup.'; } catch (e) { }
     const el = $('#mSafe'); if (el) el.textContent = `${at ? 'Ultimo backup: ' + U.date(at) + (n ? ', da allora ' + (n === 1 ? '1 sessione nuova' : n + ' sessioni nuove') : ', è aggiornato') : 'Nessun backup fatto finora'}. ${keepT}`;
   };
+  /* sedute registrate qui (non simulate né di FightTech, che si possono riscaricare) e mai finite in un backup: si avvisa da otto in su, e «Più tardi» rimanda di una settimana */
+  M.due = () => { const at = PL.LS.get('backup', 0); if (Date.now() - PL.LS.get('bakLater', 0) < 7 * DAY) return 0; const n = A.sessions.filter(s => s.startedAt > at && !A.isDemo(s) && s.source !== 'fighttech').length; return n >= 8 ? n : 0; };
+  A.act.bak = async () => { await M.backup(); if (A.route === 'history') H.render(); };
+  A.act['bak-later'] = () => { PL.LS.set('bakLater', Date.now()); H.render(); };
   M.backup = async () => {
     A.toast('Preparo il backup…', 20000);
     try {
       const b = await PL.backupBlob({ app: 'PalmLab', v: 1, at: Date.now(), settings: A.set, exSeed: PL.LS.get('exSeed', 0), athletes: A.ath, exercises: A.ex }, A.sessions);
-      PL.download('palmlab-backup-' + U.dayKey(Date.now()) + '.json', b); PL.LS.set('backup', Date.now()); A.toast('Backup di ' + A.sessions.length + ' sessioni scaricato'); M.safe();
+      PL.download('palmlab-backup-' + U.dayKey(Date.now()) + '.json', b); PL.LS.set('backup', Date.now()); A.bump(); A.toast('Backup di ' + U.many(A.sessions.length, 'sessione', 'sessioni') + ' scaricato'); M.safe();
     } catch (e) { A.toast('Backup non riuscito: ' + (e && e.message || e), 5000); }
   };
   M.click = (e) => {
@@ -446,11 +461,14 @@
     try {
       const d = JSON.parse(await file.text());
       if (d.app !== 'PalmLab' || !Array.isArray(d.sessions)) throw new Error('non è un backup di PalmLab');
-      if (!(await A.ask('Ripristinare il backup?', `Del ${U.date(d.at)}: ${d.sessions.length} sessioni, ${(d.athletes || []).length} atleti. Vengono aggiunti ai dati attuali (le sessioni con lo stesso identificativo vengono sostituite).`, 'Ripristina'))) return;
-      const got = await DB.putBackup(d.sessions.filter(s => s && s.id && (Array.isArray(s.sets) || Array.isArray(s.jumps))), d.originals), m0 = new Map(A.sessions.map(s => [s.id, s])); for (const s of got) m0.set(s.id, s); A.sessions = [...m0.values()];
+      if (!(await A.ask('Ripristinare il backup?', `Del ${U.date(d.at)}: ${U.many(d.sessions.length, 'sessione', 'sessioni')}, ${U.many((d.athletes || []).length, 'atleta', 'atleti')}. Vengono aggiunti ai dati attuali (le sessioni con lo stesso identificativo vengono sostituite).`, 'Ripristina'))) return;
+      const fresh = !A.sessions.length && !!d.settings, got = await DB.putBackup(d.sessions.filter(s => s && s.id && (Array.isArray(s.sets) || Array.isArray(s.jumps))), d.originals), m0 = new Map(A.sessions.map(s => [s.id, s])); for (const s of got) m0.set(s.id, s); A.sessions = [...m0.values()];
+      /* su un telefono nuovo arrivano anche le impostazioni, e l'atleta di partenza lascia il posto a quelli veri */
+      if (fresh) { A.adopt(d.settings); PL.LS.set('backup', d.at || 0); if (A.ath.length === 1 && A.ath[0].name === 'Atleta 1' && (d.athletes || []).length) A.ath = []; }
       const byId = (cur, add) => { const m = new Map(cur.map(x => [x.id, x])); for (const x of add || []) m.set(x.id, x); return [...m.values()]; };
-      A.ath = byId(A.ath, d.athletes); A.ex = byId(A.ex, d.exercises); if ((d.exSeed || 0) < 2) { PL.LS.set('exSeed', 0); A.migrateEx(); } if (d.settings) { for (const k of ['matMap', 'matOrd', 'matStart', 'matRec', 'btExtra']) if (d.settings[k] && !A.set[k]) A.set[k] = d.settings[k]; for (const k of ['lvOff', 'lvMan']) A.set[k] = Object.assign({}, d.settings[k], A.set[k]); A.applyMat(); }
-      A.save(); A.touch(); if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render(); A.toast('Backup ripristinato: ' + got.length + ' sessioni'); M.render();
+      A.ath = byId(A.ath, d.athletes); A.ex = byId(A.ex, d.exercises); if ((d.exSeed || 0) < 2) { PL.LS.set('exSeed', 0); A.migrateEx(); } if (d.settings && !fresh) { for (const k of ['matMap', 'matOrd', 'matStart', 'matRec', 'btExtra']) if (d.settings[k] && !A.set[k]) A.set[k] = d.settings[k]; for (const k of ['lvOff', 'lvMan']) A.set[k] = Object.assign({}, d.settings[k], A.set[k]); }
+      if (!A.ath.some(a => a.id === A.set.athleteId)) A.set.athleteId = A.ath[0].id; if (!A.ex.some(e => e.id === A.set.exerciseId)) A.set.exerciseId = A.ex[0].id;
+      A.applyMat(); A.applyDetCfg(); A.save(); A.levelAll(); A.keepSafe(); if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render(); A.toast('Backup ripristinato: ' + U.many(got.length, 'sessione', 'sessioni')); M.render();
     } catch (e) { A.toast('Ripristino non riuscito: ' + e.message, 4500); }
   };
   /* atleta senza salti: perché, e che cosa fare da qui */
@@ -470,7 +488,7 @@
       if (!sets.length) throw new Error('nessuna serie trovata');
       const nR = sets.reduce((a, x) => a + x.reps.length, 0), t0 = S.min(sets.map(x => x.t)), t1 = S.max(sets.map(x => x.t));
       const drills = [...new Set(sets.map(x => x.drill))];
-      A.sheet(`<h3>Importa da FightTech</h3><p>${sets.length} serie, ${nR} ripetizioni, dal ${U.date(t0)} al ${U.date(t1)}. Esercizi: ${esc(drills.join(', '))}.</p><div class="form" style="grid-template-columns:1fr"><label class="fld"><span>Assegna all’atleta</span><select id="ftA">${opts(A.ath, A.set.athleteId)}</select></label></div><p class="hint">Gli esercizi con nomi nuovi vengono aggiunti; controlla poi MVT e percentuale del peso corporeo in Altro › Esercizi. Le serie già importate non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
+      A.sheet(`<h3>Importa da FightTech</h3><p>${sets.length} serie, ${U.many(nR, 'ripetizione', 'ripetizioni')}, dal ${U.date(t0)} al ${U.date(t1)}. Esercizi: ${esc(drills.join(', '))}.</p><div class="form" style="grid-template-columns:1fr"><label class="fld"><span>Assegna all’atleta</span><select id="ftA">${opts(A.ath, A.set.athleteId)}</select></label></div><p class="hint">Gli esercizi con nomi nuovi vengono aggiunti; controlla poi MVT e percentuale del peso corporeo in Altro › Esercizi. Le serie già importate non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
         el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
         el.querySelector('[data-x="1"]').onclick = async () => { const athId = $('#ftA').value; A.closeSheet(); const n = await M.doImport(sets, athId); A.toast(n ? 'Importate ' + n + ' serie da FightTech' : 'Nessuna serie nuova: erano già tutte nello storico', 4000); if (A.views.live.el) A.views.live.render(); if (A.route === 'more') M.render(); };
       });
@@ -480,9 +498,9 @@
   M.askJumps = sets => {
     const names = [...new Set(sets.map(x => x.name))], drills = [...new Set(sets.map(x => x.drill))], cnt = f => sets.filter(f).reduce((a, x) => a + x.jumps.length, 0), slug = x => x.trim().toLowerCase();
     const off = S.median(sets.map(x => x.off).filter(U.isNum)), days = new Set(sets.map(x => U.dayKey(x.t))).size, own = n => A.ath.find(a => slug(a.name) === slug(n)), T = Object.entries(J.TESTS).map(([k, t]) => [k, t.name]);
-    A.sheet(`<h3>Importa i salti da FightTech</h3><p>${cnt(() => true)} salti in ${days} giornate, dal ${U.date(S.min(sets.map(x => x.t)))} al ${U.date(S.max(sets.map(x => x.t)))}.</p>
+    A.sheet(`<h3>Importa i salti da FightTech</h3><p>${U.many(cnt(() => true), 'salto', 'salti')} in ${U.many(days, 'giornata', 'giornate')}, dal ${U.date(S.min(sets.map(x => x.t)))} al ${U.date(S.max(sets.map(x => x.t)))}.</p>
       <div class="form" style="grid-template-columns:1fr">${names.map((n, i) => `<label class="fld"><span>${n ? esc(n) + ' in FightTech' : 'Senza nome'}: assegna a</span><select data-n="${i}">${(own(n) || !n ? '' : `<option value="+">Nuovo atleta: ${esc(n)}</option>`) + opts(A.ath, (own(n) || (names.length === 1 ? A.athlete() : {})).id)}</select></label>`).join('')}
-      ${drills.map((d, i) => `<label class="fld"><span>${esc(d)} (${cnt(x => x.drill === d)} salti)</span><select data-d="${i}"><option value="">Non importare</option>${T.map(([k, t]) => `<option value="${k}"${J.testOf(d) === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
+      ${drills.map((d, i) => `<label class="fld"><span>${esc(d)} (${U.many(cnt(x => x.drill === d), 'salto', 'salti')})</span><select data-d="${i}"><option value="">Non importare</option>${T.map(([k, t]) => `<option value="${k}"${J.testOf(d) === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
       <p class="hint">L’altezza si ricava dal tempo di volo${(A.set.offMine ? A.set.jump.off : off || A.set.jump.off) > 0 ? ` più ${A.fmt.kg(A.set.offMine ? A.set.jump.off : off || A.set.jump.off)} cm di salita sulle punte${A.set.offMine ? ', come nelle tue impostazioni' : off > 0 ? ', come in FightTech' : ''}` : ''}. I salti già importati non si duplicano.</p><div class="foot"><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Importa</button></div>`, el => {
       el.querySelector('[data-x="0"]').onclick = () => A.closeSheet();
       el.querySelector('[data-x="1"]').onclick = async () => {
@@ -490,10 +508,10 @@
         try {
           if (off > 0) { A.set.ftOff = off; if (!A.set.offMine && A.set.jump.off !== off) { A.set.jump.off = off; A.levelAll(); } } who.forEach((v, i) => { if (v === '+') { const a = { id: U.uid(), name: names[i], mass: 75 }; A.ath.push(a); who[i] = a.id; } }); A.save();
           const r = await M.doJumps(sets, n => who[names.indexOf(n)], d => tests[drills.indexOf(d)]);
-          A.toast([r.added ? `Importati ${r.added} salti` : 'Nessun salto nuovo: erano già nello storico', r.odd ? `${r.odd} fuori scala, segnati come esclusi` : '', r.gone ? `tolte ${r.gone} serie lette male` : ''].filter(Boolean).join('; '), 7000);
+          A.toast([r.added ? (r.added === 1 ? 'Importato un salto' : `Importati ${r.added} salti`) : 'Nessun salto nuovo: erano già nello storico', r.odd ? `${r.odd} fuori scala, segnati come esclusi` : '', r.gone ? `tolte ${r.gone} serie lette male` : ''].filter(Boolean).join('; '), 7000);
           if (A.views.live.el) A.views.live.render(); if (A.views.jump.el) A.views.jump.render();
           /* si va dove si vedono */
-          const t = tests.filter(Boolean); if (who.length) A.set.athleteId = who[0]; A.set.hType = 'jump'; A.set.period = 'all'; if (t.length && !t.includes(A.set.jump.test)) A.set.jump.test = t.includes('CMJ') ? 'CMJ' : t[0]; A.save(); H.open = null; if (A.route === 'history') H.render(); else A.go('history');
+          const t = tests.filter(Boolean); if (who.length) A.set.athleteId = who[0]; A.set.hType = 'jump'; A.set.period = 'all'; if (t.length && !t.includes(A.set.hTest || A.set.jump.test)) A.set.hTest = t.includes('CMJ') ? 'CMJ' : t[0]; A.save(); H.open = null; if (A.route === 'history') H.render(); else A.go('history');
         } catch (e) { A.toast('Importazione non riuscita: ' + (e && e.message || e), 6000); }
       };
     });
@@ -514,7 +532,7 @@
       s.jumps.sort((a, b) => a.t - b.t); s.startedAt = Math.min(s.startedAt, st.t);
     }
     const odd = J.oddOnes(fresh); for (const j of odd) j.excl = true;
-    if (added) for (const s of await DB.saveSessions([...by.values()].filter(s => s.jumps.length))) A.addSession(s);
+    if (added) { for (const s of await DB.saveSessions([...by.values()].filter(s => s.jumps.length))) A.addSession(s); A.keepSafe(); }
     return { added, odd: odd.length, gone: await M.unJumps(sets) };
   };
   /* fino alla 2.5 lo stesso file entrava come serie di bilanciere: esercizio con il nome dell'atleta, una ripetizione, velocità = numero della serie e
@@ -564,6 +582,6 @@
       done.push(sess);
     }
     for (const s of await DB.saveSessions(done)) A.addSession(s);
-    return added;
+    if (added) A.keepSafe(); return added;
   };
 })();

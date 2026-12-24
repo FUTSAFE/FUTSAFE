@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '2.9', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '3.0', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -33,21 +33,29 @@
     matMap: null, matOrd: 'fc', ftOff: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
-  A.set = deep(DEF, LS.get('settings', {}));
-  /* dalla 2.7 «altezza» è quella di salto, volo + salita sulle punte: chi non aveva mai messo una compensazione passa a quella di FightTech */
-  if (!(A.set.offV >= 1)) { A.set.offV = 1; if (!(A.set.jump.off > 0)) A.set.jump.off = A.set.ftOff || J.OFF; }
-  /* dalla 2.5 ogni stima usa solo serie con ROM simile (± 25 mm, prima ± 50): si applica una volta a chi aveva già le impostazioni salvate */
-  if (!(A.set.romV >= 2)) { A.set.romV = 2; A.set.romStep = 50; A.set.romSel = {}; if (A.set.rmv) A.set.rmv.roms = {}; }
   /* limiti sensati di ogni numero nelle impostazioni: fuori da qui il riconoscimento delle ripetizioni non funziona */
   A.LIM = { vlWarn: [1, 90], vlStop: [1, 90], 'target.lo': [0.05, 3], 'target.hi': [0.05, 3], minRom: [20, 1000], minPv: [0.05, 1], setGap: [5, 600], partialPct: [50, 99], fc: [4, 20], step: [0.25, 50], 'jump.off': [0, 15], 'jump.baseN': [3, 20], 'jump.swcK': [0.2, 3] };
-  A.path = k => { const p = k.split('.'), last = p.pop(); return [p.reduce((o, q) => o[q], A.set), last, p.reduce((o, q) => o[q], DEF)]; };
-  for (const k in A.LIM) { const [o, q, d] = A.path(k); o[q] = U.isNum(o[q]) ? U.clamp(o[q], ...A.LIM[k]) : d[q]; }
+  const inside = (s, k) => { const p = k.split('.'), last = p.pop(); return [p.reduce((o, q) => o[q], s), last]; };
+  A.path = k => inside(A.set, k);
+  /* impostazioni lette dal telefono o da un backup: completate con quelle di partenza, portate alla versione di adesso e dentro i limiti */
+  const tune = raw => {
+    const s = deep(DEF, raw || {});
+    /* dalla 2.7 «altezza» è quella di salto, volo + salita sulle punte: chi non aveva mai messo una compensazione passa a quella di FightTech */
+    if (!(s.offV >= 1)) { s.offV = 1; if (!(s.jump.off > 0)) s.jump.off = s.ftOff || J.OFF; }
+    /* dalla 2.5 ogni stima usa solo serie con ROM simile (± 25 mm, prima ± 50) */
+    if (!(s.romV >= 2)) { s.romV = 2; s.romStep = 50; s.romSel = {}; if (s.rmv) s.rmv.roms = {}; }
+    /* dalla 2.8 il formato del GT01 è noto: si butta quello scelto o imparato prima dal display */
+    if (!(s.gtV >= 1)) { s.gtV = 1; s.matOrd = 'fc'; for (const k of ['matCand', 'matEv', 'matOwn']) delete s[k]; }
+    if (s.matMap && s.matMap.type === 0x10) s.matMap = null;
+    for (const k in A.LIM) { const [o, q] = inside(s, k), [d] = inside(DEF, k); o[q] = U.isNum(o[q]) ? U.clamp(o[q], ...A.LIM[k]) : d[q]; }
+    return s;
+  };
+  A.set = tune(LS.get('settings', {}));
+  /* telefono nuovo: il backup riporta anche le impostazioni. Tema e grandezza restano quelli di questo schermo */
+  A.adopt = raw => { const here = { size: A.set.size, theme: A.set.theme }, s = tune(raw); for (const k of Object.keys(A.set)) delete A.set[k]; Object.assign(A.set, s, here); };
   /* barre: servizi in più, canale e comandi ricavati da una registrazione di FightTech */
   A.applyMat = () => { const r = A.set.matRec; PL.extraServices = PL.parseUuids(A.set.btExtra).ok; PL.matTx = r && r.tx || null; PL.matOwn = !!r; };
   A.applyMat();
-  /* dalla 2.8 il formato del GT01 è noto: si butta quello scelto o imparato prima dal display */
-  if (!(A.set.gtV >= 1)) { A.set.gtV = 1; A.set.matOrd = 'fc'; for (const k of ['matCand', 'matEv', 'matOwn']) delete A.set[k]; }
-  if (A.set.matMap && A.set.matMap.type === 0x10) A.set.matMap = null;
   A.matCmds = () => A.set.matRec ? A.set.matRec.cmds : A.set.matStart || [];
   A.ath = LS.get('athletes', []);
   A.ex = LS.get('exercises', A.DEF_EX);
@@ -63,11 +71,27 @@
     LS.set('exSeed', 2); LS.set('exercises', A.ex);
   };
   A.migrateEx();
-  A.save = () => { memo.clear(); now.clear(); LS.set('settings', A.set); LS.set('athletes', A.ath); LS.set('exercises', A.ex); };
+  /* scelte che non cambiano i calcoli (pagina, periodo, atleta, esercizio, test, carico): si salvano senza buttare i risultati già pronti */
+  let full = false;
+  const wrote = ok => { if (!ok && !full) { full = true; A.toast('La memoria del browser è piena: le impostazioni non si salvano', 5000); } };
+  A.savePref = () => { rev++; wrote(LS.set('settings', A.set)); };
+  A.save = () => { rev++; memo.clear(); now.clear(); wrote(LS.set('settings', A.set) && LS.set('athletes', A.ath) && LS.set('exercises', A.ex)); };
   /* risultati che dipendono da tutto lo storico (1RM di ogni seduta, prontezza…): valgono finché non cambiano dati o impostazioni */
   const memo = new Map(), now = new Map();
+  /* cambia a ogni modifica di dati, scelte o seduta in corso. Una pagina disegnata con lo stesso timbro è ancora giusta: tornandoci si mostra com'era, senza rifarla */
+  let rev = 0; const stamp = () => rev + '|' + U.dayKey(Date.now()) + '|' + A.loaded; A.bump = () => { rev++; };
   A.memo = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
-  A.touch = s => { if (s) PL.forget(s); memo.clear(); now.clear(); };
+  A.touch = s => { rev++; if (s) PL.forget(s); memo.clear(); now.clear(); };
+  /* errori imprevisti: restano sul telefono e si leggono in Altro › Informazioni, così basta uno screenshot per capire */
+  A.errs = LS.get('errs', []);
+  const oops = m => { m = String(m).slice(0, 400); if (/ResizeObserver loop/.test(m)) return; const k = A.errs.findIndex(x => x.m === m && x.v === A.VERSION), l = k < 0 ? { v: A.VERSION, m, n: 0 } : A.errs.splice(k, 1)[0]; l.n++; l.t = Date.now(); A.errs = A.errs.concat(l).slice(-8); LS.set('errs', A.errs); };
+  addEventListener('error', e => { if (e.message) oops(e.message + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + ')'); });
+  addEventListener('unhandledrejection', e => { const r = e.reason; oops(r && r.stack ? r.stack.split('\n').slice(0, 2).join(' ').replace(/https?:\/\/\S+\//g, '') : r && r.message || r); });
+  /* ---------- sedute con il bilanciere di un atleta, per grafici e stime ----------
+     Quelle simulate non si mescolano mai con quelle vere: contano solo durante una demo, o se non c'è altro */
+  const isVbt = s => (s.type || 'vbt') === 'vbt';
+  A.isDemo = s => s.source === 'demo' || (s.jumps || []).some(j => j.src === 'demo');
+  A.vbtOf = ath => { const of = demo => A.sessions.filter(s => isVbt(s) && A.isDemo(s) === demo && s.sets.some(x => x.athleteId === ath)); if (A.live && A.live.source === 'demo') return of(true); const r = of(false); return r.length || A.live ? r : of(true); };
   A.athlete = id => A.ath.find(a => a.id === (id || A.set.athleteId)) || A.ath[0] || { id: null, name: 'Atleta', mass: 0 };
   A.exercise = id => A.ex.find(e => e.id === (id || A.set.exerciseId)) || A.ex[0];
   A.names = { ath: id => (A.ath.find(a => a.id === id) || {}).name || '–', ex: id => (A.ex.find(e => e.id === id) || {}).name || '–', rm: sess => A.extra.setRMs(sess), get rmKey() { return A.extra.RMK; } };
@@ -102,14 +126,33 @@
   A.fmt = { v: x => U.n(x, 2), v3: x => U.n(x, 3), kg: x => { const r = Math.round(x * 100) / 100; return U.n(r, r % 1 === 0 ? 0 : Math.round(r * 10) === r * 10 ? 1 : 2); }, r2: x => U.n(Math.floor(x * 1000) / 1000, 3) };
   /* lavori che possono aspettare: prima si vede il numero, poi si aggiornano i riquadri sotto, uno alla volta, lasciando spazio ai tocchi e al Bluetooth */
   const jobs = new Map(); let jobOn = false;
-  const work = () => { const t0 = performance.now(); for (const [k, f] of jobs) { jobs.delete(k); try { f(); } catch (e) { setTimeout(() => { throw e; }); } if (jobs.size && performance.now() - t0 > 6) { setTimeout(work, 0); return; } } jobOn = false; };
+  const one = (k, f) => { jobs.delete(k); try { f(); } catch (e) { setTimeout(() => { throw e; }); } };
+  let began = 0; /* quando è cominciato il lavoro in corso: il tempo a disposizione si conta da lì */
+  const work = () => { const t0 = began = performance.now(); for (const [k, f] of jobs) { one(k, f); if (jobs.size && performance.now() - t0 > 6) { began = 0; setTimeout(work, 0); return; } } began = 0; jobOn = false; };
+  /* tutto adesso: serve quando subito dopo si torna a un punto preciso della pagina */
+  A.flush = () => { for (const [k, f] of jobs) one(k, f); };
+  /* pagina a pezzi, dall'alto in basso: quello che si fa in tempo esce subito, il resto appena il telefono respira. Su un computer esce tutto insieme.
+     list: [[nome, funzione]]. Se un riquadro ha un errore gli altri compaiono lo stesso; se intanto si è cambiata sezione (view) si smette, e tornando si rifà */
+  A.stage = (name, list, view) => {
+    const t0 = began || performance.now(); let wait = false;
+    for (const [k, f] of list) {
+      const go = () => { if (!view || A.route === view) f(); else $('#v-' + view)._stamp = ''; }; jobs.delete(name + k);
+      if (!wait && performance.now() - t0 < 30) one(name + k, go); else { wait = true; A.later(name + k, go); }
+    }
+  };
+  /* mentre si ridisegna, la pagina tiene la sua altezza: niente salti sotto il dito. Arrivando da un'altra sezione si parte dall'alto e non serve */
+  let going = false;
+  A.hold = (el, draw) => {
+    const h = going ? 0 : el.offsetHeight, free = () => { el.style.minHeight = ''; }, was = began; if (h) el.style.minHeight = h + 'px';
+    began = was || performance.now(); try { draw(); } finally { began = was; } el._stamp = stamp(); if (jobs.size) A.later('hold-' + el.id, free); else free();
+  };
   A.later = (key, fn) => { jobs.delete(key); jobs.set(key, fn); if (jobOn) return; jobOn = true; if (document.hidden) setTimeout(work, 0); else requestAnimationFrame(() => setTimeout(work, 0)); };
   A.idle = fn => { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 4000 }); else setTimeout(fn, 200); };
   A.zoneOf = v => A.ZONES.find(z => v >= z.lo && v < z.hi);
   A.statusOf = vl => vl == null ? 'ok' : vl * 100 >= A.set.vlStop ? 'crit' : vl * 100 >= A.set.vlWarn ? 'warn' : 'ok';
   /* ---------- chiusura automatica della serie ----------
      La velocità limite è dell'esercizio (ex.vstop, m/s); la perdita di stop e le ripetizioni di fila valgono per tutti. */
-  A.stopRule = () => { const v = A.exercise().vstop, vl = A.set.stop.vl; return v > 0 || vl ? { v: v > 0 ? v : null, vl: vl ? A.set.vlStop / 100 : null, n: A.set.stop.n, metric: A.set.metric, exclPartial: A.set.exclPartial, minRom: A.set.minRom, romRef: A.romRef } : null; };
+  A.stopRule = (ex = A.exercise()) => { const v = ex.vstop, vl = A.set.stop.vl; return v > 0 || vl ? { v: v > 0 ? v : null, vl: vl ? A.set.vlStop / 100 : null, n: A.set.stop.n, metric: A.set.metric, exclPartial: A.set.exclPartial, minRom: A.set.minRom, romRef: A.romRef } : null; };
   /* ROM abituale: l'ultima serie di oggi con lo stesso esercizio, altrimenti l'ultima seduta */
   A.romRef = set => {
     const med = sets => { const r = sets.flatMap(s => s.reps.filter(q => !q.partial && !q.excl).map(q => q.rom)).filter(U.isNum); return r.length ? S.median(r) : 0; };
@@ -268,8 +311,8 @@
     if (role === 'encoder') A.stopDemo('vbt'); else A.stopDemo('mat');
     try { if ((await dev.connect(all)) === false) A.toast('Questo ricevitore è già collegato: scegli l’altro nome', 4000); }
     catch (e) {
-      if (e && e.name === 'NotFoundError') { A.toast(all ? 'Nessun dispositivo scelto' : 'Nessun sensore scelto. Se non compare, usa «Mostra tutti i dispositivi».', 4200); }
-      else { A.toast('Collegamento non riuscito: ' + (e && e.message || e), 5000); }
+      if (e && e.picker && e.name === 'NotFoundError') { A.toast(all ? 'Nessun dispositivo scelto' : 'Nessun sensore scelto. Se non compare, usa «Mostra tutti i dispositivi».', 4200); }
+      else { A.toast('Collegamento non riuscito: ' + PL.btWhy(e), 6000); }
       if (role === 'encoder') { dev.want = false; dev.emit('state', 'off'); } else dev.sync();
     }
   };
@@ -309,9 +352,22 @@
     /* a bilanciere fermo la traccia è già una linea piatta: ridisegnarla consumerebbe batteria per tutto il recupero */
     if (still < 840) A.views.live.trace();
   };
+  /* ---------- quello che si registra non cambia guardando altro ----------
+     Con un sensore collegato o una seduta aperta, uscendo da Live o da Salti si ricorda chi si sta misurando e con quale esercizio: nelle altre sezioni si può
+     scegliere un altro atleta o un altro esercizio, le ripetizioni e i salti che arrivano intanto restano al loro posto, e rientrando la scelta torna com'era */
+  A.rec = null; A.recJ = null;
+  const known = id => A.ath.some(a => a.id === id);
+  A.park = r => {
+    if (A.route === 'live' && r !== 'live') A.rec = A.live || A.encLive() ? { a: A.set.athleteId, e: A.set.exerciseId } : null;
+    if (A.route === 'jump' && r !== 'jump') A.recJ = A.js && A.js.jumps.length ? A.js.athleteId : A.mat.state !== 'off' || A.demo.mat || A.encMode === 'jump' ? A.set.athleteId : null;
+    const a0 = A.set.athleteId, e0 = A.set.exerciseId;
+    if (r === 'live' && A.rec) { if (A.live || A.encLive()) { if (known(A.rec.a)) A.set.athleteId = A.rec.a; if (A.ex.some(e => e.id === A.rec.e)) A.set.exerciseId = A.rec.e; } A.rec = null; }
+    if (r === 'jump') { const id = A.js && A.js.jumps.length ? A.js.athleteId : A.recJ; if (known(id)) A.set.athleteId = id; A.recJ = null; }
+    if (a0 !== A.set.athleteId || e0 !== A.set.exerciseId) A.savePref();
+  };
   A.ctx = () => {
-    const ex = A.exercise(), at = A.athlete();
-    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule() };
+    const ex = A.exercise(A.rec && A.rec.e), at = A.athlete(A.rec && A.rec.a);
+    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule(ex) };
   };
   A.live = null; A.shades = [];
   A.onPhase = (ph) => {
@@ -354,7 +410,7 @@
       let a, n;
       /* se arriva una ripetizione mentre si scrive, si riscrive */
       do { s = Object.assign(L0.toJSON(), { source: L0.source, athleteId: L0.toJSON().sets[0].athleteId }); n = count(s); try { a = await DB.saveSession(s); } catch (e) { A.saveFailed(s, e, A.finishLive); return; } } while (count(L0) > n);
-      A.addSession(a); A.toast('Sessione salvata: ' + s.sets.length + ' serie, ' + s.sets.reduce((n, x) => n + x.reps.length, 0) + ' ripetizioni'); A.keepSafe();
+      A.addSession(a); A.toast('Sessione salvata: ' + s.sets.length + ' serie, ' + U.many(s.sets.reduce((n, x) => n + x.reps.length, 0), 'ripetizione', 'ripetizioni')); A.keepSafe();
     }
     if (A.live === L0) { A.live = null; A.shades = []; }
     await A.dropDraft();
@@ -365,9 +421,9 @@
 
   /* ---------- salti ---------- */
   A.js = null;
-  A.ensureJS = () => { if (!A.js) A.js = { id: U.uid(), type: 'jump', athleteId: A.set.athleteId, startedAt: Date.now(), jumps: [] }; return A.js; };
+  A.ensureJS = () => { if (!A.js) A.js = { id: U.uid(), type: 'jump', athleteId: A.recJ || A.set.athleteId, startedAt: Date.now(), jumps: [] }; return A.js; };
   A.addJump = (j) => {
-    const s = A.ensureJS(), jp = A.set.jump, at = A.athlete();
+    const s = A.ensureJS(), jp = A.set.jump, at = A.athlete(s.athleteId);
     j.t = j.t || Date.now(); j.test = j.test || jp.test;
     if (J.TESTS[j.test].box) j.boxH = jp.boxH;
     if (jp.load > 0) j.load = jp.load;
@@ -394,7 +450,7 @@
   /* salti da fermo: voli già fatti dall'atleta con lo stesso test o, se sono pochi, con CMJ, SJ e Abalakov insieme */
   const STILL = ['CMJ', 'SJ', 'ABK'];
   A.gtOdd = j => {
-    if (!STILL.includes(j.test) || A.set.jump.load > 0) return false; const id = A.js && A.js.athleteId || A.set.athleteId;
+    if (!STILL.includes(j.test) || A.set.jump.load > 0) return false; const id = A.js && A.js.athleteId || A.recJ || A.set.athleteId;
     const js = A.sessions.filter(s => s.type === 'jump' && s.athleteId === id && s.source !== 'demo').sort((a, b) => b.startedAt - a.startedAt).slice(0, 40).flatMap(s => s.jumps.filter(q => !q.excl && !(q.load > 0) && q.tf > 0)), tf = f => js.filter(f).map(q => q.tf), own = tf(q => q.test === j.test);
     return J.gtOdd(j.tf, own.length < 6 ? tf(q => STILL.includes(q.test)) : own);
   };
@@ -466,7 +522,7 @@
     if (!A.js || !A.js.jumps.length) return;
     const s = A.js; s.endedAt = Date.now(); s.source = s.jumps.some(j => j.src === 'demo') ? 'demo' : 'live';
     let a; try { a = await DB.saveSession(s); } catch (e) { A.saveFailed(s, e, A.finishJump); return; }
-    A.addSession(a); if (A.js === s) A.js = null; A.toast('Sessione di salti salvata: ' + s.jumps.length + ' salti'); A.keepSafe();
+    A.addSession(a); if (A.js === s) A.js = null; A.toast('Sessione di salti salvata: ' + U.many(s.jumps.length, 'salto', 'salti')); A.keepSafe();
     await A.dropDraft();
     JV.render();
   };
@@ -494,7 +550,7 @@
       A.stopDemo('vbt');
       PL.Demo.seed(Date.now() % 100000 + 1);
       const st = new PL.Demo.VbtStream(PL.Demo.squatScript());
-      st.onSet = (s, i) => { A.set.exerciseId = 'bsq'; A.set.load = s.load; A.views.live.syncCtx(); if (A.live && i > 0) { A.live.newSet(); A.views.live.onRep(); } };
+      st.onSet = (s, i) => { if (A.rec) A.rec.e = 'bsq'; else A.set.exerciseId = 'bsq'; A.set.load = s.load; A.views.live.syncCtx(); if (A.live && i > 0) { A.live.newSet(); A.views.live.onRep(); } };
       A.demo.stream = st;
       A.demo.vbt = setInterval(() => {
         if (st.done && !st.seg.length && !st.cur) { A.feed(st.next20()); return; }
@@ -569,7 +625,7 @@
     const bat = dev.state === 'on' && U.isNum(dev.volts) ? `<p class="small">Batteria ${U.n(dev.volts, 2)} V, circa ${Math.round(PL.battPct(dev.volts))}% (stima dalla tensione)</p>` : '';
     const help = enc
       ? 'Accendi il VBT01 e tienilo fuori carica: in carica non si fa vedere. Nel selettore di Chrome compare come $ENCODE-xxxx. Un solo telefono alla volta: chiudi FightTech.'
-      : 'Il GT01 ha due ricevitori: collega quello con il display. Se nella lista compaiono due nomi e non sai qual è, collegali entrambi, uno alla volta. Se il nome non inizia con $, usa «Mostra tutti i dispositivi». La prima volta PalmLab impara il formato dei dati dai tuoi salti (Salti › Barre).';
+      : 'Accendi le barre e chiudi FightTech. Nella lista di Chrome scegli VBTJUMP seguito dal numero: è la barra lunga con il display, l’unica da collegare. Se non compare, usa «Mostra tutti i dispositivi».';
     A.sheet(`<h3>${enc ? 'Encoder VBT01' : 'Barre GT01'}</h3><p class="d" style="font-size:22px;margin:0 0 4px">${st}</p>${bat}<p class="hint">${help}</p>
       <div class="foot" style="flex-wrap:wrap">
       ${dev.state === 'on' || dev.state === 'retry' ? `${enc ? '<button class="b" data-x="bat">Leggi batteria</button>' : dev.live.length < 2 ? '<button class="b" data-x="on">Collega l’altro ricevitore</button>' : ''}<button class="b warnb" data-x="off">Scollega</button>` : demoOn ? `<button class="b" data-x="stopdemo">Ferma la demo</button>` : `<button class="b" data-x="all">Mostra tutti i dispositivi</button>${known ? `<button class="b" data-x="on">Scegli dalla lista</button><button class="b pri" data-x="re">Ricollega ${esc(known.name)}</button>` : '<button class="b pri" data-x="on">Collega</button>'}`}
@@ -619,14 +675,23 @@
   /* ---------- navigazione ---------- */
   A.views = {};
   A.route = 'live';
+  let urlT = 0, goN = 0;
   A.go = (r) => {
+    /* toccando Storico dal dettaglio di una seduta si torna all'elenco */
+    if (A.started && r === 'history' && A.route === r && A.views.history.open) { A.views.history.shut(); return; }
+    if (A.started) A.park(r);
     A.route = r;
     $$('nav.tabs button').forEach(b => { if (b.dataset.go === r) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    $$('.view').forEach(v => v.classList.toggle('hide', v.id !== 'v-' + r));
-    const v = A.views[r]; if (v) v.show();
+    /* se la pagina va rifatta quella vecchia non si mostra nemmeno: impaginarla per buttarla via costerebbe il doppio */
+    const v = A.views[r], k = ++goN, el = $('#v-' + r), same = !!el._stamp && el._stamp === stamp(), late = !!A.started && !same;
+    $$('.view').forEach(q => q.classList.toggle('hide', q !== el || late));
     C.tip(null);
-    if (location.hash !== '#' + r) history.replaceState(history.state, '', '#' + r);
-    if (A.started) window.scrollTo(0, 0); /* all'avvio la pagina è già in cima: chiederlo costerebbe un'impaginazione */
+    clearTimeout(urlT); urlT = setTimeout(() => { if (location.hash !== '#' + A.route) history.replaceState(history.state, '', '#' + A.route); }, 250);
+    if (!A.started) { v.show(); return; } /* all'avvio la pagina è già in cima: chiederlo costerebbe un'impaginazione */
+    window.scrollTo(0, 0); if (same) return;
+    /* prima si accende il tasto, poi si calcola: su un telefono lento la pagina più pesante si fa aspettare, il tocco no */
+    const run = () => { if (k !== goN) return; el.classList.remove('hide'); going = true; try { v.show(); } finally { going = false; } };
+    if (document.hidden) run(); else requestAnimationFrame(() => setTimeout(run, 0));
   };
 
   /* ===================================================================== LIVE */
@@ -635,7 +700,7 @@
   A.opts = opts;
   /* tra una ripetizione e l'altra la seduta non cambia: 1RM e riepiloghi si calcolano una volta sola per ripetizione */
   const once = (k, fn) => { if (!now.has(k)) now.set(k, fn()); return now.get(k); };
-  A.liveSess = () => once('s', () => A.live.toJSON());
+  A.liveSess = () => once('s', () => Object.assign(A.live.toJSON(), { source: A.live.source }));
   /* 1RM alla ROM della serie: solo con le serie della stessa corsa */
   A.liveRM = set => { const rg = A.extra.romAt(PL.setRom(set)); return once('rm|' + set.exerciseId + '|' + set.athleteId + '|' + (rg ? rg.r : ''), () => A.extra.oneRM(A.liveSess(), set.exerciseId, set.athleteId, rg)); };
   L.render = () => {
@@ -652,15 +717,15 @@
       <div id="lEnd" role="status"></div>
       <div class="two">
         <div><div id="lStats"></div><div class="blk hide" id="lSetB"></div><div class="blk hide" id="lRMs"></div><div class="blk hide" id="l1RM"></div></div>
-        <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>Velocità in blu, posizione del cavo in nero; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" role="img" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk hide" id="lCurB"></div><div class="blk hide" id="lFP"></div><div class="blk hide" id="lNext"></div></div>
+        <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>In alto la velocità, sotto la posizione del cavo; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" role="img" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk hide" id="lCurB"></div><div class="blk hide" id="lFP"></div><div class="blk hide" id="lNext"></div></div>
       </div>
       <div class="blk hide" id="lToday"></div>
       <div class="actions" id="lAct"></div>`;
     A.trace = new C.Live($('#lTrace')); L.watch();
-    $('#lAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); };
-    $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.save(); L.stopF(); L.onRep(); };
+    $('#lAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); };
+    $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.savePref(); L.stopF(); L.onRep(); };
     const li = $('#lLoad');
-    li.onchange = () => { const v = U.parseNum(li.value); if (v >= 0 && v < 1000) { A.set.load = Math.round(v * 100) / 100; A.save(); } li.value = A.fmt.kg(A.set.load); };
+    li.onchange = () => { const v = U.parseNum(li.value); if (v >= 0 && v < 1000) { A.set.load = Math.round(v * 100) / 100; A.savePref(); } li.value = A.fmt.kg(A.set.load); };
     L.refresh();
   };
   L.stopF = () => { const b = $('#lStop'); if (b) { b.textContent = A.stopLab(); b.classList.toggle('lg2', b.textContent.length > 11); } };
@@ -674,7 +739,7 @@
   const seen = new IntersectionObserver(es => { for (const e of es) { const k = e.target.id; if (!e.isIntersecting) near.delete(k); else { near.add(k); if (stale.has(k)) paint(k); } } }, { rootMargin: '250px' });
   L.watch = () => { seen.disconnect(); near.clear(); stale.clear(); for (const k in REST) seen.observe($('#' + k)); };
   L.onRep = () => {
-    now.clear(); clearTimeout(restIdle); A.views.ready.touch(); if (!L.el || A.route !== 'live') return;
+    A.bump(); now.clear(); clearTimeout(restIdle); A.views.ready.touch(); if (!L.el || A.route !== 'live') return;
     L.hero(); L.end(); L.bars(); L.actions();
     /* un riquadro vuoto non ha dimensioni e per l'osservatore non si vede: si riempie subito */
     for (const k in REST) if (near.has(k) || !$('#' + k).firstChild) paint(k); else stale.add(k);
@@ -771,7 +836,7 @@
     el.classList.remove('hide');
     const set = lr.set, reps = set.reps.filter(r => r.curve && !r.excl);
     const series = reps.map((r, i) => ({ type: 'line', name: 'Rip. ' + r.i, color: A.ordinal(i, reps.length), w: i === reps.length - 1 ? 2.5 : 1.6, pts: curvePts(r) }));
-    el.innerHTML = `<div class="blk-h"><div><h3>Profilo di velocità della serie</h3><p>Ogni curva è una ripetizione, dal colore chiaro (prima) allo scuro (ultima); tempo in % della concentrica</p></div></div><div class="chart" id="lCur"></div>`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Profilo di velocità della serie</h3><p>Una curva per ripetizione, la più spessa è l’ultima; tempo in % della concentrica</p></div></div><div class="chart" id="lCur"></div>`;
     C.xy($('#lCur'), { h: 220, series, x: { min: 0, max: 100, fmt: v => v + '%', unit: 'della concentrica' }, y: { min: 0 }, aria: 'Curve di velocità delle ripetizioni' });
   };
   const curvePts = (r) => { const c = r.curve, n = Math.round(r.dur / PL.DT); const pts = []; for (let k = 0; k <= n && c.o + k < c.v.length; k++) pts.push([Math.round(k / n * 1000) / 10, c.v[c.o + k] / 1000]); return pts; };
@@ -826,16 +891,21 @@
       <div class="blk" id="jList"></div>
       <div id="jTech"></div>
       <div class="actions" id="jAct"></div>`;
-    $('#jAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); if (A.js) A.js.athleteId = e.target.value; };
-    $('#jTest').onclick = e => { const b = e.target.closest('button'); if (!b) return; jp.test = b.dataset.t; A.save(); $$('#jTest button').forEach(x => x.setAttribute('aria-pressed', x === b)); JV.refresh(); };
-    $('#jSrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; jp.src = b.dataset.s; A.save(); $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x === b)); JV.refresh(); };
-    $('#jBox').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 200) jp.boxH = v; e.target.value = A.fmt.kg(jp.boxH); A.save(); };
-    $('#jLoad').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 400) jp.load = v; e.target.value = A.fmt.kg(jp.load || 0); A.save(); };
+    $('#jAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); if (A.js) A.js.athleteId = e.target.value; };
+    $('#jTest').onclick = e => { const b = e.target.closest('button'); if (!b) return; jp.test = b.dataset.t; A.savePref(); $$('#jTest button').forEach(x => x.setAttribute('aria-pressed', x === b)); JV.refresh(); };
+    $('#jSrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; jp.src = b.dataset.s; A.savePref(); $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x === b)); JV.refresh(); };
+    $('#jBox').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 200) jp.boxH = v; e.target.value = A.fmt.kg(jp.boxH); A.savePref(); };
+    $('#jLoad').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 400) jp.load = v; e.target.value = A.fmt.kg(jp.load || 0); A.savePref(); };
     JV.refresh();
   };
-  JV.show = () => { if (!JV.el) JV.render(); else { const a = $('#jAth'); if (a) a.value = A.set.athleteId || ''; JV.refresh(); } };
+  /* i comandi mostrano sempre quello che si registra davvero */
+  JV.sync = () => {
+    const jp = A.set.jump, on = (q, k, v) => $$(q + ' button').forEach(x => x.setAttribute('aria-pressed', x.dataset[k] === v)), put = (q, v) => { const e = $(q); if (e && document.activeElement !== e) e.value = v; };
+    on('#jTest', 't', jp.test); on('#jSrc', 's', jp.src); put('#jAth', A.set.athleteId || ''); put('#jBox', A.fmt.kg(jp.boxH)); put('#jLoad', A.fmt.kg(jp.load || 0));
+  };
+  JV.show = () => { if (!JV.el) JV.render(); else { JV.sync(); JV.refresh(); } };
   JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; $('#jBoxF').classList.toggle('hide', !TESTS[A.set.jump.test].box); JV.panel(); JV.onJump(); };
-  JV.onJump = () => { A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
+  JV.onJump = () => { A.bump(); A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
   /* il risultato si deve vedere: se il numero è fuori dallo schermo e da qualche secondo non si tocca nulla, la pagina torna su */
   JV.reveal = first => {
     const b = $('#jHero .big'); if (!b || A.route !== 'jump' || A.set.jump.src === 'manual' || (!first && Date.now() - (A.touched || 0) < 4000)) return;
@@ -867,7 +937,7 @@
     }
     const demoOn = !!A.demo.mat, on = A.mat.state === 'on' || demoOn, map = demoOn ? PL.Demo.matMap : A.set.matMap;
     if (!on) {
-const rec = A.set.matRec, was = map && map.name;
+      const rec = A.set.matRec, was = map && map.name;
       const who = rec ? `Nella lista di Chrome scegli <b>${esc(rec.name)}</b>: è il ricevitore a cui si collega FightTech.` : was ? `Nella lista di Chrome scegli <b>${esc(was)}</b>: l’ultima volta i risultati arrivavano da lì.` : 'Nella lista di Chrome scegli <b>VBTJUMP</b> seguito dal numero delle tue barre: è il ricevitore lungo con il display, l’unico da collegare.';
       el.innerHTML = `<div class="empty"><p class="t">Collega le barre</p><p>Accendi il GT01 e chiudi FightTech. ${who}</p><div class="row">${A.connectBtns('mat')}<button class="b" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button><button class="b" data-act="demo" data-kind="mat">Barre simulate</button></div></div>`;
       return;
@@ -906,7 +976,7 @@ const rec = A.set.matRec, was = map && map.name;
     const gt = on.some(u => /^VBTJUMP/i.test(u.name)), good = on.filter(u => A.matBy(u).n > 0), mute = on.filter(u => !A.matBy(u).n), nm = u => '«' + esc(d.label(u)) + '»';
     const other = cls => `<button class="b ${cls}" data-act="connect" data-role="mat">Collega l’altro ricevitore</button>`, search = cls => d.canWrite() ? `<button class="b ${cls}" data-act="mat-probe"${pr.end && !pr.ext ? ' data-ext="1"' : ''}>${pr.end ? (pr.ext ? 'Riprova la ricerca' : 'Ricerca estesa') : 'Cerca il comando di avvio'}</button>` : '';
     let state;
-    if (!on.length) state = `<span class="tag warn"><i></i>Barre scollegate</span><p class="hint">PalmLab prova a ricollegarlo${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
+    if (!on.length) state = `<span class="tag warn"><i></i>Barre scollegate</span><p class="hint">PalmLab prova a ricollegarle${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
     else if (pr.on) state = `<span class="tag info"><i></i>Ricerca del comando: ${hx(pr.cmd)}, ${pr.i} di ${pr.n}</span><p class="hint">Continua a fare piccoli saltelli, uno ogni 2 secondi. Mi fermo appena le barre mandano un dato.</p><button class="lnk" data-act="mat-probe-stop">Ferma la ricerca</button>`;
     else if (good.length) state = `<span class="tag ok"><i></i>${us.length > 1 ? 'Arrivano dati da ' + good.map(nm).join(' e ') : 'Le barre mandano dati'}</span>${!A.gtLast && A.gtOut && Date.now() - A.gtOut.t > 1700 ? `<p class="hint">Ho visto lo stacco, dopo ${U.n(A.gtOut.c / 1000, 1)} s tra le barre, ma non l’atterraggio: l’altezza esce solo se atterri dentro i raggi. ${PLACE}</p>` : ''}${A.gtLast && !A.gtLast.ok ? `<p class="hint">L’ultimo segnale non è un salto: ${A.gtLast.q.map(U.int).join(' e ')} ms.</p>` : ''}${mute.length && st.n >= 3 ? `<p class="hint">${nm(mute[0])} non manda dati: puoi scollegarlo.</p>` : ''}${st.odd && !st.gt && !A.set.matMap && !A.learn.on ? '<p class="hint">Non è il solito formato del GT01. Se salti e il risultato non esce, PalmLab lo impara dai valori del display.</p><button class="lnk" data-act="learn-start">Impara il formato</button>' : ''}`;
     else if (sec < (gt ? 40 : 5)) state = `<span class="tag info"><i></i>In ascolto</span><p class="hint">Fai un salto: il risultato arriva quando atterri. ${gt ? PLACE : ''}</p>`;
@@ -982,7 +1052,7 @@ const rec = A.set.matRec, was = map && map.name;
     'connect-all': b => A.connect(b.dataset.role, true),
     demo: b => A.startDemo(b.dataset.kind),
     'stopdemo-mat': () => A.stopDemo('mat'),
-    load: b => { const d = +b.dataset.d; A.set.load = U.clamp(Math.round((A.set.load + d * A.set.step) * 100) / 100, 0, 999); A.save(); L.syncCtx(); },
+    load: b => { const d = +b.dataset.d; A.set.load = U.clamp(Math.round((A.set.load + d * A.set.step) * 100) / 100, 0, 999); A.savePref(); L.syncCtx(); },
     newset: () => { if (A.live) { A.engine.flush(); A.live.newSet(); A.live.byHand = true; L.onRep(); A.toast('La prossima ripetizione apre una nuova serie'); } },
     /* seduta in corso: escludere una ripetizione dai calcoli, correggere o togliere una serie */
     exrep: b => { const s = A.live && A.live.sets[A.live.sets.length - 1], r = s && s.reps.find(q => q.i === +b.dataset.i); if (!r) return; r.excl = !r.excl; L.onRep(); A.saveDraft(); },
@@ -991,13 +1061,13 @@ const rec = A.set.matRec, was = map && map.name;
       const done = () => { L.syncCtx(); L.onRep(); A.saveDraft(); };
       A.setSheet(s, {
         /* se è la serie aperta, le prossime ripetizioni continuano con i valori corretti */
-        save: () => { if (A.live.cur === s && !A.live.forceNew) { A.set.athleteId = s.athleteId; A.set.exerciseId = s.exerciseId; A.set.load = s.load; A.save(); } done(); },
+        save: () => { if (A.live.cur === s && !A.live.forceNew) { A.set.athleteId = s.athleteId; A.set.exerciseId = s.exerciseId; A.set.load = s.load; A.savePref(); } done(); },
         drop: () => { A.live.drop(s); done(); }
       });
     },
     'stop-set': () => A.stopSheet(),
     finish: async () => { await A.finishLive(); },
-    tbl: b => { const t = b.closest('.blk').querySelector('.tbl'); if (t) { t.classList.toggle('open'); b.textContent = t.classList.contains('open') ? 'Nascondi dati' : 'Dati'; } },
+    tbl: b => { const t = b.closest('.blk').querySelector('.tbl'); if (t) { if (t._fill) { t._fill(); t._fill = null; } t.classList.toggle('open'); b.textContent = t.classList.contains('open') ? 'Nascondi dati' : 'Dati'; } },
     'enc-jump': () => { if (!A.encLive()) { A.toast('Collega prima l’encoder'); return; } A.engine.flush(); A.encMode = 'jump'; A.jdet.reset(); A.set.jump.src = 'encoder'; A.save(); if (JV.el) $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === 'encoder')); A.go('jump'); JV.refresh(); L.refresh(); },
     'enc-vbt': () => { A.encMode = 'vbt'; A.resetStream(); JV.refresh(); L.refresh(); },
     jman: () => {
@@ -1037,7 +1107,7 @@ const rec = A.set.matRec, was = map && map.name;
           /* il comando ha scollegato un ricevitore: si annota, si aspetta il ricollegamento e si va avanti */
           pr.bad.push(seq[i]);
           const t1 = Date.now(); while (d.on.length < k && Date.now() - t1 < 15000 && pr.on) await U.sleep(200);
-          if (!d.on.length) { pr.end = 'Le barre si è scollegato dopo il comando ' + nm(seq[i]) + ' e non risponde più: riaccendilo e ricollegalo.'; break; }
+          if (!d.on.length) { pr.end = 'Le barre si sono scollegate dopo il comando ' + nm(seq[i]) + ' e non rispondono più: riaccendile e ricollegale.'; break; }
           await U.sleep(600);
         }
       }
@@ -1049,7 +1119,7 @@ const rec = A.set.matRec, was = map && map.name;
     'mat-rec': () => A.recSheet(),
     'gt-ask': () => A.gtAsk(),
     jday: b => A.dayExcl(b.dataset.ath),
-    'ath-go': b => { A.set.athleteId = b.dataset.ath; A.save(); if (A.route === 'jump') JV.render(); else A.views[A.route].show(); },
+    'ath-go': b => { A.set.athleteId = b.dataset.ath; A.savePref(); if (A.route === 'jump') JV.render(); else A.views[A.route].show(); },
     'mat-probe-stop': () => { A.probe.on = false; A.probe.end = 'Ricerca fermata.'; JV.diag(); },
     'learn-start': () => { A.learn.start(); JV.panel(); },
     'learn-stop': () => { A.learn.stop(); JV.panel(); },
@@ -1165,6 +1235,6 @@ const rec = A.set.matRec, was = map && map.name;
     if (A.route === 'live') { if (A.live) L.onRep(); } else if (A.route !== 'jump') A.views[A.route].show();
     if (!DB.ok) A.toast('Chrome non mi lascia usare l’archivio (finestra in incognito?): i dati si perdono alla chiusura', 7000);
     try { const d = await DB.get('kv', 'draft'); if (d) await A.askDraft(d); } catch (e) { }
-    A.recall(); A.sw(); A.tidy();
+    A.recall(); A.sw(); A.tidy(); setTimeout(() => A.extra.warm(), 1200);
   };
 })();

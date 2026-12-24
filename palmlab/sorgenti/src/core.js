@@ -18,9 +18,11 @@
     if (!U.isNum(x)) return '–';
     const s = (Math.abs(x) * (1 + 1e-15)).toFixed(d), i = s.indexOf('.'), neg = x < 0 && +s !== 0; let a = i < 0 ? s : s.slice(0, i);
     if (a.length > 4) a = a.replace(/\B(?=(\d{3})+$)/g, '.');
-    return (neg ? '-' : '') + a + (i < 0 ? '' : ',' + s.slice(i + 1));
+    return (neg ? '−' : '') + a + (i < 0 ? '' : ',' + s.slice(i + 1));
   };
   U.int = x => U.n(x, 0);
+  /* «1 salto», «3 salti» */
+  U.many = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   U.pct = (x, d = 0) => U.isNum(x) ? U.n(x * 100, d) + '%' : '–';
   /* «0,5», «0.5», «0.500», «1.250,5», «1 250»: un separatore solo è sempre il decimale, le migliaia si riconoscono se i separatori sono di più */
   U.parseNum = s => {
@@ -40,7 +42,6 @@
   U.time = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };
   U.dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
   U.dur = s => { if (!U.isNum(s)) return '–'; s = Math.round(s); const m = Math.floor(s / 60); return m + ':' + two(s % 60); };
-  U.debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
   U.hex = (u8, max = 64) => Array.from(u8.slice(0, max), b => b.toString(16).padStart(2, '0')).join(' ') + (u8.length > max ? ' …' : '');
   /* UUID breve: 4 cifre se è un servizio Bluetooth standard a 16 bit, altrimenti le prime 8 */
   U.shortUuid = u => /^0000[0-9a-f]{4}-0000-1000-8000-00805f9b34fb$/i.test(u) ? u.slice(4, 8) : String(u).slice(0, 8);
@@ -76,14 +77,6 @@
     fit.inv = y => (y - a) / b;
     fit.band = x => { if (!(n > 2)) return null; const h = S.t95(n - 2) * see * Math.sqrt(1 + 1 / n + (x - xb) ** 2 / sxx); return [fit.at(x) - h, fit.at(x) + h]; };
     return fit;
-  };
-  /* pendenza di Theil-Sen, robusta agli outlier */
-  S.theilSen = pts => {
-    const sl = [];
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (pts[j][0] !== pts[i][0]) sl.push((pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]));
-    if (!sl.length) return null;
-    const b = S.median(sl), a = S.median(pts.map(p => p[1] - b * p[0]));
-    return { a, b, at: x => a + b * x };
   };
 
   /* ---------- filtri ---------- */

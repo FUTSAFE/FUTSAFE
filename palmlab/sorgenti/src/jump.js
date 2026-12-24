@@ -47,7 +47,7 @@
   J.enrich = (j, o) => {
     const off = (o.offsetCm || 0) / 100;
     j.h = U.isNum(j.tf) ? J.hFromTf(j.tf, off) : j.h;
-    if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(J.flight(j), j.tc); j.rsiR = j.tf / j.tc; }
+    if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(J.flight(j), j.tc); }
     /* massa-molla: vale per i rimbalzi, non per il piegamento ampio del depth jump */
     if (U.isNum(j.tc) && j.tc > 0 && j.test !== 'DEP') { j.k = J.stiff(o.mass, j.tf, j.tc); j.fm = J.fmax(o.mass, j.tf, j.tc); }
     if (o.mass > 0 && (j.test === 'CMJ' || j.test === 'ABK' || j.test === 'SJ') && !(j.load > 0)) j.pp = J.sayers(j.h * 100, o.mass);
@@ -252,25 +252,6 @@
     const tc = res.tc && res.tc.find(c => c.type === main.type && c.o !== main.o);
     if (tc) map.tc = { o: tc.o, d: tc.d, scale: tc.scale, kind: 'tc' };
     return { ok: true, map, res };
-  };
-  /* ricerca senza valori di riferimento: campi che variano tra un evento e l'altro con valori da tempo di volo plausibili */
-  J.autoCandidates = (events) => {
-    if (events.length < 3) return [];
-    const byKey = new Map();
-    events.forEach((ev, ei) => { for (const u of ev) for (const [o, d, v, ty, ln] of fields(u)) { const key = ty + '|' + ln + '|' + o + '|' + d; if (!byKey.has(key)) byKey.set(key, events.map(() => [])); byKey.get(key)[ei].push(v); } });
-    const out = [];
-    for (const [key, per] of byKey) {
-      if (per.some(a => !a.length)) continue;
-      const vs = per.map(a => a[a.length - 1]);
-      for (const [scale, kind, lo, hi] of [[1, 'tf', 180, 950], [10, 'tf', 180, 950], [1000, 'tf', 180, 950], [1, 'h', 4, 90], [10, 'h', 4, 90]]) {
-        const x = vs.map(v => v / scale);
-        if (x.every(t => t >= lo && t <= hi) && S.sd(x) > (kind === 'tf' ? 4 : 0.4) && S.cv(x) < 0.35) {
-          const [type, len, o, d] = key.split('|');
-          out.push({ type: +type, len: +len, o: +o, d, scale, kind, vals: x });
-        }
-      }
-    }
-    return out.sort((a, b) => SIZE[b.d] - SIZE[a.d]).slice(0, 8);
   };
   /* ---------- GT01: formato noto ----------
      Barre a infrarossi (emettitore corto, ricevitore lungo con display), viste su un VBTJUMP-0299. Due pacchetti per salto, numeri a 16 bit in ms (u16 LE):

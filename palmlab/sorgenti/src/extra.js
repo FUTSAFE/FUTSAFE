@@ -21,11 +21,11 @@
   A.readiness = (set, curId) => {
     const met = A.set.metric, cur = PL.setSummary(set, { metric: met }).best;
     if (!U.isNum(cur)) return null;
-    const base = A.memo('ready|' + [set.athleteId, set.exerciseId, set.load, met, curId].join('|'), () => {
+    const rg = X.romAt(PL.setRom(set)), base = A.memo('ready|' + [set.athleteId, set.exerciseId, set.load, met, curId, rkey(rg)].join('|'), () => {
       const prev = [];
-      for (const s of A.sessions) {
-        if (!isVbt(s) || s.id === curId) continue;
-        const b = S.max((s.sets || []).filter(x => x.athleteId === set.athleteId && x.exerciseId === set.exerciseId && x.load === set.load && x.reps.length).map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum));
+      for (const s of A.vbtOf(set.athleteId)) {
+        if (s.id === curId) continue;
+        const b = S.max(s.sets.filter(x => x.athleteId === set.athleteId && x.exerciseId === set.exerciseId && x.load === set.load && x.reps.length && PL.inRom(x, rg)).map(x => PL.setSummary(x, { metric: met }).best).filter(U.isNum));
         if (U.isNum(b)) prev.push([s.startedAt, b]);
       }
       return prev.sort((p, q) => q[0] - p[0]).slice(0, 6).map(p => p[1]);
@@ -39,13 +39,13 @@
     if (!r) return '';
     const band = Math.max(0.02, U.isNum(r.cv) ? r.cv : 0.03);
     const st = r.d < -band ? 'warn' : r.d > band ? 'ok' : 'info';
-    return `<span class="tag ${st}" style="font-size:19px" title="Migliore della serie contro la media delle ultime ${r.n} sedute a ${A.fmt.kg(set.load)} kg"><i></i>${r.d >= 0 ? '+' : '−'}${U.n(Math.abs(r.d) * 100, 1)}% sul solito</span>`;
+    return `<span class="tag ${st}" style="font-size:19px" title="Migliore della serie contro la media delle ultime ${r.n} sedute a ${A.fmt.kg(set.load)} kg e con la stessa ROM"><i></i>${r.d >= 0 ? '+' : '−'}${U.n(Math.abs(r.d) * 100, 1)}% sul solito</span>`;
   };
 
   /* profilo carico-velocità recente (90 giorni + sessione in corso) */
   X.recentProfile = (exId, athId, rg) => {
     const t0 = Date.now() - 90 * DAY, ex = A.exercise(exId);
-    let src = A.sessions.filter(s => isVbt(s) && s.startedAt >= t0);
+    let src = A.vbtOf(athId).filter(s => s.startedAt >= t0);
     if (A.live) src = src.concat([A.liveSess()]);
     const pts = lvOf(src, ex, athId, rg);
     return { lv: PL.lvProfile(pts, ex.mvt), pts };
@@ -75,15 +75,16 @@
     return X.romAt(best.r);
   };
   X.romTxt = rg => rg ? 'ROM ' + U.int(rg.r) + ' mm' : '';
-  const before = s => A.sessions.filter(q => isVbt(q) && q.id !== s.id && q.startedAt < s.startedAt && q.startedAt >= s.startedAt - 90 * DAY);
+  const before = s => { const sim = A.isDemo(s); return A.sessions.filter(q => isVbt(q) && q.id !== s.id && q.startedAt < s.startedAt && q.startedAt >= s.startedAt - 90 * DAY && A.isDemo(q) === sim); };
   /* trazioni e simili: si solleva tutto il corpo, il carico è la zavorra */
   const whole = ex => (ex.bw || 0) >= 90;
   const bodyOf = (ex, sets) => whole(ex) && sets.length ? sets[sets.length - 1].bodyMass || 0 : 0;
   /* calo di velocità nella serie: come si legge per un esercizio, e la serie più informativa di ogni seduta (D.pick in drop.js) */
   X.dropOpt = ex => ({ metric: A.set.metric, exclPartial: A.set.exclPartial, vFail: A.vFail(ex.id), eq: ex.eq || null, body: s => whole(ex) ? s.bodyMass || 0 : 0 });
+  /* tutto quello da cui dipende la lettura del calo in una seduta */
+  X.dropKey = (ex, athId, rg) => { const o = X.dropOpt(ex); return [ex.id, athId, o.metric, o.exclPartial, o.vFail, o.eq, whole(ex), rkey(rg)].join('|'); };
   X.drops = (ex, athId, src, rg) => {
-    const o = X.dropOpt(ex); if (!(o.vFail > 0)) return [];
-    const key = ['dp', ex.id, athId, o.metric, o.exclPartial, o.vFail, o.eq, whole(ex), rkey(rg)].join('|');
+    const o = X.dropOpt(ex); if (!(o.vFail > 0)) return []; const key = 'dp|' + X.dropKey(ex, athId, rg);
     return src.map(s => { const c = PL.cached(s, key, () => PL.D.pick(setsOf([s], ex.id, athId, rg), o)); return c && { s, t: s.startedAt, c }; }).filter(Boolean).sort((p, q) => p.t - q.t);
   };
   X.dropOne = (ex, athId, src, rg) => {
@@ -137,7 +138,7 @@
     day: () => `Dal profilo ${live ? 'di oggi' : 'carico-velocità'}: ${x.n} carichi, il più alto ${alPc(x.rel)} dell’1RM${x.n > 2 ? ', R² ' + A.fmt.r2(x.r2) : ''}`,
     slope: () => `Dalla tua pendenza degli ultimi 90 giorni e dalla velocità ${live ? 'di oggi ' : ''}a ${A.fmt.kg(x.load)} kg, ${pc(x.rel)} dell’1RM${live ? '. Vale se hai spinto alla massima velocità' : ''}`,
     eq: () => `Dall’equazione generale (${x.src}) a ${A.fmt.kg(x.load)} kg, ${pc(x.rel)} dell’1RM${live ? '. Vale se hai spinto alla massima velocità' : ''}`,
-    reps: () => `Da ${x.reps} ripetizioni a ${A.fmt.kg(x.load)} kg con RPE ${x.rpe}, ${pc(x.rel)} dell’1RM (Nuzzo et al., 2024)`,
+    reps: () => `Da ${x.reps === 1 ? 'una ripetizione' : x.reps + ' ripetizioni'} a ${A.fmt.kg(x.load)} kg con RPE ${x.rpe}, ${pc(x.rel)} dell’1RM (Nuzzo et al., 2024)`,
     drop: () => x.n > 1 ? `Dal calo di velocità nella serie, media di ${x.n} sedute` : `Dal calo di velocità in ${x.reps} ripetizioni ${x.load > 0 ? 'a ' + A.fmt.kg(x.load) + ' kg' : 'a corpo libero'}: cedimento stimato alla ripetizione ${Math.max(x.reps, Math.round(x.N))}`,
     min: () => `Da ${x.reps} ripetizioni fatte a ${A.fmt.kg(x.load)} kg, contate come se fossero il massimo: se te ne restavano, l’1RM è più alto`
   })[x.key]() + (x.up ? '. Alzato a quanto dimostrano le ripetizioni già fatte' : '');
@@ -227,9 +228,9 @@
     let Lopt = -(a + b * bwm) / (2 * b); if (!(Lopt > 0)) Lopt = NaN;
     const x1 = Math.max(...pts.map(p => p.load), U.isNum(lv.e1rm) ? lv.e1rm : 0) * 1.05, curve = [];
     for (let k = 0; k <= 50; k++) { const L = x1 * k / 50, p = P(L); if (p >= 0) curve.push([L, p]); }
-    const dots = pts.filter(p => !p.off).map(p => [p.load, (p.load + bwm) * PL.g * p.v]);
-    el.innerHTML = `<div class="blk-h"><div><h3>Potenza e carico</h3><p>Potenza media stimata (massa × g × velocità)${U.isNum(Lopt) ? `: massima a circa ${A.fmt.kg(roundLoad(Lopt))} kg${U.isNum(lv.e1rm) && lv.e1rm > 0 ? ' (' + Math.round(Lopt / lv.e1rm * 100) + '% dell’1RM)' : ''}` : ''}. Massa del sistema: ${ex.bw ? 'carico + ' + ex.bw + '% del peso corporeo' : 'solo il carico'}</p></div></div><div class="chart" id="pPC"></div>`;
-    C.xy($('#pPC'), { h: 230, series: [{ type: 'line', name: 'Dal profilo', color: 'var(--acc)', pts: curve }, { type: 'dots', name: 'Misurata', color: 'var(--ink)', pts: dots }], notes: U.isNum(Lopt) ? [{ x: Lopt, y: P(Lopt), text: 'ottimale ' + A.fmt.kg(roundLoad(Lopt)) + ' kg', color: 'var(--acc)', below: false }] : [], legend: [{ name: 'Dal profilo', color: 'var(--acc)', type: 'line' }, { name: 'Misurata', color: 'var(--ink)' }], x: { min: 0, label: 'Carico (kg)' }, y: { min: 0 }, hover: 'pt', tip: (p, s) => [{ v: U.int(p[1]) + ' W', l: s.name + ' a ' + A.fmt.kg(Math.round(p[0])) + ' kg' }], aria: 'Potenza in funzione del carico' });
+    const dots = pts.filter(p => !p.off).map(p => [p.load, (p.load + bwm) * PL.g * p.v]), out = U.isNum(Lopt) && (Lopt < lv.lmin * 0.95 || Lopt > lv.lmax * 1.05);
+    el.innerHTML = `<div class="blk-h"><div><h3>Potenza e carico</h3><p>Potenza media stimata (massa × g × velocità)${U.isNum(Lopt) ? `: massima a circa ${A.fmt.kg(roundLoad(Lopt))} kg${U.isNum(lv.e1rm) && lv.e1rm > 0 ? ' (' + Math.round(Lopt / lv.e1rm * 100) + '% dell’1RM)' : ''}${out ? `, fuori dai carichi provati (${A.fmt.kg(lv.lmin)}–${A.fmt.kg(lv.lmax)} kg): da confermare` : ''}` : ''}. Massa del sistema: ${ex.bw ? 'carico + ' + ex.bw + '% del peso corporeo' : 'solo il carico'}</p></div></div><div class="chart" id="pPC"></div>`;
+    C.xy($('#pPC'), { h: 230, series: [{ type: 'line', name: 'Dal profilo', color: 'var(--acc)', pts: curve }, { type: 'dots', name: 'Misurata', color: 'var(--ink)', r: dots.length > 60 ? 3 : dots.length > 25 ? 3.8 : 4.5, pts: dots }], notes: U.isNum(Lopt) ? [{ x: Lopt, y: P(Lopt), text: 'ottimale ' + A.fmt.kg(roundLoad(Lopt)) + ' kg', color: 'var(--acc)', below: false }] : [], legend: [{ name: 'Dal profilo', color: 'var(--acc)', type: 'line' }, { name: 'Misurata', color: 'var(--ink)', type: 'dot' }], x: { min: 0, label: 'Carico (kg)' }, y: { min: 0 }, hover: 'pt', tip: (p, s) => [{ v: U.int(p[1]) + ' W', l: s.name + ' a ' + A.fmt.kg(Math.round(p[0])) + ' kg' }], aria: 'Potenza in funzione del carico' });
   };
 
   /* ---------- Storico: zone di velocità, prontezza con fascia, classifica ---------- */
@@ -238,13 +239,13 @@
     const reps = rows.flatMap(r => r.sets.flatMap(x => PL.validReps(x, true)));
     if (!reps.length) { el.innerHTML = ''; return; }
     const cnt = A.ZONES.map(z => reps.filter(r => r.mv >= z.lo && r.mv < z.hi).length);
-    el.innerHTML = `<div class="blk-h"><div><h3>Ripetizioni per zona di velocità</h3><p>${reps.length} ripetizioni valide nel periodo, per velocità media (zone di Mann)</p></div></div><div class="chart" id="hZC"></div>`;
+    el.innerHTML = `<div class="blk-h"><div><h3>Ripetizioni per zona di velocità</h3><p>${U.many(reps.length, 'ripetizione valida', 'ripetizioni valide')} nel periodo, per velocità media (zone di Mann)</p></div></div><div class="chart" id="hZC"></div>`;
     C.bars($('#hZC'), { h: 200, groups: [{ label: '', bars: A.ZONES.map((z, i) => ({ v: cnt[i], x: ['F. max', 'F. acc.', 'F-V', 'V-F', 'Vel.'][i], fill: `var(--o${i + 1})`, label: cnt[i] ? Math.round(cnt[i] / reps.length * 100) + '%' : '', tip: [{ v: cnt[i] + ' rip.', l: z.name }, { v: U.n(z.lo, 2) + '–' + (z.hi > 9 ? '…' : U.n(z.hi, 2)) + ' m/s' }] })) }], y: { whole: 1 }, aria: 'Ripetizioni per zona di velocità' });
   };
   /* ---------- adesso e prima, a parità di carico e di ROM ----------
      ultimi 30 giorni contro i 90 precedenti; la seduta è l'unità (D.shift in drop.js) */
   X.nowThen = (el, ex, at, src, rg, met) => {
-    const now = Date.now(), pts = PL.lvPoints(src, { exerciseId: ex.id, athleteId: at.id, metric: met, off: A.set.lvOff, rom: rg }).filter(p => p.t >= now - 120 * DAY), by = f => { const m = new Map(); for (const p of pts) if (f(p.t)) { if (!m.has(p.sessionId)) m.set(p.sessionId, []); m.get(p.sessionId).push([p.load, p.v]); } return [...m.values()]; };
+    const now = Date.now(), pts = PL.lvPoints(src, { exerciseId: ex.id, athleteId: at.id, metric: met, off: A.set.lvOff, rom: rg }).filter(p => !p.off && p.t >= now - 120 * DAY), by = f => { const m = new Map(); for (const p of pts) if (f(p.t)) { if (!m.has(p.sessionId)) m.set(p.sessionId, []); m.get(p.sessionId).push([p.load, p.v]); } return [...m.values()]; };
     const cut = now - 30 * DAY, A0 = by(t => t < cut), B0 = by(t => t >= cut), q = PL.D.shift(A0, B0); if (!q) { none(el); return; }
     const n2 = x => (Math.abs(x) < 0.005 ? '' : x < 0 ? '−' : '+') + U.n(Math.abs(x), 2), xs = A0.concat(B0).flat().map(p => p[0]), x0 = S.min(xs), x1 = S.max(xs), seg = f => [[x0, f(x0)], [x1, f(x1)]], M = met === 'mpv' ? 'MPV' : 'MV', kg = [q.kgLo, q.kgHi].map(x => Math.abs(x)).sort((a, b) => a - b);
     const dx = (x1 - x0) * 0.012, side = (g, s) => g.flat().map(p => [p[0] + s * dx, p[1], p[0]]), txt = q.real ? `Differenza reale: a parità di carico sei ${q.d > 0 ? 'più veloce' : 'più lento'} di ${U.n(Math.abs(q.d), 2)} m/s (IC 95% da ${n2(q.lo)} a ${n2(q.hi)}), come avere circa ${U.n(Math.abs(q.kg), 0)} kg in ${q.d > 0 ? 'meno' : 'più'} sul bilanciere (da ${U.n(kg[0], 0)} a ${U.n(kg[1], 0)}).` : `Nessuna differenza dimostrabile: ${n2(q.d)} m/s, IC 95% da ${n2(q.lo)} a ${n2(q.hi)}.`;
@@ -253,21 +254,27 @@
     C.xy($('#pNowC'), { h: 250, hover: 'pt', series: [{ type: 'line', color: 'var(--ink3)', w: 2, dash: '6 5', pts: seg(q.at[0]) }, { type: 'line', color: 'var(--acc)', w: 2.5, pts: seg(q.at[1]) }, { type: 'dots', name: '90 giorni prima', color: 'var(--ink3)', r: 3.5, pts: side(A0, -1) }, { type: 'dots', name: 'Ultimi 30 giorni', color: 'var(--acc)', r: 4, pts: side(B0, 1) }],
       legend: [{ name: 'Ultimi 30 giorni', color: 'var(--acc)', type: 'dot' }, { name: '90 giorni prima', color: 'var(--ink3)', type: 'dot' }], x: { min: Math.max(0, x0 - 5), max: x1 + 5, label: 'Carico (kg)' }, y: { unit: 'm/s' }, tip: (p, s) => [{ v: U.n(p[1], 2) + ' m/s', l: A.fmt.kg(p[2]) + ' kg' }, { v: s.name }], aria: txt });
   };
+  /* ---------- a telefono fermo ----------
+     I riepiloghi delle sedute dell'atleta e dell'esercizio scelti si preparano poco alla volta, dalle più recenti: alla prima apertura Profilo, Readiness e
+     Storico trovano il lavoro già fatto. Con un sensore collegato o una seduta in corso si lascia stare */
+  X.warm = () => {
+    if (!window.requestIdleCallback) return;
+    const at = A.athlete().id, ex = A.exercise(), met = A.set.metric, list = A.vbtOf(at).sort((a, b) => b.startedAt - a.startedAt).slice(0, 300), rg = X.mainRom(setsOf(list.filter(s => s.startedAt >= Date.now() - 90 * DAY), ex.id, at)); let i = 0;
+    const one = s => { for (const x of s.sets) PL.setSummary(x, { metric: met }); PL.lvPoints([s], { exerciseId: ex.id, athleteId: at, metric: met, rom: rg }); X.drops(ex, at, [s], rg); };
+    const step = d => { if (A.live || A.busy() || A.athlete().id !== at) return; do one(list[i++]); while (i < list.length && d.timeRemaining() > 6); if (i < list.length) requestIdleCallback(step); };
+    if (list.length) requestIdleCallback(step);
+  };
   X.board = () => {
     const el = $('#hBoard'); if (!el) return;
     if (A.ath.length < 2) { el.innerHTML = ''; el.classList.add('hide'); return; }
     el.classList.remove('hide');
     const ex = A.exercise(), rows = A.ath.map(at => {
-      const src = A.sessions.filter(s => isVbt(s) && s.startedAt >= Date.now() - 90 * DAY), sets = setsOf(src, ex.id, at.id), rm = sets.length ? X.estimate(ex, at.id, src, null, null, X.mainRom(sets)).best : null;
-      let bestV = NaN, cmj = NaN;
-      for (const s of A.sessions) {
-        if (isVbt(s)) { for (const x of s.sets) if (x.athleteId === at.id && x.exerciseId === ex.id) { const v = PL.setSummary(x, {}).best; if (v > (bestV || 0)) bestV = v; } }
-        else if (s.athleteId === at.id) for (const j of s.jumps) if (j.test === 'CMJ' && !j.excl && j.h > (cmj || 0)) cmj = j.h;
-      }
-      const rel = rm && at.mass ? rm.kg / at.mass : NaN;
-      return [at.name, rm ? U.int(rm.kg) : '–', U.isNum(rel) ? U.n(rel, 2) : '–', U.isNum(bestV) ? U.n(bestV, 2) : '–', U.isNum(cmj) ? U.n(cmj * 100, 1) : '–', rel];
-    }).sort((p, q) => (U.isNum(q[5]) ? q[5] : -1) - (U.isNum(p[5]) ? p[5] : -1)).map(r => r.slice(0, 5));
-    el.innerHTML = `<div class="blk-h"><div><h3>Classifica atleti</h3><p>${esc(ex.name)}: 1RM stimato dagli ultimi 90 giorni alla ROM più usata da ognuno, relativo al peso corporeo; miglior CMJ di sempre</p></div></div>${C.table([{ h: 'Atleta' }, { h: '1RM kg', num: 1 }, { h: '1RM / peso', num: 1 }, { h: 'Vel. migliore', num: 1 }, { h: 'CMJ cm', num: 1 }], rows)}`;
+      const t0 = Date.now() - 90 * DAY, src = A.vbtOf(at.id).filter(s => s.startedAt >= t0), sets = setsOf(src, ex.id, at.id), rm = sets.length ? X.estimate(ex, at.id, src, null, null, X.mainRom(sets)).best : null; let cmj = NaN;
+      for (const s of A.sessions) if (!isVbt(s) && s.athleteId === at.id && s.startedAt >= t0 && !A.isDemo(s)) for (const j of s.jumps) if (j.test === 'CMJ' && !j.excl && !(j.load > 0) && !(j.h <= cmj)) cmj = j.h;
+      const rel = rm ? X.rmRel(rm.kg, ex, at.mass) : NaN;
+      return [at.name, rm ? (rm.key === 'min' ? '≥ ' : '') + U.int(rm.kg) : '–', U.isNum(rel) ? U.n(rel, 2) : '–', U.isNum(cmj) ? U.n(cmj * 100, 1) : '–', rel];
+    }).sort((p, q) => (U.isNum(q[4]) ? q[4] : -1) - (U.isNum(p[4]) ? p[4] : -1)).map(r => r.slice(0, 4));
+    el.innerHTML = `<div class="blk-h"><div><h3>Classifica atleti</h3><p>${esc(ex.name)}, ultimi 90 giorni: 1RM stimato alla ROM più usata da ognuno, in ordine di rapporto con il peso corporeo; miglior CMJ</p></div></div>${C.table([{ h: 'Atleta' }, { h: '1RM kg', num: 1 }, { h: '1RM / peso', num: 1 }, { h: 'CMJ cm', num: 1 }], rows)}`;
   };
   /* dettaglio: grandezza mostrata dalle strisce */
   X.METRICS = [['mv', 'MV', 'm/s', 2], ['mpv', 'MPV', 'm/s', 2], ['pv', 'PV', 'm/s', 2], ['mp', 'Potenza', 'W', 0], ['rom', 'ROM', 'mm', 0], ['ttpv', 'Tempo al picco', 's', 2]];

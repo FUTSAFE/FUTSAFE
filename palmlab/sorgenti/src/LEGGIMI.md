@@ -20,6 +20,10 @@ Con il telefono di traverso il numero viene per primo e riempie lo schermo; atle
 
 Chrome ricorda lo zoom e la modalità «Sito desktop» per tutto l'indirizzo, quindi anche per le altre app FUTSAFE. Se la pagina ne esce rimpicciolita PalmLab lo compensa da sola, e nello stesso punto c'è scritto che cosa sta succedendo.
 
+### Guardare senza cambiare quello che si registra
+
+Con un sensore collegato, o una seduta aperta, puoi aprire Readiness, Profilo e Storico e scegliere un altro atleta, un altro esercizio o un altro test: le ripetizioni e i salti che arrivano intanto restano di chi si sta misurando. Rientrando in Live o in Salti ritrovi le scelte di prima.
+
 ## Encoder VBT01
 
 - Accendilo **fuori carica** (in carica non si fa vedere) e chiudi FightTech: il sensore accetta un solo telefono alla volta.
@@ -82,6 +86,7 @@ Compare in **Live** dalla prima serie, e poi in **Profilo**, **Storico**, nel de
 - La retta si usa solo se non va prolungata troppo: al massimo quanto è lungo il tratto misurato (il 70% con due soli carichi).
 - L'errore standard unisce la dispersione dei punti e la variabilità della velocità all'1RM tra le persone (0,03 m/s); per le equazioni è quello pubblicato.
 - Le stime valgono se ogni ripetizione è spinta alla massima velocità. In media superano il massimale vero del 3,7%, con un errore standard del 9,8% (Greig et al., 2023): vanno bene per seguire l'andamento, non sostituiscono un test diretto.
+- In **Profilo** l'1RM è scritto con il suo errore standard, e nel grafico l'ultima seduta risalta sulle altre. Il carico di massima potenza è segnalato quando cade fuori dai carichi provati: lì è solo il prolungamento della retta.
 - La MVT si cambia per esercizio in **Altro › Esercizi**: se conosci la velocità del tuo 1RM, scrivila lì. Con la MVT vuota e nessuna equazione l'1RM è disattivato.
 
 | Esercizio | Equazione (%1RM) | Errore | MVT |
@@ -146,6 +151,13 @@ Limiti:
 - Le percentuali valgono per una serie sola a esaurimento: per più serie parti dal valore basso.
 
 Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al. 2017 (doi 10.1055/s-0043-102933); González-Badillo e Sánchez-Medina 2010; Benavides-Ubric et al. 2020 (J Sports Sci Med 19:452–459); Gantois et al. 2023 (doi 10.5114/biolsport.2023.112966); MVT della trap bar da Janicijevic et al. 2024 (doi 10.1055/a-2330-3001); Çetin et al. 2022 (doi 10.7717/peerj.13013); Greig et al. 2023 (doi 10.1007/s40279-023-01854-9). Calo di velocità: Jukic et al. 2023 (doi 10.1007/s00421-023-05155-x); Rodiles-Guerrero et al. 2026 (doi 10.5114/jhk/214212); Pérez-Castilla et al. 2021 (doi 10.3390/ijerph18031057); Bachero-Mena et al. 2025 (doi 10.5114/jhk/190387); Chen et al. 2026 (doi 10.1519/JSC.0000000000005549).
+
+### Storico
+
+- **Velocità migliore** al carico più usato e **1RM stimato**: solo serie con la stessa ROM.
+- **ROM mediana per seduta**: un punto per seduta e la fascia della corsa abituale. Quelle a un'altra profondità sono in grigio.
+- **Elenco delle sessioni**: a destra il carico più alto dell'esercizio scelto con la sua velocità migliore; nei salti il migliore e la media del test scelto (l'RSI, se c'è il contatto).
+- **Classifica atleti**, se ce n'è più di uno: ultimi 90 giorni per tutti. Nelle trazioni il rapporto comprende il peso del corpo.
 
 ### Correggere serie e ripetizioni
 
@@ -232,7 +244,7 @@ La rigidità non si calcola nel depth jump: il modello massa-molla vale per i ri
 In **Salti**, prima di saltare, e in **Storico › Salti**. Se non c'è ancora niente la pagina permette di importare subito il file di FightTech.
 
 - **Nel tempo:** tutti i salti (punti piccoli), il migliore di ogni seduta (grandi), andamento robusto e fascia dell'errore tipico. Sotto, in parole, se l'ultima seduta è cambiata davvero.
-- **Dove sta l'ultima seduta:** quante sedute a ogni altezza.
+- **Dove sta l'ultima seduta:** quante sedute a ogni altezza, con l'ultima in azzurro.
 - **CMJ e SJ**, **vantaggio del CMJ sullo SJ**, **Depth jump e CMJ**.
 - **Ultima seduta** salto per salto; con il contatto anche altezza e contatto con le linee di pari RSI, RSI, contatto e rigidità; con carichi diversi altezza e carico; per rialzo RSI (drop jump) o altezza contro il CMJ (depth jump).
 
@@ -301,7 +313,13 @@ Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 - backup completo in JSON e ripristino;
 - **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi entra o esce dalle barre, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
 
-Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
+Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo; con otto o più sedute registrate qui e mai salvate, **Storico** lo ricorda e il pulsante è lì. Le sedute importate da FightTech non contano, perché si possono riscaricare. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
+
+Su un telefono nuovo il ripristino riporta anche le impostazioni: compensazione dei salti, soglie, punti esclusi dal profilo. Dove ci sono già dati restano quelle del telefono.
+
+Le sedute fatte con i dati simulati restano nell'elenco, segnate «simulata», ma non entrano mai in grafici e stime insieme a quelle vere.
+
+Se qualcosa non funziona, in fondo ad **Altro › Informazioni** compaiono gli **Errori recenti**: basta uno screenshot per capire dove. Restano solo sul dispositivo.
 
 La seduta in corso si salva da sola dopo ogni ripetizione. Se l'app si chiude all'improvviso, alla riapertura puoi **riprenderla** da dove eri, salvarla nello storico o eliminarla. Se lo spazio finisce mentre salvi, la seduta resta aperta e puoi scaricarla come file.
 
@@ -317,7 +335,7 @@ Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'ap
 
 ## Sorgenti
 
-`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js` e simili.
+`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js` e simili, quelli del collegamento Bluetooth, con sensori finti, con `node sorgenti/test/ble.test.js`.
 
 ## Licenze
 

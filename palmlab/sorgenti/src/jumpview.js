@@ -4,14 +4,14 @@
   const PL = window.PL, A = PL.App, U = PL.U, S = PL.S, C = PL.C, J = PL.J, D = PL.D, X = A.extra, DAY = 864e5, esc = U.esc;
   const V = A.jumpViz = {}, INK = 'var(--ink)', ACC = 'var(--acc)', GREY = 'var(--ink3)', cm = j => j.h * 100, up = (a, b) => (a / b - 1) * 100;
   const sg = (x, d = 1) => (x < 0 ? '−' : '+') + U.n(Math.abs(x), d), nm = t => J.TESTS[t].name;
-  const free = j => !(j.load > 0), isDemo = s => s.source === 'demo' || (s.jumps || []).some(j => j.src === 'demo');
+  const free = j => !(j.load > 0), isDemo = A.isDemo;
   const tdom = xs => { const a = Math.min(...xs), b = Math.max(...xs), p = Math.max((b - a) * 0.06, 2 * DAY); return { time: 1, min: a - p, max: b + p }; };
 
   /* un riquadro per grafico. it: [{ t: titolo, p: riga sotto, d: el => disegna }] */
   const grid = (el, it, pre) => {
     it = it.filter(Boolean); el.classList.toggle('hide', !it.length); if (!it.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="rgrid jg">${it.map((q, i) => `<div><div class="blk-h"><div><h3>${esc(q.t)}</h3><p>${esc(q.p)}</p></div></div><div class="chart" id="${pre}${i}"></div></div>`).join('')}</div>`;
-    it.forEach((q, i) => q.d(document.getElementById(pre + i)));
+    el.innerHTML = `<div class="rgrid jg">${it.map((q, i) => `<div><div class="blk-h"><div><h3>${esc(q.t)}</h3><p>${esc(q.p)}</p></div></div><div class="chart" id="${pre}${i}" style="min-height:200px"></div></div>`).join('')}</div>`;
+    A.stage(pre, it.map((q, i) => [i, () => { const c = document.getElementById(pre + i); if (c) q.d(c); }]));
   };
   /* sedute dello stesso atleta; quelle simulate si confrontano solo tra loro */
   const past = (ath, demo, skip) => A.sessions.filter(s => s.type === 'jump' && s.athleteId === ath && s.id !== skip && isDemo(s) === demo);
@@ -104,7 +104,7 @@
   /* tutte le sedute in fila: dove cade l'ultima */
   const spread = (v, test) => {
     const last = v[v.length - 1], less = v.slice(0, -1).filter(x => x < last).length, w = Math.max(...v) - Math.min(...v) > 12 ? 2 : 1, a = Math.floor(Math.min(...v) / w) * w, z = Math.floor(Math.max(...v) / w) * w, bins = []; for (let x = a; x <= z; x += w) bins.push(x);
-    return { t: 'Dove sta l’ultima seduta', p: `${nm(test)}: meglio di ${less} sedute su ${v.length - 1}. Barre: quante sedute a ogni altezza, in cm; azzurro: l’ultima`, d: el => C.bars(el, { h: 210, groups: [{ label: '', bars: bins.map(x => { const n = v.filter(q => q >= x && q < x + w).length, me = last >= x && last < x + w; return { v: n, x: w > 1 ? x + '–' + (x + w) : x, fill: me ? ACC : INK, tip: [{ v: n === 1 ? 'una seduta' : n + ' sedute', l: `da ${x} a ${U.n(x + w - 0.1, 1)} cm` }] }; }) }], y: { whole: 1 }, aria: 'Distribuzione del salto migliore' }) };
+    return { t: 'Dove sta l’ultima seduta', p: `${nm(test)}: meglio di ${less === 1 ? 'una seduta' : less + ' sedute'} su ${v.length - 1}. Barre: quante sedute a ogni altezza, in cm; azzurro: l’ultima`, d: el => C.bars(el, { h: 210, wide: true, groups: [{ label: '', bars: bins.map(x => { const n = v.filter(q => q >= x && q < x + w).length, me = last >= x && last < x + w; return { v: n, x: w > 1 ? x + '–' + (x + w) : x, fill: me ? ACC : GREY, tip: [{ v: n === 1 ? 'una seduta' : n + ' sedute', l: `da ${x} a ${U.n(x + w - 0.1, 1)} cm` }] }; }) }], y: { whole: 1 }, aria: 'Distribuzione del salto migliore' }) };
   };
 
   /* ---------- andamento nel periodo ---------- */

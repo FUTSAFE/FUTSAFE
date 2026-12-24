@@ -11,13 +11,13 @@
   const nel = n => (/^(s[^aeiou]|z|gn|ps|x)/i.test(n) ? 'nello ' : /^[aeiou]/i.test(n) ? 'nell’' : 'nel ') + n;
   const dg = m => m.unit === 'cm' ? 1 : 2, val = (m, x) => U.n(x, dg(m)), kgs = l => list(l.map(A.fmt.kg)) + ' kg';
   /* tacche dell'asse dei giorni: una ogni 55 px */
-  const tn = el => Math.max(4, Math.floor((el.clientWidth - 60) / 60));
+  const tn = el => Math.max(4, Math.floor((C.width(el) - 60) / 60));
   const mv = () => A.set.metric === 'mpv' ? 'MPV' : 'MV';
 
   /* ---------- dati ---------- */
   const optsOf = ath => ({ ath, ex: A.ex.filter(e => R.kind(e) === 'squat').map(e => ({ id: e.id, eq: e.eq })), metric: A.set.metric, N: A.set.jump.baseN, k: A.set.jump.swcK, off: (A.set.jump.off || 0) / 100 });
   /* le sedute simulate si confrontano solo tra loro */
-  const isDemo = s => s.source === 'demo' || (s.jumps || []).some(j => j.src === 'demo');
+  const isDemo = A.isDemo;
   const pool = from => {
     const now = []; if (A.live && A.live.sets.some(s => s.reps.length)) now.push(Object.assign({}, A.liveSess(), { source: A.live.source })); if (A.js && A.js.jumps.length) now.push(A.js);
     const demo = now.length ? now.some(isDemo) : false; return A.sessions.filter(s => s.startedAt >= from && isDemo(s) === demo).concat(now);
@@ -58,12 +58,15 @@
   const partNote = q => q.n >= 3 ? '' : `${q.n === 1 ? 'Un indicatore solo: dato fragile, confermalo prima di cambiare programma.' : 'Due indicatori su tre.'}${q.miss.length ? ` Per completarlo: ${list(q.miss)}.` : ''}`;
   /* perché lo squat di oggi non è nell'indice, o ci pesa poco */
   const sqNote = q => { const m = q.ms.find(x => !isJ(x.id)); return !m ? '' : !U.isNum(m.z) ? `Lo squat di quel giorno${m.rom > 0 ? ` (ROM ${U.int(m.rom)} mm)` : ''} non ha ancora una seduta confrontabile alle spalle, con ROM e carichi simili: non entra nell’indice.` : m.dr > 0 ? `Per lo squat non c’è ancora una seduta con ROM simile: il confronto è con sedute a ${U.int(m.dr)} mm di differenza, quindi pesa meno.` : m.b < R.FEW ? 'Lo squat ha ancora poche sedute alle spalle: il suo scarto è meno preciso e pesa meno.' : ''; };
-  V.render = () => {
-    const el = V.el = $('#v-ready'); if (!A.loaded) { el.innerHTML = '<h2>Readiness</h2><p class="muted">Carico lo storico…</p>'; return; }
+  /* now: tutto subito, quando si tocca un comando a metà pagina */
+  V.render = now => { const el = V.el = $('#v-ready'); if (!A.loaded) { el.innerHTML = '<h2>Readiness</h2><p class="muted">Carico lo storico…</p>'; return; } A.hold(el, () => V.draw(el)); if (now === true) A.flush(); };
+  V.draw = el => {
     const at = A.athlete(), o = optsOf(at.id), per = A.set.rdPer || '90', from = per === 'all' ? 0 : Date.now() - per * DAY;
-    const D = R.days(V.ex ? sample(o) : pool(0), o), i0 = D.findIndex(d => d.t >= from), all = i0 < 0 ? [] : R.series(D, o, i0), ser = all.filter(q => q.n);
-    const last = D.length - 1, q = last < 0 ? null : all.length ? all[all.length - 1] : R.at(D, last, o); let good = q && q.n ? q : ser[ser.length - 1] || null;
-    for (let i = i0 < 0 ? last : i0 - 1; !good && i >= 0; i--) { const r = R.at(D, i, o); if (r.n) good = r; }
+    /* senza una seduta in corso i giorni già valutati non cambiano: si tengono finché non cambiano dati o impostazioni */
+    const key = !V.ex && !A.live && !(A.js && A.js.jumps.length) && 'rd|' + JSON.stringify([o.ath, o.ex, o.metric, o.N, o.k, o.off]), mem = (k, fn) => key ? A.memo(key + k, fn) : fn();
+    const D = mem('d', () => R.days(V.ex ? sample(o) : pool(0), o)), i0 = D.findIndex(d => d.t >= from), last = D.length - 1, q = last < 0 ? null : R.at(D, last, o), cut = i0 < 0 ? D.length : i0;
+    const tail = () => mem('t' + cut, () => R.series(D, o, cut)), whole = () => mem('w', () => R.series(D.slice(0, cut), o).concat(tail()));
+    let good = q && q.n ? q : null; for (let i = last - 1; !good && i >= 0; i--) { const r = R.at(D, i, o); if (r.n) good = r; }
     const today = q && q.k === U.dayKey(Date.now());
     /* indicatori già visti negli ultimi 90 giorni: dicono che cosa manca oggi e a che punto è lo storico */
     const near = D.filter(d => D[last].t - d.t <= R.WIN), cnt = id => near.filter(d => isJ(id) ? d[id] : d.ex[id]).length, known = ['CMJ', 'SJ'].concat(o.ex.map(e => e.id)).filter(cnt), kinds = new Set(known.map(id => isJ(id) ? id : R.kind(A.exercise(id))));
@@ -72,12 +75,13 @@
       ${V.ex ? '<div class="note-line"><span class="tag info"><i></i>Esempio con dati simulati</span><button class="lnk" id="rExX">Torna ai tuoi dati</button></div>' : ''}
       <div id="rTop"></div>${V.ex ? '' : `<p style="margin:0 0 12px">${A.dayBtn(at.id)}</p>`}<div class="two"><div class="blk hide" id="rDev"></div><div class="blk hide" id="rNum"></div></div><div class="blk hide" id="rTr"></div><div class="blk hide" id="rInd"></div><div class="blk hide" id="rCor"></div>
       <div class="blk"><details id="rHow"${V.open ? ' open' : ''}><summary class="d" style="font-size:23px;font-weight:600;cursor:pointer">Come si calcola</summary>${how(o)}</details></div>`;
-    $('#rAth').onchange = e => { A.set.athleteId = e.target.value; A.save(); V.render(); }; $('#rHow').ontoggle = e => { V.open = e.target.open; };
+    $('#rAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); V.render(); }; $('#rHow').ontoggle = e => { V.open = e.target.open; };
     if ($('#rExX')) $('#rExX').onclick = () => demo(false);
     if (!good) { V.empty(kinds, cnt, known); return; }
     /* c'è lo squat ma nessun salto in archivio: si può completare da qui */
     if (!V.ex && !A.sessions.some(s => s.type === 'jump' && s.athleteId === at.id) && !(A.js && A.js.jumps.length)) el.insertAdjacentHTML('beforeend', `<div class="blk">${A.jumpNone(at)}</div>`);
-    V.top(good, good === q && today, today && !q.n ? q : null); V.dev(good, o); V.trend(ser, o, per, D.some(d => d.t < from)); V.num(good); V.ind(D, known, from, o); V.cor(D, o);
+    V.top(good, good === q && today, today && !q.n ? q : null); V.dev(good, o);
+    A.stage('rd-', [['num', () => V.num(good)], ['tr', () => V.trend(tail().filter(x => x.n), o, per, D.some(d => d.t < from))], ['ind', () => V.ind(D, known, from, o)], ['cor', () => V.cor(whole())]], 'ready');
   };
   V.empty = (kinds, cnt, known) => {
     const rows = known.map(id => [name(id), 2, cnt(id)]), miss = ['CMJ', 'SJ', 'squat'].filter(k => !kinds.has(k));
@@ -101,12 +105,12 @@
     const ok = q.ms.filter(m => U.isNum(m.z)), el = $('#rDev'), lifts = ok.some(m => !isJ(m.id)); el.classList.remove('hide');
     el.innerHTML = `<div class="blk-h"><div><h3>Scarto dal solito</h3><p>In deviazioni standard; fascia azzurra: variabilità abituale${lifts ? '. Salti: il migliore; squat: ' + mv() + ' della prima ripetizione' : ''}</p></div></div><div class="chart" id="rDC"></div>`;
     C.dev($('#rDC'), { k: o.k, aria: 'Scarto dal solito in deviazioni standard', rows: ok.map(m => ({ label: name(m.id), sub: `${val(m, m.x)} ${m.unit}, solito ${val(m, m.m)}`, short: `${val(m, m.x)} (${val(m, m.m)})`, z: m.z, txt: sg(m.z, 1), color: LEV[m.level][2],
-      tip: [{ v: sg(m.z, 2) + ' DS', l: name(m.id) }, { v: `${val(m, m.m)} ± ${val(m, m.s)} ${m.unit}`, l: `solito, ${m.b} sedute` }].concat(isJ(m.id) ? [{ v: sg((m.x - m.m) / m.m * 100, 1) + '%', l: m.k === 1 ? 'un salto' : 'migliore di ' + m.k + ' salti' }] : [{ v: sg(m.x - m.m, 3) + ' m/s', l: 'a ' + kgs(m.loads) }]) })) });
+      tip: [{ v: sg(m.z, 2) + ' DS', l: name(m.id) }, { v: `${val(m, m.m)} ± ${val(m, m.s)} ${m.unit}`, l: 'solito, ' + (m.b === 1 ? 'una seduta' : m.b + ' sedute') }].concat(isJ(m.id) ? [{ v: sg((m.x - m.m) / m.m * 100, 1) + '%', l: m.k === 1 ? 'un salto' : 'migliore di ' + m.k + ' salti' }] : [{ v: sg(m.x - m.m, 3) + ' m/s', l: 'a ' + kgs(m.loads) }]) })) });
   };
   V.trend = (ser, o, per, more) => {
     const el = $('#rTr'); if (ser.length < 2 && !more) return; el.classList.remove('hide');
     el.innerHTML = `<div class="blk-h"><div><h3>Andamento</h3><p>Un punto per giornata; fascia azzurra: la tua norma${ser.some(q => q.n < 3) && ser.some(q => q.n === 3) ? '. Punti vuoti: giornate senza tutti e tre i test' : ''}</p></div><button class="lnk" id="rCsv">CSV</button></div><div class="seg" id="rPer" style="margin-bottom:12px">${PER.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === per}">${n}</button>`).join('')}</div><div class="chart" id="rTC"></div>`;
-    $('#rPer').onclick = e => { const b = e.target.closest('button'); if (b) { A.set.rdPer = b.dataset.k; A.save(); V.render(); } };
+    $('#rPer').onclick = e => { const b = e.target.closest('button'); if (b) { A.set.rdPer = b.dataset.k; A.savePref(); V.render(true); } };
     $('#rCsv').onclick = () => PL.download('palmlab-readiness-' + U.dayKey(Date.now()) + '.csv', V.csv(ser), 'text/csv');
     if (ser.length < 2) { $('#rTC').innerHTML = '<p class="small">In questo periodo c’è meno di due valutazioni.</p>'; return; }
     const mix = ser.some(q => q.n === 3), pt = q => [q.t, q.score, { off: mix && q.n < 3 }], pts = ser.map(pt), pad = Math.max((pts[pts.length - 1][0] - pts[0][0]) * 0.05, 1.5 * DAY), of = l => ser.filter(q => q.level === l).map(pt);
@@ -124,14 +128,14 @@
   V.ind = (D, known, from, o) => {
     const el = $('#rInd'), T = known.map(id => R.track(D, id, o)).filter(Boolean).map(t => Object.assign(t, { pts: t.pts.filter(p => p[0] >= from) })).filter(t => t.pts.length > 1); if (!T.length) return; el.classList.remove('hide');
     el.innerHTML = `<div class="blk-h"><div><h3>Indicatori nel tempo</h3><p>Fascia azzurra: il solito di quel momento ± ${o.k === 1 ? 'una deviazione standard' : U.n(o.k, 1) + ' deviazioni standard'}</p></div></div><div class="rgrid">${T.map((t, i) => `<div><p class="cap">${esc(isJ(t.id) ? t.id + ', migliore della giornata (cm)' : `${name(t.id)}, prima ripetizione a ${A.fmt.kg(t.load)} kg${t.rom ? `, ROM ${U.int(t.rom)} ± ${R.ROM} mm` : ''} (m/s)`)}</p><div class="chart" id="rI${i}"></div></div>`).join('')}</div>`;
-    T.forEach((t, i) => A.later('ready-i' + i, () => {
+    A.stage('ready-i', T.map((t, i) => [i, () => {
       const c = $('#rI' + i); if (!c) return; const d = isJ(t.id) ? 1 : 2, band = t.pts.filter(p => U.isNum(p[2])).map(p => [p[0], p[2] - o.k * p[3], p[2] + o.k * p[3]]), a = t.pts[0][0], b = t.pts[t.pts.length - 1][0], pad = Math.max((b - a) * 0.05, 1.5 * DAY);
       C.xy(c, { h: 160, series: (band.length ? [{ band, color: 'var(--acc)', op: 0.14 }] : []).concat([{ type: 'line', marks: true, name: 'v', color: 'var(--ink)', pts: t.pts.map(p => [p[0], p[1]]) }]), x: { time: 1, n: tn(c), min: a - pad, max: b + pad }, y: { n: 3 }, tipX: x => { const p = t.pts.find(q => q[0] === x); return [{ v: U.n(p[1], d) + (d === 1 ? ' cm' : ' m/s') }].concat(U.isNum(p[2]) ? [{ v: U.n(p[2], d) + ' ± ' + U.n(p[3], d), l: 'solito' }] : []); }, aria: name(t.id) + ' nel tempo' });
-    }));
+    }]), 'ready');
   };
   /* salti e prima ripetizione di squat nella stessa giornata: gli scarti dal solito vanno insieme? Tutto lo storico, non solo il periodo scelto */
-  V.cor = (D, o) => {
-    const el = $('#rCor'), pts = R.series(D, o).map(q => { const j = q.ms.filter(m => isJ(m.id) && U.isNum(m.z)), s = q.ms.find(m => !isJ(m.id) && U.isNum(m.z)); return j.length && s ? [S.mean(j.map(m => m.z)), s.z, { t: q.t }] : null; }).filter(Boolean), c = pts.length >= 8 && PL.D.corr(pts); if (!c) return; el.classList.remove('hide');
+  V.cor = all => {
+    const el = $('#rCor'), pts = all.map(q => { const j = q.ms.filter(m => isJ(m.id) && U.isNum(m.z)), s = q.ms.find(m => !isJ(m.id) && U.isNum(m.z)); return j.length && s ? [S.mean(j.map(m => m.z)), s.z, { t: q.t }] : null; }).filter(Boolean), c = pts.length >= 8 && PL.D.corr(pts); if (!c) return; el.classList.remove('hide');
     const n = x => U.n(x, 2).replace('-', '−'), say = c.lo > 0 ? 'quando salti più del solito anche la prima ripetizione tende a essere più veloce: i salti anticipano qualcosa dello squat' : c.hi < 0 ? 'vanno in senso opposto: controlla che riscaldamento e ordine delle prove siano sempre gli stessi' : 'un legame non si vede, ma l’intervallo è ancora largo e non lo esclude. Per ora i salti da soli non bastano a prevedere lo squat: guarda tutti e due', lim = Math.max(2, ...pts.flatMap(p => [Math.abs(p[0]), Math.abs(p[1])])) * 1.08, X0 = Math.min(...pts.map(p => p[0])), X1 = Math.max(...pts.map(p => p[0]));
     el.innerHTML = `<div class="blk-h"><div><h3>Salti e squat vanno insieme?</h3><p>Un punto per giornata, scarti dal solito in deviazioni standard</p></div></div><div class="chart" id="rCorC"></div><p class="read">${esc(`r = ${n(c.r)}, IC 95% da ${n(c.lo)} a ${n(c.hi)}, ${c.n} giornate: ${say}.`)}</p>`;
     C.xy($('#rCorC'), { h: 270, hover: 'pt', series: [{ type: 'line', color: 'var(--rule)', w: 1, pts: [[-lim, 0], [lim, 0]] }, { type: 'line', color: 'var(--rule)', w: 1, pts: [[0, -lim], [0, lim]] }].concat(c.lo > 0 || c.hi < 0 ? [{ type: 'line', color: 'var(--acc)', w: 2, pts: [[X0, c.f.at(X0)], [X1, c.f.at(X1)]] }] : [], [{ type: 'dots', name: 'Giornata', color: 'var(--ink)', r: 4.5, pts }]), x: { min: -lim, max: lim, label: 'Salti: media di CMJ e SJ' }, y: { min: -lim, max: lim, unit: 'Squat' }, tip: p => [{ v: U.date(p[2].t) }, { v: sg(p[0], 1) + ' DS', l: 'salti' }, { v: sg(p[1], 1) + ' DS', l: 'squat' }], aria: `Scarti dei salti e dello squat, r ${n(c.r)}` });

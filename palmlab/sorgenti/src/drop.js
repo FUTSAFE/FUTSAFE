@@ -130,9 +130,10 @@
   D.trend = pts => {
     const n = pts.length, DAY = 864e5; if (n < 4) return null;
     const gap = pts.slice(1).map((p, i) => p[0] - pts[i][0]), h = U.clamp(3 * S.median(gap), 14 * DAY, 45 * DAY); let rob = pts.map(() => 1);
+    const ts = Float64Array.from(pts, p => p[0]), vs = Float64Array.from(pts, p => p[1]), ws = Float64Array.from(pts, p => U.isNum(p[2]) ? p[2] : 1);
     const at = x => {
       let w = 0, a = 0, b = 0, aa = 0, ab = 0;
-      pts.forEach((p, i) => { const u = (p[0] - x) / h, g = Math.exp(-u * u / 2) * rob[i] * (U.isNum(p[2]) ? p[2] : 1) + 1e-12 / (1 + u * u); w += g; a += g * u; b += g * p[1]; aa += g * u * u; ab += g * u * p[1]; });
+      for (let i = 0; i < n; i++) { const u = (ts[i] - x) / h, q = u * u, g = (q < 64 ? Math.exp(-q / 2) * rob[i] * ws[i] : 0) + 1e-12 / (1 + q), v = vs[i]; w += g; a += g * u; b += g * v; aa += g * q; ab += g * u * v; }
       /* pendenza frenata: ai bordi, con poche sedute, la retta non scappa */
       const mx = a / w, my = b / w; return my - (ab / w - mx * my) / (aa / w - mx * mx + 0.25) * mx;
     };
