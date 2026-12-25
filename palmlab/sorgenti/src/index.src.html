@@ -83,9 +83,11 @@ main{grid-column:2;padding:0 max(var(--pad),env(safe-area-inset-right)) 14px var
 <style>
 #upd[hidden]{display:none}
 .ctx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px 16px;padding:8px 0 12px;border-bottom:1px solid var(--line)}
-.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr)}.pair{display:contents}
-@media (max-width:760px){.ctx.lv{grid-template-columns:1fr 1fr}.pair{grid-column:1/-1;order:3;display:grid;grid-template-columns:minmax(0,1.76fr) minmax(0,1fr);gap:12px}}
-@media (max-width:345px){.ctx.lv{grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:9px 12px}.ctx.lv .pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.w{display:none}}
+.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr)}.pair{display:contents}
+/* telefono: atleta ed esercizio, carico e ripetizioni; la chiusura automatica in una riga sola, che si usa meno */
+@media (max-width:760px){.ctx.lv{grid-template-columns:minmax(0,1fr);gap:9px}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}.pair.kr{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}
+.ctx.lv .stop{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin:-3px 0 -8px}.ctx.lv .stop .selb{width:auto;border:0;min-height:38px;padding:4px 25px 4px 12px;font-size:20px}.ctx.lv .stop .selb.lg2{font-size:18px}}
+@media (max-width:345px){.pair{gap:10px}.pair.kr{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr)}.w{display:none}}@media (max-width:290px){.pair.kr .step{grid-template-columns:36px minmax(0,1fr) 36px}.pair.kr .step input{font-size:20px}}
 @media (max-width:560px){.ctx{grid-template-columns:1fr 1fr}.ctx .fx{grid-column:1/-1;order:3}.ctx .wide{grid-column:1/-1}}
 .ctx.jp{grid-template-columns:minmax(0,.9fr) minmax(0,.5fr) minmax(0,3.2fr)}@media (max-width:999px){.ctx.jp{grid-template-columns:1fr 1fr}.ctx.jp .wide{grid-column:1/-1}}
 /* scelte in fila: i selettori a più voci occupano sempre lo spazio che serve per vederle tutte */
@@ -109,7 +111,7 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .b:active,.seg button:active,.step button:active,nav.tabs button:active,.dv:active{background:var(--ink);color:var(--bg)}.b.pri:active,.seg button[aria-pressed=true]:active{background:var(--ink2)}.li:active{background:var(--fill)}.lnk:active,button.x:active,button.tag:active{opacity:.5}
 .b.sm{min-height:36px;padding:0 12px;font-size:17px}
 .b.warnb{border-color:var(--crit);color:var(--crit-ink)}
-.hint+.row{margin-top:12px}.hit{touch-action:pan-y}
+.hint+.row{margin-top:12px}.snd{font-size:20px;margin:16px 0 8px;overflow-wrap:anywhere}.hit{touch-action:pan-y}
 .steps{margin:10px 0 14px;padding-left:20px}.steps li{margin:0 0 7px}.mono{font-variant-numeric:tabular-nums}
 .lnk{background:none;border:0;padding:10px 6px;margin:-6px;font:500 17px var(--disp);text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.chk{flex-wrap:nowrap}label.row{min-height:42px;cursor:pointer}summary{padding:9px 0}
@@ -127,22 +129,25 @@ input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--ink)}
 .big{font:600 clamp(110px,var(--W)*.33,200px)/.78 var(--disp);letter-spacing:-.01em;white-space:nowrap}
 /* le righe di un carattere così grande sporgono, invisibili, sopra i comandi vicini: il tocco le attraversa */
 .big,.hero .lab,h2{pointer-events:none}
+/* recupero: in azzurro, così «1:23» non si scambia per una velocità */
+.big.clk{color:var(--acc)}.big.long{font-size:clamp(84px,var(--W)*.25,150px)}.hero .ls{display:none;color:var(--ink)}
 .big .u{font-size:26px;font-weight:500;letter-spacing:0;color:var(--ink2);margin-left:8px}
 .hero .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right;padding-bottom:6px}
 .hero .lab{font:500 19px/1.1 var(--disp);color:var(--ink2)}
 /* telefono ingrandito: il numero prende tutta la larghezza (--r: larghezza di «0,00» nel carattere in uso), il resto va sotto */
 @media (max-width:479px){:root.z .hero{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0 12px}:root.z .hero>div{display:contents}
-:root.z .hero .hl{flex:1 1 50%}:root.z .hero .vl{order:1}:root.z .hero .big{order:2;flex:0 0 100%;font-size:min((var(--W) - 2*var(--pad) - 48px)/var(--r),var(--H)*.44)}:root.z .hero .side>*:not(.vl){order:3}
+:root.z .hero .hl{flex:1 1 50%}:root.z .hero .vl{order:1}:root.z .hero .big{order:2;flex:0 0 100%;font-size:min((var(--W) - 2*var(--pad) - 48px)/var(--r),var(--H)*.44)}:root.z .hero .side>*:not(.vl){order:3}:root.z .hero .big.long{font-size:min((var(--W) - 2*var(--pad))/(var(--r)*1.34),var(--H)*.44)}
 /* salti in corso: atleta e test, poi subito il risultato */
 #v-jump.num{display:flex;flex-direction:column}#v-jump.num>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#v-jump.num>*:not(.ctx,.hb){order:1}}
 /* di traverso il numero viene per primo e prende tutto lo schermo; i pulsanti stanno sotto i dati di fianco, non sopra il numero */
-@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.ctx{padding:4px 0 8px}.ctx.lv{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr) 136px;gap:8px 14px}.ctx.lv .pair{display:contents}.toast{bottom:14px}:root:has(.num:not(.hide)) .toast{left:calc(86px + env(safe-area-inset-left) + var(--pad));transform:none;max-width:calc(100% - 312px - 2*var(--pad))}.view>h2:not(.vh){font-size:30px;margin:6px 0 4px}
+@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.ctx{padding:4px 0 8px}.ctx.lv{grid-template-columns:1fr 1fr;gap:8px 14px}.ctx.lv .stop{grid-column:1/-1}.hero .ls{display:block}.toast{bottom:14px}:root:has(.num:not(.hide)) .toast{left:calc(86px + env(safe-area-inset-left) + var(--pad));transform:none;max-width:calc(100% - 312px - 2*var(--pad))}.view>h2:not(.vh){font-size:30px;margin:6px 0 4px}
 .num{display:grid;grid-template-columns:minmax(0,1fr)}.num>*{grid-column:1}.num>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.num>.hb{grid-row:1}
-.num .hero{min-height:calc(var(--H) - 49px);align-items:start;padding:7px 0 10px}.num .hero .side{gap:5px;padding-top:2px}.num .big{margin-top:7px;font-size:min((var(--H) - 98px)/.78,(var(--W) - 86px - 2*var(--pad) - 226px)/var(--r))}
+.num .hero{min-height:calc(var(--H) - 49px);align-items:start;padding:7px 0 10px}.num .hero .side{gap:5px;padding-top:2px}.num .big{margin-top:7px;font-size:min((var(--H) - 98px)/.78,(var(--W) - 86px - 2*var(--pad) - 226px)/var(--r))}.num .big.long{font-size:min((var(--H) - 98px)/.78,(var(--W) - 86px - 2*var(--pad) - 190px)/(var(--r)*1.34))}
 .num>.actions{grid-row:1;align-self:end;justify-self:end;position:static;flex-direction:column;gap:7px;background:none;padding:0 0 10px}.num>.actions .b{min-height:38px}}
 @media (max-height:300px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.num .hero .zn{display:none}}
+@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:640px){.pair.kr{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.pair.kr .step{grid-template-columns:36px minmax(0,1fr) 36px}.pair.kr .step input{font-size:20px}}
 .end{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;background:var(--ink);color:var(--bg);padding:13px 14px 10px;margin:12px 0 4px}
-.end b{font:600 36px/.9 var(--disp)}.end span{font:500 18px/1.2 var(--disp)}.end .t{text-align:right}
+.end.solo{grid-template-columns:minmax(0,1fr)}.end b{font:600 36px/.9 var(--disp)}.end span{font:500 18px/1.2 var(--disp)}.end b span{font:inherit}.end .t{text-align:right}
 .tag{display:inline-flex;align-items:center;gap:8px;font:600 24px/1 var(--disp);white-space:nowrap}
 .tag i{width:14px;height:14px;display:inline-block;flex:none}#jDiag .tag{white-space:normal;line-height:1.1}
 .tag.ok i{background:var(--good);border-radius:50%}
@@ -211,8 +216,9 @@ dialog.sheet:has(.stk){margin-top:20px}@media (min-width:1000px){dialog.sheet:ha
 .empty p{max-width:62ch;margin:0 0 16px}
 /* 3 px sotto la barra delle sezioni: su schermi con pixel frazionari resterebbe una fessura */
 .actions{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) - 3px);z-index:10;display:flex;gap:10px;justify-content:flex-end;padding:14px 0 15px;background:linear-gradient(transparent,var(--bg) 14px)}.actions:empty{display:none}
-@media (max-width:330px){.actions{gap:8px}.actions .b{padding:0 13px}}
-@media (min-width:1000px){.actions{position:static;background:none;padding-top:16px}}
+@media (max-width:345px){.actions .b{padding:0 14px}}@media (max-width:330px){.actions{gap:8px}.actions .b{padding:0 13px}.w2{display:none}}
+/* al computer i pulsanti stanno in fondo alla pagina; quelli della misura restano sempre in vista */
+@media (min-width:1000px){.actions{position:static;background:none;padding-top:16px}#v-live>.actions,#v-jump>.actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 14px)}}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:0 32px}
 @media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.two:has(>.hide){grid-template-columns:minmax(0,1fr)}}
 canvas.live{width:100%;height:230px;display:block}
@@ -240,8 +246,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
 @media (min-width:1000px){.toast{bottom:24px}}
 .say{flex:1 0 100%;margin:0;font:500 19px/1.2 var(--disp);color:var(--crit-ink)}.foot.stk .say{position:absolute;left:0;right:0;bottom:100%;background:var(--bg);border-top:1px solid var(--line);padding:10px 18px}
 /* carattere largo caricato dall'utente (vedi A.fitBig): su telefono le scritte si riducono, così stanno tutte */
-@media (max-width:479px){.wf .seg.g3{display:flex}.wf .seg button,.wf .seg.g3 button{font-size:15.5px;padding:0 8px}.wf .logo{font-size:19px}.wf .dv{font-size:13px;padding:0 6px}.wf .b{font-size:16px;padding:0 10px}.wf nav.tabs button{font-size:14.5px;padding-left:0;padding-right:0}.wf .hero .lab{font-size:15.5px}.wf .hero .tag{font-size:17px!important}.wf select,.wf .selb,.wf .step input{font-size:19px}.wf .rmt td.k{font-size:17.5px}.wf .rmt td.k2{font-size:15.5px}.wf .rmt th{font-size:12px}.wf .rmt td,.wf .rmt th{padding-right:5px}.wf .li .t1,.wf .li .r{font-size:18px}}
+@media (max-width:479px){.wf .seg.g3{display:flex}.wf .seg button,.wf .seg.g3 button{font-size:15.5px;padding:0 8px}.wf .logo{font-size:19px}.wf .dv{font-size:13px;padding:0 6px}.wf .b{font-size:16px;padding:0 10px}.wf nav.tabs button{font-size:14.5px;padding-left:0;padding-right:0}.wf .hero .lab{font-size:15.5px}.wf .hero .tag{font-size:17px!important}.wf select,.wf .selb,.wf .step input{font-size:19px}.wf .rmt td.k{font-size:17.5px}.wf .rmt td.k2{font-size:15.5px}.wf .rmt th{font-size:12px}.wf .rmt td,.wf .rmt th{padding-right:5px}.wf .li .t1,.wf .li .r{font-size:18px}.wf .end b{font-size:27px}}
 @media (max-width:290px){.wf nav.tabs button{font-size:12px}}@media (max-height:520px) and (orientation:landscape) and (min-width:480px) and (max-width:999px){.wf nav.tabs button{font-size:14.5px}}
+@media (max-width:330px){.wf .end b{font-size:21px}}@media (max-width:290px){.wf .end b{font-size:17px}}@media (min-width:761px) and (max-width:999px){.wf .selb.lg2{font-size:14px}.wf .step input{font-size:20px}}
 @media (max-width:330px){.wf .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wf .actions .b{padding:0 5px}}
 </style>
 <section id="v-live" class="view"></section>

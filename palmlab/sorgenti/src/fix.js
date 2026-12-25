@@ -25,7 +25,7 @@
   /* la serie nuova comincia dalla ripetizione from. L'RPE resta all'ultima, quella con cui si è finito */
   X.split = (s, set, from, pct = 0.85) => {
     const k = set.reps.findIndex(r => r.i === from); if (k < 1) return null;
-    const b = Object.assign({}, set, { id: U.uid(), reps: set.reps.slice(k) }), t = time(b.reps[0]); delete b.ftKey; delete set.rpe;
+    const b = Object.assign({}, set, { id: U.uid(), reps: set.reps.slice(k) }), t = time(b.reps[0]); delete b.ftKey; delete b.go; delete set.rpe;
     const c = set.closed, inB = c && b.reps.some(r => r.i === c.rep); set.reps = set.reps.slice(0, k);
     if (c) open(inB ? set : b); b.startedAt = t > (set.startedAt || 0) ? t : set.startedAt || s.startedAt;
     tidy(set, pct); tidy(b, pct); s.sets.splice(s.sets.indexOf(set) + 1, 0, b); X.renum(s); return b;

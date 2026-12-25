@@ -130,13 +130,13 @@
   };
 
   PL.exportVbtCSV = (sessions, names) => {
-    const head = ['Data', 'Ora', 'Atleta', 'Esercizio', 'Serie', 'Carico kg', 'Massa sistema kg', 'Rip', 'MV m/s', 'MPV m/s', 'PV m/s', 'TTPV s', 'ROM mm', 'Concentrica s', 'Fase propulsiva %', 'Eccentrica s', 'Pausa s', 'MV eccentrica m/s', 'VL %', 'Potenza media W', 'Potenza media propulsiva W', 'Potenza di picco W', 'Forza media propulsiva N', 'Lavoro J', 'Parziale', 'Esclusa', 'Origine', '1RM stimato dalla serie kg', 'Metodo 1RM', 'Chiusura automatica'];
+    const head = ['Data', 'Ora', 'Atleta', 'Esercizio', 'Serie', 'Carico kg', 'Massa sistema kg', 'Rip', 'MV m/s', 'MPV m/s', 'PV m/s', 'TTPV s', 'ROM mm', 'Concentrica s', 'Fase propulsiva %', 'Eccentrica s', 'Pausa s', 'MV eccentrica m/s', 'VL %', 'Potenza media W', 'Potenza media propulsiva W', 'Potenza di picco W', 'Forza media propulsiva N', 'Lavoro J', 'Parziale', 'Esclusa', 'Origine', '1RM stimato dalla serie kg', 'Metodo 1RM', 'Chiusura automatica', 'Ripetizioni previste', 'Recupero prima della serie s'];
     const rows = [];
     for (const ss of sessions) { const rmOf = names.rm ? names.rm(ss) : () => null; for (const set of ss.sets || []) {
-      const vl = PL.liveVL(set, {}); const m = PL.massOf(set), rm = rmOf(set);
+      const vl = PL.liveVL(set, {}); const m = PL.massOf(set), rm = rmOf(set), rest = PL.restBefore(ss.sets, set);
       for (const r of set.reps) {
         const p = PL.repPower(r, set), t = set.startedAt || ss.startedAt;
-        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? (r.hole ? 'sì, dati persi' : 'sì') : '', r.man ? (r.mv > 0 ? 'a mano' : 'a mano, senza velocità') : ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '']);
+        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? (r.hole ? 'sì, dati persi' : 'sì') : '', r.man ? (r.mv > 0 ? 'a mano' : 'a mano, senza velocità') : ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '', set.goal || null, U.isNum(rest) ? Math.round(rest) : null]);
       }
     } }
     return PL.csv(head, rows);
@@ -278,5 +278,26 @@
     /* «font» in localStorage dice all'avvio se vale la pena aspettare il carattere prima di disegnare */
     async set(file) { const buf = await file.arrayBuffer(); await PL.Font.apply(buf.slice(0), file.name); await DB.put('kv', { k: 'font', name: file.name, buf }); LS.set('font', 1); },
     async clear() { await DB.del('kv', 'font'); LS.set('font', 0); document.fonts.forEach(f => { if (f.family === 'PalmUser' || f.family === '"PalmUser"') document.fonts.delete(f); }); document.documentElement.classList.remove('ufont'); PL.Font.name = ''; }
+  };
+
+  /* ---------- audio dell'utente per l'inizio e la fine della serie, in ogni tema (calls.js): restano su questo telefono, come il carattere ----------
+     Si tengono i primi otto secondi utili, un canale, a 16 bit, portati a volume pieno. Le chiavi sono «tema:inizio o fine», per esempio boxe:start */
+  const SND = PL.MySound = {
+    of: {}, MAX: 8,
+    take(key, r) { if (r && r.buf) SND.of[key] = { name: r.name, rate: r.rate, pcm: new Int16Array(r.buf) }; else delete SND.of[key]; },
+    async boot() { for (const q of Object.keys(PL.Calls.THEMES)) for (const k of ['start', 'end']) try { SND.take(q + ':' + k, await DB.get('kv', 'snd:' + q + ':' + k)); } catch (e) { } return Object.keys(SND.of).length > 0; },
+    /* prima la durata, senza decodificare: un file lungo riempirebbe la memoria del telefono */
+    secs: file => new Promise(ok => { const a = document.createElement('audio'), u = URL.createObjectURL(file), end = s => { clearTimeout(t); URL.revokeObjectURL(u); a.removeAttribute('src'); ok(s); }, t = setTimeout(() => end(NaN), 4000); a.preload = 'metadata'; a.onloadedmetadata = () => end(a.duration); a.onerror = () => end(NaN); a.src = u; }),
+    async set(key, file, ac) {
+      const s = await SND.secs(file); if (s > 240 || (!(s > 0) && file.size > 6e6) || file.size > 60e6) throw new Error('long');
+      const b = await ac.decodeAudioData(await file.arrayBuffer()), sr = b.sampleRate, ch = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i)), at = i => ch.length > 1 ? (ch[0][i] + ch[1][i]) / 2 : ch[0][i];
+      let top = 0; for (let i = 0; i < b.length; i++) top = Math.max(top, Math.abs(at(i))); if (!(top > 0.003)) throw new Error('mute');
+      /* si parte dal primo suono vero, venti millisecondi prima */
+      let i0 = 0; while (Math.abs(at(i0)) < top * 0.04) i0++; i0 = Math.max(0, i0 - Math.round(sr * 0.02));
+      const n = Math.min(b.length - i0, SND.MAX * sr), pcm = new Int16Array(n); let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(at(i0 + i)));
+      const cut = n < b.length - i0, fade = cut ? sr * 0.4 : 0, g = 30000 / peak; for (let i = 0; i < n; i++) pcm[i] = at(i0 + i) * g * (fade ? Math.min(1, (n - i) / fade) : 1);
+      const r = { k: 'snd:' + key, name: file.name || 'audio', rate: sr, buf: pcm.buffer }; await DB.put('kv', r); SND.take(key, r); return { secs: n / sr, cut };
+    },
+    async clear(key) { await DB.del('kv', 'snd:' + key); SND.take(key); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

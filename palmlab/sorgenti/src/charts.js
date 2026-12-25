@@ -229,7 +229,7 @@
     let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sp.aria || '')}">`;
     for (const v of Y.t) { if (v > Y.hi + 1e-9) continue; const y = sy(v).toFixed(1); o += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml - 8}" y="${+y + 5}" text-anchor="end">${esc(fy(v))}</text>`; }
     if (sp.band) { const y1 = sy(Math.min(sp.band.hi, Y.hi)), y0 = sy(sp.band.lo); o += `<rect x="${ml}" y="${y1}" width="${pw}" height="${Math.max(0, y0 - y1)}" fill="${sp.band.color || 'var(--acc)'}" fill-opacity=".1"/>`; if (sp.band.label) o += `<text class="rlab" x="${W - mr + 6}" y="${y1 + 12}">${esc(sp.band.label)}</text>`; }
-    const marks = []; let labs2 = '';
+    const marks = [], tops = [];
     let x = ml;
     groups.forEach((g2, gi) => {
       const gx0 = x;
@@ -240,7 +240,7 @@
           const d = `M${x0.toFixed(1)} ${sy(0).toFixed(1)}V${(y + r).toFixed(1)}Q${x0.toFixed(1)} ${y.toFixed(1)} ${(x0 + r).toFixed(1)} ${y.toFixed(1)}H${(x0 + bw - r).toFixed(1)}Q${(x0 + bw).toFixed(1)} ${y.toFixed(1)} ${(x0 + bw).toFixed(1)} ${(y + r).toFixed(1)}V${sy(0).toFixed(1)}Z`;
           o += b.hollow ? `<path d="${d}" fill="var(--bg)" stroke="${fill}" stroke-width="2" stroke-dasharray="3 2"/>` : `<path d="${d}" fill="${fill}"/>`;
         }
-        if (b.label) labs2 += `<text class="blab" x="${cx.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle">${esc(b.label)}</text>`;
+        if (b.label) tops.push({ x: cx, y: y - 7, w: tw(b.label, 16, 600) + 4, t: b.label });
         if (sp.xlab !== false && bi % every === 0) o += `<text class="tick" x="${cx.toFixed(1)}" y="${mt + ph + 18}" text-anchor="middle">${esc(b.x != null ? b.x : bi + 1)}</text>`;
         marks.push({ x0: x, x1: x + unit, b, g: g2 });
         x += unit;
@@ -252,8 +252,9 @@
     const refs = (sp.refs || []).filter(r => isFinite(r.y) && r.y <= Y.hi).map(r => ({ r, y: sy(r.y), ly: sy(r.y) + 5 })).sort((a, b) => a.y - b.y), labs = refs.filter(q => q.r.label);
     for (let k = 0, mv = true; k < 30 && mv; k++) { mv = false; for (let i = 1; i < labs.length; i++) { const d = 14 - (labs[i].ly - labs[i - 1].ly); if (d > 0.4) { labs[i - 1].ly -= d / 2; labs[i].ly += d / 2; mv = true; } } }
     for (const q of refs) o += `<line class="ref${q.r.cut ? ' cut' : ''}" x1="${ml}" x2="${W - mr}" y1="${q.y}" y2="${q.y}"/>` + (q.r.label ? `<text class="rlab${q.r.cut ? ' cut' : ''}" x="${W - mr + 6}" y="${q.ly.toFixed(1)}">${esc(q.r.label)}</text>` : '');
-    /* i valori sopra le barre per ultimi: le linee di riferimento non li barrano */
-    o += labs2 + `<rect class="hit" x="${ml}" y="${mt - 16}" width="${pw}" height="${ph + 16}" fill="transparent"/></svg>`;
+    /* i valori sopra le barre per ultimi: le linee di riferimento non li barrano. Due vicini, con barre strette e quasi alte uguali: quello della barra più alta sale di una riga e resta sopra la sua */
+    for (let i = 1; i < tops.length; i++) { const a = tops[i - 1], b = tops[i], up = b.y < a.y ? b : a, lo = up === a ? b : a; if (b.x - a.x < (a.w + b.w) / 2 && lo.y - up.y < 16) up.y = Math.max(12, lo.y - 16); }
+    o += tops.map(q => `<text class="blab" x="${q.x.toFixed(1)}" y="${q.y.toFixed(1)}" text-anchor="middle">${esc(q.t)}</text>`).join('') + `<rect class="hit" x="${ml}" y="${mt - 16}" width="${pw}" height="${ph + 16}" fill="transparent"/></svg>`;
     if (sp.legend && sp.legend.length) o = `<div class="lg">${sp.legend.map(l => `<span><i class="${l.hollow ? 'h' : ''}" style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
     el.innerHTML = o;
     const svg = el.querySelector('svg'), hit = svg.querySelector('.hit');

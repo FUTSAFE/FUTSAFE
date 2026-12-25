@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '3.0.1', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '3.1', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -27,7 +27,7 @@
   const DEF = {
     theme: 'auto', size: 0, athleteId: null, exerciseId: 'bsq', load: 60, step: 2.5,
     vlWarn: 20, vlStop: 30, metric: 'mv', stop: { n: 1, vl: false }, target: { on: false, lo: 0.5, hi: 0.75 },
-    voice: 'mv', vib: true, beep: true,
+    voice: 'mv', vib: true, beep: true, call: 'calcio', goals: {},
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
     jump: { src: 'mat', test: 'CMJ', off: 6, boxH: 30, load: 0, baseN: 6, swcK: 1 },
     matMap: null, matOrd: 'fc', ftOff: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
@@ -35,6 +35,17 @@
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
   /* limiti sensati di ogni numero nelle impostazioni: fuori da qui il riconoscimento delle ripetizioni non funziona */
   A.LIM = { vlWarn: [1, 90], vlStop: [1, 90], 'target.lo': [0.05, 3], 'target.hi': [0.05, 3], minRom: [20, 1000], minPv: [0.05, 1], setGap: [5, 600], partialPct: [50, 99], fc: [4, 20], step: [0.25, 50], 'jump.off': [0, 15], 'jump.baseN': [3, 20], 'jump.swcK': [0.2, 3] };
+  /* segnali di inizio e fine serie: nome nella scelta, come si chiamano, cosa si ripete */
+  A.CALLS = {
+    calcio: { name: 'Calcio', start: 'fischio d’inizio', end: 'triplice fischio', again: 'il fischio' },
+    boxe: { name: 'Boxe', start: '«It’s time!»', end: 'tre rintocchi di campana', again: 'l’annuncio' },
+    palestra: { name: 'Palestra', start: '«Lightweight, baby!»', end: '«Yeah, buddy!»', again: 'il grido' },
+    off: { name: 'Spenti' }
+  };
+  A.mySound = kind => PL.MySound.of[A.set.call + ':' + kind];
+  A.callWords = () => { const c = A.CALLS[A.set.call], q = A.mySound; return c.start ? { start: q('start') ? 'il tuo audio' : c.start, end: q('end') ? 'il tuo audio' : c.end, again: q('start') ? 'l’audio' : c.again } : null; };
+  /* ripetizioni previste per serie: ogni esercizio ricorda le sue. 0: nessuna */
+  A.MAXG = 50; A.goal = id => { const g = A.set.goals[id || A.set.exerciseId]; return U.isNum(g) ? g : 5; };
   const inside = (s, k) => { const p = k.split('.'), last = p.pop(); return [p.reduce((o, q) => o[q], s), last]; };
   A.path = k => inside(A.set, k);
   /* impostazioni lette dal telefono o da un backup: completate con quelle di partenza, portate alla versione di adesso e dentro i limiti */
@@ -47,6 +58,9 @@
     /* dalla 2.8 il formato del GT01 è noto: si butta quello scelto o imparato prima dal display */
     if (!(s.gtV >= 1)) { s.gtV = 1; s.matOrd = 'fc'; for (const k of ['matCand', 'matEv', 'matOwn']) delete s[k]; }
     if (s.matMap && s.matMap.type === 0x10) s.matMap = null;
+    if (s.call !== 'off' && !PL.Calls.THEMES[s.call]) s.call = DEF.call;
+    if (!s.goals || typeof s.goals !== 'object') s.goals = {};
+    for (const k in s.goals) if (!(s.goals[k] >= 0 && s.goals[k] <= A.MAXG)) delete s.goals[k];
     for (const k in A.LIM) { const [o, q] = inside(s, k), [d] = inside(DEF, k); o[q] = U.isNum(o[q]) ? U.clamp(o[q], ...A.LIM[k]) : d[q]; }
     return s;
   };
@@ -222,7 +236,7 @@
   const pickVoice = () => { const v = (speechSynthesis.getVoices ? speechSynthesis.getVoices() : []).filter(x => /^it/i.test(x.lang)); voice = v.find(x => x.localService && x.default) || v.find(x => x.localService) || v[0] || null; };
   if ('speechSynthesis' in window) try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { }
   /* suono e voce si preparano al primo tocco: così il primo avviso non arriva in ritardo */
-  A.warmUp = () => { if (warm) return; warm = true; try { if (A.set.beep) audio(); if (A.set.voice !== 'off' && 'speechSynthesis' in window) { pickVoice(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'it-IT'; if (voice) u.voice = voice; speechSynthesis.speak(u); } } catch (e) { } };
+  A.warmUp = () => { if (warm) return; warm = true; try { if (A.set.beep || A.set.call !== 'off') audio(); A.brew(); if (A.set.voice !== 'off' && 'speechSynthesis' in window) { pickVoice(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'it-IT'; if (voice) u.voice = voice; speechSynthesis.speak(u); } } catch (e) { } };
   A.beep = (kind) => {
     if (!A.set.beep) return;
     try {
@@ -231,17 +245,56 @@
       for (const [f, t0, d] of seq) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + t0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); }
     } catch (e) { }
   };
-  A.say = (txt) => { try { if (!('speechSynthesis' in window)) return; if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) { } };
-  A.alertRep = (rep, vl, closed) => {
-    if (rep.hole) { A.beep('warn'); if (A.set.voice !== 'off') A.say('dati persi'); A.toast('Ripetizione ' + rep.i + ': il sensore ha perso il segnale, non entra nei calcoli', 4500); return; }
+  /* segnali di inizio e fine serie (calls.js). Si preparano la prima volta e poi restano pronti */
+  const ready = {}, half = {}; let sound = null, vol = null, turn = 0, brief = false;
+  /* quale suono: quello che l'utente ha messo in questo tema, se c'è, al posto di quello di serie */
+  const mine = id => id.startsWith('own:') ? PL.MySound.of[id.slice(4)] : null;
+  const sig = kind => A.mySound(kind) ? 'own:' + A.set.call + ':' + kind : (PL.Calls.THEMES[A.set.call] || PL.Calls.THEMES.calcio)[kind];
+  /* AudioBuffer pronto, oppure null: fischi e campana si calcolano (per non più di ms millisecondi), le voci si decodificano */
+  const cook = (id, ms = 1 / 0) => {
+    if (ready[id]) return ready[id];
+    if (mine(id)) { const s = mine(id), n = s.pcm.length, b = ac.createBuffer(1, n, s.rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = s.pcm[i] / 32768; return ready[id] = b; }
+    if (PL.Calls.isVoice(id)) { half[id] = half[id] || ac.decodeAudioData(PL.Calls.voice(id)).then(b => ready[id] = b, () => ready[id] = cook(id === 'yeah' ? 'three' : 'one')); return null; }
+    const it = half[id] = half[id] || PL.Calls.steps(id), t0 = performance.now();
+    for (;;) { const r = it.next(); if (r.done) { const b = ac.createBuffer(1, r.value.length, PL.Calls.RATE); b.copyToChannel(r.value, 0); return ready[id] = b; } if (performance.now() - t0 > ms) return null; }
+  };
+  /* si preparano al primo tocco, pochi millisecondi alla volta, quando il telefono è libero */
+  const stir = (id, then) => A.idle(() => { let b = null; try { b = cook(id, 6); } catch (e) { return; } if (!b && !PL.Calls.isVoice(id)) stir(id, then); else if (then) then(); });
+  A.brew = tap => { if (A.set.call === 'off' || !(ac || tap)) return; try { audio(); } catch (e) { return; } stir(sig('start'), () => stir(sig('end'))); };
+  A.freshOwn = () => { for (const k of Object.keys(ready)) if (k.startsWith('own:')) delete ready[k]; A.brew(); };
+  A.audio = audio;
+  /* suona il segnale e restituisce il suo nome; se la voce non è ancora decodificata parte appena lo è */
+  A.call = (kind, force) => {
+    if (A.set.call === 'off' && !force) return '';
+    const id = sig(kind), my = ++turn;
+    const go = b => { if (my !== turn) return; sound = ac.createBufferSource(); vol = ac.createGain(); sound.buffer = b; sound.connect(vol); vol.connect(ac.destination); sound.start(); brief = kind === 'start' || !!mine(id); };
+    try { audio(); if (sound) sound.stop(); } catch (e) { }
+    try { const b = cook(id); if (b) go(b); else half[id].then(go, () => { }); return id; } catch (e) { return ''; }
+  };
+  /* il suono d'inizio, e quelli dell'utente, non coprono la ripetizione dopo: si spengono in un paio di decimi */
+  const fadeOut = () => { if (!brief) return; brief = false; turn++; try { vol.gain.setTargetAtTime(0, ac.currentTime, 0.05); sound.stop(ac.currentTime + 0.3); } catch (e) { } };
+  /* quanto dura il segnale, e dopo quanto può parlare la voce, in millisecondi */
+  const lasts = (id, T) => { const s = mine(id); return (s ? s.pcm.length / s.rate : T[id]) * 1000; };
+  A.callMs = kind => A.set.call === 'off' ? 0 : lasts(sig(kind), PL.Calls.LEN);
+  /* la voce aspetta che il segnale finisca */
+  let sayT = 0;
+  A.say = (txt, wait) => { clearTimeout(sayT); if (wait) sayT = setTimeout(() => talk(txt), wait); else talk(txt); };
+  const talk = (txt) => { try { if (!('speechSynthesis' in window)) return; if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) { } };
+  /* o: closed, chiusa per velocità; goal, ultima delle previste; late, dopo una lunga pausa a serie finita; n, numero della serie */
+  A.alertRep = (rep, vl, o = {}) => {
+    fadeOut();
+    const closed = o.closed, fin = closed || o.goal, blown = fin ? A.call('end') : '', wait = blown ? lasts(blown, PL.Calls.FREE) : 0;
+    if (fin && A.set.vib && navigator.vibrate) navigator.vibrate(blown === 'bell' ? [140, 160, 140, 160, 450] : [180, 120, 180, 120, 600]);
+    if (o.late) A.toast(`Ripetizione aggiunta alla serie ${o.n}: per cominciarne un’altra tocca «Inizia serie ${o.n + 1}»`, 6000);
+    if (rep.hole) { if (!blown) A.beep('warn'); if (A.set.voice !== 'off') A.say('dati persi', wait); A.toast('Ripetizione ' + rep.i + ': il sensore ha perso il segnale, non entra nei calcoli', 4500); return; }
     const st = closed ? 'end' : rep.after ? 'crit' : A.statusOf(vl);
-    if (A.set.vib && navigator.vibrate) navigator.vibrate(st === 'end' ? [400, 120, 400] : st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]);
-    A.beep(st);
-    const v = U.n(rep[A.set.metric], 2), end = closed ? ', serie chiusa' : st === 'crit' ? ', stop' : '';
-    if (A.set.voice === 'mv') A.say(v + end);
-    else if (A.set.voice === 'cm') A.say(Math.round(rep[A.set.metric] * 100) + end);
-    else if (A.set.voice === 'mvvl') A.say(v + (vl > 0.005 ? ', perdita ' + Math.round(vl * 100) + ' per cento' : '') + end);
-    else if (A.set.voice === 'alert' && st !== 'ok') A.say(closed ? 'serie chiusa' : st === 'crit' ? 'stop' : 'attenzione');
+    if (!fin && A.set.vib && navigator.vibrate) navigator.vibrate(st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]);
+    if (!blown) A.beep(fin ? 'end' : st);
+    const v = U.n(rep[A.set.metric], 2), end = (closed ? ', serie chiusa' : st === 'crit' ? ', stop' : '') + (o.late ? ', serie ' + o.n + ' ancora aperta' : '');
+    if (A.set.voice === 'mv') A.say(v + end, wait);
+    else if (A.set.voice === 'cm') A.say(Math.round(rep[A.set.metric] * 100) + end, wait);
+    else if (A.set.voice === 'mvvl') A.say(v + (vl > 0.005 ? ', perdita ' + Math.round(vl * 100) + ' per cento' : '') + end, wait);
+    else if (A.set.voice === 'alert' && (st !== 'ok' || o.late)) A.say(closed ? 'serie chiusa' : st === 'crit' ? 'stop' : st === 'warn' ? 'attenzione' : 'serie ' + o.n + ' ancora aperta', wait);
   };
 
   /* ---------- dispositivi ---------- */
@@ -385,16 +438,26 @@
   };
   A.ctx = () => {
     const ex = A.exercise(A.rec && A.rec.e), at = A.athlete(A.rec && A.rec.a);
-    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule(ex) };
+    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule(ex), goal: A.goal(ex.id), exclPartial: A.set.exclPartial, romRef: A.romRef, minRom: A.set.minRom };
+  };
+  const newLive = () => { A.live = new PL.LiveSession({ ctx: A.ctx }); A.live.source = A.demo.vbt ? 'demo' : 'live'; };
+  /* inizio della serie: il segnale, e da qui le ripetizioni sono sue finché non si tocca l'inizio della prossima */
+  A.startSet = auto => {
+    if (!A.encLive()) { A.toast('Collega prima l’encoder'); return; }
+    if (A.live && A.live.waiting && Date.now() - A.live.go < 700) return; /* doppio tocco */
+    A.engine.flush(); if (!A.live) newLive();
+    A.live.start(); A.call('start'); if (A.set.vib && navigator.vibrate) navigator.vibrate(350);
+    if (!auto) { if (A.demo.stream) A.demo.stream.go(); if (scrollY > 0) scrollTo(0, 0); }
+    L.onRep();
   };
   A.live = null; A.shades = [];
   A.onPhase = (ph) => {
-    if (!A.live) { A.live = new PL.LiveSession({ ctx: A.ctx }); A.live.source = A.demo.vbt ? 'demo' : 'live'; }
+    if (!A.live) newLive();
     const acc = A.live.addPhase(ph);
-    for (const { set, rep, closed } of acc) {
+    for (const { set, rep, closed, goal, late } of acc) {
       A.shades.push([rep.idx, rep.idx + Math.round(rep.dur / PL.DT)]); if (A.shades.length > 30) A.shades.shift();
       const vl = PL.liveVL(set, { metric: A.set.metric, exclPartial: A.set.exclPartial })[rep.i];
-      A.alertRep(rep, vl, closed);
+      A.alertRep(rep, vl, { closed, goal, late, n: set.n });
       if (closed && A.demo.vbt && A.demo.stream) A.demo.stream.endSet();
     }
     if (acc.length) { L.onRep(); A.saveDraft(); }
@@ -567,8 +630,13 @@
       if (A.enc.state === 'on') { A.toast('Scollega prima l’encoder per usare i dati simulati'); return; }
       A.stopDemo('vbt');
       PL.Demo.seed(Date.now() % 100000 + 1);
-      const st = new PL.Demo.VbtStream(PL.Demo.squatScript());
-      st.onSet = (s, i) => { if (A.rec) A.rec.e = 'bsq'; else A.set.exerciseId = 'bsq'; A.set.load = s.load; A.views.live.syncCtx(); if (A.live && i > 0) { A.live.newSet(); A.views.live.onRep(); } };
+      /* chi si allena per finta fa come dal vero: parte al segnale, fa le ripetizioni previste, poi recupera. Se nessuno tocca «Inizia serie» riparte da solo dopo venti secondi */
+      const st = new PL.Demo.VbtStream(PL.Demo.squatScript(A.goal('bsq')), { gate: 2000 });
+      const prep = load => { if (A.rec) A.rec.e = 'bsq'; else A.set.exerciseId = 'bsq'; if (load) A.set.load = load; A.views.live.syncCtx(); };
+      st.plan = s => { const l = A.set.load, g = A.goal('bsq'); return Object.assign({}, s, l !== s.load ? { load: l, mv: U.clamp(1.77 - 0.0125 * l, 0.2, 1.5) } : {}, g > 0 && g !== s.goal ? { reps: g, partialAt: 0 } : {}); };
+      st.onSet = (s, i) => { prep(i ? 0 : s.load); if (!(A.live && A.live.waiting)) A.startSet(true); return A.callMs('start') / 10 * A.demoSpeed; };
+      st.onSetEnd = (i, next) => { if (next) prep(next.load); };
+      prep(st.script[0].load);
       A.demo.stream = st;
       A.demo.vbt = setInterval(() => {
         if (st.done && !st.seg.length && !st.cur) { A.feed(st.next20()); return; }
@@ -665,7 +733,7 @@
   A.stopSheet = () => {
     const ex = A.exercise(), st = A.set.stop, lab = A.set.metric === 'mpv' ? 'MPV' : 'MV', on = ex.vstop > 0;
     const sug = Math.round(((U.isNum(ex.mvt) ? ex.mvt : 0.3) + 0.2) * 20) / 20;
-    A.sheet(`<h3>Chiusura automatica</h3><p>Quando una ripetizione passa il limite, PalmLab avvisa e chiude la serie. Se continui entro ${Math.min(A.set.setGap, PL.CLOSE_GAP)} s le ripetizioni restano nella stessa serie; dopo una pausa più lunga ne comincia un’altra.</p>
+    A.sheet(`<h3>Chiusura automatica</h3><p>Quando una ripetizione passa il limite, PalmLab avvisa e chiude la serie, anche prima delle ripetizioni previste. Se continui, le ripetizioni restano nella stessa serie finché non tocchi «Inizia serie»; in quelle partite da sole, solo entro ${Math.min(A.set.setGap, PL.CLOSE_GAP)} s.</p>
       <label class="row chk"><input type="checkbox" id="asV"${on || !st.vl ? ' checked' : ''}><span>Sotto una velocità, solo per ${esc(ex.name)}</span></label>
       <div class="fld" style="margin:6px 0 12px"><span>Limite, ${lab} in m/s</span><div class="step"><button id="asD" aria-label="Diminuisci il limite">−</button><input id="asI" inputmode="decimal" aria-label="Velocità limite in m/s" value="${U.n(on ? ex.vstop : sug, 2)}"><button id="asU" aria-label="Aumenta il limite">+</button></div></div>
       <label class="row chk"><input type="checkbox" id="asL"${st.vl ? ' checked' : ''}><span>VL oltre ${A.set.vlStop}%, per tutti gli esercizi</span></label>
@@ -725,10 +793,11 @@
     const el = L.el = $('#v-live');
     el.innerHTML = `<h2 class="vh">Live</h2>
       <div class="ctx lv">
-        <label class="fld"><span>Atleta</span><select id="lAth">${opts(A.ath, A.set.athleteId)}</select></label>
-        <div class="pair"><label class="fld"><span>Esercizio</span><select id="lEx">${opts(A.ex, A.set.exerciseId)}</select></label>
-        <div class="fld"><span id="lStopL">Chiusura<span class="w"> serie</span></span><button class="selb" id="lStop" data-act="stop-set" aria-describedby="lStopL"></button></div></div>
-        <div class="fld"><span>Carico (kg)</span><div class="step"><button data-act="load" data-d="-1" aria-label="Diminuisci il carico">−</button><input id="lLoad" inputmode="decimal" aria-label="Carico in kg" value="${A.fmt.kg(A.set.load)}"><button data-act="load" data-d="1" aria-label="Aumenta il carico">+</button></div></div>
+        <div class="pair"><label class="fld"><span>Atleta</span><select id="lAth">${opts(A.ath, A.set.athleteId)}</select></label>
+        <label class="fld"><span>Esercizio</span><select id="lEx">${opts(A.ex, A.set.exerciseId)}</select></label></div>
+        <div class="pair kr"><div class="fld"><span>Carico (kg)</span><div class="step"><button data-act="load" data-d="-1" aria-label="Diminuisci il carico">−</button><input id="lLoad" inputmode="decimal" aria-label="Carico in kg" value="${A.fmt.kg(A.set.load)}"><button data-act="load" data-d="1" aria-label="Aumenta il carico">+</button></div></div>
+        <div class="fld"><span>Ripetizioni<span class="w"> previste</span></span><div class="step"><button data-act="goal" data-d="-1" aria-label="Una ripetizione prevista in meno">−</button><input id="lGoal" inputmode="numeric" placeholder="–" aria-label="Ripetizioni previste per serie" value="${A.goal() || ''}"><button data-act="goal" data-d="1" aria-label="Una ripetizione prevista in più">+</button></div></div></div>
+        <div class="fld stop"><span id="lStopL">Chiusura<span class="w2"> automatica</span></span><button class="selb" id="lStop" data-act="stop-set" aria-describedby="lStopL"></button></div>
       </div>
       <div id="lMode"></div>
       <div id="lHero" class="hb"></div>
@@ -740,14 +809,21 @@
       <div class="blk hide" id="lToday"></div>
       <div class="actions" id="lAct"></div>`;
     A.trace = new C.Live($('#lTrace')); L.watch();
-    $('#lAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); };
-    $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.savePref(); L.stopF(); L.onRep(); };
+    $('#lAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); L.head(); };
+    $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.savePref(); L.syncCtx(); L.onRep(); };
+    const lg = $('#lGoal'); lg.onchange = () => { const t = lg.value.trim(), v = U.parseNum(t); if (!t || t === '–') L.setGoal(0); else if (v >= 0) L.setGoal(Math.min(A.MAXG, Math.round(v))); else L.syncCtx(); };
     const li = $('#lLoad');
     li.onchange = () => { const v = U.parseNum(li.value); if (v >= 0 && v < 1000) { A.set.load = Math.round(v * 100) / 100; A.savePref(); } li.value = A.fmt.kg(A.set.load); };
     L.refresh();
   };
   L.stopF = () => { const b = $('#lStop'); if (b) { b.textContent = A.stopLab(); b.classList.toggle('lg2', b.textContent.length > 11); } };
-  L.syncCtx = () => { if (!L.el) return; L.stopF(); const a = $('#lAth'), e = $('#lEx'), l = $('#lLoad'); if (a) a.value = A.set.athleteId || ''; if (e) e.value = A.set.exerciseId; if (l && document.activeElement !== l) l.value = A.fmt.kg(A.set.load); };
+  /* il numero nuovo vale anche per la serie che si sta facendo, se non è già finita */
+  L.setGoal = v => {
+    const S = A.live, c = S && S.cur; A.set.goals[A.set.exerciseId] = v; A.savePref(); L.syncCtx();
+    if (c && !S.forceNew && !over(c) && c.exerciseId === A.set.exerciseId && L.phase() === 'set') { if (v) c.goal = v; else delete c.goal; }
+    L.head();
+  };
+  L.syncCtx = () => { if (!L.el) return; L.stopF(); const a = $('#lAth'), e = $('#lEx'), l = $('#lLoad'), g = $('#lGoal'); if (g && document.activeElement !== g) g.value = A.goal() || ''; if (a) a.value = A.set.athleteId || ''; if (e) e.value = A.set.exerciseId; if (l && document.activeElement !== l) l.value = A.fmt.kg(A.set.load); };
   L.show = () => { if (!L.el) L.render(); else { L.syncCtx(); L.refresh(); } };
   /* Numero, avviso e strisce subito. I riquadri sotto appena dopo, uno alla volta, e a ogni ripetizione solo quelli che si vedono:
      gli altri si aggiornano quando ci si avvicina scorrendo, o a serie ferma. Fuori da Live non si disegna niente: ci pensa L.show. */
@@ -758,7 +834,7 @@
   L.watch = () => { seen.disconnect(); near.clear(); stale.clear(); for (const k in REST) seen.observe($('#' + k)); };
   L.onRep = () => {
     A.bump(); now.clear(); clearTimeout(restIdle); A.views.ready.touch(); if (!L.el || A.route !== 'live') return;
-    L.hero(); L.end(); L.bars(); L.actions();
+    L.head(); L.bars();
     /* un riquadro vuoto non ha dimensioni e per l'osservatore non si vede: si riempie subito */
     for (const k in REST) if (near.has(k) || !$('#' + k).firstChild) paint(k); else stale.add(k);
     if (stale.size) restIdle = setTimeout(() => { for (const k of [...stale]) paint(k); }, 2500);
@@ -773,43 +849,69 @@
     m.innerHTML = A.encMode === 'jump' ? `<div class="note-line"><span class="tag info"><i></i></span><span>L’encoder sta misurando i salti.</span><button class="lnk" data-act="enc-vbt">Torna alle ripetizioni</button></div>` : '';
   };
   const lastRep = () => { const s = A.live && A.live.sets[A.live.sets.length - 1]; return s && s.reps.length ? { set: s, rep: s.reps[s.reps.length - 1] } : null; };
+  /* ---------- a che punto è la serie ----------
+     idle: ancora niente; go: serie iniziata, si aspetta la prima ripetizione; set: si lavora; rest: si recupera.
+     Il recupero è il tempo dall'ultima ripetizione dell'atleta scelto. Prende il posto della velocità dopo sei secondi se la serie è finita, dopo dieci se potrebbe
+     arrivarne un'altra; oltre un'ora non è più un recupero */
+  const HOUR = 3600, over = s => !!s.closed || A.live.fin === s;
+  const lastOf = id => { const s = A.live && A.live.sets.filter(q => q.athleteId === id && q.reps.length).pop(); return s ? { set: s, rep: s.reps[s.reps.length - 1] } : null; };
+  L.rested = () => { const q = lastOf(A.ctx().athleteId), s = q ? (Date.now() - q.rep.t) / 1000 : NaN; return s >= 0 && s < HOUR ? s : NaN; };
+  L.phase = () => { if (A.live && A.live.waiting) return 'go'; if (!lastRep()) return 'idle'; const s = L.rested(); return s >= 6 && (s >= 10 || over(lastOf(A.ctx().athleteId).set)) ? 'rest' : 'set'; };
+  const countOpt = () => ({ exclPartial: A.set.exclPartial, romRef: A.romRef, minRom: A.set.minRom });
+  const reps = n => U.many(n, 'ripetizione', 'ripetizioni');
+  /* testata: numero, avviso e pulsanti; dopo l'ultima ripetizione si aggiorna da sola, un secondo alla volta */
+  let beatT = 0, shown = '';
+  L.head = () => { if (!L.el || A.route !== 'live') return; shown = L.phase(); L.hero(); L.end(); L.actions(); L.beat(); };
+  L.beat = () => {
+    clearTimeout(beatT); if (!L.el || A.route !== 'live' || !A.live) return;
+    if (L.phase() !== shown) { L.head(); return; }
+    const s = L.rested(); if (!U.isNum(s)) return;
+    for (const e of $$('[data-rest]', L.el)) { const t = U.dur(Math.floor(s)); if (e.textContent !== t) e.textContent = t; }
+    beatT = setTimeout(L.beat, 1000 - (s * 1000) % 1000 + 15);
+  };
   /* pulsanti per collegare un sensore: se è già stato scelto si ricollega con un tocco, senza la lista di Chrome */
   A.connectBtns = role => {
     const d = A.knownDev(role);
     return d ? `<button class="b pri" data-act="again" data-role="${role}">Ricollega ${esc(d.name)}</button><button class="b" data-act="connect" data-role="${role}">Scegli dalla lista</button>` : `<button class="b pri" data-act="connect" data-role="${role}">Collega ${role === 'encoder' ? 'encoder' : 'barre'}</button>`;
   };
   L.hero = () => {
-    const h = $('#lHero'), num = A.encLive() || !!A.live; L.el.classList.toggle('num', num);
+    const h = $('#lHero'), num = A.encLive() || !!A.live, was = L.el.classList.contains('num'); L.el.classList.toggle('num', num);
+    if (num && !was && scrollY > 0) scrollTo(0, 0); /* appena collegati il numero si deve vedere: di traverso i pulsanti per collegarsi stanno più in basso */
     if (!num) {
-      h.innerHTML = `<div class="empty"><p class="t">Collega l’encoder</p><p>Accendi il Queling VBT01 fuori carica e chiudi FightTech: nel selettore di Chrome compare come <b>$ENCODE-…</b>. Le ripetizioni si riconoscono da sole: esercizio e carico si cambiano qui sopra in qualsiasi momento.</p><div class="row">${A.connectBtns('encoder')}<button class="b" data-act="demo" data-kind="vbt">Prova con dati simulati</button></div></div>`;
+      const cw = A.callWords();
+      h.innerHTML = `<div class="empty"><p class="t">Collega l’encoder</p><p>Accendi il Queling VBT01 fuori carica e chiudi FightTech: nel selettore di Chrome compare come <b>$ENCODE-…</b>. Poi tocca «Inizia serie»: ${cw ? `${cw.start}, e ${cw.end} quando hai finito le ripetizioni previste` : 'da lì le ripetizioni sono di quella serie, e un avviso ti dice quando hai finito quelle previste'}.</p><div class="row">${A.connectBtns('encoder')}<button class="b" data-act="demo" data-kind="vbt">Prova con dati simulati</button></div></div>`;
       return;
     }
-    const lr = lastRep(), met = A.set.metric, lab = met === 'mpv' ? 'MPV' : 'MV';
-    if (!lr) { h.innerHTML = `<div class="hero"><div><div class="lab hl">In attesa della prima ripetizione</div><div class="big" style="color:var(--line)">–<span class="u">m/s</span></div></div><div class="side"><span class="lab">${esc(A.exercise().name)}, ${A.fmt.kg(A.set.load)} kg</span></div></div>`; return; }
-    const { set, rep } = lr, vl = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial })[rep.i], st = A.statusOf(vl);
+    const ph = L.phase(), sec = L.rested(), clock = (ph === 'go' || ph === 'rest') && U.isNum(sec), lr = clock ? lastOf(A.ctx().athleteId) : ph === 'go' ? null : lastRep(), met = A.set.metric, lab = met === 'mpv' ? 'MPV' : 'MV';
+    const next = `Serie ${(A.live ? A.live.sets.length : 0) + 1}: aspetto la prima ripetizione`, nx = A.goal();
+    if (!lr) { h.innerHTML = `<div class="hero"><div><div class="lab hl">${ph === 'go' ? next : 'In attesa della prima ripetizione'}</div><div class="big" style="color:var(--line)">–<span class="u">m/s</span></div></div><div class="side"><span class="lab">${esc(A.exercise().name)}, ${A.fmt.kg(A.set.load)} kg</span></div></div>`; return; }
+    const { set, rep } = lr, did = PL.trueReps(set, countOpt()), done = did.length, goal = set.goal || 0, vl = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial })[rep.i], st = A.statusOf(vl);
     const z = A.zoneOf(rep.mv), rm = A.liveRM(set).best;
     const tgt = A.set.target.on ? (rep[met] < A.set.target.lo ? 'sotto il bersaglio' : rep[met] > A.set.target.hi ? 'sopra il bersaglio' : 'nel bersaglio') : '';
+    const which = goal ? (!did.includes(rep) ? `parziale (${done} di ${goal})` : done > goal ? `${done}, ${goal} previste` : `${done} di ${goal}`) : rep.i + (rep.partial ? ' (parziale)' : '');
     h.innerHTML = `<div class="hero">
-      <div><div class="lab hl">${lab} della ripetizione ${rep.i}, serie ${set.n}${rep.partial ? ' (parziale)' : ''}</div><div class="big">${U.n(rep[met], 2)}<span class="u">m/s</span></div></div>
+      ${clock ? `<div><div class="lab hl">${ph === 'go' ? next : `Recupero dopo la serie ${set.n}`}</div><div class="big clk${sec >= 600 ? ' long' : ''}" data-rest="1" role="timer" aria-label="Recupero">${U.dur(Math.floor(sec))}</div></div>`
+        : `<div><div class="lab hl">${lab}, ripetizione ${which}, serie ${set.n}</div><div class="big">${U.n(rep[met], 2)}<span class="u">m/s</span></div></div>`}
       <div class="side">
-        ${vl == null ? `<span class="tag vl warn"><i></i>${rep.hole ? 'Dati persi' : rep.partial ? 'Parziale' : 'Esclusa'}</span>` : `<span class="tag vl ${st}"><i></i>VL ${Math.round(vl * 100)}%</span>`}
-        ${tgt ? `<span class="lab">${tgt}</span>` : ''}
+        ${ph === 'go' ? `<span class="lab ls">${nx ? reps(nx) : 'Ripetizioni libere'}</span><span class="lab ls">con ${A.fmt.kg(A.set.load)} kg</span>` : clock ? `<span class="lab ls">${goal ? `${done} di ${goal} ripetizioni` : reps(done)}</span><span class="lab ls">ultima ${U.n(rep[met], 2)} m/s</span>` : ''}
+        ${ph === 'go' ? '' : vl == null ? `<span class="tag vl warn"><i></i>${rep.hole ? 'Dati persi' : rep.partial ? 'Parziale' : 'Esclusa'}</span>` : `<span class="tag vl ${st}"><i></i>VL ${Math.round(vl * 100)}%</span>`}
+        ${tgt && !clock ? `<span class="lab">${tgt}</span>` : ''}
         ${A.readyLab(set)}
-        ${z ? `<span class="lab zn">${esc(z.name)}</span>` : ''}
-        ${rm && rm.good && set.load > 0 ? `<span class="lab">1RM ≈ ${A.fmt.kg(A.half(rm.kg))} kg</span><span class="lab">≈ ${Math.round(A.extra.relSet(set, rm.kg) * 100)}% 1RM</span>` : ''}
+        ${z && !clock ? `<span class="lab zn">${esc(z.name)}</span>` : ''}
+        ${rm && rm.good && set.load > 0 ? `<span class="lab">1RM ≈ ${A.fmt.kg(A.half(rm.kg))} kg</span><span class="lab${clock ? ' zn' : ''}">≈ ${Math.round(A.extra.relSet(set, rm.kg) * 100)}% 1RM</span>` : ''}
       </div></div>`;
   };
-  /* serie chiusa, da sola o con «Nuova serie»: perché, e da quanto si recupera */
-  let restT = null;
+  /* striscia: a serie finita quante ripetizioni, perché si è chiusa e che cosa succede adesso. A destra il recupero; quando passa nel numero grande, l'ultima velocità */
+  const strip = (t, sub, v, u) => `<div class="end${v ? '' : ' solo'}"><b>${t}</b>${v ? `<b class="t">${v}</b>` : ''}<span>${sub}</span>${v ? `<span class="t">${u}</span>` : ''}</div>`;
   L.end = () => {
-    const el = $('#lEnd'), lr = lastRep(), c = lr && lr.set.closed;
-    clearInterval(restT);
-    if (!lr || !(c || (A.live.forceNew && A.live.byHand))) { el.innerHTML = ''; return; }
-    const set = lr.set, more = set.reps.filter(r => r.after).length, v = c && c.by === 'v';
+    const el = $('#lEnd'), S = A.live, ph = L.phase(), lr = ph === 'rest' ? lastOf(A.ctx().athleteId) : lastRep();
+    if (ph === 'go') { const g = A.goal(); el.innerHTML = strip(`Serie ${S.sets.length + 1} iniziata`, `${g ? reps(g) : 'Ripetizioni libere'} con ${A.fmt.kg(A.set.load)} kg, ${esc(A.exercise().name)}`); return; }
+    const c = lr && lr.set.closed; if (!lr || !(ph === 'rest' || over(lr.set))) { el.innerHTML = ''; return; }
+    const { set, rep } = lr, more = set.reps.filter(r => r.after).length, v = c && c.by === 'v', n = PL.countReps(set, countOpt()), g = set.goal || 0;
     const low = v && set.reps.every(r => r.partial || Math.round(r[c.metric] * 100) / 100 < c.lim);
-    el.innerHTML = `<div class="end"><b>Serie chiusa</b><b class="t" id="lRest" aria-live="off"></b><span>${c ? 'R' + A.stopWhy(c).slice(1) : 'Chiusa a mano'}${more ? '. Poi ' + (more > 1 ? more + ' ripetizioni' : 'un’altra ripetizione') : ''}${low ? '. Nessuna ripetizione sopra il limite: abbassalo o riduci il carico' : ''}</span><span class="t">recupero</span></div>`;
-    const tick = () => { const b = $('#lRest'); if (!b || !A.live) { clearInterval(restT); return; } const s = Math.max(0, Math.round((Date.now() - A.live.lastEnd) / 1000)); b.textContent = Math.floor(s / 60) + ':' + U.two(s % 60); };
-    tick(); restT = setInterval(tick, 1000);
+    const why = c ? `R${A.stopWhy(c).slice(1)}${more ? '. Poi ' + (more > 1 ? more + ' ripetizioni' : 'un’altra ripetizione') : ''}${low ? '. Nessuna ripetizione sopra il limite: abbassalo o riduci il carico' : ''}` : `${g && n > g ? `${n - g} in più. ` : ''}${set.hand ? `Registro fino alla serie ${S.sets.length + 1}` : `Una pausa di oltre ${A.set.setGap} s apre la serie ${S.sets.length + 1}`}`;
+    const last = ph === 'rest', met = A.set.metric;
+    el.innerHTML = strip(c ? 'Serie chiusa' : g && n <= g ? `${n} di ${g} ripetizioni` : reps(n), why, last ? U.n(rep[met], 2) : `<span data-rest="1" aria-live="off">${U.dur(Math.floor(L.rested() || 0))}</span>`, last ? 'ultima, m/s' : 'recupero');
   };
   L.stats = () => {
     const el = $('#lStats'), lr = lastRep();
@@ -829,11 +931,11 @@
     if (!lr) { el.innerHTML = ''; return; }
     const set = lr.set, met = A.set.metric, vlm = PL.liveVL(set, { metric: met, exclPartial: A.set.exclPartial }), open = !!el.querySelector('.tbl.open');
     const sm = PL.setSummary(set, { metric: met, exclPartial: A.set.exclPartial }), fall = PL.D.set(set, A.extra.dropOpt(A.exercise(set.exerciseId)));
-    const last = set.reps[set.reps.length - 1];
+    const last = set.reps[set.reps.length - 1], plus = set.goal ? PL.trueReps(set, countOpt()).slice(set.goal) : [];
     const present = new Set();
     const bars = set.reps.map(r => {
       const st = A.statusOf(vlm[r.i]); present.add(r.partial || r.excl ? 'p' : st);
-      return { v: r[met], x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, label: (r.i === sm.bestRep || r === last) ? U.n(r[met], 2) : '', tip: [{ v: U.n(r[met], 2) + ' m/s', l: (met === 'mpv' ? 'MPV' : 'MV') + ', rip. ' + r.i }, { v: vlm[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vlm[r.i] * 100) + '%' }, { v: U.int(r.rom) + ' mm', l: 'ROM' + (r.partial ? ', parziale' : '') }, { v: U.n(r.pv, 2) + ' m/s', l: 'PV' }].concat(r.after ? [{ v: 'dopo la chiusura' }] : []) };
+      return { v: r[met], x: r.i, fill: r.excl ? 'var(--ink3)' : A.statusFill(st), hollow: r.partial || r.excl, label: (r.i === sm.bestRep || r === last) ? U.n(r[met], 2) : '', tip: [{ v: U.n(r[met], 2) + ' m/s', l: (met === 'mpv' ? 'MPV' : 'MV') + ', rip. ' + r.i }, { v: vlm[r.i] == null ? 'esclusa' : 'VL ' + Math.round(vlm[r.i] * 100) + '%' }, { v: U.int(r.rom) + ' mm', l: 'ROM' + (r.partial ? ', parziale' : '') }, { v: U.n(r.pv, 2) + ' m/s', l: 'PV' }].concat(r.after ? [{ v: 'dopo la chiusura' }] : plus.includes(r) ? [{ v: 'oltre le previste' }] : []) };
     });
     const refs = [];
     if (sm.best) { refs.push({ y: sm.best * (1 - A.set.vlWarn / 100), label: 'VL ' + A.set.vlWarn + '%: ' + U.n(sm.best * (1 - A.set.vlWarn / 100), 2) }); refs.push({ y: sm.best * (1 - A.set.vlStop / 100), label: 'VL ' + A.set.vlStop + '%: ' + U.n(sm.best * (1 - A.set.vlStop / 100), 2) }); }
@@ -865,12 +967,15 @@
     if (!sets.length) { el.innerHTML = ''; el.classList.add('hide'); return; }
     el.classList.remove('hide');
     const rmOf = A.extra.setRMs(A.liveSess());
-    const rows = sets.map(s => { const sm = PL.setSummary(s, { metric: A.set.metric, exclPartial: A.set.exclPartial }), rm = rmOf(s); return [s.n, A.names.ex(s.exerciseId), A.fmt.kg(s.load), sm.nv + '/' + sm.n, U.n(sm.best, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', rm ? U.int(rm.kg) : '–', U.int(sm.romMed), U.isNum(sm.mp) && sm.mp > 0 ? U.int(sm.mp) : '–', { html: `<button class="x" data-act="edset" data-id="${esc(s.id)}" aria-label="Modifica la serie ${s.n}">modifica</button>` }]; });
-    el.innerHTML = `<div class="blk-h"><div><h3>Serie di questa sessione</h3><p>Iniziata alle ${U.time(A.live.startedAt)}; una pausa di oltre ${A.set.setGap} s apre una nuova serie</p></div></div>${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }, { h: 'Migliore', num: 1 }, { h: 'VL', num: 1 }, { h: '1RM kg', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }], rows)}`;
+    const rows = sets.map(s => { const sm = PL.setSummary(s, { metric: A.set.metric, exclPartial: A.set.exclPartial }), rm = rmOf(s); return [s.n, A.names.ex(s.exerciseId), A.fmt.kg(s.load), sm.nv + '/' + sm.n, U.dur(PL.restBefore(sets, s)), U.n(sm.best, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', rm ? U.int(rm.kg) : '–', U.int(sm.romMed), U.isNum(sm.mp) && sm.mp > 0 ? U.int(sm.mp) : '–', { html: `<button class="x" data-act="edset" data-id="${esc(s.id)}" aria-label="Modifica la serie ${s.n}">modifica</button>` }]; });
+    el.innerHTML = `<div class="blk-h"><div><h3>Serie di questa sessione</h3><p>Iniziata alle ${U.time(A.live.startedAt)}; ${A.live.hand ? 'ogni serie resta aperta finché non tocchi «Inizia serie»' : `una pausa di oltre ${A.set.setGap} s apre una nuova serie`}. Recupero: dall’ultima ripetizione della serie prima</p></div></div>${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }, { h: 'Recupero', num: 1 }, { h: 'Migliore', num: 1 }, { h: 'VL', num: 1 }, { h: '1RM kg', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }], rows)}`;
   };
+  /* a destra sempre l'inizio della serie: il posto non cambia, così un doppio tocco non finisce su «Termina» */
   L.actions = () => {
-    const el = $('#lAct');
-    el.innerHTML = A.live ? `<button class="b" data-act="newset">Nuova serie</button><button class="b pri" data-act="finish">Termina e salva</button>` : A.encLive() ? `<button class="b" data-act="enc-jump">Usa l’encoder per i salti</button>` : '';
+    const el = $('#lAct'), S = A.live, on = A.encLive(), wait = S && S.waiting;
+    const go = !S && (!on || A.encMode === 'jump') ? '' : wait && A.set.call === 'off' ? `<button class="b pri" disabled>Serie ${S.sets.length + 1} iniziata</button>` : `<button class="b pri" data-act="start">${wait ? 'Ripeti ' + A.callWords().again : 'Inizia serie ' + ((S ? S.sets.length : 0) + 1)}</button>`;
+    const html = (S ? `<button class="b" data-act="finish">${S.sets.length ? '<span>Termina<span class="w2"> e salva</span></span>' : 'Annulla'}</button>` : on && A.encMode !== 'jump' ? `<button class="b" data-act="enc-jump">Misura i salti</button>` : '') + go;
+    if (el._html !== html) { el.innerHTML = html; el._html = html; }
   };
   /* foglio per correggere una serie della seduta in corso (nello storico: fixview.js). o: { save(), drop() } */
   A.setSheet = (set, o) => A.sheet(`<h3>Serie ${set.n}</h3><p>${set.reps.length === 1 ? '1 ripetizione' : set.reps.length + ' ripetizioni'}</p><div class="form" style="grid-template-columns:1fr"><label class="fld"><span>Atleta</span><select id="esA">${opts(A.ath, set.athleteId)}</select></label><label class="fld"><span>Esercizio</span><select id="esE">${opts(A.ex, set.exerciseId)}</select></label><label class="fld"><span>Carico (kg)</span><input id="esL" inputmode="decimal" value="${A.fmt.kg(set.load)}"></label></div><div class="foot"><button class="b warnb" data-x="del">Elimina</button><button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Salva</button></div>`, el => {
@@ -1071,7 +1176,9 @@
     demo: b => A.startDemo(b.dataset.kind),
     'stopdemo-mat': () => A.stopDemo('mat'),
     load: b => { const d = +b.dataset.d; A.set.load = U.clamp(Math.round((A.set.load + d * A.set.step) * 100) / 100, 0, 999); A.savePref(); L.syncCtx(); },
-    newset: () => { if (A.live) { A.engine.flush(); A.live.newSet(); A.live.byHand = true; L.onRep(); A.toast('La prossima ripetizione apre una nuova serie'); } },
+    goal: b => L.setGoal(U.clamp(A.goal() + +b.dataset.d, 0, A.MAXG)),
+    start: () => A.startSet(),
+    'try-call': b => A.call(b.dataset.k, true),
     /* seduta in corso: escludere una ripetizione dai calcoli, correggere o togliere una serie */
     exrep: b => { const s = A.live && A.live.sets[A.live.sets.length - 1], r = s && s.reps.find(q => q.i === +b.dataset.i); if (!r) return; r.excl = !r.excl; L.onRep(); A.saveDraft(); },
     edset: b => {
@@ -1245,6 +1352,7 @@
     const r = (location.hash || '').slice(1);
     A.go(A.views[r] ? r : 'live'); A.started = true;
     font.then(has => { if (has) A.redraw(); });
+    PL.MySound.boot().then(has => { if (!has) return; A.freshOwn(); if (A.route === 'more') A.views.more.calls(); else if (A.route === 'live') L.head(); });
     /* dopo il primo disegno: leggere document.fonts.ready adesso costringerebbe a impaginare tutto subito */
     requestAnimationFrame(() => setTimeout(() => document.fonts.ready.then(A.redraw), 0));
     try { await DB.load(a => { const have = new Set(A.sessions.map(s => s.id)); for (const s of a) if (!have.has(s.id)) A.sessions.push(A.level(s)); }); }

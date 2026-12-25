@@ -165,19 +165,31 @@
       this.opts = opts;           // { ctx(): {athleteId, exerciseId, load, dir, setGap, bodyMass, bwPct, partialPct, stop} }
       this.id = U.uid(); this.startedAt = Date.now(); this.sets = [];
       this.cur = null; this.lastEnd = 0; this.pending = []; this.lastOpp = null; this.setDir = null; this.forceNew = true;
+      /* hand: serie iniziate a mano; go: ora del fischio, finché non arriva la prima ripetizione; fin: serie con le ripetizioni previste già fatte */
+      this.hand = false; this.go = 0; this.fin = null;
     }
-    newSet() { this.forceNew = true; this.setDir = null; const acc = this._resolve(true); this.pending = []; return acc; }
+    /* inizio della serie, al fischio. Da qui in poi una serie nuova comincia solo così, o cambiando carico, esercizio o atleta: nessuna pausa la chiude,
+       e le ripetizioni in più restano al loro posto */
+    start() {
+      /* verso automatico: un movimento solo prima del fischio, in su o in giù, è la preparazione e non una ripetizione */
+      if (new Set(this.pending.map(p => p.dir)).size < 2) this.pending = [];
+      const acc = this.newSet(); this.hand = true; this.go = Date.now(); return acc;
+    }
+    get waiting() { return this.go > 0; }
+    newSet() { this.forceNew = true; this.setDir = null; const acc = this._resolve(true); this.pending = []; this.forceNew = true; return acc; }
     _openSet(c) {
       const s = { id: U.uid(), n: this.sets.length + 1, athleteId: c.athleteId, exerciseId: c.exerciseId, load: c.load, bodyMass: c.bodyMass, bwPct: c.bwPct, startedAt: Date.now(), reps: [] };
-      this.sets.push(s); this.cur = s; this.forceNew = this.byHand = false; return s;
+      if (this.hand) { s.hand = true; if (this.go) s.go = this.go; } this.go = 0;
+      this.sets.push(s); this.cur = s; this.forceNew = false; return s;
     }
     _sameCtx(s, c) { return s && s.athleteId === c.athleteId && s.exerciseId === c.exerciseId && s.load === c.load; }
     addPhase(ph) {
       const c = this.opts.ctx(), out = [];
       /* a serie già chiusa basta una pausa breve per aprirne un'altra */
       const gap = this.cur && this.cur.closed ? Math.min(c.setGap, PL.CLOSE_GAP) : c.setGap;
-      if (this.lastEnd && ph.t - ph.dur * 1000 - this.lastEnd > gap * 1000) { out.push(...this.newSet()); }
-      if (this.cur && !this._sameCtx(this.cur, c)) { out.push(...this.newSet()); }
+      /* se la serie nuova è già decisa non si decide due volte: col verso automatico la prima discesa diventerebbe una ripetizione. Restano solo i movimenti recenti */
+      if (this.forceNew) this.pending = this.pending.filter(p => ph.t - p.t <= gap * 1000);
+      else if ((!this.hand && this._idle(ph) > gap) || (this.cur && !this._sameCtx(this.cur, c))) out.push(...this.newSet());
       const fixed = c.dir === 'out' ? 1 : c.dir === 'in' ? -1 : 0;
       if (fixed) this.setDir = fixed;
       if (this.setDir) { out.push(...this._route(ph, c)); return out; }
@@ -201,12 +213,14 @@
       if (closing) this.setDir = null;
       return out;
     }
+    /* secondi fermi prima di questa fase */
+    _idle(ph) { return this.lastEnd ? (ph.t - ph.dur * 1000 - this.lastEnd) / 1000 : 0; }
     _route(ph, c) {
       if (ph.dir !== this.setDir) { this.lastOpp = ph; return []; }
       if (this.forceNew || !this.cur) this._openSet(c);
-      const set = this.cur, after = !!set.closed;
-      /* dopo la chiusura: il bilanciere che torna sul rack si ignora, una ripetizione vera resta nella stessa serie */
-      if (after && ph.rom < c.partialPct * S.median(set.reps.map(r => r.rom))) { this.lastOpp = null; return []; }
+      const set = this.cur, after = !!set.closed, over = after || this.fin === set, late = this.hand && over && this._idle(ph) > c.setGap;
+      /* a serie finita: il bilanciere che torna sul rack si ignora, una ripetizione vera resta nella stessa serie */
+      if (over && ph.rom < c.partialPct * S.median(set.reps.map(r => r.rom))) { this.lastOpp = null; return []; }
       const rep = Object.assign({}, ph);
       delete rep.s; delete rep.e; delete rep.pk;
       rep.idx = ph.s; rep.i = set.reps.length + 1;
@@ -222,7 +236,10 @@
       markPartials(set, c.partialPct);
       const hit = after ? null : PL.stopCheck(set, c.stop, c.partialPct);
       if (hit) set.closed = hit;
-      return [{ set, rep, closed: !!hit }];
+      /* ripetizioni previste: vale il numero scritto adesso, finché la serie non è finita. goal: questa è l'ultima prevista; late: arriva dopo una lunga pausa, a serie finita */
+      let goal = false;
+      if (!over) { if (c.goal > 0) set.goal = c.goal; else delete set.goal; goal = set.goal > 0 && PL.countReps(set, c) >= set.goal; if (goal) this.fin = set; }
+      return [{ set, rep, closed: !!hit, goal, late }];
     }
     toJSON() { return { id: this.id, type: 'vbt', startedAt: this.startedAt, endedAt: Date.now(), sets: this.sets.filter(s => s.reps.length) }; }
     /* toglie una serie e rinumera le altre */
@@ -230,7 +247,7 @@
     /* riapre una sessione interrotta: la prossima ripetizione comincia una serie nuova */
     static from(j, opts) {
       const L = new LiveSession(opts), last = j.sets[j.sets.length - 1], r = last && last.reps[last.reps.length - 1];
-      L.id = j.id; L.startedAt = j.startedAt; L.sets = j.sets; L.source = j.source || 'live'; L.cur = last || null; L.lastEnd = r && r.t || j.endedAt || 0;
+      L.id = j.id; L.startedAt = j.startedAt; L.sets = j.sets; L.source = j.source || 'live'; L.cur = last || null; L.hand = !!(last && last.hand); L.lastEnd = r && r.t || j.endedAt || 0;
       return L;
     }
   }
@@ -241,6 +258,28 @@
     for (const r of set.reps) r.partial = roms.length >= 3 && r.rom < pct * med;
   }
   PL.markPartials = markPartials;
+
+  /* ripetizioni vere di una serie, per contare quelle previste. Staccare il bilanciere dal rack non è una ripetizione: dalla terza in poi lo dice la mediana
+     della serie (partial); nelle prime due deve valere almeno metà della più ampia e della ROM abituale o, se questa non è nota, due volte la ROM minima.
+     Quelle tolte dai calcoli contano: sono state fatte. o: { exclPartial, romRef, minRom } */
+  PL.trueReps = (set, o = {}) => {
+    const rs = set.reps;
+    if (rs.length > 2) return o.exclPartial === false ? rs : rs.filter(r => !r.partial);
+    const ref = rs.length && (typeof o.romRef === 'function' ? o.romRef(set) : o.romRef) || 0, lo = Math.max(0.5 * Math.max(ref, ...rs.map(r => r.rom || 0)), ref ? 0 : 2 * (o.minRom || 60));
+    return rs.filter(r => !(r.rom > 0) || r.rom >= lo);
+  };
+  PL.countReps = (set, o) => PL.trueReps(set, o).length;
+  /* recupero prima di una serie, in secondi: dall'ultima ripetizione dello stesso atleta all'inizio della prima di questa, eccentrica compresa.
+     Serve l'ora vera delle ripetizioni: quelle aggiunte a mano e le sedute di FightTech non ce l'hanno */
+  PL.restBefore = (sets, set) => {
+    const at = r => r.t > 1e12, r = set.reps.find(at); if (!r) return NaN;
+    for (let i = sets.indexOf(set) - 1; i >= 0; i--) {
+      if (sets[i].athleteId !== set.athleteId) continue;
+      const q = sets[i].reps.filter(at).pop(), s = q ? (r.t - ((r.dur || 0) + (r.pause || 0) + (r.tEcc || 0)) * 1000 - q.t) / 1000 : NaN;
+      return s > 0 && s < 10800 ? s : NaN;
+    }
+    return NaN;
+  };
 
   /* ---------- chiusura automatica della serie ----------
      rule: { v: velocità limite in m/s o null, vl: perdita limite (0–1) o null, n: ripetizioni di fila oltre il limite,

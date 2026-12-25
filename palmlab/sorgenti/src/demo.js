@@ -17,18 +17,21 @@
   }
 
   /* Flusso dell'encoder per una seduta di squat. Restituisce campioni [pos mm, vel mm/s] come il VBT01:
-     velocità del sensore lisciata e in ritardo di ~5 campioni, posizione al mm, rari campioni fuori tempo. */
+     velocità del sensore lisciata e in ritardo di ~5 campioni, posizione al mm, rari campioni fuori tempo.
+     o.gate: campioni di recupero tra una serie e l'altra, se nessuno dà prima il via con go(); finito il copione si va avanti solo con go(). */
   class VbtStream {
     constructor(script, o = {}) {
       this.script = script; this.base = o.base || 620; this.rom = o.rom || 500;
       this.seg = []; this.tTrue = []; this.k = 0; this.si = -1; this.onSet = null; this.done = false;
       this.hist = []; this.pos = this.base + this.rom; this.vBuf = [];
-      this.truth = [];
+      this.truth = []; this.gate = o.gate || 0; this.armed = this.went = false; this.plan = null;
     }
     _plan() {
-      this.si++;
-      if (this.si >= this.script.length) { this.seg.push({ hold: 600, at: this.pos }); this.done = true; return; }
-      const st = this.script[this.si];
+      const i = this.si + 1, over = i >= this.script.length;
+      if (this.gate && i > 0 && !this.armed) { this.armed = true; if (!this.went) { this.seg.push({ hold: over ? Infinity : this.gate, at: this.pos, wait: true }); return; } }
+      this.armed = this.went = false; this.si++;
+      if (over && !this.gate) { this.seg.push({ hold: 600, at: this.pos }); this.done = true; return; }
+      const s0 = this.script[Math.min(i, this.script.length - 1)], st = this.plan ? this.plan(s0) : s0;
       this.seg.push({ hold: Math.round(rn(140, 200)), at: this.pos, setStart: st });
       for (let r = 0; r < st.reps; r++) {
         const mv = st.mv * (1 - st.drop * Math.pow(r, 1.1)) * rn(0.975, 1.025);
@@ -49,8 +52,9 @@
         if (!this.cur) {
           if (!this.seg.length) this._plan();
           this.cur = this.seg.shift(); this.ck = 0;
-          if (this.cur.setStart && this.onSet) this.onSet(this.cur.setStart, this.si);
-          if (this.cur.setEnd && this.onSetEnd) this.onSetEnd(this.si);
+          /* onSet può chiedere di restare fermi più a lungo: chi si allena aspetta la fine del suono d'inizio */
+          if (this.cur.setStart && this.onSet) this.cur.hold = Math.max(this.cur.hold, Math.round(this.onSet(this.cur.setStart, this.si) || 0));
+          if (this.cur.setEnd && this.onSetEnd) this.onSetEnd(this.si, this.script[this.si + 1]);
           if (this.cur.n) this.cur.cum = shape(this.cur.n, this.cur.a, this.cur.b);
           if (this.cur.truth) this.truth.push(this.cur.truth);
         }
@@ -72,17 +76,20 @@
       if (rnd() < 0.004 && L > 2) pm = this.hist[L - 2] + (p - this.hist[L - 2]) * rn(0.1, 0.4);
       return [Math.round(pm), Math.round(vd * 0.97)];
     }
+    /* il via alla serie dopo: vale anche se si sta ancora finendo quella prima */
+    go() { const c = this.cur; if (c && c.wait) this.ck = c.hold = 1; else if (this.seg[0] && this.seg[0].wait) this.seg.shift(); else if (this.si >= 0 && !(c && c.n) && !this.seg.some(s => s.n)) this.went = true; }
     /* la serie si è chiusa: niente altre ripetizioni (solo se è in piedi, fermo in alto) */
     endSet() { const c = this.cur, i = this.seg.findIndex(s => s.setEnd); if (i > 0 && c && c.hold && c.at === this.base + this.rom) this.seg.splice(0, i); }
     next20() { const out = []; for (let i = 0; i < 20; i++) out.push(this.sample()); return out; }
   }
   D.VbtStream = VbtStream;
-  D.squatScript = () => [
+  /* goal: ripetizioni previste. Nell'ultima serie una è parziale e se ne fa una in più per arrivarci */
+  D.squatScript = goal => [
     { load: 60, reps: 5, mv: 1.02, drop: 0.012 },
     { load: 80, reps: 4, mv: 0.78, drop: 0.02 },
     { load: 100, reps: 3, mv: 0.525, drop: 0.035 },
     { load: 110, reps: 6, mv: 0.395, drop: 0.045, partialAt: 5 }
-  ];
+  ].map((s, i) => goal > 0 ? Object.assign(s, { goal, reps: goal + (i === 3 && goal > 2 ? 1 : 0), partialAt: i === 3 && goal > 2 ? goal : 0 }) : s);
   /* pacchetto 0x33 del VBT01 */
   D.packet = (samples) => {
     const u8 = new Uint8Array(2 + samples.length * 4), dv = new DataView(u8.buffer);

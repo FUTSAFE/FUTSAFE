@@ -28,7 +28,8 @@ Con un sensore collegato, o una seduta aperta, puoi aprire Readiness, Profilo e 
 
 - Accendilo **fuori carica** (in carica non si fa vedere) e chiudi FightTech: il sensore accetta un solo telefono alla volta.
 - **Collega encoder**: nel selettore compare come `$ENCODE-…`. Finché la pagina resta aperta, dopo uno scollegamento basta **Ricollega**, senza ripassare dalla lista.
-- Le ripetizioni si riconoscono da sole. Atleta, esercizio e carico si scelgono in alto. Cambiarli, oppure fermarsi più di 30 secondi, apre una nuova serie.
+- Le ripetizioni si riconoscono da sole. Atleta, esercizio, carico e ripetizioni previste si scelgono in alto.
+- La serie comincia con **Inizia serie**, al segnale: vedi qui sotto. Se non lo tocchi mai, le serie si aprono da sole: cambiare atleta, esercizio o carico, oppure fermarsi più di 30 secondi, ne comincia una nuova.
 - Fase concentrica: di default è il cavo che esce, cioè encoder a terra e bilanciere che sale. Si cambia per esercizio in Altro › Esercizi.
 - Carico o esercizio sbagliato? In **Serie di questa sessione** tocca **modifica**: si correggono, o si elimina la serie, senza chiudere la seduta. In **Dati**, sotto il grafico della serie, **escludi** toglie una ripetizione dai calcoli.
 - La voce dice la velocità («zero virgola 47»); in Altro › Avvisi e voce c'è anche la versione breve, in cm/s («47»), utile quando le ripetizioni sono veloci.
@@ -37,19 +38,42 @@ L'avviso arriva circa 0,2 s dopo la fine della spinta (misurato con il flusso si
 
 Se tra due pacchetti del sensore ne manca uno, la ripetizione che lo contiene avrebbe un tempo sbagliato: PalmLab la riconosce dal salto della posizione, la segna **dati persi** e la tiene fuori dai calcoli.
 
+### Serie con segnale di inizio e fine
+
+1. Scrivi le **Ripetizioni** previste (− e +, oppure il numero). Ogni esercizio ricorda le sue; senza numero la serie è libera.
+2. Tocca **Inizia serie 1**: parte il suono d'inizio, di serie un fischio. **Ripeti il fischio** serve se la partenza è da rifare.
+3. All'ultima ripetizione prevista arriva il suono di fine, di serie il **triplice fischio**, con la vibrazione; la voce dice la velocità subito dopo.
+4. La registrazione continua: le ripetizioni in più restano nella stessa serie, senza altri segnali, finché non tocchi **Inizia serie 2**. Nessuna pausa la chiude, quindi vale anche per serie con soste in mezzo (cluster, rest-pause). Solo un carico, un esercizio o un atleta diverso aprono comunque una serie nuova.
+
+Se dopo più di 30 secondi arriva una ripetizione a serie finita, PalmLab la aggiunge a quella serie e te lo dice: di solito ci si è dimenticati di toccare «Inizia serie». Si rimedia nello **Storico**, con **Dividi o unisci**.
+
+Contano le ripetizioni complete. Il bilanciere staccato dal rack, o rimesso a posto, e le parziali no (salvo includerle in Altro › Riconoscimento delle ripetizioni).
+
+**Recupero.** Il tempo parte dall'ultima ripetizione fatta e riparte a ogni ripetizione in più. A serie finita è nella striscia; dopo pochi secondi prende il posto del numero grande, in azzurro, e la velocità dell'ultima ripetizione passa nella striscia. Con più atleti ognuno ha il suo. Quello che resta scritto, in **Serie di questa sessione**, nello Storico e nel CSV, va dall'ultima ripetizione di una serie all'inizio della prima della serie dopo, eccentrica compresa. Le sedute importate da FightTech non hanno l'ora delle ripetizioni, quindi lì manca.
+
+**I suoni** si scelgono, e si ascoltano, in **Altro › Suoni di inizio e fine serie**:
+
+- **Calcio**: un fischio all'inizio, triplice fischio alla fine.
+- **Boxe**: «It's time!» all'inizio, tre rintocchi di campana alla fine.
+- **Palestra**: «Lightweight, baby!» all'inizio, «Yeah, buddy!» alla fine.
+- **Spenti**: nessun suono all'inizio; alla fine restano il segnale acustico, la vibrazione e la voce, se accesi in Altro › Avvisi e voce.
+- **Carica audio**: un audio tuo prende il posto del suono d'inizio, o di quello di fine, nella scelta aperta; le altre restano come sono. Va bene un file audio, una nota vocale o un video, lungo al massimo 4 minuti. Se ne sentono i primi 8 secondi, e si spegne da solo se arriva la ripetizione dopo. Alla fine della serie la voce dice la velocità quando l'audio è finito. Resta solo su quel dispositivo: non finisce nel sito né nel backup.
+
+Fischietto e campana sono calcolati dall'app. Le voci sono sintetiche e generiche: non sono registrazioni e non imitano nessuno. Funziona tutto anche senza rete.
+
 ### Chiusura automatica della serie
 
-In **Live** tocca **Chiusura serie** e scegli il limite:
+In **Live** tocca **Chiusura automatica** e scegli il limite:
 
 - **Sotto una velocità** (MV o MPV, secondo Altro › Avvisi e voce): vale solo per l'esercizio scelto, perché ogni esercizio ha la sua. Si trova anche in Altro › Esercizi.
 - **VL oltre lo stop** (30%, modificabile): vale per tutti gli esercizi e si adatta da sola al carico.
 - **Chiudi dopo** una ripetizione oltre il limite, oppure due di fila, per non fermarsi su una sola ripetizione riuscita male.
 
-Quando il limite è superato PalmLab avvisa con suono, vibrazione e voce («0,47, serie chiusa»), mostra la fascia **Serie chiusa** e conta il recupero. Poi:
+Quando il limite è superato, anche prima delle ripetizioni previste, PalmLab avvisa con il segnale di fine serie, la vibrazione e la voce («0,47, serie chiusa»), mostra la fascia **Serie chiusa** e conta il recupero. Poi:
 
-- le ripetizioni fatte entro 10 secondi restano nella stessa serie, segnate come «extra»: contano nella VL perché le hai fatte davvero;
+- le ripetizioni che fai ancora restano nella stessa serie, segnate come «extra»: contano nella VL perché le hai fatte davvero;
 - il bilanciere che torna sul rack non viene contato;
-- dopo una pausa più lunga, un cambio di carico o **Nuova serie**, la ripetizione successiva apre un'altra serie.
+- la serie dopo comincia quando tocchi **Inizia serie**. In quelle partite da sole bastano 10 secondi di pausa o un cambio di carico.
 
 Le ripetizioni parziali non chiudono la serie (salvo includerle in Altro › Riconoscimento delle ripetizioni), e nemmeno il distacco dal rack. Per questo alla prima serie in assoluto di un esercizio, quando la ROM abituale non è ancora nota, la chiusura parte dalla seconda ripetizione.
 
@@ -157,6 +181,7 @@ Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al
 - **Velocità migliore** al carico più usato e **1RM stimato**: solo serie con la stessa ROM.
 - **ROM mediana per seduta**: un punto per seduta e la fascia della corsa abituale. Quelle a un'altra profondità sono in grigio.
 - **Elenco delle sessioni**: a destra il carico più alto dell'esercizio scelto con la sua velocità migliore; nei salti il migliore e la media del test scelto (l'RSI, se c'è il contatto).
+- **Dettaglio di una seduta**: nella tabella delle serie c'è il recupero prima di ognuna; sotto, le ripetizioni previste, con «extra» accanto a quelle in più.
 - **Classifica atleti**, se ce n'è più di uno: ultimi 90 giorni per tutti. Nelle trazioni il rapporto comprende il peso del corpo.
 
 ### Correggere serie e ripetizioni
@@ -340,3 +365,5 @@ Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'ap
 ## Licenze
 
 Carattere di serie: Teko, SIL Open Font License 1.1 (vedi `OFL-Teko.txt`).
+
+Voci dei suoni di inizio e fine serie: generate con [CMU Flite](http://www.festvox.org/flite/), voce «rms» (Language Technologies Institute, Carnegie Mellon University, licenza libera di tipo BSD), e rilavorate con `sorgenti/tools/voci.py`.
