@@ -15,7 +15,7 @@
   const mv = () => A.set.metric === 'mpv' ? 'MPV' : 'MV';
 
   /* ---------- dati ---------- */
-  const optsOf = ath => ({ ath, ex: A.ex.filter(e => R.kind(e) === 'squat').map(e => ({ id: e.id, eq: e.eq })), metric: A.set.metric, N: A.set.jump.baseN, k: A.set.jump.swcK, off: (A.set.jump.off || 0) / 100 });
+  const optsOf = ath => ({ ath, ex: A.ex.filter(e => R.kind(e) === 'squat').map(e => ({ id: e.id, eq: e.eq })), metric: A.set.metric, N: A.set.jump.baseN, k: A.set.jump.swcK, off: (A.offOf(ath) || 0) / 100 });
   /* le sedute simulate si confrontano solo tra loro */
   const isDemo = A.isDemo;
   const pool = from => {

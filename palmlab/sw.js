@@ -1,8 +1,8 @@
-/* PalmLab 3.1-31ee460b · funzionamento offline.
+/* PalmLab 3.2-c5a85cea · funzionamento offline.
    La pagina parte sempre dalla copia sul dispositivo: subito, anche con una rete lenta o assente. A ogni apertura il browser controlla
    se questo file è cambiato; in quel caso scarica la versione nuova per intero e avvisa la pagina, che decide quando ricaricarsi.
    Cancella solo le proprie copie: sullo stesso indirizzo ci sono altre app. */
-const BUILD = '3.1-31ee460b', CACHE = 'palmlab-' + BUILD, FILES = ["palmlab-3.1-31ee460b.js", "manifest.webmanifest", "palmlab-48.png", "palmlab-180.png", "palmlab-192.png", "palmlab-512.png", "palmlab-maskable-512.png"];
+const BUILD = '3.2-c5a85cea', CACHE = 'palmlab-' + BUILD, FILES = ["palmlab-3.2-c5a85cea.js", "manifest.webmanifest", "palmlab-48.png", "palmlab-180.png", "palmlab-192.png", "palmlab-512.png", "palmlab-maskable-512.png"];
 const base = new URL('./', self.location).pathname, isPage = p => p === base || p === base + 'index.html';
 self.addEventListener('install', e => {
   /* Chrome 123 e successivi: la pagina si legge dalla copia senza nemmeno avviare il service worker */

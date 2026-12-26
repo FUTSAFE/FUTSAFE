@@ -21,6 +21,8 @@
     return (neg ? '−' : '') + a + (i < 0 ? '' : ',' + s.slice(i + 1));
   };
   U.int = x => U.n(x, 0);
+  /* «del 10%», «dell’8%», «dello 0,5%»: l'articolo segue come si legge il numero */
+  U.del = (x, d = 0) => { const s = U.n(x, d), i = s.split(',')[0]; return (i === '0' ? 'dello ' : /^(1|8|11|8\d)$/.test(i) ? 'dell’' : 'del ') + s; };
   /* «1 salto», «3 salti» */
   U.many = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   U.pct = (x, d = 0) => U.isNum(x) ? U.n(x * 100, d) + '%' : '–';

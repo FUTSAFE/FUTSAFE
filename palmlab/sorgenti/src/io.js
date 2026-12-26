@@ -130,23 +130,23 @@
   };
 
   PL.exportVbtCSV = (sessions, names) => {
-    const head = ['Data', 'Ora', 'Atleta', 'Esercizio', 'Serie', 'Carico kg', 'Massa sistema kg', 'Rip', 'MV m/s', 'MPV m/s', 'PV m/s', 'TTPV s', 'ROM mm', 'Concentrica s', 'Fase propulsiva %', 'Eccentrica s', 'Pausa s', 'MV eccentrica m/s', 'VL %', 'Potenza media W', 'Potenza media propulsiva W', 'Potenza di picco W', 'Forza media propulsiva N', 'Lavoro J', 'Parziale', 'Esclusa', 'Origine', '1RM stimato dalla serie kg', 'Metodo 1RM', 'Chiusura automatica', 'Ripetizioni previste', 'Recupero prima della serie s'];
+    const head = ['Data', 'Ora', 'Atleta', 'Esercizio', 'Serie', 'Carico kg', 'Massa sistema kg', 'Rip', 'MV m/s', 'MPV m/s', 'PV m/s', 'TTPV s', 'ROM mm', 'Concentrica s', 'Fase propulsiva %', 'Eccentrica s', 'Pausa s', 'MV eccentrica m/s', 'VL %', 'Potenza media W', 'Potenza media propulsiva W', 'Potenza di picco W', 'Forza media propulsiva N', 'Lavoro J', 'Parziale', 'Esclusa', 'Origine', '1RM stimato dalla serie kg', 'Metodo 1RM', 'Chiusura automatica', 'Ripetizioni previste', 'Recupero prima della serie s', 'Valutazione', 'Lato'];
     const rows = [];
     for (const ss of sessions) { const rmOf = names.rm ? names.rm(ss) : () => null; for (const set of ss.sets || []) {
       const vl = PL.liveVL(set, {}); const m = PL.massOf(set), rm = rmOf(set), rest = PL.restBefore(ss.sets, set);
       for (const r of set.reps) {
         const p = PL.repPower(r, set), t = set.startedAt || ss.startedAt;
-        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? (r.hole ? 'sì, dati persi' : 'sì') : '', r.man ? (r.mv > 0 ? 'a mano' : 'a mano, senza velocità') : ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '', set.goal || null, U.isNum(rest) ? Math.round(rest) : null]);
+        rows.push([U.date(t), U.time(t), names.ath(set.athleteId), names.ex(set.exerciseId), set.n, set.load, m, r.i, r.mv, r.mpv, r.pv, r.ttpv, r.rom, r.dur, U.isNum(r.propFrac) ? r.propFrac * 100 : null, r.tEcc, r.pause, r.mvEcc, vl[r.i] != null ? vl[r.i] * 100 : null, p.mp, p.mpp, p.pp, p.mpf, p.w, r.partial ? 'sì' : '', r.excl ? (r.hole ? 'sì, dati persi' : 'sì') : '', r.man ? (r.mv > 0 ? 'a mano' : 'a mano, senza velocità') : ss.source || 'live', rm ? rm.kg : null, rm ? names.rmKey[rm.key] : '', r.after ? 'ripetizione dopo la chiusura' : set.closed && set.closed.rep === r.i ? (set.closed.by === 'v' ? 'chiusa: ' + set.closed.metric.toUpperCase() + ' sotto ' + U.n(set.closed.lim, 2) + ' m/s' : 'chiusa: VL oltre ' + Math.round(set.closed.lim * 100) + '%') : '', set.goal || null, U.isNum(rest) ? Math.round(rest) : null, set.vt ? (PL.T.KINDS[set.vt.k] || {}).name || set.vt.k : '', set.vt && set.vt.side ? PL.J.SIDES[set.vt.side] : '']);
       }
     } }
     return PL.csv(head, rows);
   };
   PL.exportJumpCSV = (sessions, names) => {
-    const head = ['Data', 'Ora', 'Atleta', 'Test', 'Salto', 'Origine', 'Tempo di volo ms', 'Contatto ms', 'Altezza di salto cm', 'Altezza di volo cm', 'RSI m/s', 'Profondità contromovimento cm', 'Tempo al decollo s', 'mRSI', 'Rigidità kN/m', 'Potenza di picco W', 'Rialzo cm', 'Carico kg', 'Escluso'];
+    const head = ['Data', 'Ora', 'Atleta', 'Test', 'Salto', 'Origine', 'Tempo di volo ms', 'Contatto ms', 'Altezza di salto cm', 'Altezza di volo cm', 'RSI m/s', 'Profondità contromovimento cm', 'Tempo al decollo s', 'mRSI', 'Rigidità kN/m', 'Potenza di picco W', 'Rialzo cm', 'Carico kg', 'Escluso', 'Gamba', 'Corsa della spinta cm', 'Prova a tempo s'];
     const rows = [];
     for (const ss of sessions) (ss.jumps || []).forEach((j, i) => {
       const t = j.t || ss.startedAt;
-      rows.push([U.date(t), U.time(t), names.ath(ss.athleteId), (PL.J.TESTS[j.test] || {}).name || j.test, i + 1, j.src, j.tf * 1000, U.isNum(j.tc) ? j.tc * 1000 : null, j.h * 100, PL.J.flight(j) * 100, j.rsi, U.isNum(j.cmDepth) ? j.cmDepth * 100 : null, j.ttt, U.isNum(j.ttt) ? PL.J.flight(j) / j.ttt : null, U.isNum(j.k) ? j.k / 1000 : null, j.pp, j.boxH, j.load, j.excl ? 'sì' : '']);
+      rows.push([U.date(t), U.time(t), names.ath(ss.athleteId), (PL.J.TESTS[j.test] || {}).name || j.test, i + 1, j.src, j.tf * 1000, U.isNum(j.tc) ? j.tc * 1000 : null, j.h * 100, PL.J.flight(j) * 100, j.rsi, U.isNum(j.cmDepth) ? j.cmDepth * 100 : null, j.ttt, U.isNum(j.ttt) ? PL.J.flight(j) / j.ttt : null, U.isNum(j.k) ? j.k / 1000 : null, j.pp, j.boxH, j.load, j.excl ? 'sì' : '', j.side ? PL.J.SIDES[j.side] : '', U.isNum(j.hpo) ? j.hpo * 100 : null, j.dur > 0 ? j.dur : null]);
     });
     return PL.csv(head, rows);
   };

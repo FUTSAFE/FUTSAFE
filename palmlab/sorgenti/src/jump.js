@@ -12,15 +12,28 @@
        Drop jump: rimbalzo, contatto più breve possibile. Depth jump: si cerca l'altezza massima e il contatto può allungarsi */
     DJ: { name: 'Drop jump', long: 'Drop jump: dal rialzo, contatto più breve possibile', box: true, tc: true },
     DEP: { name: 'Depth jump', long: 'Depth jump: dal rialzo, più in alto possibile', box: true, tc: true },
-    RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)', tc: true },
-    RJT: { name: 'RJT 10/5', long: '10 salti, media dei 5 migliori RSI', tc: true }
+    /* rb: rimbalzi dopo il salto da fermo che li avvia, che non conta; hops: quanti ne contano al massimo; side: una gamba alla volta (j.side: 'L' o 'R') */
+    CRJ: { name: 'CMJ + rimbalzo', long: 'CMJ e subito un rimbalzo, tutti e due al massimo', tc: true, rb: true, hops: 1 },
+    RJ5: { name: '5 balzi', long: '5 balzi massimi: il primo avvia, contano gli altri 4', tc: true, rb: true, hops: 4 },
+    RJT: { name: 'RJT 10/5', long: '10 rimbalzi, media dei 5 migliori RSI', tc: true, rb: true, hops: 10 },
+    POG: { name: 'Pogo', long: 'Rimbalzi di caviglia, ginocchia quasi tese', tc: true, rb: true },
+    RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)', tc: true, rb: true },
+    CMJ1: { name: 'CMJ a 1 gamba', short: 'CMJ', long: 'CMJ a una gamba, mani ai fianchi', side: true },
+    SJ1: { name: 'SJ a 1 gamba', short: 'SJ', long: 'Squat jump a una gamba, mani ai fianchi', side: true },
+    DJ1: { name: 'Drop a 1 gamba', short: 'Drop jump', long: 'Drop jump a una gamba: contatto più breve possibile', box: true, tc: true, side: true },
+    POG1: { name: 'Pogo a 1 gamba', short: 'Pogo', long: 'Rimbalzi di caviglia a una gamba', tc: true, rb: true, side: true }
   };
+  /* come si presentano nella pagina Salti; fv: gli stessi test con carichi crescenti */
+  J.GROUPS = [['fermo', 'Da fermo', ['CMJ', 'SJ', 'ABK']], ['reat', 'Reattivi', ['DJ', 'DEP', 'CRJ', 'RJ5', 'RJT', 'POG']], ['uno', 'Una gamba', ['CMJ1', 'SJ1', 'DJ1', 'POG1']], ['res', 'Continui', ['RJ']], ['fv', 'Profilo F-V', ['SJ', 'CMJ']]];
+  J.SIDES = { L: 'sinistra', R: 'destra' };
   /* dal nome di un esercizio (FightTech, italiano o inglese) al test; null se non è uno di quelli */
   J.testOf = name => {
-    const n = String(name || '').toLowerCase();
-    for (const [t, re] of [['ABK', /abalakov|\babk\b|\bcmja\b|con (le )?braccia|arm swing/], ['DEP', /depth ?jump/], ['DJ', /drop ?jump|\bdj\b|salto in caduta/], ['RJT', /10 ?[/\-] ?5|\brjt\b|rebound/], ['RJ', /continu|ripetut|repeated|bosco/], ['CMJ', /counter ?-?movement|contro ?-?movimento|\bcmj\b/], ['SJ', /squat ?-?jump|jump ?-?squat|salto (da|in|con) squat|\bsj\b/]]) if (re.test(n)) return t;
+    const n = String(name || '').toLowerCase(), one = /(\b(una|1|single|one)[ -]?(gamba|leg)\b)|monopod|unilateral|\b(dx|sx|left|right)\b|destr|sinistr/.test(n);
+    if (one) { const b = J.testOf(n.replace(/destr[aoe]?|sinistr[aoe]?|monopod\w*|unilateral\w*|\b(una|1|single|one)[ -]?(gamba|leg)\b|\b(dx|sx|left|right)\b/g, ' ')); return { CMJ: 'CMJ1', SJ: 'SJ1', DJ: 'DJ1', POG: 'POG1' }[b] || b; }
+    for (const [t, re] of [['CRJ', /\bcmrj\b|countermovement rebound|cmj ?(\+|e|con|and|with) ?(un )?(rimbalz|rebound)/], ['RJ5', /5 ?-?max|5 balzi|(five|5) (max(imal)? )?hops?/], ['POG', /\bpogo\b|rimbalzi di caviglia|ankle hop/], ['ABK', /abalakov|\babk\b|\bcmja\b|con (le )?braccia|arm swing/], ['DEP', /depth ?jump/], ['DJ', /drop ?jump|\bdj\b|salto in caduta/], ['RJT', /10 ?[/\-] ?5|\brjt\b|rebound/], ['RJ', /continu|ripetut|repeated|bosco/], ['CMJ', /counter ?-?movement|contro ?-?movimento|\bcmj\b/], ['SJ', /squat ?-?jump|jump ?-?squat|salto (da|in|con) squat|\bsj\b/]]) if (re.test(n)) return t;
     return null;
   };
+  J.sideOf = name => { const n = String(name || '').toLowerCase(); return /\bsx\b|sinistr|\bleft\b/.test(n) ? 'L' : /\bdx\b|destr|\bright\b/.test(n) ? 'R' : undefined; };
   /* due altezze diverse:
      volo    dal distacco all'apice, h = g·t²/8: la sola che le barre misurano
      salto   dalla posizione in piedi all'apice: volo + salita sulle punte (off, di serie 6 cm come FightTech). È quella mostrata come «altezza».
@@ -43,6 +56,86 @@
   /* potenza di picco stimata dal CMJ (Sayers et al., 1999), W */
   J.sayers = (hCm, bm) => 60.7 * hCm + 45.3 * bm - 2055;
 
+  /* ---------- serie di rimbalzi ----------
+     Un salto senza contatto valido parte da fermo: apre la serie e non è un rimbalzo. Oltre il numero previsto dal test i rimbalzi in più non contano. */
+  J.series = js => {
+    const T = J.TESTS[(js[0] || {}).test] || {}, out = []; let cur = null;
+    for (const j of js) {
+      if (!(j.tc > 0) || !cur) { cur = { t: j.t, entry: j.tc > 0 || j.excl ? null : j, hops: [], k: 0, extra: 0, dur: j.dur }; out.push(cur); if (!(j.tc > 0)) continue; }
+      if (T.hops && cur.k >= T.hops) { cur.extra++; continue; }
+      cur.k++; if (!j.excl) cur.hops.push(j);
+    }
+    return out;
+  };
+  /* salti che danno altezza e media: nei test di rimbalzo quello che avvia resta fuori; nel CMJ + rimbalzo l'altezza è proprio la sua */
+  J.counted = js => {
+    const T = J.TESTS[(js[0] || {}).test] || {}; if (!T.rb) return js.filter(j => !j.excl);
+    const se = J.series(js), hop = se.filter(s => s.hops.length); if (!hop.length) return js.filter(j => !j.excl);
+    return T.hops === 1 ? se.map(s => s.entry).filter(Boolean) : hop.flatMap(s => s.hops);
+  };
+  /* contatto oltre il quale il ciclo allungamento-accorciamento non è più «rapido» */
+  J.FAST = 0.25;
+  /* RSI di ogni serie. 10/5: media dei cinque più alti tra i rimbalzi con contatto fino a 250 ms (Harper et al., 2011; Stratford et al., 2020); con meno di cinque
+     si usano tutti e lo si dice (loose). 5 balzi: media dei quattro dopo il primo (Lloyd et al., 2009) */
+  J.reactive = js => {
+    const test = (js[0] || {}).test, need = { RJT: 10, RJ5: 4 }[test] || 1, m = (h, f) => S.mean(h.map(f));
+    const all = J.series(js).filter(s => s.hops.length).map(s => {
+      const h = s.hops, fast = h.filter(j => j.tc <= J.FAST), q = { t: s.t, entry: s.entry, hops: h, n: s.k, extra: s.extra, fast: fast.length, done: s.k >= need, tc: m(h, j => j.tc), h: m(h, J.flight), k: S.mean(h.map(j => j.k).filter(U.isNum)), rsi: m(h, j => j.rsi) };
+      if (test === 'RJT') { const top = (fast.length >= 5 ? fast : h).map(j => j.rsi).sort((a, b) => b - a).slice(0, 5); q.loose = fast.length < 5; q.rsi = top.length === 5 ? S.mean(top) : NaN; }
+      return q;
+    });
+    const ok = all.filter(q => U.isNum(q.rsi) && q.done); return { series: all, best: ok.length ? ok.reduce((a, b) => b.rsi > a.rsi ? b : a) : null };
+  };
+  /* salti continui divisi in finestre di w secondi, contando dall'inizio del primo contatto: un rimbalzo sta nella finestra in cui finisce. T: durata prevista */
+  J.windows = (hops, w = 15, T = 0) => {
+    const W = []; let t = 0; const last = T > 0 ? Math.max(0, Math.ceil(T / w - 1e-9) - 1) : 1e9;
+    for (const j of hops) { t += j.tf + j.tc; const i = Math.min(last, Math.max(0, Math.ceil(t / w - 1e-9) - 1)); (W[i] = W[i] || []).push(j); }
+    return Array.from(W, q => { if (!q) return null; const tf = S.sum(q.map(j => j.tf)), tt = tf + S.sum(q.map(j => j.tc)); return { n: q.length, dur: tt, p: J.bosco(tf, tt, q.length), h: S.mean(q.map(J.flight)), tc: S.mean(q.map(j => j.tc)) }; }).filter((q, i, a) => q && (i === 0 || T > 0 || q.dur >= 0.5 * w || i < a.length - 1));
+  };
+  /* resistenza in una serie: potenza di ogni finestra e quanto ne resta alla fine (ultima / prima) */
+  J.endure = s => {
+    const h = s.hops; if (h.length < 3) return null; const w = J.windows(h, 15, s.dur || 0), tf = S.sum(h.map(j => j.tf)), tt = tf + S.sum(h.map(j => j.tc)), hs = h.map(J.flight), k = Math.min(3, Math.floor(h.length / 2));
+    return { n: h.length, dur: tt, p: J.bosco(tf, tt, h.length), w, keep: w.length > 1 ? w[w.length - 1].p / w[0].p : NaN, h: S.mean(hs), tc: S.mean(h.map(j => j.tc)), drop: k ? 1 - S.mean(hs.slice(-k)) / S.mean(hs.slice(0, k)) : NaN };
+  };
+
+  /* ---------- destra e sinistra ----------
+     Medie sui logaritmi, quindi differenze in %. Quanto oscillano le prove di una gamba si stima da tutte, anche dalle sedute passate (past: elenchi di salti);
+     la differenza è reale quando l'intervallo al 95% non comprende lo zero (stessa idea di Exell et al., 2012). In % sulla gamba più forte (Bishop et al., 2018) */
+  J.asym = (js, f = J.flight, past = []) => {
+    const side = (a, s) => a.filter(j => j.side === s && !j.excl && f(j) > 0).map(j => Math.log(f(j))), L = side(js, 'L'), R = side(js, 'R'); if (!L.length || !R.length) return null;
+    let ss = 0, df = 0; for (const q of [L, R].concat(past.flatMap(a => [side(a, 'L'), side(a, 'R')]))) if (q.length > 1) { const m = S.mean(q); for (const x of q) ss += (x - m) ** 2; df += q.length - 1; }
+    const d = S.mean(R) - S.mean(L), sd = df > 0 ? Math.sqrt(ss / df) : NaN, e = S.t95(df) * sd * Math.sqrt(1 / L.length + 1 / R.length), a = Math.abs(d), pc = x => 100 * (1 - Math.exp(-x));
+    return { nL: L.length, nR: R.length, L: Math.exp(S.mean(L)), R: Math.exp(S.mean(R)), topL: Math.exp(S.max(L)), topR: Math.exp(S.max(R)), strong: d >= 0 ? 'R' : 'L', pct: pc(a), lo: pc(a - e), hi: pc(a + e), cv: 100 * (Math.exp(sd) - 1), df, real: a > e, need: sd > 0 && a > 0 ? Math.max(3, Math.ceil(2 * (2.05 * sd / a) ** 2)) : NaN };
+  };
+
+  /* ---------- profilo di caduta ----------
+     Drop e depth jump da rialzi diversi: per ogni altezza la media dei salti (o.f: RSI nel drop, altezza nel depth), con la variabilità stimata da tutti i rialzi insieme.
+     near: rialzi che non si distinguono dal migliore. Il rialzo davvero migliore è tra questi, o è il primo, almeno 95 volte su 100 (stessa idea dei confronti con il migliore di Hsu) */
+  J.drops = (js, f) => {
+    const by = new Map(); for (const j of js) if (!j.excl && j.boxH > 0 && f(j) > 0) { if (!by.has(j.boxH)) by.set(j.boxH, []); by.get(j.boxH).push(j); } if (!by.size) return null;
+    let ss = 0, df = 0; const rows = [...by].sort((a, b) => a[0] - b[0]).map(([box, l]) => { const v = l.map(f), m = S.mean(v); for (const x of v) ss += (x / m - 1) ** 2; df += v.length - 1; return { box, n: v.length, v: m, top: Math.max(...v), h: S.mean(l.map(J.flight)), tc: S.mean(l.map(j => j.tc).filter(U.isNum)) }; });
+    const sd = df > 0 ? Math.sqrt(ss / df) : NaN, best = rows.reduce((a, b) => b.v > a.v ? b : a), near = rows.filter(r => r !== best && !(1 - r.v / best.v > S.t95(df) * sd * Math.sqrt(1 / r.n + 1 / best.n)));
+    return { rows, best, near, sd, df, edge: rows.length > 1 && best === rows[rows.length - 1] };
+  };
+
+  /* ---------- profilo forza-velocità con carichi (Samozino et al., 2008; per il CMJ Jiménez-Reyes et al., 2017) ----------
+     Medie della spinta dal solo volo: F = m·g·(h/hPO + 1), v = √(g·h/2), con m = corpo + carico e hPO = corsa della spinta (o.hpo in m, o quella misurata dall'encoder,
+     j.hpo, media dei salti a quel carico). Per ogni carico il salto migliore; retta F–v per kg di peso corporeo, con gli errori standard della retta. */
+  J.fv = (js, o) => {
+    const by = new Map(), run = l => { const v = js.filter(j => !j.excl && (j.load || 0) === l && j.hpo > 0).map(j => j.hpo); return v.length ? S.mean(v) : o.hpo; };
+    for (const j of js) { const l = j.load || 0, h = J.flight(j), q = by.get(l); if (j.excl || !(j.tf > 0)) continue; if (!q) { const hpo = run(l); if (hpo > 0.1) by.set(l, { load: l, h, hpo, n: 1 }); } else { q.n++; if (h > q.h) q.h = h; } }
+    const m0 = o.mass, pts = m0 > 0 ? [...by.values()].sort((a, b) => a.load - b.load).map(q => { const F = (m0 + q.load) * g * (q.h / q.hpo + 1) / m0, v = Math.sqrt(g * q.h / 2); return Object.assign(q, { F, v, P: F * v }); }) : [];
+    const out = { pts, ok: false }, f = pts.length > 1 ? S.linfit(pts.map(p => [p.v, p.F])) : null; if (!f || !(f.b < 0)) { out.bad = pts.length > 1; return out; }
+    const a = f.a, b = f.b; Object.assign(out, { ok: true, n: pts.length, fit: f, F0: a, V0: -a / b, P: -a * a / (4 * b), slope: b, r2: f.r2 });
+    if (f.n > 2) {
+      const vb = f.see ** 2 / f.sxx, va = f.see ** 2 * (1 / f.n + f.xb ** 2 / f.sxx), c = -f.xb * vb, se = (x, y) => Math.sqrt(Math.max(0, x * x * va + y * y * vb + 2 * x * y * c));
+      out.seF = Math.sqrt(va); out.seP = se(-a / (2 * b), a * a / (4 * b * b)); out.seV = se(-1 / b, a / (b * b));
+    }
+    return out;
+  };
+  /* sollevamento del tallone allo stacco, in cm, dalle misure del piede (Wade et al., 2020): 0,88 · (malleolo mediale → punta) + suola − altezza della caviglia */
+  J.heelLift = (foot, ankle, sole = 0) => 0.88 * foot + sole - ankle;
+
   /* completa un salto con le grandezze derivate */
   J.enrich = (j, o) => {
     const off = (o.offsetCm || 0) / 100;
@@ -50,6 +143,7 @@
     if (U.isNum(j.tc) && j.tc > 0) { j.rsi = J.rsi(J.flight(j), j.tc); }
     /* massa-molla: vale per i rimbalzi, non per il piegamento ampio del depth jump */
     if (U.isNum(j.tc) && j.tc > 0 && j.test !== 'DEP') { j.k = J.stiff(o.mass, j.tf, j.tc); j.fm = J.fmax(o.mass, j.tf, j.tc); }
+    if (o.mass > 0) j.bm = o.mass - (j.load || 0);
     if (o.mass > 0 && (j.test === 'CMJ' || j.test === 'ABK' || j.test === 'SJ') && !(j.load > 0)) j.pp = J.sayers(j.h * 100, o.mass);
     return j;
   };
@@ -57,19 +151,21 @@
   J.oddOnes = js => { const by = {}; for (const j of js) (by[j.test + '|' + (j.load || 0)] = by[j.test + '|' + (j.load || 0)] || []).push(j); const out = []; for (const k in by) { const m = S.median(by[k].map(J.flight)); if (by[k].length >= 3) out.push(...by[k].filter(j => J.flight(j) < 0.6 * m || J.flight(j) > 1.6 * m)); } return out; };
   /* riepilogo di un gruppo di salti dello stesso test */
   J.summary = (jumps, o = {}) => {
-    const js = jumps.filter(j => !j.excl && U.isNum(j.h));
+    const js = J.counted(jumps).filter(j => U.isNum(j.h)), T = J.TESTS[(jumps[0] || {}).test] || {};
     if (!js.length) return { n: 0 };
     const hs = js.map(j => j.h), best = Math.max(...hs);
     const out = { n: js.length, best, mean: S.mean(hs), sd: S.sd(hs), cv: S.cv(hs), bestJump: js[hs.indexOf(best)] };
-    const withTc = js.filter(j => U.isNum(j.tc) && j.tc > 0);
+    const withTc = (T.hops === 1 ? J.series(jumps).flatMap(s => s.hops) : js).filter(j => U.isNum(j.tc) && j.tc > 0);
     if (withTc.length) {
       const r = withTc.map(j => j.rsi);
       out.rsiBest = Math.max(...r); out.rsiMean = S.mean(r); out.tcMean = S.mean(withTc.map(j => j.tc));
       out.kMean = S.mean(withTc.map(j => j.k).filter(U.isNum));
-      const sorted = [...r].sort((a, b) => b - a); out.rsiTop5 = S.mean(sorted.slice(0, 5));
+      out.fast = withTc.filter(j => j.tc <= J.FAST).length;
+      if (T.hops) { const q = J.reactive(jumps), b = q.best; if (b) { out.rsiTest = b.rsi; out.loose = !!b.loose; out.trials = q.series.length; } if (jumps[0].test === 'RJT' && b) out.rsiTop5 = b.rsi; }
       const tfSum = S.sum(withTc.map(j => j.tf)), tTot = S.sum(withTc.map(j => j.tf + j.tc));
       out.bosco = J.bosco(tfSum, tTot, withTc.length);
-      if (withTc.length >= 6) { const k = Math.floor(withTc.length / 3); const a = S.mean(withTc.slice(0, k).map(j => j.h)), b = S.mean(withTc.slice(-k).map(j => j.h)); out.fatigue = (a - b) / a; }
+      /* salti continui: la serie migliore; il calo si legge dentro la serie, non tra una serie e l'altra */
+      if (jumps[0].test === 'RJ') { const e = J.series(jumps).map(J.endure).filter(Boolean); if (e.length) { const b = e.reduce((a, q) => q.p > a.p ? q : a); out.endure = b; out.bosco = b.p; out.fatigue = b.drop; } }
     }
     const tt = js.filter(j => U.isNum(j.ttt) && j.ttt > 0);
     if (tt.length) out.mrsi = S.mean(tt.map(j => J.flight(j) / j.ttt));
@@ -134,10 +230,10 @@
     const kTo = Math.max(1, Math.min(n - 1, Math.round(tTo / DT)));
     let kmin = 0; for (let k = 0; k < kTo; k++) if (y[k] < y[kmin]) kmin = k;
     let kon = kmin; while (kon > 0 && y[kon] < base - 0.01) kon--;
-    const cm = base - y[kmin];
+    const cm = base - y[kmin], hpo = f.A - g / 2 * half * half - y[kmin]; /* corsa della spinta: dal punto più basso allo stacco, letto sulla parabola (in un campione il corpo sale di 2–3 cm) */
     return {
       tf, h: g * tf * tf / 8, vto: U.isNum(tToA) ? g * (f.t0 - tToA) : g * half, hTot: f.A - base,
-      cmDepth: cm > 0.03 ? cm : 0, ttt: cm > 0.03 ? tTo - kon * DT : NaN, fitRms: rms, tTo, tLand, t0: f.t0, A: f.A, base
+      hpo: hpo > 0.12 && hpo < 0.8 ? hpo : NaN, cmDepth: cm > 0.03 ? cm : 0, ttt: cm > 0.03 ? tTo - kon * DT : NaN, fitRms: rms, tTo, tLand, t0: f.t0, A: f.A, base
     };
   };
 
