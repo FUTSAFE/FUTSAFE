@@ -139,5 +139,19 @@
   /* barre: formato SIMULATO, solo per la demo e per provare l'apprendimento del formato */
   D.matPacket = (tfMs, tcMs, seq) => Uint8Array.of(0x5a, 0x01, tfMs & 255, tfMs >> 8, tcMs & 255, tcMs >> 8, seq & 255);
   D.matMap = { type: 0x5a, len: 7, main: { o: 2, d: 'u16le', scale: 1, kind: 'tf' }, tc: { o: 4, d: 'u16le', scale: 1, kind: 'tc' } };
+  /* un salto plausibile per il test scelto. k: posto nella serie, 0 = quello che avvia i rimbalzi, senza contatto; o: { load, box, side, mass }.
+     Volo e contatto in ms; wait: quanto manca al prossimo; last: la serie finisce qui */
+  D.jump = (test, k, o = {}) => {
+    const T = PL.J.TESTS[test] || {}, r = (a, d) => Math.round(rn(a - d, a + d)), R = o.side === 'R', m = o.mass || 75, box = o.box || 30, l = o.load || 0;
+    /* con un carico: retta forza-velocità di un atleta allenato (F0 34 N/kg, V0 3 m/s, corsa 38 cm) */
+    const fv = up => { let v = 0; for (let i = 0; i < 60; i++) { const h = 0.38 * (34 * up * (1 - v / 3) * m / ((m + l) * g) - 1); v = (v + Math.sqrt(g * Math.max(0, h) / 2)) / 2; } return 1000 * Math.sqrt(16 * v * v / (g * g)); };
+    if (T.rb) {
+      const n = T.hops || (test === 'RJ' ? 40 : 20), pogo = test === 'POG' || test === 'POG1', tf = k ? (pogo ? r(302, 6) : test === 'RJ' ? r(470 - 2.2 * k, 6) : r(462, 9)) : pogo ? 296 : test === 'CRJ' ? r(532, 12) : 480, tc = k ? (pogo ? r(172, 6) : test === 'RJ' ? r(430 + 2 * k, 9) : r(208, 9)) : 0;
+      return { tf, tc, last: k >= n, wait: k >= n ? 5000 : tf + (tc || 210) };
+    }
+    const one = { CMJ1: R ? 405 : 391, SJ1: R ? 379 : 367 }[test];
+    const tf = test === 'DJ' ? r(475 - 0.06 * (box - 42) ** 2, 8) : test === 'DEP' ? r(545, 16) : test === 'DJ1' ? r(R ? 341 : 333, 6) : one ? r(one, 7) : l > 0 ? r(fv(test === 'CMJ' ? 1.05 : 1), 5) : r({ SJ: 515, ABK: 585 }[test] || 540, 14);
+    return { tf, tc: test === 'DJ' ? r(186 + 0.025 * (box - 10) ** 2, 7) : test === 'DEP' ? r(350, 45) : test === 'DJ1' ? r(293, 10) : 0, last: true, wait: 3200 };
+  };
   D.rnd = rn;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '3.1', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '3.2', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -29,7 +29,7 @@
     vlWarn: 20, vlStop: 30, metric: 'mv', stop: { n: 1, vl: false }, target: { on: false, lo: 0.5, hi: 0.75 },
     voice: 'mv', vib: true, beep: true, call: 'calcio', goals: {},
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
-    jump: { src: 'mat', test: 'CMJ', off: 6, boxH: 30, load: 0, baseN: 6, swcK: 1 },
+    jump: { src: 'mat', test: 'CMJ', grp: 'fermo', last: {}, side: 'L', dur: 30, hz: 0, off: 6, boxH: 30, load: 0, baseN: 6, swcK: 1 }, vt: null,
     matMap: null, matOrd: 'fc', ftOff: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
@@ -113,7 +113,9 @@
   A.vFail = id => { const ex = A.ex.find(e => e.id === id) || {}; return (PL.EQ[ex.eq] || {}).noRir ? null : ex.mvt; };
   A.sessions = []; A.loaded = false;
   /* tutti i salti con la stessa compensazione, qualunque fosse quando sono stati salvati */
-  A.level = s => { if (s && s.type === 'jump') for (const j of (s.jumps || []).concat(s.odd || [])) J.rescale(j, A.set.jump.off); return s; };
+  /* centimetri da sommare al volo: quelli dell’atleta (salita sulle punte misurata), altrimenti quelli uguali per tutti */
+  A.offOf = id => { const a = A.ath.find(x => x.id === id); return a && a.toe > 0 ? a.toe : A.set.jump.off; };
+  A.level = s => { if (s && s.type === 'jump') { const off = A.offOf(s.athleteId); for (const j of (s.jumps || []).concat(s.odd || [])) J.rescale(j, off); } return s; };
   A.levelAll = () => { A.sessions.forEach(s => { if (s.type === 'jump') { A.level(s); PL.forget(s); } }); A.level(A.js); A.touch(); };
   A.addSession = s => { A.level(s); const i = A.sessions.findIndex(x => x.id === s.id); if (i < 0) A.sessions.push(s); else A.sessions[i] = s; A.touch(s); return s; };
 
@@ -280,14 +282,14 @@
   let sayT = 0;
   A.say = (txt, wait) => { clearTimeout(sayT); if (wait) sayT = setTimeout(() => talk(txt), wait); else talk(txt); };
   const talk = (txt) => { try { if (!('speechSynthesis' in window)) return; if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) { } };
-  /* o: closed, chiusa per velocità; goal, ultima delle previste; late, dopo una lunga pausa a serie finita; n, numero della serie */
+  /* o: closed, chiusa per velocità; goal, ultima delle previste; late, dopo una lunga pausa a serie finita; n, numero della serie; all: prova fino in fondo, il calo di velocità non fa dire stop */
   A.alertRep = (rep, vl, o = {}) => {
     fadeOut();
     const closed = o.closed, fin = closed || o.goal, blown = fin ? A.call('end') : '', wait = blown ? lasts(blown, PL.Calls.FREE) : 0;
     if (fin && A.set.vib && navigator.vibrate) navigator.vibrate(blown === 'bell' ? [140, 160, 140, 160, 450] : [180, 120, 180, 120, 600]);
     if (o.late) A.toast(`Ripetizione aggiunta alla serie ${o.n}: per cominciarne un’altra tocca «Inizia serie ${o.n + 1}»`, 6000);
     if (rep.hole) { if (!blown) A.beep('warn'); if (A.set.voice !== 'off') A.say('dati persi', wait); A.toast('Ripetizione ' + rep.i + ': il sensore ha perso il segnale, non entra nei calcoli', 4500); return; }
-    const st = closed ? 'end' : rep.after ? 'crit' : A.statusOf(vl);
+    const st = closed ? 'end' : rep.after ? 'crit' : o.all ? 'ok' : A.statusOf(vl);
     if (!fin && A.set.vib && navigator.vibrate) navigator.vibrate(st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]);
     if (!blown) A.beep(fin ? 'end' : st);
     const v = U.n(rep[A.set.metric], 2), end = (closed ? ', serie chiusa' : st === 'crit' ? ', stop' : '') + (o.late ? ', serie ' + o.n + ' ancora aperta' : '');
@@ -438,14 +440,14 @@
   };
   A.ctx = () => {
     const ex = A.exercise(A.rec && A.rec.e), at = A.athlete(A.rec && A.rec.a);
-    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule(ex), goal: A.goal(ex.id), exclPartial: A.set.exclPartial, romRef: A.romRef, minRom: A.set.minRom };
+    return { athleteId: at.id, exerciseId: ex.id, load: A.set.load, dir: ex.dir, setGap: A.set.setGap, bodyMass: at.mass || 0, bwPct: ex.bw || 0, partialPct: A.set.partialPct / 100, stop: A.stopRule(ex), goal: A.goal(ex.id), exclPartial: A.set.exclPartial, romRef: A.romRef, minRom: A.set.minRom, vt: A.evalv.tag(at.id, ex.id) };
   };
   const newLive = () => { A.live = new PL.LiveSession({ ctx: A.ctx }); A.live.source = A.demo.vbt ? 'demo' : 'live'; };
   /* inizio della serie: il segnale, e da qui le ripetizioni sono sue finché non si tocca l'inizio della prossima */
   A.startSet = auto => {
     if (!A.encLive()) { A.toast('Collega prima l’encoder'); return; }
     if (A.live && A.live.waiting && Date.now() - A.live.go < 700) return; /* doppio tocco */
-    A.engine.flush(); if (!A.live) newLive();
+    A.engine.flush(); if (!A.live) newLive(); A.evalv.apply(); A.evalv.flip();
     A.live.start(); A.call('start'); if (A.set.vib && navigator.vibrate) navigator.vibrate(350);
     if (!auto) { if (A.demo.stream) A.demo.stream.go(); if (scrollY > 0) scrollTo(0, 0); }
     L.onRep();
@@ -457,7 +459,7 @@
     for (const { set, rep, closed, goal, late } of acc) {
       A.shades.push([rep.idx, rep.idx + Math.round(rep.dur / PL.DT)]); if (A.shades.length > 30) A.shades.shift();
       const vl = PL.liveVL(set, { metric: A.set.metric, exclPartial: A.set.exclPartial })[rep.i];
-      A.alertRep(rep, vl, { closed, goal, late, n: set.n });
+      A.alertRep(rep, vl, { closed, goal, late, n: set.n, all: !!set.vt && set.vt.k === 'rep' });
       if (closed && A.demo.vbt && A.demo.stream) A.demo.stream.endSet();
     }
     if (acc.length) { L.onRep(); A.saveDraft(); }
@@ -493,7 +495,7 @@
       do { s = Object.assign(L0.toJSON(), { source: L0.source, athleteId: L0.toJSON().sets[0].athleteId }); n = count(s); try { a = await DB.saveSession(s); } catch (e) { A.saveFailed(s, e, A.finishLive); return; } } while (count(L0) > n);
       A.addSession(a); A.toast('Sessione salvata: ' + s.sets.length + ' serie, ' + U.many(s.sets.reduce((n, x) => n + x.reps.length, 0), 'ripetizione', 'ripetizioni')); A.keepSafe();
     }
-    if (A.live === L0) { A.live = null; A.shades = []; }
+    if (A.live === L0) { A.live = null; A.shades = []; A.evalv.close(); }
     await A.dropDraft();
     L.render();
   };
@@ -504,18 +506,20 @@
   A.js = null;
   A.ensureJS = () => { if (!A.js) A.js = { id: U.uid(), type: 'jump', athleteId: A.recJ || A.set.athleteId, startedAt: Date.now(), jumps: [] }; return A.js; };
   A.addJump = (j) => {
-    const s = A.ensureJS(), jp = A.set.jump, at = A.athlete(s.athleteId);
-    j.t = j.t || Date.now(); j.test = j.test || jp.test;
-    if (J.TESTS[j.test].box) j.boxH = jp.boxH;
+    const jp = A.set.jump; j.t = j.t || Date.now(); j.test = j.test || jp.test; if (A.evalv.gate(j)) return;
+    const s = A.ensureJS(), at = A.athlete(s.athleteId), TT = J.TESTS[j.test];
+    if (TT.box) j.boxH = jp.boxH;
+    if (TT.side) j.side = j.side || jp.side;
     if (jp.load > 0) j.load = jp.load;
-    J.enrich(j, { offsetCm: jp.off, mass: (at.mass || 0) + (j.load || 0) });
-    s.jumps.push(j);
-    if (A.set.vib && navigator.vibrate) navigator.vibrate(60);
-    A.beep('ok');
-    if (A.set.voice !== 'off' && !j.excl) A.say(U.n(j.h * 100, 1) + ' centimetri');
+    J.enrich(j, { offsetCm: A.offOf(at.id), mass: at.mass ? at.mass + (j.load || 0) : 0 });
+    s.jumps.push(j); A.evalv.after(j);
+    if (A.set.vib && navigator.vibrate && !TT.rb) navigator.vibrate(60);
+    const word = A.evalv.voice(j); if (word && A.set.voice !== 'off' && !j.excl) A.say(word);
     A.views.jump.onJump(); A.views.jump.reveal(s.jumps.length === 1); A.saveDraft();
   };
-  A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: r.tc, cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot });
+  /* seduta passata a un altro atleta, o massa corporea appena scritta: si rifanno i valori che dipendono da chi salta */
+  A.reJump = s => { const at = A.ath.find(a => a.id === s.athleteId) || {}; for (const j of s.jumps) { for (const k of ['k', 'fm', 'pp', 'bm']) delete j[k]; J.enrich(j, { offsetCm: A.offOf(s.athleteId), mass: at.mass ? at.mass + (j.load || 0) : 0 }); } };
+  A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: J.gtContact(A.set.jump.test, r.tc), cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot, hpo: U.isNum(r.hpo) ? r.hpo : undefined });
   /* ---------- GT01: volo e contatto (vedi J.gt01) ---------- */
   A.gtLast = null; let gtCt = null; /* contatto annunciato allo stacco */
   /* ultimo stacco senza atterraggio: { t, c: contatto in ms }. Prima del primo salto si spiega; dopo è solo chi esce dalle barre */
@@ -541,7 +545,7 @@
     const fix = s => {
       const at = A.ath.find(a => a.id === s.athleteId) || {}, was = s.jumps.concat(s.odd || []).sort((a, b) => a.t - b.t); s.jumps = []; s.odd = [];
       for (const j of was) {
-        if (j.raw && j.ord !== id) { if (!A.gtFill(j, ord)) { s.odd.push(j); continue; } J.enrich(j, { offsetCm: A.set.jump.off, mass: (at.mass || 0) + (j.load || 0) }); }
+        if (j.raw && j.ord !== id) { if (!A.gtFill(j, ord)) { s.odd.push(j); continue; } J.enrich(j, { offsetCm: A.offOf(s.athleteId), mass: at.mass ? at.mass + (j.load || 0) : 0 }); }
         else if (j.raw && !J.gtRead(j.raw, ord)) { s.odd.push(j); continue; }
         s.jumps.push(j);
       }
@@ -570,7 +574,7 @@
   /* il volo viene dalle barre; se il display segna un'altezza diversa cambia solo quanto si somma */
   A.gtAsk = () => {
     const js = (A.js ? A.js.jumps : []).filter(j => j.src === 'mat' && j.tf > 0), j = js[js.length - 1]; if (!j) { A.toast('Fai un salto e riprova'); return; }
-    const f = J.flight(j) * 100, off = A.set.jump.off;
+    const f = J.flight(j) * 100, me = A.athlete(A.js.athleteId), own = me.toe > 0, off = A.offOf(me.id);
     A.sheet(`<h3>Altezza diversa dal display?</h3><p>Ultimo salto: volo di ${U.int(j.tf * 1000)} ms, cioè ${U.n(f, 1)} cm${off > 0 ? `, più ${A.fmt.kg(off)} cm di salita sulle punte: ${U.n(j.h * 100, 1)} cm` : ''}.</p>
       <div class="form" style="grid-template-columns:1fr"><label class="fld"><span>Il display segna (cm)</span><input id="gtD" inputmode="decimal"></label></div>
       <p class="hint">Il tempo di volo non cambia. PalmLab adatta i centimetri da sommare e ricalcola tutto lo storico.</p>
@@ -581,7 +585,7 @@
         /* il display tronca o arrotonda: vicino a un numero intero si prende quello */
         let d = v - f; if (Math.abs(d - Math.round(d)) <= 0.25) d = Math.round(d); d = Math.round(d * 10) / 10 || 0;
         if (d < 0 || d > 15) { A.toast(`Tra ${U.n(v, 1)} e il volo ci sono ${U.n(d, 1)} cm: controlla che sia l’ultimo salto`, 5000); return; }
-        A.set.jump.off = d; A.set.offMine = true; A.save(); A.levelAll(); A.closeSheet(); A.views.jump.refresh(); A.toast(d ? `Ora sommo ${A.fmt.kg(d)} cm al volo` : 'Ora mostro solo il volo');
+        if (own) me.toe = d || undefined; else { A.set.jump.off = d; A.set.offMine = true; } A.save(); A.levelAll(); A.closeSheet(); A.views.jump.refresh(); A.toast(d ? `Ora sommo ${A.fmt.kg(d)} cm al volo` : 'Ora mostro solo il volo');
       };
     });
   };
@@ -632,8 +636,8 @@
       PL.Demo.seed(Date.now() % 100000 + 1);
       /* chi si allena per finta fa come dal vero: parte al segnale, fa le ripetizioni previste, poi recupera. Se nessuno tocca «Inizia serie» riparte da solo dopo venti secondi */
       const st = new PL.Demo.VbtStream(PL.Demo.squatScript(A.goal('bsq')), { gate: 2000 });
-      const prep = load => { if (A.rec) A.rec.e = 'bsq'; else A.set.exerciseId = 'bsq'; if (load) A.set.load = load; A.views.live.syncCtx(); };
-      st.plan = s => { const l = A.set.load, g = A.goal('bsq'); return Object.assign({}, s, l !== s.load ? { load: l, mv: U.clamp(1.77 - 0.0125 * l, 0.2, 1.5) } : {}, g > 0 && g !== s.goal ? { reps: g, partialAt: 0 } : {}); };
+      const prep = load => { if (A.rec) A.rec.e = 'bsq'; else A.set.exerciseId = 'bsq'; if (load && !A.evalv.active()) A.set.load = load; A.views.live.syncCtx(); };
+      st.plan = s => { A.evalv.apply(); const l = A.set.load, g = A.goal('bsq'); return Object.assign({}, s, l !== s.load ? { load: l, mv: U.clamp(1.77 - 0.0125 * l, 0.2, 1.5) } : {}, g > 0 && g !== s.goal ? { reps: g, partialAt: 0 } : {}); };
       st.onSet = (s, i) => { prep(i ? 0 : s.load); if (!(A.live && A.live.waiting)) A.startSet(true); return A.callMs('start') / 10 * A.demoSpeed; };
       st.onSetEnd = (i, next) => { if (next) prep(next.load); };
       prep(st.script[0].load);
@@ -648,17 +652,17 @@
       A.toast('Dati simulati: squat a 60, 80, 100 e 110 kg');
     } else {
       A.stopDemo('mat');
-      let seq = 0;
+      let seq = 0, k = 0, was = '';
       const tick = () => {
-        const test = A.set.jump.test, cont = !!J.TESTS[test].tc, deep = test === 'DEP';
-        const tf = Math.round(cont && !deep ? PL.Demo.rnd(380, 470) : PL.Demo.rnd(500, 575)), tc = cont ? Math.round(deep ? PL.Demo.rnd(290, 410) : PL.Demo.rnd(150, 230)) : 0;
-        const u8 = PL.Demo.matPacket(tf, tc, seq++);
-        const t = Date.now(); A.logPkt('mat', { t, u8, ch: 'demo' }); A.onMatPacket(u8, t);
-        A.demo.mat = setTimeout(tick, (cont ? 900 : 3200) / A.demoSpeed);
+        /* nella prova a tempo la serie comincia dal via, e a prova finita ci si ferma */
+        const jp = A.set.jump, st = A.evalv.r.st; if (jp.test !== was || st === 'arm') k = 0; was = jp.test; if (jp.test === 'RJ' && st === 'done') { A.demo.mat = setTimeout(tick, 500); return; }
+        const q = PL.Demo.jump(jp.test, k, { load: jp.load, box: jp.boxH, side: jp.side, mass: A.athlete(A.js ? A.js.athleteId : null).mass }), u8 = PL.Demo.matPacket(q.tf, q.tc, seq++);
+        const t = Date.now(); A.logPkt('mat', { t, u8, ch: 'demo' }); A.onMatPacket(u8, t); k = q.last ? 0 : k + 1;
+        A.demo.mat = setTimeout(tick, q.wait / A.demoSpeed);
       };
       A.demo.mat = setTimeout(tick, 1200);
       A.wake(true); A.updDev(); A.views.jump.refresh();
-      A.toast('Barre simulate: un salto ogni 3 secondi');
+      A.toast('Barre simulate: i salti arrivano da soli');
     }
   };
   A.stopDemo = (kind) => {
@@ -798,12 +802,14 @@
         <div class="pair kr"><div class="fld"><span>Carico (kg)</span><div class="step"><button data-act="load" data-d="-1" aria-label="Diminuisci il carico">−</button><input id="lLoad" inputmode="decimal" aria-label="Carico in kg" value="${A.fmt.kg(A.set.load)}"><button data-act="load" data-d="1" aria-label="Aumenta il carico">+</button></div></div>
         <div class="fld"><span>Ripetizioni<span class="w"> previste</span></span><div class="step"><button data-act="goal" data-d="-1" aria-label="Una ripetizione prevista in meno">−</button><input id="lGoal" inputmode="numeric" placeholder="–" aria-label="Ripetizioni previste per serie" value="${A.goal() || ''}"><button data-act="goal" data-d="1" aria-label="Una ripetizione prevista in più">+</button></div></div></div>
         <div class="fld stop"><span id="lStopL">Chiusura<span class="w2"> automatica</span></span><button class="selb" id="lStop" data-act="stop-set" aria-describedby="lStopL"></button></div>
+        <div class="fld stop"><span id="lVtL">Valutazione</span><button class="selb" id="lVt" data-act="vt" aria-describedby="lVtL"></button></div>
       </div>
       <div id="lMode"></div>
+      <div id="lTest"></div>
       <div id="lHero" class="hb"></div>
       <div id="lEnd" role="status"></div>
       <div class="two">
-        <div><div id="lStats"></div><div class="blk hide" id="lSetB"></div><div class="blk hide" id="lRMs"></div><div class="blk hide" id="l1RM"></div></div>
+        <div><div class="blk hide" id="lTestR"></div><div id="lStats"></div><div class="blk hide" id="lSetB"></div><div class="blk hide" id="lRMs"></div><div class="blk hide" id="l1RM"></div></div>
         <div><div class="blk" id="lTraceB"><div class="blk-h"><div><h3>Traccia in tempo reale</h3><p>In alto la velocità, sotto la posizione del cavo; in evidenza le fasi concentriche</p></div></div><canvas class="live" id="lTrace" role="img" aria-label="Traccia della velocità e della posizione"></canvas></div><div class="blk hide" id="lCurB"></div><div class="blk hide" id="lFP"></div><div class="blk hide" id="lNext"></div></div>
       </div>
       <div class="blk hide" id="lToday"></div>
@@ -813,10 +819,10 @@
     $('#lEx').onchange = e => { A.set.exerciseId = e.target.value; A.savePref(); L.syncCtx(); L.onRep(); };
     const lg = $('#lGoal'); lg.onchange = () => { const t = lg.value.trim(), v = U.parseNum(t); if (!t || t === '–') L.setGoal(0); else if (v >= 0) L.setGoal(Math.min(A.MAXG, Math.round(v))); else L.syncCtx(); };
     const li = $('#lLoad');
-    li.onchange = () => { const v = U.parseNum(li.value); if (v >= 0 && v < 1000) { A.set.load = Math.round(v * 100) / 100; A.savePref(); } li.value = A.fmt.kg(A.set.load); };
+    li.onchange = () => { const v = U.parseNum(li.value); if (v >= 0 && v < 1000) { A.set.load = Math.round(v * 100) / 100; A.savePref(); } li.value = A.fmt.kg(A.set.load); A.evalv.panel(); L.actions(); };
     L.refresh();
   };
-  L.stopF = () => { const b = $('#lStop'); if (b) { b.textContent = A.stopLab(); b.classList.toggle('lg2', b.textContent.length > 11); } };
+  L.stopF = () => { A.evalv.label(); const b = $('#lStop'); if (b) { b.textContent = A.stopLab(); b.classList.toggle('lg2', b.textContent.length > 11); } };
   /* il numero nuovo vale anche per la serie che si sta facendo, se non è già finita */
   L.setGoal = v => {
     const S = A.live, c = S && S.cur; A.set.goals[A.set.exerciseId] = v; A.savePref(); L.syncCtx();
@@ -827,14 +833,14 @@
   L.show = () => { if (!L.el) L.render(); else { L.syncCtx(); L.refresh(); } };
   /* Numero, avviso e strisce subito. I riquadri sotto appena dopo, uno alla volta, e a ogni ripetizione solo quelli che si vedono:
      gli altri si aggiornano quando ci si avvicina scorrendo, o a serie ferma. Fuori da Live non si disegna niente: ci pensa L.show. */
-  const REST = { lStats: () => L.stats(), lCurB: () => L.curves(), lFP: () => A.extra.power(), lRMs: () => A.extra.rms(), l1RM: () => A.extra.rm(), lNext: () => A.extra.next(), lToday: () => L.today() };
+  const REST = { lStats: () => L.stats(), lTestR: () => A.evalv.result(), lCurB: () => L.curves(), lFP: () => A.extra.power(), lRMs: () => A.extra.rms(), l1RM: () => A.extra.rm(), lNext: () => A.extra.next(), lToday: () => L.today() };
   const near = new Set(), stale = new Set(); let restIdle = 0;
   const paint = k => { stale.delete(k); A.later(k, () => { if (A.route === 'live') REST[k](); }); };
   const seen = new IntersectionObserver(es => { for (const e of es) { const k = e.target.id; if (!e.isIntersecting) near.delete(k); else { near.add(k); if (stale.has(k)) paint(k); } } }, { rootMargin: '250px' });
   L.watch = () => { seen.disconnect(); near.clear(); stale.clear(); for (const k in REST) seen.observe($('#' + k)); };
   L.onRep = () => {
     A.bump(); now.clear(); clearTimeout(restIdle); A.views.ready.touch(); if (!L.el || A.route !== 'live') return;
-    L.head(); L.bars();
+    L.head(); A.evalv.panel(); L.bars();
     /* un riquadro vuoto non ha dimensioni e per l'osservatore non si vede: si riempie subito */
     for (const k in REST) if (near.has(k) || !$('#' + k).firstChild) paint(k); else stale.add(k);
     if (stale.size) restIdle = setTimeout(() => { for (const k of [...stale]) paint(k); }, 2500);
@@ -973,7 +979,8 @@
   /* a destra sempre l'inizio della serie: il posto non cambia, così un doppio tocco non finisce su «Termina» */
   L.actions = () => {
     const el = $('#lAct'), S = A.live, on = A.encLive(), wait = S && S.waiting;
-    const go = !S && (!on || A.encMode === 'jump') ? '' : wait && A.set.call === 'off' ? `<button class="b pri" disabled>Serie ${S.sets.length + 1} iniziata</button>` : `<button class="b pri" data-act="start">${wait ? 'Ripeti ' + A.callWords().again : 'Inizia serie ' + ((S ? S.sets.length : 0) + 1)}</button>`;
+    const nx = A.evalv.next();
+    const go = !S && (!on || A.encMode === 'jump') ? '' : wait && A.set.call === 'off' ? `<button class="b pri" disabled>Serie ${S.sets.length + 1} iniziata</button>` : `<button class="b pri" data-act="start">${wait ? 'Ripeti ' + A.callWords().again : nx ? `Inizia ${A.fmt.kg(nx.load)} kg × ${nx.reps}` : 'Inizia serie ' + ((S ? S.sets.length : 0) + 1)}</button>`;
     const html = (S ? `<button class="b" data-act="finish">${S.sets.length ? '<span>Termina<span class="w2"> e salva</span></span>' : 'Annulla'}</button>` : on && A.encMode !== 'jump' ? `<button class="b" data-act="enc-jump">Misura i salti</button>` : '') + go;
     if (el._html !== html) { el.innerHTML = html; el._html = html; }
   };
@@ -1000,35 +1007,40 @@
       <div class="ctx jp">
         <label class="fld"><span>Atleta</span><select id="jAth">${opts(A.ath, A.set.athleteId)}</select></label>
         <label class="fld"><span>Carico (kg)</span><input id="jLoad" inputmode="decimal" value="${A.fmt.kg(jp.load || 0)}"></label>
-        <div class="fld wide"><span>Test</span><div class="seg g3" id="jTest">${Object.entries(TESTS).map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === jp.test}">${esc(t.name)}</button>`).join('')}</div></div>
+        <div class="fld wide"><span>Test</span><div class="seg grp" id="jGrp">${J.GROUPS.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === jp.grp}">${esc(n)}</button>`).join('')}</div><div class="seg" id="jTest"></div><div id="jOpt"></div></div>
       </div>
       <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line);gap:16px">
         <div class="fld"><span>Misura con</span><div class="seg" id="jSrc">${[['mat', 'Barre GT01'], ['encoder', 'Encoder'], ['manual', 'A mano']].map(([k, n]) => `<button data-s="${k}" aria-pressed="${k === jp.src}">${n}</button>`).join('')}</div></div>
-        <label class="fld" id="jBoxF" style="width:110px"><span>Rialzo (cm)</span><input id="jBox" inputmode="decimal" value="${A.fmt.kg(jp.boxH)}"></label>
+        <label class="fld" id="jBoxF" style="width:120px"><span>Altro rialzo (cm)</span><input id="jBox" inputmode="decimal" value="${A.fmt.kg(jp.boxH)}"></label>
       </div>
+      <div id="jHow"></div>
       <div id="jPanel"></div>
       <div id="jHero" class="hb"></div>
+      <div id="jRun" role="status"></div>
+      <div class="blk hide" id="jEval"></div>
       <div id="jStats"></div>
       <div class="two"><div class="blk" id="jB1"></div><div class="blk" id="jB2"></div></div>
       <div class="blk hide" id="jB3"></div>
       <div class="blk" id="jList"></div>
       <div id="jTech"></div>
       <div class="actions" id="jAct"></div>`;
-    $('#jAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); if (A.js) A.js.athleteId = e.target.value; };
-    $('#jTest').onclick = e => { const b = e.target.closest('button'); if (!b) return; jp.test = b.dataset.t; A.savePref(); $$('#jTest button').forEach(x => x.setAttribute('aria-pressed', x === b)); JV.refresh(); };
+    $('#jAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); if (A.js) { A.js.athleteId = e.target.value; A.reJump(A.js); A.saveDraft(); } JV.refresh(); };
+    $('#jTest').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.evalv.pick(b.dataset.t); };
+    $('#jGrp').onclick = e => { const b = e.target.closest('button'); if (!b) return; const G = J.GROUPS.find(g => g[0] === b.dataset.g); A.evalv.pick(G[2].includes(jp.last[G[0]]) ? jp.last[G[0]] : G[2][0], G[0]); };
+    A.evalv.bind();
     $('#jSrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; jp.src = b.dataset.s; A.savePref(); $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x === b)); JV.refresh(); };
-    $('#jBox').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 200) jp.boxH = v; e.target.value = A.fmt.kg(jp.boxH); A.savePref(); };
-    $('#jLoad').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 400) jp.load = v; e.target.value = A.fmt.kg(jp.load || 0); A.savePref(); };
+    $('#jBox').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 200) jp.boxH = v; e.target.value = A.fmt.kg(jp.boxH); A.savePref(); A.evalv.sync(); };
+    $('#jLoad').onchange = e => { const v = U.parseNum(e.target.value); if (v >= 0 && v < 400) jp.load = v; e.target.value = A.fmt.kg(jp.load || 0); A.savePref(); A.evalv.sync(); };
     JV.refresh();
   };
   /* i comandi mostrano sempre quello che si registra davvero */
   JV.sync = () => {
     const jp = A.set.jump, on = (q, k, v) => $$(q + ' button').forEach(x => x.setAttribute('aria-pressed', x.dataset[k] === v)), put = (q, v) => { const e = $(q); if (e && document.activeElement !== e) e.value = v; };
-    on('#jTest', 't', jp.test); on('#jSrc', 's', jp.src); put('#jAth', A.set.athleteId || ''); put('#jBox', A.fmt.kg(jp.boxH)); put('#jLoad', A.fmt.kg(jp.load || 0));
+    A.evalv.sync(); on('#jSrc', 's', jp.src); put('#jAth', A.set.athleteId || ''); put('#jBox', A.fmt.kg(jp.boxH)); put('#jLoad', A.fmt.kg(jp.load || 0));
   };
   JV.show = () => { if (!JV.el) JV.render(); else { JV.sync(); JV.refresh(); } };
-  JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; $('#jBoxF').classList.toggle('hide', !TESTS[A.set.jump.test].box); JV.panel(); JV.onJump(); };
-  JV.onJump = () => { A.bump(); A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); JV.stats(); JV.actions(); A.later('j-charts', () => JV.charts()); A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
+  JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; A.evalv.sync(); $('#jBoxF').classList.toggle('hide', !TESTS[A.set.jump.test].box); JV.panel(); JV.onJump(); };
+  JV.onJump = () => { A.bump(); A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); A.evalv.sync(); A.evalv.run(); JV.stats(); JV.actions(); A.later('j-eval', () => A.evalv.live()); A.later('j-charts', () => JV.charts()); A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
   /* il risultato si deve vedere: se il numero è fuori dallo schermo e da qualche secondo non si tocca nulla, la pagina torna su */
   JV.reveal = first => {
     const b = $('#jHero .big'); if (!b || A.route !== 'jump' || A.set.jump.src === 'manual' || (!first && Date.now() - (A.touched || 0) < 4000)) return;
@@ -1120,44 +1132,45 @@
   JV.hero = () => {
     const el = $('#jHero'), js = curJumps(), j = js[js.length - 1]; JV.el.classList.toggle('num', !!j && A.set.jump.src !== 'manual' && !A.learn.on);
     if (!j) { el.innerHTML = A.set.jump.src === 'mat' && !(A.mat.state === 'on' || A.demo.mat) ? '' : `<div class="hero"><div><div class="lab hl">${esc(TESTS[A.set.jump.test].long)}: in attesa del primo salto</div><div class="big" style="color:var(--line)">–<span class="u">cm</span></div></div></div>`; return; }
-    el.innerHTML = `<div class="hero"><div><div class="lab hl">${esc(TESTS[j.test].name)}, salto ${js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
-      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms${A.set.jump.off > 0 ? ', ' + U.n(J.flight(j) * 100, 1) + ' cm' : ''}</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span><span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>` : ''}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(J.flight(j) / j.ttt, 2)}</span>` : ''}${JV.rd ? JV.rd.tag : ''}</div></div>`;
+    const ck = A.evalv.clock();
+    el.innerHTML = `<div class="hero"><div><div class="lab hl">${esc(TESTS[j.test].name)}${j.side ? ' ' + J.SIDES[j.side] : ''}, salto ${j.side ? js.filter(q => q.side === j.side).length : js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
+      <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms${j.h - J.flight(j) > 1e-6 ? ', ' + U.n(J.flight(j) * 100, 1) + ' cm' : ''}</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span>${ck || `<span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>`}` : ck}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(J.flight(j) / j.ttt, 2)}</span>` : ''}${j.side && A.set.jump.alt && !TESTS[j.test].rb ? `<span class="lab" style="color:var(--ink)">Ora ${J.SIDES[A.set.jump.side]}</span>` : ''}${JV.rd && !(j.load > 0) && A.set.jump.grp !== 'fv' ? JV.rd.tag : ''}</div></div>`;
   };
   JV.stats = () => {
     const el = $('#jStats'), js = curJumps(), sm = J.summary(js);
     if (!sm.n) { el.innerHTML = ''; return; }
-    const it = [['Migliore', U.n(sm.best * 100, 1), 'cm'], ['Media', U.n(sm.mean * 100, 1), 'cm'], ['CV', U.isNum(sm.cv) ? U.n(sm.cv * 100, 1) : '–', '%']], dl = JV.rd ? JV.rd.delta : NaN;
-    if (U.isNum(dl)) it.splice(2, 0, ['Migliore, sul solito', (dl < 0 ? '−' : '+') + U.n(Math.abs(dl), 1), '%']);
-    if (U.isNum(sm.rsiMean)) it.push(['RSI medio', U.n(sm.rsiMean, 2), ''], ['Contatto medio', U.int(sm.tcMean * 1000), 'ms']);
-    if (A.set.jump.test === 'RJT' && U.isNum(sm.rsiTop5)) it.push(['RSI 5 migliori', U.n(sm.rsiTop5, 2), '']);
-    if (A.set.jump.test === 'RJ' && U.isNum(sm.bosco)) it.push(['Potenza (Bosco)', U.n(sm.bosco, 1), 'W/kg']);
-    if (U.isNum(sm.kMean)) it.push(['Rigidità', U.n(sm.kMean / 1000, 1), 'kN/m']);
-    if (U.isNum(sm.fatigue)) it.push(['Calo altezza', U.n(sm.fatigue * 100, 0), '%']);
-    if (U.isNum(sm.mrsi)) it.push(['mRSI', U.n(sm.mrsi, 2), '']);
-    const all = A.js ? A.js.jumps : [], cmj = J.summary(all.filter(x => x.test === 'CMJ')), sj = J.summary(all.filter(x => x.test === 'SJ'));
-    if (cmj.n && sj.n) it.push(['CMJ / SJ', U.n(cmj.best / sj.best, 2), '']);
-    const pp = sm.bestJump && sm.bestJump.pp; if (U.isNum(pp)) it.push(['Potenza di picco', U.int(pp), 'W']);
-    el.innerHTML = `<div class="stats">${it.map(([l, v, u]) => `<div><b>${v}<small>${u}</small></b><span>${l}</span></div>`).join('')}</div>`;
+    const it = A.evalv.stats(js, sm, JV.rd ? JV.rd.delta : NaN);
+    const all = A.js ? A.js.jumps : [], cmj = J.summary(all.filter(x => x.test === 'CMJ' && !(x.load > 0))), sj = J.summary(all.filter(x => x.test === 'SJ' && !(x.load > 0)));
+    if (cmj.n && sj.n && it.length && !TESTS[A.set.jump.test].tc) it.push(['CMJ / SJ', U.n(cmj.best / sj.best, 2), '']);
+    const pp = sm.bestJump && sm.bestJump.pp; if (U.isNum(pp) && it.length) it.push(['Potenza di picco', U.int(pp), 'W']);
+    el.innerHTML = it.length ? `<div class="stats">${it.map(([l, v, u]) => `<div><b>${v}<small>${u || ''}</small></b><span>${l}</span></div>`).join('')}</div>` : '';
   };
   JV.charts = () => {
     const js = curJumps(), b1 = $('#jB1'), b2 = $('#jB2');
     if (!js.length) { b1.innerHTML = ''; b2.innerHTML = ''; b1.classList.add('hide'); b2.classList.add('hide'); return; }
     b1.classList.remove('hide');
-    const sm = J.summary(js);
-    b1.innerHTML = `<div class="blk-h"><div><h3>Altezza per salto</h3><p>${esc(TESTS[A.set.jump.test].long)}</p></div></div><div class="chart" id="jC1"></div>`;
-    C.bars($('#jC1'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: j.h * 100, x: i + 1, fill: j.excl ? 'var(--ink3)' : 'var(--ink)', hollow: j.excl, label: j === sm.bestJump || i === js.length - 1 ? U.n(j.h * 100, 1) : '', tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: 'salto ' + (i + 1) }, { v: U.int(j.tf * 1000) + ' ms', l: 'volo' }].concat(U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto' }, { v: U.n(j.rsi, 2), l: 'RSI' }] : []) })) }], refs: sm.n ? [{ y: sm.mean * 100, label: 'media ' + U.n(sm.mean * 100, 1) }] : [], y: {}, aria: 'Altezza di ogni salto in cm' });
+    const sm = J.summary(js), K = A.jumpKey(js), Q = TESTS[A.set.jump.test], one = !Q.side && Q.hops !== 1 && new Set(js.map(j => j.load || 0)).size < 2;
+    b1.innerHTML = `<div class="blk-h"><div><h3>Altezza per salto</h3><p>${esc(TESTS[A.set.jump.test].long)}${K.note}</p></div></div><div class="chart" id="jC1"></div>`;
+    C.bars($('#jC1'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: j.h * 100, x: i + 1, fill: K.fill(j), hollow: K.hollow(j), label: (one ? j === sm.bestJump : K.top.has(j)) || i === js.length - 1 ? U.n(j.h * 100, 1) : '', tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: 'salto ' + (i + 1) + K.tip(j) }, { v: U.int(j.tf * 1000) + ' ms', l: 'volo' }].concat(j.load > 0 ? [{ v: A.fmt.kg(j.load) + ' kg', l: 'carico' }] : [], j.boxH > 0 ? [{ v: A.fmt.kg(j.boxH) + ' cm', l: 'rialzo' }] : [], U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto' }, { v: U.n(j.rsi, 2), l: 'RSI' }] : []) })) }], legend: K.legend, refs: sm.n && one ? [{ y: sm.mean * 100, label: 'media ' + U.n(sm.mean * 100, 1) }] : [], y: {}, aria: 'Altezza di ogni salto in cm' });
     const withTc = js.filter(j => U.isNum(j.tc));
     if (!withTc.length) { b2.innerHTML = ''; b2.classList.add('hide'); return; }
     b2.classList.remove('hide');
     b2.innerHTML = `<div class="blk-h"><div><h3>Tempo di contatto e RSI</h3><p>Contatto in ms per ogni salto; tocca una barra per l’RSI (altezza di volo / contatto)</p></div></div><div class="chart" id="jC2"></div>`;
-    C.bars($('#jC2'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: U.isNum(j.tc) ? j.tc * 1000 : NaN, x: i + 1, fill: 'var(--acc)', hollow: j.excl, tip: U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto, salto ' + (i + 1) }, { v: U.n(j.rsi, 2), l: 'RSI' }] : [{ v: 'senza contatto' }] })) }], y: {}, aria: 'Tempo di contatto per salto' });
+    C.bars($('#jC2'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: U.isNum(j.tc) ? j.tc * 1000 : NaN, x: i + 1, fill: Q.side ? K.fill(j) : 'var(--acc)', hollow: j.excl, tip: U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto, salto ' + (i + 1) }, { v: U.n(j.rsi, 2), l: 'RSI' }] : [{ v: 'senza contatto' }] })) }], legend: Q.side ? K.legend : [], y: {}, aria: 'Tempo di contatto per salto' });
+  };
+  /* colori e legenda dei salti di un test: una gamba e l'altra; il CMJ e il suo rimbalzo; vuoto il salto che avvia i rimbalzi. top: il migliore di ogni gruppo */
+  A.jumpKey = js => {
+    const Q = TESTS[(js[0] || {}).test] || {}, INK = 'var(--ink)', ACC = 'var(--acc)', ok = new Set(J.counted(js)), top = new Set(), cr = Q.hops === 1, grp = new Map();
+    for (const j of js) if (!j.excl && (cr || ok.has(j))) { const k = Q.side ? j.side : cr ? ok.has(j) : j.load || 0, b = grp.get(k); if (!b || j.h > b.h) grp.set(k, j); } for (const j of grp.values()) top.add(j);
+    return { top, fill: j => j.excl ? 'var(--ink3)' : Q.side ? (j.side === 'R' ? ACC : INK) : cr ? (ok.has(j) ? INK : ACC) : INK, hollow: j => !!j.excl || (!!Q.rb && !cr && !ok.has(j)), tip: j => (Q.side && j.side ? ', ' + J.SIDES[j.side] : cr ? (ok.has(j) ? ', CMJ' : ', rimbalzo') : ''),
+      legend: Q.side ? [{ name: 'Sinistra', color: INK }, { name: 'Destra', color: ACC }] : cr ? [{ name: 'CMJ', color: INK }, { name: 'Rimbalzo', color: ACC }] : [], note: Q.rb && !cr && js.some(j => !j.excl && !ok.has(j)) ? '. Barra vuota: il salto che avvia, non conta' : '' };
   };
   /* elenco dei salti, uguale qui e in Storico; la fonte compare solo se ce n'è più di una */
   const SRC = { mat: 'barre', encoder: 'encoder', manual: 'a mano', demo: 'simulato' };
   A.jumpTable = (js, attr) => {
-    const many = new Set(js.map(j => j.src)).size > 1, ms = x => (U.isNum(x) ? U.int(x * 1000) : '–');
-    return C.table([{ h: '#' }, { h: 'Test' }, { h: 'Altezza cm', num: 1 }, { h: 'Volo ms', num: 1 }, { h: 'Contatto ms', num: 1 }, { h: 'RSI', num: 1 }].concat(many ? [{ h: 'Fonte' }] : [], [{ act: 1 }]),
-      js.map((j, i) => [i + 1, TESTS[j.test].name, U.n(j.h * 100, 1), ms(j.tf), ms(j.tc), U.isNum(j.rsi) ? U.n(j.rsi, 2) : '–'].concat(many ? [SRC[j.src] || j.src] : [], [{ html: `<button class="x" ${attr(i)} aria-label="${j.excl ? 'Includi' : 'Escludi'} il salto ${i + 1}">${j.excl ? 'includi' : 'escludi'}</button>` }])), js.map(j => j.excl), 'tw');
+    const many = new Set(js.map(j => j.src)).size > 1, kg = js.some(j => j.load > 0), ms = x => (U.isNum(x) ? U.int(x * 1000) : '–');
+    return C.table([{ h: '#' }, { h: 'Test' }, { h: 'Altezza cm', num: 1 }, { h: 'Volo ms', num: 1 }, { h: 'Contatto ms', num: 1 }, { h: 'RSI', num: 1 }].concat(kg ? [{ h: 'Carico kg', num: 1 }] : [], many ? [{ h: 'Fonte' }] : [], [{ act: 1 }]),
+      js.map((j, i) => [i + 1, (j.side ? TESTS[j.test].short.replace(' jump', '') + (j.side === 'L' ? ' sx' : ' dx') : TESTS[j.test].name), U.n(j.h * 100, 1), ms(j.tf), ms(j.tc), U.isNum(j.rsi) ? U.n(j.rsi, 2) : '–'].concat(kg ? [A.fmt.kg(j.load || 0)] : [], many ? [SRC[j.src] || j.src] : [], [{ html: `<button class="x" ${attr(i)} aria-label="${j.excl ? 'Includi' : 'Escludi'} il salto ${i + 1}">${j.excl ? 'includi' : 'escludi'}</button>` }])), js.map(j => j.excl), 'tw');
   };
   JV.list = () => {
     const el = $('#jList'), all = A.js ? A.js.jumps : [];
@@ -1175,7 +1188,7 @@
     'connect-all': b => A.connect(b.dataset.role, true),
     demo: b => A.startDemo(b.dataset.kind),
     'stopdemo-mat': () => A.stopDemo('mat'),
-    load: b => { const d = +b.dataset.d; A.set.load = U.clamp(Math.round((A.set.load + d * A.set.step) * 100) / 100, 0, 999); A.savePref(); L.syncCtx(); },
+    load: b => { const d = +b.dataset.d; A.set.load = U.clamp(Math.round((A.set.load + d * A.set.step) * 100) / 100, 0, 999); A.savePref(); L.syncCtx(); A.evalv.panel(); L.actions(); },
     goal: b => L.setGoal(U.clamp(A.goal() + +b.dataset.d, 0, A.MAXG)),
     start: () => A.startSet(),
     'try-call': b => A.call(b.dataset.k, true),
@@ -1196,14 +1209,14 @@
     'enc-jump': () => { if (!A.encLive()) { A.toast('Collega prima l’encoder'); return; } A.engine.flush(); A.encMode = 'jump'; A.jdet.reset(); A.set.jump.src = 'encoder'; A.save(); if (JV.el) $$('#jSrc button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === 'encoder')); A.go('jump'); JV.refresh(); L.refresh(); },
     'enc-vbt': () => { A.encMode = 'vbt'; A.resetStream(); JV.refresh(); L.refresh(); },
     jman: () => {
-      const tf = U.parseNum($('#mTf').value), h = U.parseNum($('#mH').value), tc = U.parseNum($('#mTc').value);
-      let t = NaN; if (tf > 50 && tf < 1500) t = tf / 1000; else if (h > A.set.jump.off && h < 150) t = J.tfFromH((h - A.set.jump.off) / 100);
+      const tf = U.parseNum($('#mTf').value), h = U.parseNum($('#mH').value), tc = U.parseNum($('#mTc').value), off = A.offOf(A.js ? A.js.athleteId : A.set.athleteId);
+      let t = NaN; if (tf > 50 && tf < 1500) t = tf / 1000; else if (h > off && h < 150) t = J.tfFromH((h - off) / 100);
       if (!U.isNum(t)) { A.toast('Scrivi il tempo di volo in ms (es. 520) oppure l’altezza in cm'); return; }
       A.addJump({ src: 'manual', tf: t, tc: tc > 20 && tc < 3000 ? tc / 1000 : undefined });
       $('#mTf').value = ''; $('#mH').value = ''; $('#mTc').value = '';
     },
     jx: b => { const j = A.js && A.js.jumps[+b.dataset.i]; if (!j) return; j.excl = !j.excl; JV.onJump(); A.saveDraft(); },
-    jundo: () => { if (A.js && A.js.jumps.length) { A.js.jumps.pop(); JV.onJump(); A.saveDraft(); } },
+    jundo: () => { if (A.js && A.js.jumps.length) { A.evalv.undo(A.js.jumps.pop()); JV.onJump(); A.saveDraft(); } },
     jfinish: () => A.finishJump(),
     'mat-off': b => { const u = A.mat.units[+b.dataset.i]; if (u) A.mat.disconnect(u); },
     /* ricerca del comando di avvio: un comando alla volta, dal più al meno plausibile, a tutti i ricevitori collegati.

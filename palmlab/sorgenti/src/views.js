@@ -15,6 +15,8 @@
   const waiting = (el, t) => { el.innerHTML = `<h2>${t}</h2><p class="muted">Carico lo storico…</p>`; };
   /* modifiche a una seduta archiviata: se il salvataggio non riesce si avvisa */
   const keep = async s => { try { A.addSession(await DB.saveSession(s)); return true; } catch (e) { A.toast('Modifica non salvata: ' + (e && e.name === 'QuotaExceededError' ? 'spazio finito sul dispositivo' : e && e.message || e), 5000); return false; } };
+  /* una gamba alla volta: quanto differiscono, in breve */
+  const legTxt = js => { const a = J.asym(js); return a ? `${a.strong === 'R' ? 'dx' : 'sx'} +${U.n(a.pct, 0)}%` : js.length ? 'solo ' + (js[0].side === 'R' ? 'dx' : 'sx') : ''; };
   const mainLoadOf = sets => { const c = new Map(); for (const s of sets) c.set(s.load, (c.get(s.load) || 0) + s.reps.length); let best = null, n = -1; for (const [l, k] of c) if (k > n || (k === n && l > best)) { best = l; n = k; } return best; };
 
   /* ===================================================================== PROFILO */
@@ -60,6 +62,7 @@
       <div class="two"><div class="blk" id="p1RM"></div><div id="pStats"></div></div>
       <div class="blk" id="pPow"></div>
       <div class="two"><div class="blk" id="pTargets"></div><div class="blk" id="pHist"></div></div>
+      <div class="blk hide" id="pCap"></div>
       <div class="blk"><div class="blk-h"><div><h3>Aggiungi un punto</h3><p>Per esempio da un test fatto con un altro strumento</p></div></div>
         <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end"><label class="fld"><span>Carico (kg)</span><input id="pAddL" inputmode="decimal"></label><label class="fld"><span>Velocità (m/s)</span><input id="pAddV" inputmode="decimal"></label><button class="b" id="pAdd">Aggiungi</button></div></div>`;
     $('#pAth').onchange = e => { A.set.athleteId = e.target.value; A.savePref(); P.render(); };
@@ -124,7 +127,7 @@
     };
     const rmO = { ex, at, src, all: vbtS, est, rg };
     A.stage('p-', [['now', () => A.extra.nowThen($('#pNow'), ex, at, A.live ? vbtS.concat([A.liveSess()]) : vbtS, rg, met)], ['rom', () => A.extra.romBox($('#pROM'), ex, at, src, prev, rg && rg.r)], ['rms', () => A.extra.rmsProfile(rmO)], ['time', () => A.extra.rmsTime(rmO)],
-      ['est', () => { block(); $('#pStats').innerHTML = cells.length ? statsHtml(cells) : ''; }], ['pow', () => A.extra.profile(lv, pts, ex, at)], ['vel', targets], ['hist', history]], 'profile');
+      ['est', () => { block(); $('#pStats').innerHTML = cells.length ? statsHtml(cells) : ''; }], ['pow', () => A.extra.profile(lv, pts, ex, at)], ['vel', targets], ['hist', history], ['cap', () => A.evalv.capacity($('#pCap'), ex, at, vbtS, rg)]], 'profile');
   };
 
   /* ===================================================================== STORICO */
@@ -170,7 +173,7 @@
       }
       /* un test alla volta: mettere insieme SJ e CMJ farebbe sembrare un progresso il passaggio da uno all'altro */
       const ts = [...new Set(s.jumps.map(j => j.test))], tk = ts.includes(H.tk) ? H.tk : ts[0], js = s.jumps.filter(j => j.test === tk && !j.excl), sm = J.summary(js), tests = [...new Set(s.jumps.map(j => J.TESTS[j.test].name))].join(', ');
-      return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(tests)}: ${U.many(s.jumps.length, 'salto', 'salti')}${s.source === 'demo' ? ', simulata' : s.source === 'fighttech' ? ', da FightTech' : ''}</div></div>${tk ? right(sm.n ? U.n(sm.best * 100, 1) + ' cm' : '–', tk !== H.tk ? J.TESTS[tk].name : U.isNum(sm.rsiMean) ? 'RSI ' + U.n(sm.rsiMean, 2) : sm.n > 1 ? 'media ' + U.n(sm.mean * 100, 1) : '', C.spark(js.map(j => j.h * 100), 72)) : ''}</button>`;
+      return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(tests)}: ${U.many(s.jumps.length, 'salto', 'salti')}${s.source === 'demo' ? ', simulata' : s.source === 'fighttech' ? ', da FightTech' : ''}</div></div>${tk ? right(sm.n ? U.n(sm.best * 100, 1) + ' cm' : '–', tk !== H.tk ? J.TESTS[tk].name : J.TESTS[tk].side ? legTxt(js) : U.isNum(J.TESTS[tk].hops ? sm.rsiTest : sm.rsiMean) ? 'RSI ' + U.n(J.TESTS[tk].hops ? sm.rsiTest : sm.rsiMean, 2) : sm.n > 1 ? 'media ' + U.n(sm.mean * 100, 1) : '', C.spark(js.map(j => j.h * 100), 72)) : ''}</button>`;
     };
     /* l'elenco si allunga da solo mentre lo si scorre */
     const list = $('#hList'), more = $('#hMore'), first = Math.max(30, H.n); H.n = 0;
@@ -234,6 +237,7 @@
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc([...new Set(sets.map(x => A.names.ath(x.athleteId)))].join(', '))}${s.source === 'fighttech' ? ', importata da FightTech (senza curve)' : s.source === 'demo' ? ', dati simulati' : ''}</p>
       ${s.fixed ? `<div class="note-line"><span>Corretta a mano il ${U.date(s.fixed)}</span><button class="lnk" data-unfix="1">Ripristina com’era registrata</button></div>` : ''}
       ${rmEx.length ? statsHtml(rmEx.map(([x, b, g]) => ['1RM stimato, ' + A.names.ex(x.exerciseId) + (g ? ', ROM ' + g.r + ' mm' : '') + (manyA ? ', ' + A.names.ath(x.athleteId) : ''), A.fmt.kg(A.half(b.kg)), 'kg' + (U.isNum(b.se) ? ' ± ' + U.int(b.se) : '')])) : ''}
+      <div class="blk hide" id="dTest"></div>
       <div class="blk"><div class="blk-h"><div><h3>Ogni ripetizione, serie per serie</h3><p>Una striscia per ripetizione; colore secondo la perdita di velocità</p></div><button class="lnk" data-act="tbl">${open ? 'Nascondi dati' : 'Dati'}</button></div><div class="seg g3" id="dMet" style="margin-bottom:10px">${A.extra.METRICS.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === (H.met || 'mv')}">${n}</button>`).join('')}</div><div class="chart" id="dB"></div>
         <div class="tbl${open ? ' open' : ''}" id="dTbl">${C.table([{ h: 'Serie' }, { h: 'Esercizio' }, { h: 'kg', num: 1 }, { h: 'Rip.', num: 1 }].concat(rests ? [{ h: 'Recupero', num: 1 }] : [], [{ h: 'Migliore', num: 1 }, { h: 'VL', num: 1 }, { h: '1RM kg', num: 1 }, { h: '% 1RM', num: 1 }, { h: 'Media', num: 1 }, { h: 'ROM mm', num: 1 }, { h: 'Pot. W', num: 1 }, { act: 1 }]), sets.map((x, i) => { const sm = sum[i], b = rmOf(x); return [x.n, A.names.ex(x.exerciseId), A.fmt.kg(x.load), sm.nv + '/' + sm.n].concat(rests ? [U.dur(PL.restBefore(sets, x))] : [], [U.n(sm.best, 2), sm.vl != null ? Math.round(sm.vl * 100) + '%' : '–', b ? U.int(b.kg) : '–', b ? Math.round(A.extra.relSet(x, b.kg) * 100) + '%' : '–', U.n(sm.mean, 2), U.int(sm.romMed), sm.mp > 0 ? U.int(sm.mp) : '–', { html: `<button class="x" data-es="${i}" aria-label="Modifica la serie ${x.n}">modifica</button>` }]); }))}</div></div>
       <div class="blk"><div class="blk-h"><div><h3 id="dSetT"></h3><p id="dSetP"></p></div></div>
@@ -245,7 +249,7 @@
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
     bindSeg('dMet', k => { H.met = k; H.reps(s); });
     bindSeg('dSets', k => { H.selSet = +k; H.setPart(s); });
-    H.reps(s); H.setPart(s);
+    A.evalv.archived($('#dTest'), s); H.reps(s); H.setPart(s);
     /* le curve si leggono dall'archivio adesso, e restano finché la seduta è aperta */
     if (!H.cv || H.cv.id !== s.id) { const cv = H.cv = { id: s.id }; DB.curves(s.id).catch(() => null).then(c => { cv.c = c; if (H.cv === cv && H.open === s.id && A.route === 'history') H.curves(s); }); }
   };
@@ -273,13 +277,13 @@
   H.jumpDetail = (s, head) => {
     const el = H.el, tests = [...new Set(s.jumps.map(j => j.test))], one = tests.includes(H.tk) ? H.tk : tests[0];
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc(A.names.ath(s.athleteId))}${s.source === 'demo' ? ', dati simulati' : s.source === 'fighttech' ? ', importata da FightTech' : ''}</p>
-      ${statsHtml(tests.map(t => { const sm = J.summary(s.jumps.filter(j => j.test === t)); return [J.TESTS[t].name + ' migliore', sm.n ? U.n(sm.best * 100, 1) : '–', 'cm']; }))}
+      ${statsHtml(tests.flatMap(t => { const q = s.jumps.filter(j => j.test === t), T = J.TESTS[t], one = (js, n) => { const sm = J.summary(js); return T.hops && U.isNum(sm.rsiTest) ? [T.name + ', RSI', U.n(sm.rsiTest, 2), ''] : [n, sm.n ? U.n(sm.best * 100, 1) : '–', 'cm']; }; return T.side ? ['L', 'R'].map(d => [d, q.filter(j => j.side === d)]).filter(x => x[1].length).map(([d, js]) => one(js, `${T.name}, ${J.SIDES[d]}`)) : [one(q, T.name + ' migliore')]; }))}
       <div class="blk"><div class="blk-h"><div><h3>Tutti i salti</h3><p>Altezza in cm</p></div></div><div class="chart" id="djB"></div></div>
-      ${tests.length > 1 ? `<div class="seg wrap" id="djT" style="margin:4px 0 12px">${tests.map(t => `<button data-k="${t}" aria-pressed="${t === one}">${esc(J.TESTS[t].name)}</button>`).join('')}</div>` : ''}<div class="blk hide" id="djM"></div>
+      ${tests.length > 1 ? `<div class="seg wrap" id="djT" style="margin:4px 0 12px">${tests.map(t => `<button data-k="${t}" aria-pressed="${t === one}">${esc(J.TESTS[t].name)}</button>`).join('')}</div>` : ''}<div class="blk hide" id="djE"></div><div class="blk hide" id="djM"></div>
       <div class="blk">${A.jumpTable(s.jumps, i => `data-jx="${i}"`)}</div>
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
-    C.bars($('#djB'), { h: 220, groups: tests.map(t => ({ label: J.TESTS[t].name, bars: s.jumps.filter(j => j.test === t).map((j, i) => ({ v: j.h * 100, x: i + 1, fill: 'var(--ink)', hollow: j.excl, tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: J.TESTS[t].name }] })) })), aria: 'Altezza dei salti' });
-    A.jumpViz.session($('#djM'), s, [one], 'djX'); bindSeg('djT', k => { A.set.hTest = H.tk = k; A.savePref(); A.jumpViz.session($('#djM'), s, [k], 'djX'); });
+    C.bars($('#djB'), { h: 220, groups: tests.map(t => { const js = s.jumps.filter(j => j.test === t), K = A.jumpKey(js); return { label: J.TESTS[t].name, bars: js.map((j, i) => ({ v: j.h * 100, x: i + 1, fill: K.fill(j), hollow: K.hollow(j), tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: J.TESTS[t].name + K.tip(j) }].concat(j.load > 0 ? [{ v: A.fmt.kg(j.load) + ' kg', l: 'carico' }] : []) })) }; }), legend: tests.some(t => J.TESTS[t].side) ? [{ name: 'Sinistra', color: 'var(--ink)' }, { name: 'Destra', color: 'var(--acc)' }] : [], aria: 'Altezza dei salti' });
+    const part = k => { A.evalv.past($('#djE'), s, k); A.jumpViz.session($('#djM'), s, [k], 'djX'); }; part(one); bindSeg('djT', k => { A.set.hTest = H.tk = k; A.savePref(); part(k); });
   };
   H.remove = async s => { try { await DB.delSession(s.id); } catch (e) { A.toast('Non riesco a eliminarla: ' + (e && e.message || e), 5000); return; } A.sessions = A.sessions.filter(x => x !== s); A.touch(); H.shut(); A.toast('Sessione eliminata'); };
   H.detailClick = async (e) => {
@@ -302,7 +306,7 @@
     const el = M.el = $('#v-more'), s = A.set;
     const fontState = PL.Font.name ? PL.Font.name + ' (caricato su questo dispositivo)' : M.localJF ? 'Juventus Fans, installato sul dispositivo' : 'Teko, di serie (simile, licenza OFL)';
     el.innerHTML = `<h2>Altro</h2>
-      <div class="sect"><h3>Atleti</h3><div class="list">${A.ath.map(a => `<button class="li" data-ath="${esc(a.id)}"><div><div class="t1">${esc(a.name)}</div><div class="t2">${a.mass ? 'massa corporea ' + A.fmt.kg(a.mass) + ' kg' : 'massa corporea da impostare'}</div></div><div class="r">Modifica</div></button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="b" data-ath="new">Aggiungi atleta</button></div></div>
+      <div class="sect"><h3>Atleti</h3><div class="list">${A.ath.map(a => `<button class="li" data-ath="${esc(a.id)}"><div><div class="t1">${esc(a.name)}</div><div class="t2">${(a.mass ? 'massa corporea ' + A.fmt.kg(a.mass) + ' kg' : 'massa corporea da impostare') + (a.toe > 0 ? ', salita sulle punte ' + A.fmt.kg(a.toe) + ' cm' : '')}</div></div><div class="r">Modifica</div></button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="b" data-ath="new">Aggiungi atleta</button></div></div>
       <div class="sect"><h3>Esercizi</h3><p class="hint" style="margin-top:0">MVT: velocità media all’1RM, usata per stimare il massimale e il cedimento nella serie; se conosci la tua, scrivila qui. Per la trap bar: 0,25 m/s (Janicijevic et al., 2024) ed equazione ottenuta con le maniglie alte. Massa del sistema per forza e potenza: carico + la percentuale indicata del peso corporeo.</p>
         <div class="list cols" style="margin-top:12px">${A.ex.map(e => `<button class="li" data-exed="${esc(e.id)}"><div><div class="t1">${esc(e.name)}</div><div class="t2">${[U.isNum(e.mvt) ? 'MVT ' + U.n(e.mvt, 2) + ' m/s' : 'senza MVT', e.vstop > 0 ? 'chiusura sotto ' + U.n(e.vstop, 2) + ' m/s' : '', e.bw ? e.bw + '% del peso corporeo' : '', e.dir === 'in' ? 'cavo che rientra' : e.dir === 'auto' ? 'verso automatico' : ''].filter(Boolean).join(', ')}</div></div><div class="r">Modifica</div></button>`).join('')}</div>
         <div class="row" style="margin-top:10px"><button class="b" data-exed="new">Aggiungi esercizio</button></div></div>
@@ -329,7 +333,7 @@
         <label class="fld"><span>Salita sulle punte, da sommare al volo (cm)</span><input data-s="jump.off" inputmode="decimal" value="${num(s.jump.off)}"></label>
         <label class="fld"><span>Sedute per la fascia di riferimento</span><input data-s="jump.baseN" inputmode="decimal" value="${num(s.jump.baseN)}"></label>
         <label class="fld"><span>Ampiezza fascia (× DS)</span><input data-s="jump.swcK" inputmode="decimal" value="${num(s.jump.swcK)}"></label>
-      </div><p class="hint">Altezza di salto = altezza di volo (g·t²/8) + salita sulle punte. Le barre misurano solo il volo; FightTech somma 6 cm fissi, e PalmLab fa lo stesso. Se cambi il valore si ricalcola tutto lo storico; con 0 vedi solo il volo. L’RSI usa sempre il volo.</p></div>
+      </div><p class="hint">Altezza di salto = altezza di volo (g·t²/8) + salita sulle punte. Le barre misurano solo il volo; FightTech somma 6 cm fissi, e PalmLab fa lo stesso. Se cambi il valore si ricalcola tutto lo storico; con 0 vedi solo il volo. L’RSI usa sempre il volo.</p><p class="hint">La salita vera dipende dal piede e in media supera i 6 cm: in Altro › Atleti puoi misurare quella di ognuno, e per lui vale al posto di questa.</p></div>
       <div class="sect"><h3>Aspetto</h3><div class="sel"><div class="fld"><span>Tema</span>${segHtml('mTheme', [['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']], s.theme)}</div>${window.PalmSize && PalmSize.on ? `<div class="fld"><span id="mSizeL">Grandezza sul telefono</span>${segHtml('mSize', [[1, '100%'], [1.2, '120%'], [1.4, '140%']], s.size || PalmSize.def)}</div>` : ''}</div>${window.PalmSize && PalmSize.on ? '<p class="hint" id="mSizeH"></p>' : ''}
         <p class="d" style="font-size:22px;margin:12px 0 2px">Carattere: ${esc(fontState)}</p>
         <p class="hint">Juventus Fans è il carattere proprietario della Juventus: non posso pubblicarlo nel sito. Carica il file .ttf o .otf che hai sul telefono: resta salvato solo su questo dispositivo e sostituisce Teko in tutta l’app, grafici compresi.</p>
@@ -344,7 +348,7 @@
         <details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Registro dei pacchetti</summary><div class="row" style="margin:10px 0"><button class="b sm" id="mLogX">Esporta registro</button><button class="b sm" data-act="mat-probe">Cerca il comando di avvio delle barre</button><button class="b sm" data-act="mat-rec">Leggi una registrazione di FightTech</button>${s.matMap ? '<button class="b sm" id="mMapX">Dimentica il formato delle barre</button>' : ''}${s.matStart || s.matRec ? '<button class="b sm" id="mStX">Dimentica i comandi di avvio</button>' : ''}</div><div class="log" id="mLog"></div>
           <div class="form" style="align-items:end"><label class="fld"><span>Servizio Bluetooth aggiuntivo (UUID)</span><input id="mUuid" value="${esc(s.btExtra || '')}" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></label><button class="b sm" id="mUuidGo">Salva</button></div>
           <div class="form" style="align-items:end;margin-top:10px"><label class="fld"><span>Invia alle barre (esadecimale)</span><input id="mHex" placeholder="20"></label><button class="b sm" id="mHexGo">Invia</button></div></details></div>
-      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva; dal calo di velocità nella serie, ripetizioni fino al cedimento (spiegato in Profilo). Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p>${A.errs.length ? `<details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Errori recenti (${A.errs.length})</summary><p class="hint">Se qualcosa non funziona, lo screenshot di queste righe dice dove. Restano solo su questo dispositivo.</p><div class="log" style="white-space:pre-wrap;margin:8px 0">${A.errs.slice().reverse().map(e => esc(`${U.date(e.t)} ${U.time(e.t)}  v${e.v}${e.n > 1 ? ' ×' + e.n : ''}  ${e.m}`)).join('\n')}</div><button class="b sm" id="mErrX">Cancella</button></details>` : ''}</div>`;
+      <div class="sect"><h3>Informazioni</h3><p class="hint" style="margin-top:0">PalmLab ${A.VERSION}. Funziona in Chrome su Android e computer; su iPhone Web Bluetooth non è disponibile. 1RM stimato: retta carico-velocità letta alla MVT, oppure pendenza individuale sul carico di oggi, oppure equazione generale: ${Object.values(PL.EQ).map(q => q.lab + ' (' + q.src + ')').join(', ')}; con l’RPE, ripetizioni eseguite e di riserva; dal calo di velocità nella serie, ripetizioni fino al cedimento (spiegato in Profilo). Ripetizioni massime e % 1RM: Nuzzo et al., 2024. Altre fonti: zone di velocità (Mann); RSI (Flanagan e Comyns, 2008); potenza nei salti continui (Bosco et al., 1983); rigidità verticale (Dalleau et al., 2004); potenza di picco dal CMJ (Sayers et al., 1999).</p><details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Fonti delle valutazioni</summary>${A.evalv.refs()}</details>${A.errs.length ? `<details style="margin-top:10px"><summary class="d" style="font-size:20px;cursor:pointer">Errori recenti (${A.errs.length})</summary><p class="hint">Se qualcosa non funziona, lo screenshot di queste righe dice dove. Restano solo su questo dispositivo.</p><div class="log" style="white-space:pre-wrap;margin:8px 0">${A.errs.slice().reverse().map(e => esc(`${U.date(e.t)} ${U.time(e.t)}  v${e.v}${e.n > 1 ? ' ×' + e.n : ''}  ${e.m}`)).join('\n')}</div><button class="b sm" id="mErrX">Cancella</button></details>` : ''}</div>`;
     $$('[data-s]', el).forEach(inp => inp.addEventListener('change', () => M.setVal(inp)));
     bindSeg('mMet', k => { s.metric = k; A.save(); });
     bindSeg('mCall', k => { s.call = k; A.savePref(); A.brew(true); M.calls(); }); M.calls();
@@ -436,16 +440,29 @@
   M.firstRun = () => M.editAth(A.ath[0].id, true);
   M.editAth = (id, first) => {
     const at = id === 'new' ? { id: U.uid(), name: '', mass: '' } : A.ath.find(q => q.id === id);
+    /* misure per i salti: facoltative, e al primo avvio non si chiedono */
+    const nz = v => (v > 0 ? A.fmt.kg(v) : ''), fl = (id, t, v, ph = '') => `<label class="fld"><span>${t}</span><input id="${id}" inputmode="decimal" value="${v}" placeholder="${ph}"></label>`;
     A.sheet(`<h3>${first ? 'Benvenuto in PalmLab' : id === 'new' ? 'Nuovo atleta' : 'Atleta'}</h3>${first ? '<p>Chi si allena? La massa corporea serve per forza, potenza e salti.</p>' : ''}<div class="form" style="grid-template-columns:1fr 1fr"><label class="fld"><span>Nome</span><input id="eaN" value="${esc(at.name)}"></label><label class="fld"><span>Massa corporea (kg)</span><input id="eaM" inputmode="decimal" value="${at.mass ? A.fmt.kg(at.mass) : ''}"></label></div>
+      ${first ? '' : `<details class="how"${at.toe > 0 || at.hpo > 0 || at.hpoC > 0 ? ' open' : ''}><summary>Misure per i salti, facoltative</summary>
+        <div class="form" style="grid-template-columns:1fr">${fl('eaT', 'Salita sulle punte (cm), da sommare al volo', nz(at.toe), 'come per tutti: ' + A.fmt.kg(A.set.jump.off))}</div>
+        <p class="hint">Di quanto si alza il corpo prima dello stacco. Si ricava dal piede, in piedi e con le scarpe: 0,88 × lunghezza + suola − caviglia. Così l’altezza si avvicina a quella vera, con un errore medio di 0,4 cm invece di 9,6 (Wade et al., 2020).</p>
+        <div class="form" style="grid-template-columns:1fr 1fr 1fr">${fl('eaF', 'Dal malleolo interno alla punta delle dita (cm)', '')}${fl('eaC', 'Altezza del malleolo da terra (cm)', '')}${fl('eaS', 'Suola sotto le dita (cm)', '')}</div>
+        <div class="form" style="grid-template-columns:1fr 1fr">${fl('eaH', 'Corsa della spinta nello SJ (cm)', nz(at.hpo))}${fl('eaG', 'Corsa della spinta nel CMJ (cm)', nz(at.hpoC))}</div>
+        <p class="hint">La corsa serve solo al profilo forza-velocità: di quanto sale l’anca dalla partenza alla punta dei piedi.</p></details>`}
       <div class="foot">${id !== 'new' && A.ath.length > 1 ? '<button class="b warnb" data-x="del">Elimina</button>' : ''}<button class="b" data-x="0">Annulla</button><button class="b pri" data-x="1">Salva</button></div>`, el => {
+      const foot = () => { const [f, c, s] = ['#eaF', '#eaC', '#eaS'].map(q => U.parseNum($(q).value)), x = J.heelLift(f, c, s >= 0 ? s : 0); if (f > 0 && c > 0 && x > 0 && x < 25) $('#eaT').value = A.fmt.kg(Math.round(x * 10) / 10); };
+      if (!first) for (const q of ['#eaF', '#eaC', '#eaS']) $(q).oninput = foot;
       el.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
         if (b.dataset.x === '0') return A.closeSheet();
         if (b.dataset.x === 'del') { A.closeSheet(); if (await A.ask('Eliminare ' + at.name + '?', 'Le sessioni già salvate restano nello storico.', 'Elimina', true)) { A.ath = A.ath.filter(q => q.id !== at.id); if (A.set.athleteId === at.id) A.set.athleteId = A.ath[0].id; A.save(); A.views.live.el && A.views.live.render(); if (A.views.jump.el) A.views.jump.render(); M.render(); } return; }
-        const n = $('#eaN').value.trim(), mt = $('#eaM').value.trim(), m = U.parseNum(mt);
+        const n = $('#eaN').value.trim(), mt = $('#eaM').value.trim(), m = U.parseNum(mt), was = { m: at.mass || 0, t: at.toe || 0 };
         if (!n) { A.toast('Scrivi il nome'); return; }
         if (mt && !(m >= 20 && m <= 250)) { A.toast('Massa corporea: da 20 a 250 kg, oppure lascia vuoto'); return; }
-        at.name = n; at.mass = mt ? m : 0;
+        const own = {}; if (!first) for (const [q, k, lo, hi, what] of [['#eaT', 'toe', 1, 20, 'Salita sulle punte'], ['#eaH', 'hpo', 15, 70, 'Corsa della spinta'], ['#eaG', 'hpoC', 15, 70, 'Corsa della spinta']]) { const t = $(q).value.trim(), x = U.parseNum(t); if (t && !(x >= lo && x <= hi)) { A.toast(`${what}: da ${lo} a ${hi} cm, oppure vuoto`); return; } own[k] = t ? Math.round(x * 10) / 10 : undefined; }
+        at.name = n; at.mass = mt ? m : 0; for (const k in own) if (own[k]) at[k] = own[k]; else delete at[k];
         if (id === 'new') { A.ath.push(at); A.set.athleteId = at.id; }
+        /* salita sulle punte cambiata: si ricalcola il suo storico; massa: solo la seduta aperta, quelle passate restano con il peso di allora */
+        if (A.js && A.js.athleteId === at.id && was.m !== (at.mass || 0)) A.reJump(A.js); if (was.t !== (at.toe || 0)) A.levelAll();
         A.save(); A.closeSheet(); A.views.live.el && A.views.live.render(); if (A.views.jump.el) A.views.jump.render(); if (A.route === 'more') M.render();
       });
     });
@@ -543,8 +560,8 @@
       const seen = new Set(s.jumps.map(j => j.ftKey).concat(s.ftGone || []));
       st.jumps.forEach((q, i) => {
         const ftKey = [st.t, st.drill, st.set, i].join('|'); if (seen.has(ftKey)) return;
-        const j = { src: 'mat', ftKey, test, t: st.t + i * 6000, tf: q.tf }, tc = J.gtContact(test, q.tc); if (tc) j.tc = tc; if (st.load > 0) j.load = st.load;
-        J.enrich(j, { offsetCm: A.set.jump.off, mass: (at.mass || 0) + (j.load || 0) }); s.jumps.push(j); fresh.push(j); added++;
+        const j = { src: 'mat', ftKey, test, t: st.t + i * 6000, tf: q.tf }, tc = J.gtContact(test, q.tc), sd = J.TESTS[test].side && J.sideOf(st.drill); if (tc) j.tc = tc; if (st.load > 0) j.load = st.load; if (sd) j.side = sd;
+        J.enrich(j, { offsetCm: A.offOf(at.id), mass: at.mass ? at.mass + (j.load || 0) : 0 }); s.jumps.push(j); fresh.push(j); added++;
       });
       s.jumps.sort((a, b) => a.t - b.t); s.startedAt = Math.min(s.startedAt, st.t);
     }

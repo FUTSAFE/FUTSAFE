@@ -79,6 +79,24 @@ Le ripetizioni parziali non chiudono la serie (salvo includerle in Altro › Ric
 
 Il limite in m/s non cambia con il carico: se già la prima ripetizione è più lenta, la serie si chiude subito e PalmLab lo segnala. Il motivo della chiusura resta nello Storico e nel CSV.
 
+### Valutazioni
+
+In **Live** tocca **Valutazione** e scegli. Le serie fatte da lì in poi portano il nome della valutazione: il risultato compare subito, resta nel dettaglio della seduta in **Storico** e, se la ripeti, mostra quanto è cambiato dalla volta prima. **Chiudi** la termina; le ripetizioni previste tornano quelle di prima.
+
+| Valutazione | Come si fa | Che cosa dà |
+|---|---|---|
+| **Test incrementale** | carichi crescenti, ogni ripetizione alla massima velocità | 1RM stimato, L0, v0, Aline, potenza massima e il carico a cui cade |
+| **Due carichi** | circa 40 e 88% dell'1RM | lo stesso profilo in cinque minuti |
+| **Ripetizioni con calo** | una serie a carico fisso, finché ce la fai | ripetizioni prima di perdere il 10, 20 e 30% di velocità, effort index, lavoro |
+| **Destra e sinistra** | esercizi a un braccio o a una gamba, stesso carico | differenza tra i lati, e se è più grande della variabilità delle serie |
+
+- **Test incrementale**: il pulsante che dà il via dice già il prossimo carico, per esempio «Inizia 70 kg × 2». Si parte da 20 kg, o dal 35% dell'1RM se PalmLab lo conosce, e ogni carico è scelto perché la velocità scenda di circa 0,15 m/s. Nello squat 3 ripetizioni sopra 1,15 m/s, 2 fino a 0,70, 1 sotto, con 3 o 5 minuti di recupero (Sánchez-Medina et al., 2017); negli altri esercizi 3 fino al 60% dell'1RM, 2 fino all'85%, 1 oltre. Si ferma da solo intorno al 90% dell'1RM: continuando a salire hai il massimale misurato. Se un carico esce dalla retta perché non è stato spinto al massimo, ti chiede di ripeterlo. Vuoi un carico diverso? Scrivilo, oppure tocca **Resta a…**.
+- **L0** è il carico a velocità zero, **v0** la velocità a carico zero, **Aline** l'area sotto la retta (L0 × v0 / 2). Nello squat, tra due sedute, Aline cambia da sola del 3–4%, L0 e v0 del 5–9% (Pérez-Castilla et al., 2022): per seguire i progressi Aline è la più stabile. In **Profilo › Capacità massime nel tempo** c'è l'andamento di tutte e tre, calcolato anche dalle sedute normali con carichi abbastanza distanti.
+- **Due carichi** nello squat danno velocità ripetibili quanto un test con più carichi (Chen et al., 2024). L'errore indicato è quello tipico di un profilo, perché con due punti non si può misurare il tuo.
+- **Ripetizioni con calo**: gli avvisi di VL non dicono «stop», perché qui si va fino in fondo. L'effort index è la velocità della prima ripetizione per la perdita in % (Rodríguez-Rosell et al., 2018).
+- **Destra e sinistra**: a ogni «Inizia serie» si passa all'altro lato. Con due serie per lato c'è l'intervallo al 95%.
+- La potenza si calcola dalla velocità del bilanciere. Nello squat il bilanciere va più veloce del centro di massa, quindi i watt sono più alti di quelli di una pedana di forza, di circa il 19% (Lake et al., 2011): confrontali solo con altre misure fatte con l'encoder.
+
 ### Cosa calcola
 
 | Grandezza | Come |
@@ -221,9 +239,13 @@ In CMJ, SJ e Abalakov un'altezza di volo sotto il 60% o sopra il 160% della tua 
 
 La salita sulle punte non si misura con le barre: FightTech somma 6 cm fissi e PalmLab fa lo stesso, quindi i numeri coincidono. È una stima uguale per tutti: con metodi che misurano il centro di massa la differenza è in genere più grande, circa 10–12 cm. Tra le sedute dello stesso atleta non cambia nulla; per confrontare atleti misurati con strumenti diversi guarda il volo.
 
-Si cambia in **Altro › Salti e readiness**: PalmLab ricalcola tutto lo storico, così l'andamento non fa scalini. Con 0 resta solo il volo. RSI e mRSI usano sempre il volo; la potenza di Sayers l'altezza di salto, come nello studio originale. La Readiness non dipende dalla compensazione.
+**Salita sulle punte di ogni atleta.** In **Altro › Atleti › Misure per i salti** puoi mettere quella vera, misurando il piede in piedi e con le scarpe: 0,88 × distanza dal malleolo interno alla punta delle dita + suola sotto le dita − altezza del malleolo da terra. Con questa misura l'altezza dal tempo di volo si scosta da quella vera di 0,4 ± 1,6 cm, senza la sottostima di 9,6 (Wade et al., 2020). Vale solo per quell'atleta, al posto dei 6 cm, e i suoi numeri non coincidono più con quelli di FightTech.
 
-- Il contatto e l'RSI compaiono in drop jump, depth jump, salti continui e RJT 10/5. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi tra le barre prima di saltare, quindi non si usa.
+**L'atterraggio conta.** Il tempo di volo presume la stessa posizione allo stacco e all'atterraggio: con le caviglie piegate un salto di 30 cm risulta più alto anche del 18% (Gonçalves et al., 2024). Atterra sulle punte a gambe distese, poi ammortizza.
+
+Il valore uguale per tutti si cambia in **Altro › Salti e readiness**: PalmLab ricalcola tutto lo storico, così l'andamento non fa scalini. Con 0 resta solo il volo. RSI e mRSI usano sempre il volo; la potenza di Sayers l'altezza di salto, come nello studio originale. La Readiness non dipende dalla compensazione.
+
+- Il contatto e l'RSI compaiono in tutti i test con un rimbalzo. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi tra le barre prima di saltare, quindi non si usa.
 - Un volo oltre 1,5 s non conta come salto: è chi esce dalle barre e rientra.
 
 ### Se è collegato ma non arriva niente
@@ -249,7 +271,44 @@ Anche lo screenshot del riquadro, o **Altro › Bluetooth › Esporta registro**
 
 Senza barre i salti si misurano anche con l'**encoder alla cintura** (altezza dal tempo di volo, profondità del contromovimento, tempo al decollo, mRSI) oppure si inseriscono **a mano**.
 
-Test disponibili: CMJ, SJ, Abalakov, drop jump, depth jump, salti continui (potenza di Bosco), RJT 10/5. Con il tempo di contatto: RSI e, tranne nel depth jump, rigidità verticale (Dalleau et al., 2004).
+### Test di salto
+
+In **Salti** scegli il gruppo, poi il test. Sotto compaiono le sue scelte (gamba, rialzo, carico, durata, metronomo) e, toccando la riga con il numero di prove, come si esegue.
+
+| Gruppo | Test | Risultato principale |
+|---|---|---|
+| **Da fermo** | CMJ, SJ, Abalakov | altezza |
+| **Reattivi** | drop jump, depth jump | RSI o altezza da ogni rialzo |
+| | CMJ + rimbalzo | altezza del CMJ e RSI del rimbalzo nella stessa prova (Xu et al., 2024) |
+| | 5 balzi | RSI medio dei quattro dopo il primo (Lloyd et al., 2009) |
+| | RJT 10/5 | media dei cinque RSI migliori su 10 rimbalzi con contatto fino a 250 ms (Stratford et al., 2020) |
+| | pogo | rigidità della gamba, con metronomo a 2,0, 2,2 o 2,5 Hz |
+| **Una gamba** | CMJ, SJ, drop jump, pogo | differenza tra destra e sinistra |
+| **Continui** | salti di Bosco, liberi o da 15, 30, 60 s | potenza media e quanta ne resta alla fine |
+| **Profilo F-V** | SJ o CMJ con carichi crescenti | F0, V0 e potenza massima |
+
+- **Quando una prova è completa.** Nei salti singoli PalmLab lo dice sotto il numero: almeno tre salti, i due migliori entro il 5% e l'ultimo che non sia il più alto. È una regola pratica.
+- **Il salto che avvia i rimbalzi non conta**, né nell'altezza né nella media: nei grafici è la barra vuota. Fino alla 3.1 entrava: nelle sedute vecchie di RJT e salti continui altezza migliore e media cambiano. RSI 10/5 e potenza cambiano solo dove c'erano più prove nella stessa seduta o contatti oltre 250 ms.
+- Nel RJT 10/5, se i contatti fino a 250 ms sono meno di cinque l'RSI usa i cinque migliori comunque, e PalmLab lo segnala. Vale la prova migliore, non la somma delle prove.
+- Con un rimbalzo ci sono anche contatto, RSI e, tranne nel depth jump, rigidità verticale (Dalleau et al., 2004). La rigidità dipende molto dal ritmo: confronta solo prove alla stessa frequenza.
+
+### Destra e sinistra
+
+Scegli la gamba prima di ogni salto, oppure **Alterna** e la cambia PalmLab dopo ognuno. La differenza è in % sulla gamba più forte, con l'intervallo al 95%. È **reale** quando supera quanto cambiano da soli i salti della stessa gamba (Exell et al., 2012), stimato anche dalle sedute degli ultimi sei mesi; con tre salti per gamba e nessuna seduta alle spalle si riconosce solo una differenza oltre il 10% circa.
+
+In 28 calciatori e rugbisti amatoriali la differenza media era 7–8%, e la gamba più forte poteva cambiare da una seduta all'altra (Bishop et al., 2019): guarda se si ripete, in **Storico › Differenza tra le gambe**, prima di darle peso.
+
+### Prova a tempo
+
+In **Continui** scegli 15, 30 o 60 secondi e tocca **Avvia la prova**. Dopo il segnale si salta: il tempo parte dal primo atterraggio, il conto alla rovescia è accanto al numero grande e alla fine c'è il segnale; i salti dopo non entrano. Il risultato è la potenza media con la formula di Bosco (1983), in tutto e ogni 15 secondi. La formula assume ginocchia a circa 90°: con rimbalzi più rigidi i watt salgono senza che cambi il lavoro. Nel tempo si confrontano solo prove della stessa durata.
+
+### Profilo forza-velocità
+
+Cinque carichi, due salti ciascuno, dal corpo libero fino a un peso con cui salti circa 10 cm. Serve una misura in più, la **corsa della spinta**: di quanto sale l'anca dalla posizione di partenza alla punta dei piedi. PalmLab la chiede la prima volta; con l'encoder alla cintura la misura a ogni salto.
+
+Forza e velocità medie si ricavano dal salto migliore a ogni carico (Samozino et al., 2008): F = m·g·(h/corsa + 1), v = √(g·h/2), con h altezza di volo. Dalla retta escono F0, V0 e potenza massima, per kg di peso.
+
+Usa F0 e potenza, che tra due sedute variano del 4–6%. V0 e pendenza variano del 9–19% (Lindberg et al., 2021): per questo PalmLab le segna come indicative, non calcola lo «squilibrio» forza-velocità e non ne ricava l'allenamento.
 
 ### Drop jump e depth jump
 
@@ -262,13 +321,15 @@ Tutti e due partono da un rialzo, di cui scrivi l'altezza in **Rialzo**. Cambia 
 | Rialzo migliore | quello con l'RSI più alto | quello da cui salti più in alto |
 | Confronto | RSI per rialzo | altezza per rialzo, contro il CMJ dello stesso periodo |
 
+**Profilo di caduta.** Fai tre salti da ogni rialzo, dal più basso, finché il valore smette di aumentare: PalmLab dice da quale altezza rendi di più e quali altre non si distinguono, considerata la variabilità dei tuoi salti. Se due rialzi sono pari scegli il più basso, che carica meno. L'RSI da rialzi di 20–50 cm cambia da un salto all'altro del 2–3% (Markwick et al., 2015).
+
 La rigidità non si calcola nel depth jump: il modello massa-molla vale per i rimbalzi.
 
 ### Grafici dei salti
 
 In **Salti**, prima di saltare, e in **Storico › Salti**. Se non c'è ancora niente la pagina permette di importare subito il file di FightTech.
 
-- **Nel tempo:** tutti i salti (punti piccoli), il migliore di ogni seduta (grandi), andamento robusto e fascia dell'errore tipico. Sotto, in parole, se l'ultima seduta è cambiata davvero.
+- **Nel tempo:** la misura principale del test. Nei salti singoli tutti i salti (punti piccoli) e il migliore di ogni seduta (grandi); nei rimbalzi contati l'RSI, nei salti continui la potenza, nei pogo la rigidità, a una gamba destra e sinistra. Poi andamento robusto e fascia dell'errore tipico. Sotto, in parole, se l'ultima seduta è cambiata davvero.
 - **Dove sta l'ultima seduta:** quante sedute a ogni altezza, con l'ultima in azzurro.
 - **CMJ e SJ**, **vantaggio del CMJ sullo SJ**, **Depth jump e CMJ**.
 - **Ultima seduta** salto per salto; con il contatto anche altezza e contatto con le linee di pari RSI, RSI, contatto e rigidità; con carichi diversi altezza e carico; per rialzo RSI (drop jump) o altezza contro il CMJ (depth jump).
@@ -286,6 +347,23 @@ In **Salti**, prima di saltare, e in **Storico › Salti**. Se non c'è ancora n
 Servono almeno sei sedute vicine nel tempo. Controllando tante sedute, una su venti risulta «reale» per caso: conta di più se si ripete.
 
 Il vantaggio del CMJ sullo SJ non misura l'energia elastica: dipende soprattutto da quanto il contromovimento mette in tensione i muscoli prima della spinta (Van Hooren e Zolotarjova, 2017, doi 10.1519/JSC.0000000000001913), ed è poco utile per prevedere la prestazione (Kozinc et al., 2021, doi 10.3390/ijerph182211754). La potenza stimata dal salto non ha un grafico: a peso costante è la stessa curva dell'altezza.
+
+### Fonti delle valutazioni
+
+- Altezza dal volo e posizione all'atterraggio: Gonçalves et al., 2024, https://doi.org/10.7717/peerj.17704
+- Salita sulle punte dalle misure del piede: Wade et al., 2020, https://doi.org/10.1111/sms.13556
+- RSI nel drop jump da più altezze: Markwick et al., 2015, https://doi.org/10.1123/ijspp.2014-0265
+- RJT 10/5: Stratford et al., 2020, https://doi.org/10.3390/biomechanics1010001; affidabilità dell'RSI dai rimbalzi: Comyns et al., 2019, https://doi.org/10.1123/ijspp.2018-0829
+- CMJ con rimbalzo: Xu et al., 2024, J Strength Cond Res 38:e150
+- Cinque balzi, nei giovani: Lloyd et al., 2009, https://doi.org/10.1080/02640410903311572
+- Rigidità da volo e contatto: Dalleau et al., 2004, https://doi.org/10.1055/s-2003-45252
+- Destra e sinistra: Exell et al., 2012, https://doi.org/10.1080/02640414.2011.647047; Bishop et al., 2019, https://doi.org/10.3390/sports7030058
+- Forza-velocità dai salti: Samozino et al., 2008, https://doi.org/10.1016/j.jbiomech.2008.07.028; affidabilità: Lindberg et al., 2021, https://doi.org/10.1371/journal.pone.0245791
+- Test incrementale nello squat: Sánchez-Medina et al., 2017, https://doi.org/10.1055/s-0043-102933
+- L0, v0 e Aline nello squat: Pérez-Castilla et al., 2022, https://doi.org/10.1177/19417381211064603
+- Due carichi nello squat: Chen et al., 2024, https://doi.org/10.5114/jhk/193975
+- Effort index: Rodríguez-Rosell et al., 2018, https://doi.org/10.1519/JSC.0000000000002629
+- Potenza dal bilanciere e dal centro di massa nello squat: Lake et al., 2011, https://ojs.ub.uni-konstanz.de/cpa/article/view/4978
 
 ## Readiness
 
@@ -334,9 +412,9 @@ Confronta sempre con lo stesso riscaldamento, alla stessa ora e alla massima vel
 
 Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 
-- ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano);
+- ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano), con valutazione, lato, gamba, carico e corsa della spinta;
 - backup completo in JSON e ripristino;
-- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi entra o esce dalle barre, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
+- **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. Se il nome dice anche la gamba (destra, sinistra, dx, sx, left, right) il salto va dalla parte giusta. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi entra o esce dalle barre, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
 
 Cancellare i dati del sito in Chrome cancella anche lo storico: fai un backup ogni tanto. In **Altro › Dati** c'è scritto quando hai fatto l'ultimo e quante sessioni sono venute dopo; con otto o più sedute registrate qui e mai salvate, **Storico** lo ricorda e il pulsante è lì. Le sedute importate da FightTech non contano, perché si possono riscaricare. A ogni salvataggio PalmLab chiede anche a Chrome di non cancellare l'archivio quando manca spazio.
 
@@ -360,7 +438,7 @@ Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'ap
 
 ## Sorgenti
 
-`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js` e simili, quelli del collegamento Bluetooth, con sensori finti, con `node sorgenti/test/ble.test.js`.
+`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js`, `eval.test.js` (valutazioni) e simili, quelli del collegamento Bluetooth, con sensori finti, con `node sorgenti/test/ble.test.js`.
 
 ## Licenze
 

@@ -159,6 +159,8 @@
   PL.RepEngine = RepEngine;
   PL.analyzePhase = analyzePhase;
 
+  /* cambiare valutazione, o lato, apre una serie nuova */
+  const vkey = v => (v ? v.id + (v.side || '') : '');
   /* ---------- sessione dal vivo: fasi → ripetizioni → serie ---------- */
   class LiveSession {
     constructor(opts) {
@@ -179,10 +181,11 @@
     newSet() { this.forceNew = true; this.setDir = null; const acc = this._resolve(true); this.pending = []; this.forceNew = true; return acc; }
     _openSet(c) {
       const s = { id: U.uid(), n: this.sets.length + 1, athleteId: c.athleteId, exerciseId: c.exerciseId, load: c.load, bodyMass: c.bodyMass, bwPct: c.bwPct, startedAt: Date.now(), reps: [] };
+      if (c.vt) s.vt = c.vt; /* serie di una valutazione (test.js) */
       if (this.hand) { s.hand = true; if (this.go) s.go = this.go; } this.go = 0;
       this.sets.push(s); this.cur = s; this.forceNew = false; return s;
     }
-    _sameCtx(s, c) { return s && s.athleteId === c.athleteId && s.exerciseId === c.exerciseId && s.load === c.load; }
+    _sameCtx(s, c) { return s && s.athleteId === c.athleteId && s.exerciseId === c.exerciseId && s.load === c.load && vkey(s.vt) === vkey(c.vt); }
     addPhase(ph) {
       const c = this.opts.ctx(), out = [];
       /* a serie già chiusa basta una pausa breve per aprirne un'altra */
@@ -467,7 +470,8 @@
      della velocità all'1RM tra una persona e l'altra (DS 0,02–0,04 m/s negli studi citati sopra: 0,03).
      Con pochi carichi il SEE osservato è instabile: lo si media con quello tipico di un profilo individuale (0,03 m/s, peso 2 gdl). */
   const SDV = 0.03, SEE0 = 0.03;
-  const rmSe = (fit, lev) => { const df = Math.max(0, fit.n - 2), s2 = (df * (df ? fit.see ** 2 : 0) + 2 * SEE0 ** 2) / (df + 2); return Math.sqrt(s2 * lev + SDV ** 2) / Math.abs(fit.b); };
+  const see2 = PL.see2 = fit => { const df = Math.max(0, fit.n - 2); return (df * (df ? fit.see ** 2 : 0) + 2 * SEE0 ** 2) / (df + 2); };
+  const rmSe = PL.rmSe = (fit, lev) => Math.sqrt(see2(fit) * lev + SDV ** 2) / Math.abs(fit.b);
   /* Una retta serve per l'1RM se non la si prolunga troppo: con tre o più carichi al massimo quanto è lungo il tratto misurato,
      con due al massimo il 70% (con carichi vicini, tipo 60–80%, il metodo a due punti è poco affidabile: Çetin et al., 2022). */
   PL.lvGood = (lv, r2 = 0.9) => !!lv && lv.ok && lv.loads >= 2 && lv.e1rm > 0 && lv.e1rm - lv.lmax <= (lv.loads > 2 ? 1 : 0.7) * (lv.lmax - lv.lmin) && (lv.loads < 3 || lv.fit.r2 >= r2);
