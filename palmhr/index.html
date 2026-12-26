@@ -40,8 +40,8 @@ const VIEW = {z: 1, w: () => innerWidth / VIEW.z, h: () => innerHeight / VIEW.z}
 </script>
 <title>PalmHR – monitor FC</title>
 <meta name="application-name" content="PalmHR 1.18">
-<meta name="version" content="1.18.1">
-<meta name="description" content="Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
+<meta name="version" content="1.19.0">
+<meta name="description" content="Frequenza cardiaca da 1 a 8 fasce Bluetooth in contemporanea (es. Polar e Bryton), anche come contagiri, ed ECG in diretta con la Polar H10: atleti e tipi di allenamento, zone, giri, picchi, recuperi, carico interno e Storico per atleta, HRV con DFA α1, prontezza e concordanza tra sensori.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -131,7 +131,19 @@ details.method li{margin-top:6px}
 .chartcard:fullscreen,.chartcard.max{position:fixed;inset:0;z-index:30;margin:0;border:0;display:flex;flex-direction:column;
   padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));background:var(--bg);overflow:auto}
 .chartcard:fullscreen canvas,.chartcard.max canvas{flex:1 1 auto;height:auto!important;min-height:180px}
-.chartcard:fullscreen .wins,.chartcard.max .wins,.chartcard:fullscreen .key,.chartcard.max .key{flex:none}
+.chartcard:fullscreen .wins,.chartcard.max .wins,.chartcard:fullscreen .lopt,.chartcard.max .lopt,.chartcard:fullscreen .key,.chartcard.max .key{flex:none}
+.chartcard:fullscreen .lopt,.chartcard.max .lopt{margin:2px 0 6px}
+.keyb b{display:none;color:var(--ink);font-size:20px;line-height:1;min-width:1.5em;text-align:right}
+.chartcard:fullscreen .keyb b,.chartcard.max .keyb b{display:inline-block}
+@media (orientation:landscape){
+  #cc-live:fullscreen,#cc-live.max{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"head head" "wins opt" "chart chart" "key key" "keyz keyz"}
+  #cc-live:fullscreen .ch-h,#cc-live.max .ch-h{grid-area:head}
+  #cc-live:fullscreen .wins,#cc-live.max .wins{grid-area:wins;margin:4px 0}
+  #cc-live:fullscreen .lopt,#cc-live.max .lopt{grid-area:opt;margin:4px 0;flex-wrap:nowrap}
+  #cc-live:fullscreen canvas,#cc-live.max canvas{grid-area:chart;height:100%!important;min-height:0;align-self:stretch}
+  #cc-live:fullscreen #keyLive,#cc-live.max #keyLive{grid-area:key;margin-top:4px}
+  #cc-live:fullscreen #keyLiveZ,#cc-live.max #keyLiveZ{grid-area:keyz;margin-top:4px}
+}
 .chartcard:fullscreen .hint,.chartcard.max .hint{display:none}
 .chartcard:fullscreen .fsb,.chartcard.max .fsb{margin:0}
 .ch-t{margin-top:12px}
@@ -257,7 +269,35 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sc.big .foot{flex-direction:row;align-items:center;gap:12px}
 .sc.big .foot .st{flex:1;min-height:0;align-items:center;font-size:16px}
 .sc.big .foot .st .dot{margin-top:0}
-.addsens{display:block;width:calc(100% - 32px);margin:12px 16px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 16px;min-height:46px;border-bottom:1px solid var(--line)}
+.srow .lnk{min-height:46px;font-size:17px}
+.srow #alBtn{margin-left:auto}
+.als{display:flex;flex-wrap:wrap;gap:2px 18px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:17px;font-weight:700}
+.als span{display:flex;align-items:center;gap:7px}
+.als .dot{width:9px;height:9px}
+.sc.al-up{box-shadow:inset 6px 0 0 var(--crit)}
+.sc.al-dn{box-shadow:inset 6px 0 0 var(--good)}
+.dp.al-up{box-shadow:inset 0 0 0 4px var(--crit)}
+.dp.al-dn{box-shadow:inset 0 0 0 4px var(--good)}
+.slots{padding:14px 16px 16px;border-bottom:1px solid var(--line)}
+.sl-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.slg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+@media (min-width:640px){.slg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.slot{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 10px;border:1px dashed var(--rule);background:none;text-align:left}
+.slot:active{background:var(--s2)}
+.slot span{display:grid;line-height:1.2}
+.slot span>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot span b{font-size:18px;font-weight:700}
+.slot small{font-size:14px;color:var(--ink3)}
+.slots .note{margin-top:10px}
+.sl-h .lbl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-h .lbl small{font-size:15px;font-weight:500;color:var(--ink3);margin-left:6px}
+.slg.mini{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slg.mini .slot{min-height:44px;padding:4px 5px;gap:6px}
+.slg.mini .slot .lk{width:21px;height:21px;font-size:17px}
+.slg.mini .slot span b{font-size:15.5px}
+.slg.mini .slot small{display:none}
+@media (max-width:350px){.slg.mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .sig{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:var(--ink3);flex:none}
 .sig svg{display:block}
 /* contagiri */
@@ -275,7 +315,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sensors.tach .sc.big .tw{width:100%;max-width:min(440px,calc(var(--vh)*60));margin:0 auto}
 .tnote{display:none;margin:0;padding:9px 16px 10px;font-size:15px;color:var(--ink3);border-bottom:1px solid var(--line)}
 .sensors.tach~.tnote{display:block}
-/* da 3 a 7 fasce: tabellone a righe */
+/* da 3 a 8 fasce: tabellone a righe */
 .sensors.many:not(.tach){grid-template-columns:minmax(0,1fr)}
 .sensors.many:not(.tach) .sc{display:grid;grid-template-columns:minmax(0,1fr) 5.7em 80px;gap:0 10px;align-items:center;padding:8px 16px 5px}
 .sensors.many:not(.tach) .sc.c1{border-left:0}
@@ -291,13 +331,26 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .sensors.many .st span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sensors.many .st .dot{margin-top:0}
 .sensors.many .mvb{display:none}
+.sensors.many.lots:not(.tach) .sc{padding:4px 16px 2px}
+.sensors.many.lots:not(.tach) .bpm{font-size:50px}
+.sensors.many.lots .foot .btn,.sensors.many.lots .foot .lnk{min-height:28px}
 .sensors.many .foot .btn,.sensors.many .foot .lnk{min-height:32px;font-size:15px}
 .sensors.many.tach .sc:not(.r0){border-top:1px solid var(--line)}
+@media (max-width:365px){
+  .sensors.many:not(.tach) .sc{grid-template-columns:minmax(0,1fr) 4.5em 66px;gap:0 8px}
+  .sensors.many:not(.tach) .zn{font-size:16px}
+  .sensors.many:not(.tach) .bpm{font-size:46px}
+  .sensors.many:not(.tach) .sig{display:none}
+}
 .sensors.many.tach .foot{flex-direction:row;align-items:center;gap:8px}
 .lgs{display:contents}
 .cv.sig{height:auto;margin-left:0}
 .ses .top{display:flex;align-items:flex-end;gap:12px}
 .ses .timer{font-size:clamp(84px,calc(var(--vw)*26),128px);font-weight:700;line-height:.8;letter-spacing:-.01em;margin-top:10px}
+.ses{display:flex;flex-direction:column}
+.ses.run>.assign{order:3;margin-top:16px}
+.ses.run .qs{order:4}
+.ses.tight .timer{font-size:clamp(60px,calc(var(--vw)*17),84px);margin-top:6px}
 .ses .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .ses .btns .btn{min-height:56px;font-size:22px}
 .ses .btns.one{grid-template-columns:minmax(0,1fr)}
@@ -315,8 +368,15 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 .wins button[aria-pressed=true]{background:var(--ink);color:var(--on)}
 #chart{display:block;width:100%;height:280px;touch-action:pan-y}
 .hint{font-size:15px;color:var(--ink3);margin-top:6px}
+.lopt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.keyb{gap:6px 8px}
+.keyb button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:2px 10px;border:1px solid var(--line);background:none;color:var(--ink2);font-weight:700;font-size:16px}
+.keyb button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+.keyb.on button[aria-pressed=false]{opacity:.5}
 .dist .r{display:grid;grid-template-columns:auto 1.4em minmax(0,1fr) 4.8em;align-items:center;gap:8px;margin-top:12px;font-size:17px;color:var(--ink2)}
 .dist .r b{font-weight:700;text-align:right;color:var(--ink)}
+.dist .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dist.team .r{grid-template-columns:auto 6.2em minmax(0,1fr) 4em}
 .stack{display:flex;gap:2px;height:14px;overflow:hidden;background:var(--s2)}
 .stack.has{background:none}
 .stack i{display:block;height:100%}
@@ -338,9 +398,15 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 <li>Sono stime dalla FC, non misure. FATmax e crossover sono medie di gruppo: se li hai da un test, inseriscili in Impostazioni. La temperatura non conosce clima e abbigliamento; sui valori misurati negli studi l’errore è di circa 0,2 °C in media, fino a 0,4. Formule e fonti in Grafici › Energia e nelle Impostazioni.</li>
 </ul></details></div>
 <p class="tnote">Tocca il contagiri per vederlo a tutto schermo. I numeri sono le zone, il fondo scala è la FCmax. L’indice sul bordo è la massima della sessione, il cuore si accende in Z5.</p>
-<button class="btn soft addsens" id="addSens" type="button" hidden>+ Collega la seconda fascia</button>
+<div class="als" id="alS" hidden></div>
+<div class="srow" id="srow" hidden><button class="lnk" id="addSens" type="button" hidden>+ Aggiungi una fascia</button><button class="lnk" id="alBtn" type="button" aria-haspopup="dialog" hidden>Avvisi FC</button></div>
+<div class="slots" id="slots" hidden>
+  <div class="sl-h" id="slT"><span class="lbl" id="slH">Collega le fasce</span><button class="lnk" id="slAll" type="button" hidden>Ricollega tutte</button></div>
+  <div class="slg" id="slG"></div>
+  <p class="note" id="slN"></p>
+</div>
 
-<div class="card ses">
+<div class="card ses" id="cc-ses">
   <div class="top">
     <div style="flex:1">
       <div class="lbl">Sessione</div>
@@ -352,6 +418,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
   <div class="assign" id="assign">
     <div class="adone" id="aDone" hidden><span id="aDoneT"></span><button class="btn soft" id="aEdit" type="button">Modifica</button></div>
     <div class="lbl" id="aNext" hidden>Prossima sessione</div>
+    <div class="adone" id="aSum" hidden><span id="aSumT"></span><button class="btn soft" id="aSumB" type="button" aria-expanded="false" aria-controls="aRows">Cambia</button></div>
     <div id="aRows" class="assign" style="margin:0"></div>
     <div class="af"><label for="tSel">Allenamento</label><select id="tSel"></select></div>
   </div>
@@ -400,12 +467,14 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <button type="button" data-w="3" aria-pressed="false">30′</button>
     <button type="button" data-w="4" aria-pressed="false">Tutto</button>
   </div>
+  <div class="lopt" id="lOpt" hidden><span class="seg" id="lmSeg" role="group" aria-label="Tipo di grafico"><button type="button" data-v="line" aria-pressed="true">Linee</button><button type="button" data-v="map" aria-pressed="false">Zone</button></span><span class="seg" id="lySeg" role="group" aria-label="Scala del grafico"><button type="button" data-v="bpm" aria-pressed="true">bpm</button><button type="button" data-v="pct" aria-pressed="false">% FCmax</button></span></div>
   <canvas id="chart" role="img" aria-label="Grafico della frequenza cardiaca"></canvas>
-  <div class="key own" id="keyLive" hidden></div>
+  <div class="key own keyb" id="keyLive" hidden></div>
+  <div class="key" id="keyLiveZ" hidden></div>
   <div class="hint" id="hint"></div>
 </div>
 
-<div class="card dist">
+<div class="card dist" id="cc-dist">
   <span class="lbl">Tempo in zona</span>
   <button class="more lnk" id="toZone" type="button">Dettagli ›</button>
   <div id="distRows"></div>
@@ -428,7 +497,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 
 <div class="card" id="demoBox">
   <div class="lbl">Nessuna fascia a portata di mano?</div>
-  <p style="margin:6px 0 12px;color:var(--ink2);font-size:16px">Avvia la demo: due fasce simulate sulla stessa persona (allenamento a intervalli) per provare grafici, zone ed esportazione. Con «+ Aggiungi una fascia simulata» arrivi fino a 7 atleti.</p>
+  <p style="margin:6px 0 12px;color:var(--ink2);font-size:16px">Avvia la demo: due fasce simulate sulla stessa persona (allenamento a intervalli) per provare grafici, zone ed esportazione. Con «+ Aggiungi una fascia simulata» arrivi fino a 8 atleti.</p>
   <button class="btn soft" id="demoStart" type="button">Prova la demo</button>
 </div>
 </section>
@@ -611,19 +680,35 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
 </div>
 
 <div class="gsec" id="gs-cmp" hidden>
+<div class="card chartcard" id="cc-rank" hidden>
+  <div class="ch-h"><h2>Atleti a confronto</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <div class="lopt" style="margin-top:8px"><select id="rkSel" class="gsel" aria-label="Misura da confrontare"></select></div>
+  <canvas class="cv" id="cv-rank" role="img" aria-label="Atleti in ordine secondo la misura scelta"></canvas>
+  <div class="sum" id="sum-rank"></div>
+</div>
+<div class="card chartcard" id="cc-zmap">
+  <div class="ch-h"><h2>Zone nel tempo</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
+  <canvas class="cv" id="cv-zmap" role="img" aria-label="Zona di ogni fascia nel tempo"></canvas>
+  <div class="key"></div>
+  <div class="sum" id="sum-zmap"></div>
+</div>
 <div class="card chartcard" id="cc-peak2">
   <div class="ch-h"><h2>Curve dei picchi a confronto</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <canvas class="cv" id="cv-peak2" role="img" aria-label="Curve dei picchi delle due fasce"></canvas>
+  <div class="lopt" id="pOpt" style="margin-top:8px" hidden><span class="seg" id="pySeg" role="group" aria-label="Scala del grafico"><button type="button" data-v="bpm" aria-pressed="true">bpm</button><button type="button" data-v="pct" aria-pressed="false">% FCmax</button></span></div>
+  <canvas class="cv" id="cv-peak2" role="img" aria-label="Curve dei picchi delle fasce"></canvas>
+  <div class="key own keyb" id="kc-peak2" hidden></div>
   <div class="sum" id="sum-peak2"></div>
 </div>
 <div class="card chartcard" id="cc-trimp2">
   <div class="ch-h"><h2>Carico cumulativo a confronto</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <canvas class="cv" id="cv-trimp2" role="img" aria-label="Carico interno cumulativo delle due fasce"></canvas>
+  <canvas class="cv" id="cv-trimp2" role="img" aria-label="Carico interno cumulativo delle fasce"></canvas>
+  <div class="key own keyb" id="kc-trimp2" hidden></div>
   <div class="sum" id="sum-trimp2"></div>
 </div>
 <div class="card chartcard" id="cc-hist2">
   <div class="ch-h"><h2>Distribuzione della FC a confronto</h2><button class="fsb" type="button" aria-label="Schermo intero"></button></div>
-  <canvas class="cv" id="cv-hist2" role="img" aria-label="Istogrammi della frequenza cardiaca delle due fasce"></canvas>
+  <canvas class="cv" id="cv-hist2" role="img" aria-label="Istogrammi della frequenza cardiaca delle fasce"></canvas>
+  <div class="key own keyb" id="kc-hist2" hidden></div>
   <div class="key" id="key-hist2"></div>
   <div class="sum" id="sum-hist2"></div>
 </div>
@@ -697,6 +782,7 @@ button.kpi[aria-pressed=true]{border-bottom:4px solid var(--ink);padding-bottom:
     <button class="btn soft" id="xCopy" type="button">Copia riepilogo</button>
   </div>
   <button class="btn soft" id="xTcx" type="button" style="width:100%;margin-top:10px">Esporta TCX (TrainingPeaks, Golden Cheetah, Strava)</button>
+  <button class="btn soft" id="xTeam" type="button" style="width:100%;margin-top:10px" hidden>Tabella atleti (CSV)</button>
 </div>
 <div class="card" id="zTeam" hidden>
   <div class="lbl">Tutte le fasce</div>
@@ -1088,7 +1174,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 </div>
 <button class="btn fill" id="save" type="button">Salva impostazioni</button>
 <p class="help" id="vwNote" hidden style="margin-top:16px">Chrome sta aprendo questo indirizzo come «Sito desktop», cioè rimpicciolito: PalmHR si ingrandisce da sola. Per toglierlo apri la pagina in Chrome, tocca il menu ⋮ e togli la spunta a «Sito desktop». Vale per tutte le app FUTSAFE.</p>
-<p class="about">PalmHR 1.18.1 · fino a 7 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
+<p class="about">PalmHR 1.19.0 · fino a 8 fasce insieme · funziona con qualsiasi fascia Bluetooth con servizio Frequenza cardiaca standard (0x180D): Polar H10/H9/H7, Verity Sense, OH1, Bryton Smart HRM, Garmin HRM-Dual/Pro, Wahoo TICKR, Coospo e altre. Usa Chrome su Android; per averla come app: menu › Installa app. I dati restano su questo telefono. TRIMP: Edwards (1993) e Banister (1991); calorie: Keytel et al. (2005); VO2max stimato: de Souza e Silva et al. (2018), Blanchard et al. (2018), Uth et al. (2004); FATmax e crossover: Maunder et al. (2018), Achten e Jeukendrup (2003), Brooks e Mercier (1994); glicogeno: van Loon et al. (2001), Areta e Hopkins (2018); temperatura muscolare: Saltin et al. (1968), González-Alonso et al. (2000), Mohr et al. (2004, 2012), Marshall et al. (2015); substrati: Swain e Leutholtz (1997), Rothschild et al. (2022), Gan et al. (2025): stime indicative. Carattere incluso: PalmHR Condensed, derivato da Saira Extra Condensed (SIL Open Font License 1.1).</p>
 </section>
 
 </main>
@@ -1116,8 +1202,7 @@ input[type=radio]:checked{border-color:var(--ink);background:var(--ink);box-shad
 .dgrid.many .dp.dp{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);gap:calc(var(--vmin)*.6);padding:12px 6px 4px}
 .dgrid.many .db{font-size:var(--dbf)}
 .dgrid.many .dzs,.dgrid.many .dm{display:none}
-.dgrid.many .dz{font-size:clamp(15px,calc(var(--vmin)*3.6),26px)}
-.dgrid.many .dh{font-size:clamp(15px,calc(var(--vmin)*3.6),26px)}
+.dgrid.many .dz,.dgrid.many .dh{font-size:var(--dfs,18px)}
 .dp .dsig{display:inline-flex;margin-left:6px}
 .dp .dzs{width:min(92%,620px);height:28px;margin:4px 0}
 .dp .dzs .zsb{top:8px;height:12px}
@@ -1371,8 +1456,8 @@ dialog .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margi
 <script id="logic">
 /* ===== Logica pura: zone, parsing Bluetooth, sessione, statistiche, carico, HRV, CSV (testabile senza DOM) ===== */
 const ZONES = 5, MIN_BPM = 25, MAX_BPM = 250;
-/* Fino a 7 fasce in contemporanea, dalla A alla G. */
-const CH = 7, CHS = [0, 1, 2, 3, 4, 5, 6], LET = 'ABCDEFG';
+/* Fino a 8 fasce in contemporanea, dalla A alla H. */
+const CH = 8, CHS = [0, 1, 2, 3, 4, 5, 6, 7], LET = 'ABCDEFGH';
 const chFill = v => CHS.map(() => typeof v === 'function' ? v() : v);
 
 /* FCmax dall'età. Tanaka et al. (2001) è la predefinita: vale per uomini e donne, allenati e no, ed è la meno lontana dal vero anche sotto i
@@ -1919,6 +2004,69 @@ function samplesCsv(s, profs) {
     let a = '', b = '';
     for (let k = 0; k < cs.length; k++) { const v = hrs[k][i], z = zoneOf(v, lbs[k]); a += (validBpm(v) ? v : '') + ';'; b += (z < 0 ? '' : z) + ';'; }
     out.push(Math.round(t / 1000) + ';' + fmtDateTime(s.wall[i]) + ';' + a + b + (lap + 1) + (mc ? ';' + mc.row(i) : ''));
+  }
+  return out.join('\n') + '\n';
+}
+/* Nomi corti che restano distinguibili: il primo nome; se due atleti diversi lo hanno uguale, anche l'iniziale dell'ultima parola,
+   o quante lettere servono. Lo stesso atleta su due fasce resta uguale: le distingue la lettera. */
+function uniqNames(full) {
+  const cut = w => w.length > 12 ? w.slice(0, 11) + '…' : w, all = [...new Set(full.map(n => String(n || '').trim()))], P = {}, out = {};
+  for (const n of all) { const w = n.split(/\s+/); P[n] = [w[0], w.length > 1 ? w[w.length - 1] : '']; }
+  const low = (n, k) => P[n][1].slice(0, k).toLowerCase();
+  for (const n of all) {
+    const [a, b] = P[n], twin = all.filter(m => m !== n && P[m][0].toLowerCase() === a.toLowerCase());
+    let k = 1;
+    if (twin.length && b) { while (k < b.length && twin.some(m => low(m, k) === low(n, k))) k++; out[n] = cut(a) + ' ' + b.slice(0, k) + (k < b.length ? '.' : ''); }
+    else out[n] = cut(a);
+  }
+  return full.map(n => out[String(n || '').trim()]);
+}
+/* Mappa delle zone tra i campioni i0 e i1: una colonna ogni w secondi, allineata ai multipli di w così scorrendo non cambia, con la zona in cui si è
+   stati più a lungo (a parità la più alta); -1 = nessun dato. Restituisce [[primo campione, ultimo, zona], …] unendo le colonne uguali. */
+function zoneBins(val, lb, i0, i1, w) {
+  const out = [], c = [0, 0, 0, 0, 0, 0];
+  for (let a = i0; a <= i1;) {
+    const e = Math.min(i1, (Math.floor(a / w) + 1) * w - 1);
+    c.fill(0);
+    for (let i = a; i <= e; i++) { const z = zoneOf(val(i), lb); if (z >= 0) c[z]++; }
+    let best = -1;
+    for (let z = 0; z < 6; z++) if (c[z] && (best < 0 || c[z] >= c[best])) best = z;
+    const l = out[out.length - 1];
+    if (l && l[2] === best) l[1] = e; else out.push([a, e, best]);
+    a = e + 1;
+  }
+  return out;
+}
+/* Avvisi sulla FC, un passo al secondo: sopra = da almeno 3 s oltre la soglia alta (finisce 1 punto sotto), giu = da almeno 3 s sotto quella di recupero
+   (finisce 2 punti sopra). Soglie in % della FCmax, 0 = spenta; senza dato gli avvisi si spengono dopo 5 s. */
+function alertStep(st, pct, hi, lo) {
+  if (!(pct > 0)) { st.nd = (st.nd || 0) + 1; st.nu = st.nl = 0; if (st.nd >= 5) st.up = st.dn = false; return st; }
+  st.nd = 0;
+  if (!hi) { st.up = false; st.nu = 0; }
+  else if (st.up) { if (pct < hi - 1) { st.up = false; st.nu = 0; } }
+  else { st.nu = pct >= hi ? (st.nu || 0) + 1 : 0; if (st.nu >= 3) st.up = true; }
+  if (!lo) { st.dn = false; st.nl = 0; }
+  else if (st.dn) { if (pct > lo + 2) { st.dn = false; st.nl = 0; } }
+  else { st.nl = pct <= lo ? (st.nl || 0) + 1 : 0; if (st.nl >= 3) st.dn = true; }
+  return st;
+}
+/* Misure di un atleta per il confronto di gruppo e la tabella: una riga per fascia. */
+function athMeasures(s, c, p) {
+  const st = chStats(s, c, lowerBounds(p)), arr = s.hr[c], ok = st.validMs > 0, pc = v => v > 0 && p.hrMax > 0 ? 100 * v / p.hrMax : null;
+  const p1 = peakAvg(arr, 60), p5 = peakAvg(arr, 300), r60 = ok ? recoveries(s, c, p).filter(r => r.hrr60 != null) : [];
+  return {st, ok, avg: ok ? st.avg : null, max: ok ? st.max : null, min: ok ? st.min : null, avgP: ok ? pc(st.avg) : null, maxP: ok ? pc(st.max) : null, p1: p1 > 0 ? p1 : null, p1P: pc(p1), p5: p5 > 0 ? p5 : null, p5P: pc(p5),
+    ms90: ok ? timeAtLeast(s, c, 0.9 * p.hrMax) : null, ms45: ok ? st.zoneMs[4] + st.zoneMs[5] : null, edw: ok ? trimpEdwards(st.zoneMs) : null, stg: ok ? trimpStagno(s, c, p) : null, ban: ok ? trimpBanister(s, c, p) : null,
+    hrr60: r60.length ? r60.reduce((t, r) => t + r.hrr60, 0) / r60.length : null, nrec: r60.length};
+}
+/* Tabella della squadra: una riga per fascia con dati, separatore ';' e virgola decimale per Excel in italiano. */
+function teamCsv(s, profs) {
+  const q = v => { const t = String(v == null ? '' : v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }, n = (v, d) => v == null || !isFinite(v) ? '' : dec(v, d), min = ms => n(ms == null ? null : ms / 60000, 2);
+  const out = ['fascia;atleta;dispositivo;allenamento;inizio;durata_min;dati_validi_%;fc_media;fc_max;fc_min;media_%fcmax;max_%fcmax;picco_1min;picco_1min_%fcmax;picco_5min;picco_5min_%fcmax;min_sotto_z1;min_z1;min_z2;min_z3;min_z4;min_z5;min_oltre_90%fcmax;trimp_edwards;trimp_stagno;trimp_banister;rpe;srpe;hrr60_medio;recuperi_60s;fcmax_usata;fc_riposo_usata'];
+  for (const c of CHS) {
+    if (!s.hr[c].some(validBpm)) continue;
+    const p = profs[c] || profs[0], m = athMeasures(s, c, p), z = m.st.zoneMs, rpe = s.rpe ? s.rpe[c] : null;
+    out.push([LET[c], q(p.athlete), q((s.names[c] || '').replace(/^Demo · /, '')), q(s.type), fmtDateTime(s.startWall), min(s.activeMs), n(m.st.totalMs ? 100 * m.st.validMs / m.st.totalMs : null, 1), m.avg, m.max, m.min, n(m.avgP, 1), n(m.maxP, 1),
+      m.p1 ?? '', n(m.p1P, 1), m.p5 ?? '', n(m.p5P, 1), ...[0, 1, 2, 3, 4, 5].map(k => min(z[k])), min(m.ms90), n(m.edw, 1), n(m.stg, 1), n(m.ban, 1), rpe ?? '', rpe != null ? n(srpeLoad(rpe, s.activeMs), 0) : '', n(m.hrr60, 1), m.nrec, p.hrMax, p.hrRest].join(';'));
   }
   return out.join('\n') + '\n';
 }
@@ -2690,7 +2838,7 @@ function sesRestore(o) {
 function sesPack(s) { return Object.assign({}, s, {hr: s.hr.map((x, c) => s.has[c] || s.rr[c].length ? x : [])}); }
 /* ===== Salvataggio compatto della sessione in corso =====
    Ogni 30 secondi la sessione si riscrive intera nella memoria del browser, che tiene circa 5 milioni di caratteri. Le colonne di numeri interi
-   diventano byte in base64: stessi valori, un terzo dello spazio e meno lavoro. Con 7 fasce e il movimento lo spazio basta per una giornata.
+   diventano byte in base64: stessi valori, un terzo dello spazio e meno lavoro. Con 8 fasce lo spazio basta per circa 10 ore, 6 con il movimento su tutte.
    Una colonna diventa {n, c, x} se quasi tutti i valori sono uguali a c, {n, lo, b} o {n, lo, w, x} con uno o due byte per valore; x = eccezioni
    [indice, valore, …]. Se qualcosa non è un intero resta com'è. */
 function numPack(a) {
@@ -3825,11 +3973,12 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 const PMD = 'fb005c80-02e7-f387-1cad-8acd2d8df0c8';   // Polar Measurement Data (accelerometro, ECG, PPG…)
 const HR = 'heart_rate', HRM = 'heart_rate_measurement', BAT = 'battery_service', BATL = 'battery_level';
 const ZC = ['#4C4C47', '#A9A69C', '#338CED', '#00A888', '#F2A600', '#EB4B4C'];
-const SC = ['#9887EF', '#E76624', '#00A888', '#D28E05', '#E24D8B', '#338CED', '#0AAC23'];   // fasce A–G: ordine verificato per la visione dei colori sul fondo scuro
+const SC = ['#9887EF', '#E76624', '#00A888', '#D28E05', '#E24D8B', '#338CED', '#0AAC23', '#A148B4'];   // fasce A–H: ordine verificato per la visione dei colori sul fondo scuro
 const C = {bg: '#000000', s1: '#000000', s2: '#181816', grid: '#262623', axis: '#5A5952', ink: '#F3F0E8', ink2: '#B7B4AA', ink3: '#8D8A81', on: '#000000', good: '#0AAC23', warn: '#FBB315', crit: '#E5484A', rec: '#EB4B4C'};
 const L = i => LET[i];
 const sg = (v, d) => signed(v, d).replace('-', '−');   // segno meno tipografico, solo per l'interfaccia
 const STALE = 3000;
+const AL_HI = [0, 80, 85, 88, 90, 92, 95, 98], AL_LO = [0, 50, 55, 60, 65, 70, 75, 80];      // soglie degli avvisi, % FCmax
 const WINS = [60, 300, 600, 1800, 0];
 const K = {cfg: 'dualhr.cfg.v1', ses: 'dualhr.session.v1', dev: 'dualhr.devices.v1', mem: 'palmhr.mem.v1', run: 'palmhr.run.v1', gone: 'palmhr.gone.v1'};   // chiavi del nome precedente (DualHR): così i dati già salvati restano
 const ICON_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -3912,6 +4061,10 @@ function loadCfg() {
   out.win = Number(out.win);
   if (!(Number.isInteger(out.win) && out.win >= 0 && out.win < WINS.length)) out.win = 1;
   out.view = out.view === 'tach' ? 'tach' : 'num';
+  out.lm = out.lm === 'map' ? 'map' : 'line'; out.yp = out.yp === true;      // con più atleti: linee o mappa delle zone, bpm o % FCmax
+  out.rk = typeof out.rk === 'string' ? out.rk.slice(0, 8) : 'edw';
+  const al = c.al && typeof c.al === 'object' ? c.al : {}, hi = AL_HI.includes(al.hi) ? al.hi : 0, lo = AL_LO.includes(al.lo) ? al.lo : 0;
+  out.al = {hi, lo: hi && lo >= hi ? 0 : lo, snd: al.snd === true};
   out.dial = typeof out.dial === 'string' ? out.dial.slice(0, 20) : 'sport';      // gli stili si controllano in setStyle
   out.same = out.same !== false; out.awake = out.awake !== false; out.all = out.all === true; out.bg = out.bg !== false;
   return out;
@@ -3989,14 +4142,14 @@ function btIssue() {
   return '';
 }
 function setSt(i, st) { sensors[i].state = st; renderCard(i); renderLegend(); renderDemoUi(); renderLayout(); memShow(); if (tab === 'lab') renderLab(); }
-/* Fasce da mostrare: collegate ora, oppure con dati nella sessione. Con una sola fascia l'app mostra solo quella. */
+/* Fasce da mostrare: collegate ora, oppure con dati nella sessione. Con una sola fascia l'app mostra solo quella; quelle ancora libere sono nelle caselle. */
 function activeChs() { return CHS.filter(i => sensors[i].wanted || (ses.state !== 'idle' && ses.has[i])); }
 const soloCh = () => { const a = activeChs(); return a.length === 1 ? a[0] : -1; };
-const shownChs = () => { const a = activeChs(); return a.length ? a : [0, 1]; };
+const shownChs = () => { const a = activeChs(); return a.length ? a : [0]; };
 function renderLayout() {
-  const act = activeChs(), solo = act.length === 1 ? act[0] : -1, shown = act.length ? act : [0, 1], many = shown.length > 2;
+  const act = activeChs(), solo = act.length === 1 ? act[0] : -1, many = act.length > 2;
   for (const i of CHS) {
-    const on = shown.includes(i);
+    const on = act.includes(i);
     $('sc' + i).hidden = !on;
     $('sc' + i).classList.toggle('big', solo === i);
     $('dr' + i).hidden = !on;
@@ -4005,20 +4158,19 @@ function renderLayout() {
     $('ql' + i).textContent = rowName(i, solo);
     $('dl' + i).textContent = rowName(i, solo);
   }
-  shown.forEach((i, k) => { for (const pre of ['sc', 'xp']) { const l = $(pre + i).classList; l.toggle('c1', k % 2 === 1); l.toggle('r0', k < 2); l.toggle('first', k === 0); } });
+  act.forEach((i, k) => { for (const pre of ['sc', 'xp']) { const l = $(pre + i).classList; l.toggle('c1', k % 2 === 1); l.toggle('r0', k < 2); l.toggle('first', k === 0); } });
   $('sensors').classList.toggle('solo', solo >= 0);
-  $('sensors').classList.toggle('many', many);
+  $('sensors').classList.toggle('many', many); $('sensors').classList.toggle('lots', act.length > 5);
+  $('cc-ses').classList.toggle('run', sesActive(ses)); $('cc-ses').classList.toggle('tight', many && sesActive(ses));
   $('sensors').classList.toggle('tach', tachOn());
   $('disp').classList.toggle('tach', tachOn());
   $('lmini').hidden = solo < 0 || !tachOn();
   if (solo >= 0) { $('tc' + solo).parentNode.after($('lmini')); const mt = sideMissText(zones(solo)); $('lvAdd').hidden = !mt; $('lvAdd').textContent = mt; }
   const on = CHS.filter(i => sensors[i].state === 'streaming').length;
   $('vN').textContent = !act.length ? 'Nessuna fascia collegata' : on + (on === 1 ? ' fascia attiva' : ' fasce attive') + (on < act.length ? ' su ' + act.length : '');
-  renderLiveKey(shown, many);
-  // una fascia in più: con la demo una simulata, altrimenti la ricerca di Chrome
-  const free = CHS.find(i => !shown.includes(i)), allOn = shown.every(i => sensors[i].wanted);
-  $('addSens').hidden = free == null || !allOn || (!!demo && !shown.every(i => sensors[i].demo));
-  $('addSens').textContent = demo ? '+ Aggiungi una fascia simulata' : shown.length === 1 ? '+ Collega la seconda fascia' : '+ Collega un’altra fascia (fino a 7)';
+  $('cc-dist').hidden = !act.length;
+  renderLiveKey(shownChs());
+  renderSlots(act);
   if (solo >= 0) gCh = solo;
   else if (act.length && !act.includes(gCh)) gCh = act[0];
   $('gch').hidden = act.length < 2 || gSec === 'cmp';
@@ -4034,11 +4186,115 @@ function renderLayout() {
   renderAssign();
   $('cc-sig').hidden = !sigRows().length;
 }
+/* Caselle libere. Prima dell'avvio ci sono tutte: una fascia collegata diventa una scheda, le altre restano qui sotto. Quando la sessione parte
+   spariscono; «+ Aggiungi una fascia» le riapre per chi arriva dopo. */
+let slOpen = false, reAll = false;
+const knownDev = i => { const sv = lastSaved(i); return (sv && permitted.find(d => d.id === sv.id && usedBy(i, d.id) < 0)) || null; };
+function renderSlots(act) {
+  const free = CHS.filter(i => !act.includes(i)), can = free.length > 0 && !(demo && !act.every(i => sensors[i].demo)), idle = ses.state === 'idle';
+  if (idle || !can) slOpen = false;
+  const open = can && (idle || slOpen);
+  $('slots').hidden = !open;
+  $('addSens').hidden = !can || idle || open;
+  $('addSens').textContent = demo ? '+ Aggiungi una fascia simulata' : '+ Aggiungi una fascia';
+  $('alBtn').hidden = !sensors.some(x => x.wanted);
+  if (($('alBtn').parentNode === $('slT')) !== open) (open ? $('slT') : $('srow')).append($('alBtn'));      // con le caselle aperte sta nella loro intestazione
+  $('srow').hidden = open || ($('addSens').hidden && $('alBtn').hidden);
+  if (!open) return;
+  const team = cardTeam(), sel = j => sesActive(ses) && Array.isArray(ses.ath) ? ses.ath[j] : cfg.sel[j], seen = new Set(team ? act.map(sel) : []), mini = act.length > 0 && innerWidth < 640;
+  const short = mini && team ? uniqNames(CHS.map(j => (athById(sel(j)) || {}).athlete || '')) : null;      // con qualche fascia già collegata bastano caselle piccole: il pulsante di avvio resta vicino
+  $('slG').classList.toggle('mini', mini);
+  put($('slG'), free.map(i => {
+    const id = sel(i), a = team && !seen.has(id) ? athById(id) : null, dv = demo ? null : lastSaved(i);   // un atleta già su un'altra fascia non si ripete: ne verrà scelto uno libero
+    if (a) seen.add(id);
+    const sub = demo ? 'Simulata' : (dv && dv.name) || 'Libera', nm = a ? (short ? short[i] : a.athlete) : mini ? sub : 'Fascia ' + L(i);
+    return `<button type="button" class="slot" data-ch="${i}" aria-label="Collega la fascia ${L(i)}${a ? ', ' + esc(a.athlete) : ''}"><b class="lk" style="background:${SC[i]}">${L(i)}</b><span><b>${esc(nm)}</b><small>${esc(sub)}</small></span></button>`;
+  }).join(''));
+  put($('slH'), !idle ? 'Aggiungi una fascia' : act.length ? 'Libere <small>spariscono all’avvio</small>' : 'Collega le fasce');
+  $('slN').textContent = act.length ? '' : 'Tocca una casella per cercare la fascia. Quando avvii la sessione, le caselle vuote spariscono.';
+  $('slN').hidden = act.length > 0;
+  const kn = demo ? 0 : free.filter(knownDev).length;
+  $('slAll').hidden = !reAll && kn < 2;
+  $('slAll').disabled = reAll;
+  $('slAll').textContent = reAll ? 'Collego…' : 'Ricollega tutte (' + kn + ')';
+}
+/* ---- avvisi sulla FC ----
+   Due soglie in % della FCmax di ogni atleta, spente finché non si scelgono: sopra quella alta la scheda si segna in rosso, sotto quella di recupero in
+   verde, con il conto di quanti hanno recuperato: serve a decidere quando far ripartire il gruppo. Suono e vibrazione solo mentre si registra. */
+const alSt = CHS.map(() => ({}));
+let alCtx = null, alAll = false, alLast = 0;
+const alOn = () => cfg.al.hi > 0 || cfg.al.lo > 0;
+function alTick() {
+  if (!alOn()) return;
+  let up = false;
+  for (const i of CHS) {
+    const s = alSt[i], was = s.up, v = sensors[i].wanted ? current(i) : 0;
+    alertStep(s, v > 0 ? 100 * v / cardAth(i).hrMax : 0, cfg.al.hi, cfg.al.lo);
+    if (s.up && !was) up = true;
+  }
+  const on = CHS.filter(i => sensors[i].wanted && current(i) > 0), all = cfg.al.lo > 0 && on.length > 0 && on.every(i => alSt[i].dn);
+  if (cfg.al.snd && ses.state === 'rec') {
+    if (all && !alAll) alBeep([523, 659, 784]);
+    else if (up && Date.now() - alLast > 5000) { alLast = Date.now(); alBeep([988, 740]); }
+  }
+  alAll = all;
+}
+function alBeep(notes) {
+  try { if (!alCtx) alCtx = new (window.AudioContext || window.webkitAudioContext)(); if (alCtx.state === 'suspended') alCtx.resume(); } catch (e) { alCtx = null; }
+  beep(notes, alCtx);
+}
+/* Riga di sintesi sotto le schede: chi è sopra, quanti hanno recuperato. */
+function alText() {
+  const on = CHS.filter(i => sensors[i].wanted && current(i) > 0), who = i => cardTeam() ? shortAth(i) : 'fascia ' + L(i), out = [], one = on.length === 1 || !cardTeam();
+  if (cfg.al.hi) { const u = on.filter(i => alSt[i].up); out.push(['crit', u.length ? (one ? 'Sopra il ' + cfg.al.hi + '%' : 'Sopra il ' + cfg.al.hi + '%: ' + (u.length > 3 ? u.length + ' su ' + on.length : u.map(who).join(', '))) : 'Nessuno sopra il ' + cfg.al.hi + '%', u.length > 0]); }
+  if (cfg.al.lo) { const d = on.filter(i => alSt[i].dn); out.push(['good', one ? (d.length ? 'Recuperato, sotto il ' + cfg.al.lo + '%' : 'Non ancora sotto il ' + cfg.al.lo + '%') : 'Sotto il ' + cfg.al.lo + '%: ' + (d.length === on.length && on.length ? 'tutti' : d.length + ' su ' + on.length), d.length > 0]); }
+  return on.length ? out : [];
+}
+function renderAlerts() {
+  const t = alOn() ? alText() : [];
+  $('alS').hidden = !t.length;
+  put($('alS'), t.map(([c, x, on]) => `<span style="color:${on ? 'var(--ink)' : 'var(--ink3)'}"><i class="dot" style="background:${on ? 'var(--' + c + ')' : 'var(--rule)'}"></i>${esc(x)}</span>`).join(''));
+}
+function askAlerts() {
+  const sel = (id, list, cur) => `<select id="${id}">` + list.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${v ? v + '% della FCmax' : 'Spento'}</option>`).join('') + '</select>';
+  dialog('Avvisi sulla FC', '', [{t: 'Annulla'}, {t: 'Salva', main: true, f: () => {
+    const hi = +$('alHi').value, lo = +$('alLo').value;
+    if (hi && lo >= hi) { info('Soglie da rivedere', 'La soglia di recupero deve stare sotto quella alta.'); return; }
+    cfg.al = {hi, lo, snd: $('alSnd').checked}; store.set(K.cfg, cfg);
+    for (const i of CHS) alSt[i] = {};
+    alAll = false;
+    if (cfg.al.snd && alOn()) alBeep([659]);
+    CHS.forEach(renderCard); renderAlerts(); renderDisplay();
+  }}]);
+  const box = document.createElement('div');
+  box.innerHTML = '<label class="dlgf"><span>Segnala chi va sopra</span>' + sel('alHi', AL_HI, cfg.al.hi) + '</label><label class="dlgf"><span>Segnala chi ha recuperato, sotto</span>' + sel('alLo', AL_LO, cfg.al.lo) + '</label><label class="tgl" style="margin-top:8px"><div><b>Suono e vibrazione</b><small>Mentre registri: due note quando un atleta passa la soglia alta, tre quando tutti hanno recuperato.</small></div><input type="checkbox" class="sw" id="alSnd"' + (cfg.al.snd ? ' checked' : '') + '></label><p class="note">Le soglie valgono sulla FCmax di ogni atleta. L’avviso parte dopo 3 secondi di fila oltre la soglia.</p>';
+  $('dlgM').appendChild(box);
+}
+/* Ricollega una dopo l'altra le fasce già usate nelle caselle libere: Android apre un collegamento per volta. */
+async function reconnectAll() {
+  if (reAll) return;
+  reAll = true;
+  try {
+    for (const i of CHS) {
+      const dev = sensors[i].wanted ? null : knownDev(i), s = sensors[i];
+      if (!dev) continue;
+      attach(i, dev);
+      for (let t = 0; t < 40 && s.wanted && s.state === 'connecting' && !s.tries; t++) await wait(250);
+    }
+  } finally { reAll = false; renderLayout(); }
+}
+/* Nomi corti degli atleti mostrati, distinguibili anche quando il primo nome è lo stesso. */
+let nmKey = '', nmMap = {};
+function shortAth(i) {
+  const act = activeChs(), full = act.map(k => zones(k).athlete || ''), key = act.join() + '|' + full.join('|');
+  if (key !== nmKey) { nmKey = key; nmMap = {}; uniqNames(full).forEach((n, k) => { nmMap[act[k]] = n; }); }
+  return i in nmMap ? nmMap[i] : uniqNames([zones(i).athlete || ''])[0];
+}
 /* Nome breve di una fascia nei dati della sessione: con atleti diversi il nome dell'atleta, altrimenti il dispositivo. */
 function rowName(i, solo) {
   if (sesSame()) return solo === i ? shortName(i) : L(i);
-  const n = zones(i).athlete || '';
-  return L(i) + (n ? ' · ' + n.split(' ')[0].slice(0, 12) : '');
+  const n = shortAth(i);
+  return L(i) + (n ? ' · ' + n : '');
 }
 /* Schede delle fasce: atleti diversi per la sessione in corso o, da ferma e a sessione terminata, per la prossima. */
 const cardTeam = () => !(sesActive(ses) ? sesSame() : cfg.same);
@@ -4047,10 +4303,23 @@ function cardAth(i) {
   if (sesActive(ses)) return zones(i);
   return athById(cfg.sel[cfg.same ? 0 : i]) || cfg.athletes[0];
 }
-function renderLiveKey(shown, many) {
-  const el = $('keyLive');
-  el.hidden = !many;
-  if (many) el.innerHTML = shown.map(i => `<span><i class="dot" style="background:${SC[i]}"></i>${esc(rowName(i, -1))}</span>`).join('');
+/* Legenda con i nomi, su più righe se serve. Toccandone uno la sua linea resta in evidenza e le altre si attenuano, in tutti i grafici. */
+let hiCh = -1;
+const hiOf = chs => chs.length > 2 && chs.includes(hiCh) ? hiCh : -1, hiCol = (ch, hi) => hi >= 0 && ch !== hi ? rgba(SC[ch], .24) : SC[ch];
+const hiLast = (chs, hi) => chs.slice().reverse().sort((a, b) => (a === hi) - (b === hi));      // ordine di disegno: quella in evidenza sopra tutte
+const chTag = i => sesSame() ? chLabel(i) : rowName(i, -1);
+const pctOn = chs => cfg.yp && !sesSame() && chs.length > 1, mapOn = chs => cfg.lm === 'map' && chs.length > 1;
+const segSet = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+function renderLiveKey(chs) {
+  const team = !sesSame(), more = chs.length > 1, hi = hiOf(chs), map = mapOn(chs);
+  const h = chs.map(i => `<button type="button" data-ch="${i}" aria-pressed="${i === hi}"><i class="dot" style="background:${SC[i]}"></i>${esc(chTag(i))}<b data-v="${i}"></b></button>`).join('');
+  for (const id of ['keyLive', 'kc-peak2', 'kc-trimp2', 'kc-hist2']) { const el = $(id); el.hidden = chs.length < 3 || (map && id === 'keyLive'); el.classList.toggle('on', hi >= 0); if (!el.hidden) put(el, h); }
+  $('keyLiveZ').hidden = !map;
+  $('lOpt').hidden = !more; $('lySeg').hidden = !team || map; $('pOpt').hidden = !more || !team;
+  segSet('lmSeg', cfg.lm); segSet('lySeg', cfg.yp ? 'pct' : 'bpm'); segSet('pySeg', cfg.yp ? 'pct' : 'bpm');
+  $('cc-dist').classList.toggle('team', team && more);
+  $('cc-rank').hidden = !team || !more;
+  if (map) for (const i of CHS) $('lgw' + i).hidden = true;
 }
 function rememberDevice(i, dev) {
   const saved0 = store.get(K.dev, []), saved = Array.isArray(saved0) ? saved0 : [];
@@ -4076,8 +4345,7 @@ async function onSensorButton(i) {
     dialog('Bluetooth non disponibile', issue, [{t: 'Chiudi'}, {t: 'Prova la demo', f: startDemo, main: true}]);
     return;
   }
-  const saved = lastSaved(i);
-  const known = saved && permitted.find(d => d.id === saved.id && usedBy(i, d.id) < 0);
+  const known = knownDev(i);
   if (known) {
     dialog('Fascia ' + L(i), 'Vuoi ricollegare l’ultima usata in questa posizione?', [
       {t: 'Cerca un’altra', f: () => choose(i)},
@@ -4107,6 +4375,7 @@ function attach(i, dev) {
   s.onDisc = () => onDisconnected(i, dev);
   dev.addEventListener('gattserverdisconnected', s.onDisc);
   rememberDevice(i, dev);
+  slOpen = false;
   wantOn(i); ensureSel(i); watchAdv(i, dev);
   if (sesActive(ses)) ses.names[i] = s.name;
   openGatt(i);
@@ -4199,10 +4468,25 @@ function onDisconnected(i, dev) {
   pmdLost(i); memLost(i);
   if (s.wanted) scheduleReconnect(i); else setSt(i, 'idle');
 }
+/* Collegamenti Bluetooth del telefono. Nel codice di Android il massimo è 7 fino alla versione 14 (GATT_MAX_PHY_CHANNEL); dalla 15 lo decide il
+   produttore, tra 8 e 16. Contano tutti i dispositivi a basso consumo, anche quelli delle altre app. Chrome non dice perché un collegamento fallisce:
+   se una fascia nuova non si aggancia mentre almeno altre cinque lo sono, si avvisa che può essere quello. */
+let andV = 0;
+if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['platformVersion']).then(v => { if (/android/i.test(v.platform || navigator.userAgentData.platform || '')) andV = parseInt(v.platformVersion, 10) || 0; }).catch(() => {});
+const btOthers = i => CHS.filter(j => j !== i && sensors[j].device && sensors[j].device.gatt && sensors[j].device.gatt.connected).length;
+function btFull(i) {
+  const n = btOthers(i);
+  if (n < 5 || sensors[i].rx || $('dlg').open) return;
+  dialog('La fascia ' + L(i) + ' non si collega', 'Con ' + n + ' fasce già collegate il telefono potrebbe aver finito i posti. '
+    + (andV >= 15 ? 'Con Android ' + andV + ' ne ha almeno 8 in tutto' : andV ? 'Con Android ' + andV + ' ne ha 7 in tutto: per 8 fasce insieme serve Android 15 o più recente' : 'Ne ha 7 in tutto fino ad Android 14, almeno 8 da Android 15')
+    + '. Contano anche orologi e altri dispositivi Bluetooth a basso consumo: scollega quelli che non servono. Se invece la fascia è asciutta o lontana, inumidiscila e avvicinala: PalmHR continua a riprovare.',
+    [{t: 'Togli la fascia ' + L(i), f: () => { if (sensors[i].wanted && sensors[i].state !== 'streaming') disconnect(i); }}, {t: 'Continua a provare', main: true}]);
+}
 function scheduleReconnect(i) {
   const s = sensors[i];
   if (!s.wanted || !s.device) { setSt(i, 'idle'); return; }
   s.tries++;
+  if (s.tries === 3) btFull(i);
   setSt(i, 'reconnecting');
   clearTimeout(s.rt);
   s.rtAt = Date.now() + (s.tries <= 3 ? 1500 : 5000);
@@ -5521,8 +5805,8 @@ function demoTarget(t) {
   if (m < 28) return 152 - (m - 24) / 4 * 47;         // defaticamento
   return 105;
 }
-const DEMO_DEV = ['Polar H10', 'Bryton HRM', 'Garmin HRM-Pro', 'Wahoo TICKR', 'Coospo H808S', 'Polar Verity Sense', 'Garmin HRM-Dual'];
-const DEMO_LOSS = [0, 0, 0.02, 0.12, 0.04, 0.3, 0.06];   // pacchetti persi: fasce più o meno lontane dal telefono
+const DEMO_DEV = ['Polar H10', 'Bryton HRM', 'Garmin HRM-Pro', 'Wahoo TICKR', 'Coospo H808S', 'Polar Verity Sense', 'Garmin HRM-Dual', 'Magene H64'];
+const DEMO_LOSS = [0, 0, 0.02, 0.12, 0.04, 0.3, 0.06, 0.03];   // pacchetti persi: fasce più o meno lontane dal telefono
 function startDemo() {
   if (demo) return;
   for (const i of CHS) if (sensors[i].wanted) disconnect(i);
@@ -5533,8 +5817,8 @@ function startDemo() {
 /* A e B: lo stesso cuore (confronto tra dispositivi); dalla C in poi un atleta diverso, con ritmo e intensità propri. */
 function addDemoSensor(i) {
   if (!demo || sensors[i].wanted) return;
-  Object.assign(sensors[i], {demo: true, wanted: true, name: 'Demo · ' + DEMO_DEV[i], battery: [87, 64, 92, 55, 78, 71, 83][i], error: '', tries: 0, rr: false, rrBuf: [], contact: -1});
-  demo.hearts[i] = i < 2 ? null : {hr: 88 + 3 * i, beat: {t: 0, e: 0}, lag: 30 * (i - 1), gain: 0.86 + 0.05 * (i - 2), base: 4 * (i - 4)};
+  Object.assign(sensors[i], {demo: true, wanted: true, name: 'Demo · ' + DEMO_DEV[i], battery: [87, 64, 92, 55, 78, 71, 83, 96][i], error: '', tries: 0, rr: false, rrBuf: [], contact: -1});
+  demo.hearts[i] = i < 2 ? null : {hr: 88 + 3 * i, beat: {t: 0, e: 0}, lag: 30 * (i - 1), gain: i < 7 ? 0.86 + 0.05 * (i - 2) : 0.8, base: i < 7 ? 4 * (i - 4) : -4};
   wantOn(i); ensureSel(i);
   if (sesActive(ses)) ses.names[i] = sensors[i].name;
   pmdDemoOn(i);
@@ -6007,7 +6291,7 @@ function tick() {
   const now = performance.now();
   for (const c of CHS) live.hr[c].push(current(c, now));
   if (live.hr[0].length > 1800) for (const c of CHS) live.hr[c].shift();
-  flush();
+  flush(); alTick();
   for (const c of CHS) if (mvQ[c].length) mvTake(c);
   warmTick(); pmdWatch(now); hrvKeep();
   for (const s of sensors) {                            // batteria: rilettura ogni 5 minuti
@@ -6031,6 +6315,7 @@ function startIfReady(force) {
       return;
     }
   }
+  slOpen = aOpen = false;
   sesStart(ses, Date.now());
   sensors.forEach((s, i) => { if (s.wanted) ses.names[i] = s.name; });
   ses.ath = cfg.sel.slice(); ses.same = cfg.same; ses.type = cfg.type;
@@ -6291,7 +6576,7 @@ function buildSensors() {
 function renderCard(i) {
   const s = sensors[i], z = zones(i), v = current(i);
   const saved = lastSaved(i);
-  const dev = s.wanted ? s.name : ses.state !== 'idle' && ses.names[i] ? ses.names[i] : (saved && saved.name ? 'Ultima: ' + saved.name : i === 0 ? 'es. Polar' : i === 1 ? 'es. Bryton' : 'Fascia ' + L(i));
+  const dev = s.wanted ? s.name : ses.state !== 'idle' && ses.names[i] ? ses.names[i] : (saved && saved.name ? 'Ultima: ' + saved.name : 'Fascia ' + L(i));
   // titolo: con atleti diversi il nome dell'atleta e sotto la fascia, altrimenti la fascia e sotto la batteria
   const team = cardTeam(), hd = $('hd' + i), nm = $('nm' + i), bat = s.wanted && s.battery >= 0 ? `<span style="color:${s.battery <= 15 ? 'var(--warn)' : 'inherit'}">batteria ${s.battery}%</span>` : '';
   hd.textContent = team ? (cardAth(i) || {}).athlete || 'Atleta' : dev;
@@ -6324,10 +6609,12 @@ function renderCard(i) {
   switch (s.state) {
     case 'connecting': text = 'Connessione…'; color = C.warn; label = 'Annulla'; break;
     case 'setup': text = isPolar(s) && performance.now() - s.setAt > 4000 ? 'Se Android chiede di associare la fascia, accetta' : 'Connesso, in attesa dei dati…'; color = C.warn; label = 'Disconnetti'; break;
-    case 'reconnecting': text = 'Segnale perso, riconnessione…'; color = C.warn; label = 'Disconnetti'; break;
+    case 'reconnecting': text = s.rx ? 'Segnale perso, riconnessione…' : 'Non risponde, riprovo…'; color = C.warn; label = 'Disconnetti'; break;
     case 'streaming':
       if (stale(i)) { text = 'Nessun dato ricevuto'; color = C.warn; }
       else if (s.contact === 0) { text = 'Contatto assente: inumidisci la fascia'; color = C.warn; }
+      else if (alOn() && alSt[i].up) { text = 'Sopra il ' + cfg.al.hi + '%'; color = C.crit; }
+      else if (alOn() && alSt[i].dn) { text = 'Sotto il ' + cfg.al.lo + '%'; color = C.good; }
       else { text = s.demo ? 'Simulato' : (s.rr ? 'Connesso · RR' : 'Connesso'); color = C.good; }
       label = s.demo ? 'Ferma demo' : 'Disconnetti';
       break;
@@ -6337,11 +6624,12 @@ function renderCard(i) {
   }
   if (s.demo && s.state === 'streaming' && !stale(i) && demo && CHS.filter(j => sensors[j].demo).length > 2) label = 'Rimuovi';
   $('st' + i).textContent = text;
+  for (const [k, on] of [['al-up', alSt[i].up], ['al-dn', alSt[i].dn]]) $('sc' + i).classList.toggle(k, alOn() && s.wanted && !!on);
   $('sd' + i).style.background = color;
   const act = $('act' + i);
   act.textContent = label;
   const connect = label === 'Connetti';
-  act.className = connect ? 'btn fill' : 'lnk';
+  act.className = connect && activeChs().length < 3 ? 'btn fill' : 'lnk';
   const eb = $('ecg' + i);                                    // solo fasce Polar con dati grezzi
   eb.hidden = !(s.state === 'streaming' && isPolar(s) && (s.pmd ? s.pmd.feat.length : s.pmdErr === 'perm' || s.pmdErr === 'pair'));
   eb.textContent = s.pmd && !hasEcg(s) ? 'Sensori' : 'ECG';
@@ -6368,7 +6656,7 @@ function shortName(i) {
   return w.length > 12 ? w.slice(0, 12) : w;
 }
 function renderLegend() { for (const i of CHS) $('lg' + i).textContent = sesSame() ? shortName(i) : rowName(i, -1); renderLayout(); }
-/* Fascia analizzata: pulsanti fino a 3 fasce, menu a tendina da 4 a 7. */
+/* Fascia analizzata: pulsanti fino a 3 fasce, menu a tendina da 4 a 8. */
 function chLabel(i) { const nm = sesSame() ? shortName(i) : zones(i).athlete || ''; return nm && nm !== L(i) ? L(i) + ' · ' + nm : L(i); }
 function renderChSeg() {
   const act = activeChs(), sel = act.length > 3;
@@ -6452,10 +6740,17 @@ function renderSession() {
 }
 /* Riquadro «Atleta · Allenamento» della scheda Live. Durante la registrazione vale per la sessione in corso; prima dell'avvio
    e a sessione terminata vale per la prossima sessione, mentre quella terminata si corregge con «Modifica». */
-let aMap = [0];
+let aMap = [0], aOpen = false;
 function renderAssign() {
   const live = sesActive(ses), same = live ? sesSame() : cfg.same, chs = live ? activeChs() : CHS.filter(i => sensors[i].wanted);
   aMap = same ? [0] : chs.length >= 2 ? chs : [chs.length ? chs[0] : 0];
+  // con tanti atleti, o mentre si registra, i menu si raccolgono in una riga: i nomi sono già sulle schede e Pausa e Stop restano sullo schermo
+  const fold = aMap.length > (live ? 1 : 2), nAth = new Set(aMap.map(i => live ? athIdOf(i) : cfg.sel[i])).size;
+  if (!fold) aOpen = false;
+  $('aSum').hidden = !fold;
+  $('aSumT').textContent = (nAth === aMap.length ? '' : aMap.length + ' fasce, ') + nAth + (nAth === 1 ? ' atleta' : ' atleti');
+  $('aSumB').textContent = aOpen ? 'Chiudi' : 'Cambia'; $('aSumB').setAttribute('aria-expanded', String(aOpen));
+  $('aRows').hidden = fold && !aOpen;
   for (const k of CHS) $('aRow' + k).hidden = k >= aMap.length;
   aMap.forEach((i, k) => {
     const el = $('aSel' + k), j = same ? 0 : i, cur = live ? athIdOf(i) : cfg.sel[j];
@@ -6858,9 +7153,13 @@ function drawChart(cv) {
   const c = setup(cv);
   if (!c) return;
   const {g, W, H, k} = c;
-  const src = chartSrc(), n = src.n, win = WINS[cfg.win] || 0;
-  const lb = sesSame() ? lowerBounds(zones(0)) : null;
-  const badges = isFs(cv) && sensors.some(x => x.wanted), bchs = badges ? shownChs().filter(ch => sensors[ch].wanted) : [];
+  const src0 = chartSrc(), n = src0.n, win = WINS[cfg.win] || 0;
+  const chs = shownChs(), solo = chs.length === 1 ? chs[0] : -1;
+  if (mapOn(chs)) { liveMap(cv, c, src0, chs, win); return; }
+  const pct = pctOn(chs), hm = pct ? CHS.map(ch => zones(ch).hrMax) : null, src = pct ? {n, rel: src0.rel, v: (ch, i) => { const v = src0.v(ch, i); return v > 0 ? 100 * v / hm[ch] : v; }} : src0, hi = hiOf(chs);
+  const lb = sesSame() ? lowerBounds(zones(0)) : pct && chs.every(ch => zones(ch).model === 0 && zones(ch).pct.join() === zones(chs[0]).pct.join()) ? zones(chs[0]).pct : null;   // in % FCmax le zone coincidono se le percentuali sono le stesse
+  const badges = isFs(cv) && chs.length < 4 && sensors.some(x => x.wanted), bchs = badges ? chs.filter(ch => sensors[ch].wanted) : [];
+  if (isFs(cv) && !badges) $('keyLive').querySelectorAll('b').forEach(b => { const v = current(+b.dataset.v), t = v > 0 ? String(v) : ses.state === 'stop' ? '' : '--'; if (b.textContent !== t) b.textContent = t; });
   const bl = badges ? badgeLayout(g, k, bchs, W - (lb ? 34 : 8) * k - 44 * k) : null;
   const left = 36 * k, right = W - (lb ? 34 : 8) * k, top = (badges ? 14 + 52 * bl.rows : 10) * k, bottom = H - 24 * k, pw = right - left, ph = bottom - top;
   if (pw <= 0 || ph <= 0) return;
@@ -6868,17 +7167,17 @@ function drawChart(cv) {
   const span = Math.max(60, Math.min(win > 0 ? win : Infinity, n - 1)), t0 = Math.max(0, n - 1 - span);
   Object.assign(chart, {t0, px: pw / span, first: t0, last: n - 1, left});
   const X = i => left + (i - t0) * chart.px;
-  let lo = Infinity, hi = -Infinity;
-  for (const ch of shownChs()) for (let i = chart.first; i <= chart.last; i++) { const v = src.v(ch, i); if (v > 0) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  let lo = Infinity, top1 = -Infinity;
+  for (const ch of chs) for (let i = chart.first; i <= chart.last; i++) { const v = src.v(ch, i); if (v > 0) { if (v < lo) lo = v; if (v > top1) top1 = v; } }
   const has = lo !== Infinity;
   let yMin, yMax;
-  if (has) { yMin = lo - 8; yMax = hi + 8; } else if (lb) { yMin = lb[0] - 15; yMax = lb[4] + 25; } else { yMin = 60; yMax = 180; }
+  if (has) { yMin = lo - (pct ? 4 : 8); yMax = top1 + (pct ? 4 : 8); } else if (lb) { yMin = lb[0] - 15; yMax = lb[4] + 25; } else { yMin = 60; yMax = 180; }
   if (yMax - yMin < 40) { const m = Math.floor((yMax + yMin) / 2); yMin = m - 20; yMax = m + 20; }
   yMin = Math.max(30, Math.floor(yMin / 10) * 10);
   yMax = Math.min(240, Math.max(yMin + 40, Math.ceil(yMax / 10) * 10));
   const ys = ph / (yMax - yMin), Y = v => bottom - (v - yMin) * ys;
   const f = {g, W, H, k, X, Y, left, right, top, bottom, surf: c.surf, id: 'chart', o: {x0: t0, x1: t0 + span}};
-  const chs = shownChs(), solo = chs.length === 1 ? chs[0] : -1, zlb = lowerBounds(zones(solo >= 0 ? solo : 0));
+  const zlb = lowerBounds(zones(solo >= 0 ? solo : 0));
   const smooth = span >= 300;
   if (solo >= 0 && has) {                                // una fascia: area colorata per zona che sfuma verso il basso
     const segs = liveCols(f, src, solo, smooth);
@@ -6914,11 +7213,7 @@ function drawChart(cv) {
       if (z && yb - yt >= 13 * k) { g.fillStyle = C.ink2; g.fillText('Z' + z, rx + 8 * k, (yt + yb) / 2); }
     }
   }
-  const tstep = timeStep(span);
-  g.fillStyle = C.ink3; g.font = cf(12 * k); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  const label = (x, txt) => { const w = g.measureText(txt).width; g.fillText(txt, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 17 * k); };
-  if (src.rel) { if (n) for (let back = 0; back <= span; back += tstep) { const x = X(n - 1 - back); if (x < left - 1) break; label(x, back ? '−' + fmtAxis(back) : 'ora'); } }
-  else for (let t = Math.ceil(t0 / tstep) * tstep; t <= t0 + span; t += tstep) { const x = X(t); if (x > right + 1) break; label(x, fmtAxis(t)); }
+  chartTimes(f, src.rel, n, t0, span);
   if (!has) { emptyMsg(c, n ? 'Nessun dato nella finestra' : 'In attesa di dati dalle fasce'); return; }
   if (!src.rel && ses.laps && ses.laps.length) {               // inizio di ogni giro
     g.save(); g.setLineDash([3 * k, 3 * k]); g.strokeStyle = 'rgba(243,240,232,.4)'; g.lineWidth = 1;
@@ -6933,21 +7228,132 @@ function drawChart(cv) {
   } else if (chs.length === 2) {                         // due fasce: la seconda più spessa sotto, si vedono entrambe anche se coincidono
     liveSeries(f, src, chs[1], SC[chs[1]], 3.4 * k, smooth);
     liveSeries(f, src, chs[0], SC[chs[0]], 2 * k, smooth);
-  } else for (const ch of chs.slice().reverse()) liveSeries(f, src, ch, SC[ch], 2 * k, smooth);
+  } else for (const ch of hiLast(chs, hi)) liveSeries(f, src, ch, hiCol(ch, hi), (ch === hi ? 3 : 2) * k, smooth);
   if (badges) nowBadges(f, bl);
   const hx = hovX(f);
   if (hx != null) {
     const i = Math.max(chart.first, Math.min(chart.last, Math.round(hx)));
     crossLine(f, X(i));
     const rows = [];
-    for (const ch of chs.slice().reverse()) { const v = src.v(ch, i); if (v > 0) ringDot(f, X(i), Y(v), solo >= 0 ? lineZone(zoneOf(v, zlb)) : SC[ch]); }
-    for (const ch of chs) {
-      const v = src.v(ch, i), zz = v > 0 ? zoneOf(v, lowerBounds(zones(ch))) : -1;
-      rows.push({v: v > 0 ? v + ' bpm' : '—', l: (sesSame() ? shortName(ch) : rowName(ch, -1)) + (v > 0 ? ' · ' + zoneName(zz) : ''), color: solo >= 0 ? (v > 0 ? lineZone(zz) : C.ink3) : SC[ch]});
+    for (const ch of hiLast(chs, hi)) { const v = src.v(ch, i); if (v > 0) ringDot(f, X(i), Y(v), solo >= 0 ? lineZone(zoneOf(v, zlb)) : hiCol(ch, hi)); }
+    for (const ch of hi >= 0 ? [hi] : chs) {
+      const v = src0.v(ch, i), zz = v > 0 ? zoneOf(v, lowerBounds(zones(ch))) : -1;
+      rows.push({v: v > 0 ? pct ? Math.round(src.v(ch, i)) + '%' : v + ' bpm' : '—', l: (sesSame() ? shortName(ch) : rowName(ch, -1)) + (v > 0 ? (pct ? ' · ' + v + ' bpm' : '') + ' · ' + zoneName(zz) : ''), color: solo >= 0 ? (v > 0 ? lineZone(zz) : C.ink3) : SC[ch]});
     }
     tipBox(f, X(i), src.rel ? (i === n - 1 ? 'ora' : '−' + fmtAxis(n - 1 - i)) : fmtAxis(i), rows);
   }
   cv.setAttribute('aria-label', 'Grafico frequenza cardiaca. ' + chs.map(ch => { const v = current(ch); return L(ch) + ' ' + (v ? v + ' bpm' : 'nessun dato'); }).join(', '));
+}
+/* Orari sotto il grafico: all'indietro da «ora» nell'anteprima, dall'inizio durante la sessione. */
+function chartTimes(f, rel, n, t0, span) {
+  const {g, k, W, left, right, bottom, X} = f, tstep = timeStep(span);
+  g.fillStyle = C.ink3; g.font = cf(12 * k); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const label = (x, txt) => { const w = g.measureText(txt).width; g.fillText(txt, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), bottom + 17 * k); };
+  if (rel) { if (n) for (let back = 0; back <= span; back += tstep) { const x = X(n - 1 - back); if (x < left - 1) break; label(x, back ? '−' + fmtAxis(back) : 'ora'); } }
+  else for (let t = Math.ceil(t0 / tstep) * tstep; t <= t0 + span; t += tstep) { const x = X(t); if (x > right + 1) break; label(x, fmtAxis(t)); }
+}
+/* Mappa delle zone: una riga per fascia, il colore è la zona, il grigio scuro è «nessun dato». Con tanti atleti si legge meglio delle linee, che si
+   sovrappongono, e non serve avere la stessa FCmax. o: {n, rel, v, t0, span, first, last, end: testo a destra della riga, head: che cos'è}. */
+function zoneMap(cv, c, chs, o) {
+  const {g, W, H, k} = c, hi = hiOf(chs), laps = !o.rel && ses.laps && ses.laps.length, dpr = window.devicePixelRatio || 1, snap = x => Math.round(x * dpr) / dpr;
+  const fz = Math.max(10, Math.min(14 * k, ((H - 24 * k - (o.head || laps ? 20 : 6) * k) / chs.length) * .82)), bs = Math.min(18 * k, fz * 1.3);      // con righe basse anche i nomi rimpiccioliscono
+  g.font = cf(fz, 700);
+  const nm = chs.map(ch => sesSame() ? shortName(ch) : shortAth(ch)), nw = Math.min(96 * k, Math.max(...nm.map(t => g.measureText(t).width))), ends = chs.map(o.end), ew = Math.max(...ends.map(t => g.measureText(t).width), 24 * k);
+  const left = 26 * k + nw + 8 * k, right = W - ew - 8 * k, top = (o.head || laps ? 20 : 6) * k, bottom = Math.min(H - 24 * k, top + chs.length * 58 * k), rh = (bottom - top) / chs.length, pw = right - left;
+  if (pw < 40 || rh < 6) return null;
+  const px = pw / o.span, f = {g, W, H, k, left, right, top, bottom, surf: c.surf, id: cv.id, X: i => left + (i - o.t0) * px, Y: () => bottom, o: {x0: o.t0, x1: o.t0 + o.span}};
+  if (o.head) { g.font = cf(12 * k); g.fillStyle = C.ink3; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(o.head, W - 1, 9 * k); }
+  const bw = Math.max(o.span <= 90 ? 1 : 5, Math.ceil(2 / px)), gap = Math.min(4 * k, rh * .16);      // colonne di almeno 5 s: a cavallo di una soglia non lampeggia
+  chs.forEach((ch, r) => {
+    const y = snap(top + r * rh + gap / 2), h = snap(rh - gap), mid = y + h / 2, off = hi >= 0 && ch !== hi, z = zoneBins(i => o.v(ch, i), lowerBounds(zones(ch)), o.first, o.last, bw);
+    g.globalAlpha = off ? .3 : 1;
+    g.fillStyle = C.s2; g.fillRect(snap(left), y, snap(pw), h);
+    for (const [a0, a1, zz] of z) if (zz >= 0) { const a = snap(Math.max(left, f.X(a0 - .5))), q = snap(Math.min(right, f.X(a1 + .5))); g.fillStyle = ZC[zz]; g.fillRect(a, y, Math.max(1 / dpr, q - a), h); }
+    g.fillStyle = SC[ch]; g.fillRect(0, mid - bs / 2, bs, bs);
+    g.font = cf(fz, 700); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(L(ch), bs / 2, mid + fz * .07);
+    g.textAlign = 'left'; g.fillStyle = C.ink2; let t = nm[r]; while (t.length > 2 && g.measureText(t).width > nw + 1) t = t.slice(0, -2) + '…'; g.fillText(t, 26 * k, mid + fz * .07);
+    g.textAlign = 'right'; g.fillStyle = C.ink; g.fillText(ends[r], W - 1, mid + fz * .07);
+    g.globalAlpha = 1;
+  });
+  if (laps) {
+    g.save(); g.setLineDash([3 * k, 3 * k]); g.strokeStyle = 'rgba(243,240,232,.75)'; g.lineWidth = 1; g.font = cf(11 * k, 700); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = C.ink2;
+    let lx = -1e9;
+    ses.laps.forEach((li, q) => { if (li < o.first || li > o.last) return; const x = Math.round(f.X(li)) + .5; vline(g, x, top, bottom); if (x > lx + 22 * k && x < right - 14 * k) { g.fillText('G' + (q + 2), x, 9 * k); lx = x; } });
+    g.restore();
+  }
+  chartTimes(f, o.rel, o.n, o.t0, o.span);
+  const hx = hovX(f), hy = hov[f.id] && hov[f.id].y;
+  if (hx != null && o.n) {                              // si legge la riga sotto il dito
+    const i = Math.max(o.first, Math.min(o.last, Math.round(hx))), r = Math.max(0, Math.min(chs.length - 1, Math.floor((hy - top) / rh))), ch = chs[r], v = o.v(ch, i), x = f.X(i), p = zones(ch);
+    g.strokeStyle = C.ink; g.lineWidth = 2; vline(g, x, top + r * rh, top + (r + 1) * rh);
+    const tf = Object.assign({}, f, {top: r * rh > 64 * k ? top + r * rh - 62 * k : Math.min(top + (r + 1) * rh + 4, bottom - 56 * k)});
+    tipBox(tf, x, o.rel ? (i === o.n - 1 ? 'ora' : '−' + fmtAxis(o.n - 1 - i)) : fmtAxis(i), [{v: v > 0 ? v + ' bpm' : 'nessun dato', l: nm[r] + (v > 0 ? ' · ' + Math.round(100 * v / p.hrMax) + '% · ' + zoneName(zoneOf(v, lowerBounds(p))) : ''), color: SC[ch]}]);
+  }
+  return f;
+}
+function liveMap(cv, c, src, chs, win) {
+  const n = src.n, span = Math.max(60, Math.min(win > 0 ? win : Infinity, n - 1)), t0 = Math.max(0, n - 1 - span);
+  if (!n) { emptyMsg(c, 'In attesa di dati dalle fasce'); return; }
+  const f = zoneMap(cv, c, chs, {n, rel: src.rel, v: src.v, t0, span, first: t0, last: n - 1, head: 'bpm', end: ch => { const v = src.v(ch, n - 1); return v > 0 ? String(v) : '—'; }});
+  if (f) Object.assign(chart, {t0, px: (f.right - f.left) / span, first: t0, last: n - 1, left: f.left});
+  cv.setAttribute('aria-label', 'Zone di ogni fascia nel tempo. ' + chs.map(ch => { const v = current(ch); return chTag(ch) + ' ' + (v ? v + ' bpm, ' + zoneName(zoneOf(v, lowerBounds(zones(ch)))) : 'nessun dato'); }).join('; '));
+}
+/* La stessa mappa su tutta la sessione, nel Confronto: a destra il tempo in Z4–Z5. */
+function drawZmap(cv) {
+  const chs = shownChs(), fs = isFs(cv);
+  cv.style.height = fs ? '' : Math.min(420, 54 + 38 * chs.length) + 'px';
+  const c = setup(cv), n = ses.dt.length;
+  if (!c) return;
+  if (!n || !chs.some(ch => ses.has[ch])) { emptyMsg(c, 'Nessun dato: avvia una sessione.'); $('sum-zmap').textContent = ''; return; }
+  const st = CHS.map(ch => chs.includes(ch) ? chStats(ses, ch, lowerBounds(zones(ch))) : null);
+  zoneMap(cv, c, chs, {n, rel: false, v: (ch, i) => ses.hr[ch][i], t0: 0, span: Math.max(60, n - 1), first: 0, last: n - 1, head: 'Z4–Z5', end: ch => st[ch].validMs > 0 ? fmtDur(st[ch].zoneMs[4] + st[ch].zoneMs[5]) : '—'});
+  const lost = chs.filter(ch => st[ch].totalMs && st[ch].validMs / st[ch].totalMs < .9);
+  $('sum-zmap').textContent = 'Il colore è la zona in cui l’atleta è stato più a lungo, a passi di almeno 5 secondi. Tocca una riga per leggere FC e zona.' + (lost.length ? ' Dati validi sotto il 90%: ' + lost.map(ch => chTag(ch) + ' ' + Math.round(100 * st[ch].validMs / st[ch].totalMs) + '%').join(', ') + '.' : '');
+}
+/* Atleti in ordine secondo una misura della sessione, con la media del gruppo. */
+const RANK = [['edw', 'TRIMP di Edwards', 'UA', 0], ['stg', 'TRIMP di Stagno', 'UA', 0], ['ban', 'TRIMP di Banister', 'UA', 0], ['avgP', 'FC media', '% FCmax', 0], ['p1P', 'Picco di 1′', '% FCmax', 0], ['p5P', 'Picco di 5′', '% FCmax', 0],
+  ['ms90', 'Tempo oltre il 90% della FCmax', 'min', 1], ['ms45', 'Tempo in Z4–Z5', 'min', 1], ['hrr60', 'Recupero in 60 s (HRR60 medio)', 'bpm', 0]];
+let rkMemo = {k: '', m: []};
+function rankData(chs) {
+  const k = [ses.startWall, ses.dt.length, chs.join(), chs.map(ch => JSON.stringify(zones(ch))).join()].join('|');
+  if (rkMemo.k !== k) rkMemo = {k, m: chs.map(ch => athMeasures(ses, ch, zones(ch)))};
+  return rkMemo.m;
+}
+function drawRank(cv) {
+  const chs = shownChs(), R = RANK.find(x => x[0] === cfg.rk) || RANK[0], hi = hiOf(chs);
+  cv.style.height = isFs(cv) ? '' : Math.min(420, 42 + 36 * chs.length) + 'px';
+  const c = setup(cv);
+  if (!c) return;
+  const {g, W, H, k} = c, m = ses.dt.length ? rankData(chs) : [], val = q => { const v = q && q[R[0]]; return v == null || !isFinite(v) ? null : R[2] === 'min' ? v / 60000 : v; };
+  const rows = chs.map((ch, j) => ({ch, v: val(m[j])})).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.ch - b.ch), ok = rows.filter(q => q.v != null);
+  if (!ok.length) { emptyMsg(c, ses.dt.length ? (R[0] === 'hrr60' ? 'Nessun recupero di almeno 60 s dopo un picco.' : 'Dati insufficienti per questa misura.') : 'Nessun dato: avvia una sessione.'); $('sum-rank').textContent = ''; return; }
+  g.font = cf(14 * k, 700);
+  const nm = q => shortAth(q.ch), fv = v => v == null ? '—' : dec(v, R[3]), nw = Math.min(96 * k, Math.max(...rows.map(q => g.measureText(nm(q)).width))), vw = Math.max(...rows.map(q => g.measureText(fv(q.v)).width));
+  const left = 26 * k + nw + 8 * k, right = W - vw - 10 * k, top = 22 * k, bottom = Math.min(H - 6 * k, top + rows.length * 50 * k), rh = (bottom - top) / rows.length, mean = ok.reduce((t, q) => t + q.v, 0) / ok.length;
+  const sd = ok.length > 1 ? Math.sqrt(ok.reduce((t, q) => t + (q.v - mean) ** 2, 0) / (ok.length - 1)) : 0, vmax = Math.max(...ok.map(q => q.v), 1e-9), X = v => left + Math.max(0, v) / vmax * (right - left), bh = Math.min(22 * k, rh * .62);
+  rows.forEach((q, r) => {
+    const mid = top + (r + .5) * rh;
+    g.globalAlpha = hi >= 0 && q.ch !== hi ? .35 : 1;
+    g.fillStyle = SC[q.ch]; g.fillRect(0, mid - 9 * k, 18 * k, 18 * k);
+    g.font = cf(14 * k, 700); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(L(q.ch), 9 * k, mid + 1 * k);
+    g.textAlign = 'left'; g.fillStyle = C.ink2; let t = nm(q); while (t.length > 2 && g.measureText(t).width > nw + 1) t = t.slice(0, -2) + '…'; g.fillText(t, 26 * k, mid + 1 * k);
+    if (q.v != null) { g.fillStyle = C.ink2; if (capRect(g, left, mid - bh / 2, Math.max(1, X(q.v) - left), bh, 0)) g.fill(); }
+    g.textAlign = 'right'; g.fillStyle = q.v == null ? C.ink3 : C.ink; g.fillText(fv(q.v), W - 1, mid + 1 * k);
+    g.globalAlpha = 1;
+  });
+  g.strokeStyle = C.axis; g.lineWidth = 1; vline(g, Math.round(left) + .5, top, bottom);
+  g.font = cf(12 * k); g.textBaseline = 'middle'; g.fillStyle = C.ink3; g.textAlign = 'right'; g.fillText(R[2], W - 1, 9 * k);
+  if (ok.length > 1) {
+    const x = X(mean), t = 'media ' + fv(mean), w = g.measureText(t).width / 2;
+    g.save(); g.setLineDash([4 * k, 3 * k]); g.lineWidth = 3.5 * k; g.strokeStyle = c.surf; vline(g, x, top, bottom); g.lineWidth = 1.5 * k; g.strokeStyle = C.ink; vline(g, x, top, bottom); g.restore();
+    g.textAlign = 'center'; g.fillStyle = C.ink2; g.fillText(t, Math.max(left + w, Math.min(W - 60 * k - w, x)), 9 * k);
+  }
+  const far = d => ok.filter(q => d * (q.v - mean) > sd).map(nm), dot = l => (l.join(', ') + '.').replace('..', '.');
+  let t = R[1] + ': media ' + fv(mean) + (ok.length > 2 ? ' ± ' + dec(sd, R[3] || (sd < 10 ? 1 : 0)) + ' (DS)' : '') + ' ' + R[2] + '.';
+  if (ok.length > 3 && sd > 0) { const up = far(1), dn = far(-1); if (up.length) t += ' Oltre 1 DS sopra la media: ' + dot(up); if (dn.length) t += ' Oltre 1 DS sotto: ' + dot(dn); }
+  const low = chs.filter((ch, j) => m[j].st.totalMs && m[j].st.validMs / m[j].st.totalMs < .9);
+  $('sum-rank').textContent = t + (low.length ? ' Dati validi sotto il 90% del tempo: ' + dot(low.map(ch => shortAth(ch) + ' ' + Math.round(100 * m[chs.indexOf(ch)].st.validMs / m[chs.indexOf(ch)].st.totalMs) + '%')) : '');
+  cv.setAttribute('aria-label', R[1] + ' (' + R[2] + '): ' + rows.map(q => chTag(q.ch) + ' ' + fv(q.v)).join('; '));
 }
 /* Colonne della serie live: media per pixel; con finestre lunghe leggera media mobile su 3 s (solo per il disegno). */
 function liveCols(f, src, c, smooth) {
@@ -7059,7 +7465,7 @@ function drawHist(cv) {
   const nb = h.bins.length, maxMin = Math.max(...chs.map(ch => Math.max(...ser(ch)))) / 60000;
   const yFmt = v => v === 0 ? '0' : v < 1 ? Math.round(v * 60) + '″' : dec(v, v % 1 ? 1 : 0) + '′';
   const f = frame(c, {x0: 0, x1: nb, y0: 0, y1: Math.max(maxMin * 1.12, 0.1), yFmt, xStep: Math.max(1, Math.ceil(nb / 7)), xFmt: v => String(h.bins[0] + v * w),
-    legend: solo >= 0 ? null : chs.map(ch => lines ? [L(ch), SC[ch]] : [L(ch), SC[ch], 'rect']), unit: 'tempo per classe di 5 bpm'});
+    legend: solo >= 0 || lines ? null : chs.map(ch => [chTag(ch), SC[ch], 'rect']), unit: 'tempo per classe di 5 bpm'});
   if (!f) return;
   const {g, k} = f, slot = (f.right - f.left) / nb, gapPx = slot > 10 ? 4 * k : 1;
   const bw = solo >= 0 ? Math.max(1, Math.min(24 * k, slot - gapPx)) : Math.max(1, Math.min(24 * k, (slot - gapPx - 2 * k) / 2));
@@ -7068,9 +7474,10 @@ function drawHist(cv) {
   const hx = hovX(f), hb = hx == null ? -1 : Math.min(nb - 1, Math.max(0, Math.floor(hx)));
   if (lines) {                                           // più di due fasce: una linea per fascia sui centri delle classi
     if (lb) for (let i = 0; i < nb; i++) { g.fillStyle = ZC[Math.max(0, zoneOf(h.bins[i] + w / 2, lb))]; if (rrect(g, f.X(i) + 1, f.bottom + 4 * k, slot - 2, 3 * k, 1.5 * k)) g.fill(); }
-    for (const ch of chs.slice().reverse()) {
-      drawLine(f, ser(ch).map((ms, i) => ({x: f.X(i + 0.5), v: ms / 60000})), SC[ch], 2 * k, false);
-      if (hb >= 0) ringDot(f, f.X(hb + 0.5), f.Y(ser(ch)[hb] / 60000), SC[ch]);
+    const hi = hiOf(chs);
+    for (const ch of hiLast(chs, hi)) {
+      drawLine(f, ser(ch).map((ms, i) => ({x: f.X(i + 0.5), v: ms / 60000})), hiCol(ch, hi), (ch === hi ? 3 : 2) * k, false);
+      if (hb >= 0) ringDot(f, f.X(hb + 0.5), f.Y(ser(ch)[hb] / 60000), hiCol(ch, hi));
     }
   } else for (let i = 0; i < nb; i++) {
     const cx = f.X(i + 0.5), zc = lb ? ZC[Math.max(0, zoneOf(h.bins[i] + w / 2, lb))] : null;
@@ -7086,7 +7493,7 @@ function drawHist(cv) {
   }
   if (hb >= 0) {
     const lo = h.bins[hb], title = lo + '–' + (lo + w - 1) + ' bpm' + (lb ? ' · ' + zoneName(zoneOf(lo + w / 2, lb)) : '');
-    tipBox(f, f.X(hb + 0.5), title, chs.map(ch => ({v: fmtDur(ser(ch)[hb]), l: solo >= 0 ? 'tempo' : L(ch), color: solo >= 0 ? (lb ? ZC[Math.max(0, zoneOf(lo + w / 2, lb))] : SC[ch]) : SC[ch], kind: lines ? undefined : 'rect'})));
+    tipBox(f, f.X(hb + 0.5), title, (hiOf(chs) >= 0 ? [hiOf(chs)] : chs).map(ch => ({v: fmtDur(ser(ch)[hb]), l: solo >= 0 ? 'tempo' : chTag(ch), color: solo >= 0 ? (lb ? ZC[Math.max(0, zoneOf(lo + w / 2, lb))] : SC[ch]) : SC[ch], kind: lines ? undefined : 'rect'})));
   }
   const mode = arr => { let bi = -1; arr.forEach((v, i) => { if (v > 0 && (bi < 0 || v > arr[bi])) bi = i; }); return bi < 0 ? '—' : h.bins[bi] + '–' + (h.bins[bi] + w - 1); };
   $('sum' + sfx).textContent = solo >= 0 ? 'FC più frequente: ' + mode(ser(solo)) + ' bpm. Ogni barra è una classe di 5 bpm, colorata secondo la zona.'
@@ -7103,19 +7510,20 @@ function drawTrimp(cv) {
   if (!n || chs.every(ch => end(ch) <= 0)) { emptyMsg(c, 'Nessun carico registrato: avvia una sessione.'); $('sum-trimp2').textContent = ''; return; }
   const span = Math.max(60, n - 1);
   const f = frame(c, {x0: 0, x1: span, y0: 0, y1: Math.max(...chs.map(ch => tt[ch][n - 1]), 1) * 1.12, xStep: timeStep(span), xFmt: fmtAxis,
-    legend: chs.map(ch => [L(ch), SC[ch]]), unit: 'TRIMP ' + name + ' (UA)'});
+    legend: chs.length < 3 ? chs.map(ch => [chTag(ch), SC[ch]]) : null, unit: 'TRIMP ' + name + ' (UA)'});
   if (!f) return;
   const k = f.k, cols = chFill(null);
   for (const ch of chs) cols[ch] = columns(f, n, i => tt[ch][i]);
-  drawArea(f, cols[chs[0]], SC[chs[0]], 0.10);
-  chs.slice().reverse().forEach((ch, q) => drawLine(f, cols[ch], SC[ch], (chs.length === 2 && q === 0 ? 3.5 : chs.length === 1 ? 2.4 : 2) * k, false));
-  for (const ch of chs.slice().reverse()) ringDot(f, f.X(n - 1), f.Y(tt[ch][n - 1]), SC[ch]);
+  const hi = hiOf(chs), ord = hiLast(chs, hi);
+  if (chs.length < 3) drawArea(f, cols[chs[0]], SC[chs[0]], 0.10);
+  ord.forEach((ch, q) => drawLine(f, cols[ch], hiCol(ch, hi), (ch === hi ? 3 : chs.length === 2 && q === 0 ? 3.5 : chs.length === 1 ? 2.4 : 2) * k, false));
+  for (const ch of ord) ringDot(f, f.X(n - 1), f.Y(tt[ch][n - 1]), hiCol(ch, hi));
   const hx = hovX(f);
   if (hx != null) {
     const i = Math.max(0, Math.min(n - 1, Math.round(hx)));
     crossLine(f, f.X(i));
-    for (const ch of chs.slice().reverse()) ringDot(f, f.X(i), f.Y(tt[ch][i]), SC[ch]);
-    tipBox(f, f.X(i), fmtAxis(i) + ' · ' + name, chs.map(ch => ({v: dec(tt[ch][i], 1) + ' UA', l: L(ch), color: SC[ch]})));
+    for (const ch of ord) ringDot(f, f.X(i), f.Y(tt[ch][i]), hiCol(ch, hi));
+    tipBox(f, f.X(i), fmtAxis(i) + ' · ' + name, (hi >= 0 ? [hi] : chs).map(ch => ({v: dec(tt[ch][i], 1) + ' UA', l: chTag(ch), color: SC[ch]})));
   }
   $('sum-trimp2').textContent = name + ': ' + chs.map(ch => L(ch) + ' ' + Math.round(end(ch))).join(' · ') + ' UA. Cambia metodo dai riquadri della sezione Carico.';
 }
@@ -7445,13 +7853,16 @@ function drawPeak(cv) {
       {v: fv(valAt(gCh, 600)), u: 'bpm', l: 'Picco 10′'}, {v: ses.dt.length ? fmtDur(hiMs) : '—', l: '≥ 90% FCmax'}]);
   }
   if (!all.length) { emptyMsg(c, ses.dt.length ? 'Servono almeno 5 secondi di dati validi.' : 'Nessun dato: avvia una sessione.'); $(sumId).textContent = ''; return; }
-  const p = zones(chs[0]), lb = both && !sesSame() ? null : lowerBounds(p), vs = all.map(q => q.v), dMax = Math.max(60, ...all.map(q => q.d));
-  let lo = Math.min(...vs), hi = Math.max(...vs);
-  const showMax = (!both || sesSame()) && p.hrMax >= hi - 2 && p.hrMax - hi <= 25;
-  if (showMax) hi = Math.max(hi, p.hrMax);
-  const y0 = Math.max(30, Math.floor((lo - 8) / 5) * 5), y1 = Math.ceil((hi + 6) / 5) * 5;
+  const p = zones(chs[0]), pct = both && pctOn(chs), hi = both ? hiOf(chs) : -1;
+  if (pct) for (const ch of chs) cur[ch] = cur[ch].map(q => Object.assign({}, q, {b: q.v, v: 100 * q.v / zones(ch).hrMax}));
+  if (pct) all.splice(0, all.length, ...[].concat(...cur));
+  const lb = both && !sesSame() ? null : lowerBounds(p), vs = all.map(q => q.v), dMax = Math.max(60, ...all.map(q => q.d));
+  let lo = Math.min(...vs), top1 = Math.max(...vs);
+  const showMax = (!both || sesSame()) && p.hrMax >= top1 - 2 && p.hrMax - top1 <= 25;
+  if (showMax) top1 = Math.max(top1, p.hrMax);
+  const y0 = Math.max(30, Math.floor((lo - (pct ? 4 : 8)) / 5) * 5), y1 = Math.ceil((top1 + (pct ? 3 : 6)) / 5) * 5;
   const f = frame(c, {x0: Math.log10(5), x1: Math.log10(dMax), y0, y1, right: lb ? 34 : 10, xTicks: PEAK_TICKS.map(([d, t]) => [Math.log10(d), t]), xGrid: true,
-    legend: both ? chs.map(ch => [shortName(ch) === L(ch) ? L(ch) : L(ch) + ' · ' + shortName(ch), SC[ch]]) : null, unit: 'media più alta (bpm)'});
+    legend: both && chs.length < 3 ? chs.map(ch => [chTag(ch), SC[ch]]) : null, unit: 'media più alta (' + (pct ? '% FCmax' : 'bpm') + ')'});
   if (!f) return;
   const {g, k} = f;
   if (lb) zoneBands(f, lb, 0.075);
@@ -7485,12 +7896,12 @@ function drawPeak(cv) {
       g.fillStyle = C.ink; g.fillText(t, x, ty);
     }
   } else {
-    chs.slice().reverse().forEach((ch, q) => {
+    hiLast(chs, hi).forEach((ch, q) => {
       if (!cur[ch].length) return;
-      const pts = P(ch);
-      g.strokeStyle = SC[ch]; g.lineWidth = (chs.length === 2 && q === 0 ? 3.4 : 2.2) * k; g.lineJoin = 'round'; g.lineCap = 'round';
+      const pts = P(ch), col = hiCol(ch, hi);
+      g.strokeStyle = col; g.lineWidth = (ch === hi ? 3.2 : chs.length === 2 && q === 0 ? 3.4 : 2.2) * k; g.lineJoin = 'round'; g.lineCap = 'round';
       if (pts.length > 1) { g.beginPath(); trace(g, pts, true); g.stroke(); }
-      for (const [x, y] of pts) { g.fillStyle = f.surf; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); g.fillStyle = SC[ch]; g.beginPath(); g.arc(x, y, 2.6 * k, 0, 7); g.fill(); }
+      if (hi < 0 || ch === hi) for (const [x, y] of pts) { g.fillStyle = f.surf; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, 2.6 * k, 0, 7); g.fill(); }
     });
   }
   const hx = hovX(f);
@@ -7499,19 +7910,19 @@ function drawPeak(cv) {
     for (const q of all) if (!best || Math.abs(Math.log10(q.d) - hx) < Math.abs(Math.log10(best.d) - hx)) best = q;
     const d = best.d, x = f.X(Math.log10(d)), rows = [];
     crossLine(f, x);
-    for (const ch of chs) {
+    for (const ch of hi >= 0 ? [hi] : chs) {
       const q = cur[ch].find(z => z.d === d);
-      if (!q) { rows.push({v: '—', l: both ? L(ch) : 'nessun dato', color: both ? SC[ch] : null}); continue; }
-      const v = Math.round(q.v), zl = lowerBounds(zones(ch)), col = both ? SC[ch] : lineZone(zoneOf(v, zl));
+      if (!q) { rows.push({v: '—', l: both ? chTag(ch) : 'nessun dato', color: both ? SC[ch] : null}); continue; }
+      const bpm = q.b ?? q.v, v = Math.round(bpm), zl = lowerBounds(zones(ch)), col = both ? SC[ch] : lineZone(zoneOf(v, zl));
       ringDot(f, x, f.Y(q.v), col);
-      rows.push({v: v + ' bpm', l: (both ? L(ch) + ' · ' : '') + pctMax(ch, q.v) + '% FCmax · ' + zoneName(zoneOf(v, zl)), color: col});
+      rows.push({v: pct ? pctMax(ch, bpm) + '%' : v + ' bpm', l: (both ? (chs.length > 2 ? chTag(ch) : L(ch)) + ' · ' : '') + (pct ? v + ' bpm' : pctMax(ch, bpm) + '% FCmax') + ' · ' + zoneName(zoneOf(v, zl)), color: col});
       if (!both) rows.push({v: fmtAxis(q.i0) + '–' + fmtAxis(q.i0 + d), l: 'momento della sessione'});
     }
     tipBox(f, x, 'Picco su ' + fmtD(d), rows);
   }
   if (both) {
-    const pair = d => chs.map(ch => { const v = valAt(ch, d); return L(ch) + ' ' + (v > 0 ? v : '—'); }).join(' · ');
-    $(sumId).textContent = 'Picco 1′: ' + pair(60) + ' bpm. Picco 5′: ' + pair(300) + ' bpm.';
+    const pair = d => chs.map(ch => { const v = valAt(ch, d); return L(ch) + ' ' + (v > 0 ? v : '—'); }).join(' · '), u = pct ? '% FCmax' : ' bpm';
+    $(sumId).textContent = 'Picco 1′: ' + pair(60) + u + '. Picco 5′: ' + pair(300) + u + '.';
   } else {
     const top = cur[gCh][0];
     $(sumId).textContent = top ? 'Picco su 5″: ' + Math.round(top.v) + ' bpm, il ' + pctMax(gCh, top.v) + '% della FCmax ' + (zones(gCh).hrSrc === 'est' ? 'stimata dall’età' : 'impostata') + ' (' + zones(gCh).hrMax + ').' : '';
@@ -7979,10 +8390,10 @@ function importAthletes(o) {
    fascia. Con le altre fasce si conferma con un tocco, o passano 10 secondi. */
 const ORT_TURN = 45, ORT_MOVE = 30;                                          // gradi: oltre 45 ci si è alzati, oltre 30 da sdraiati si è cambiata posizione
 let beeper = null;
-function beep(notes) {
+function beep(notes, ctx = beeper) {
   try { if (navigator.vibrate) navigator.vibrate(notes.map(() => 260).flatMap(v => [v, 120])); } catch (e) { /* senza vibrazione */ }
-  if (!beeper) return;
-  notes.forEach((f, k) => { const t = beeper.currentTime + .05 + k * .32, o = beeper.createOscillator(), a = beeper.createGain(); o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.5, t + .02); a.gain.setValueAtTime(.5, t + .2); a.gain.linearRampToValueAtTime(0, t + .27); o.connect(a); a.connect(beeper.destination); o.start(t); o.stop(t + .3); });
+  if (!ctx) return;
+  notes.forEach((f, k) => { const t = ctx.currentTime + .05 + k * .32, o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.5, t + .02); a.gain.setValueAtTime(.5, t + .2); a.gain.linearRampToValueAtTime(0, t + .27); o.connect(a); a.connect(ctx.destination); o.start(t); o.stop(t + .3); });
 }
 function ortStart(h) {
   const s = sensors[h.ch], acc = hasMove(s) && !s.demo;
@@ -8650,8 +9061,8 @@ function drawTrend(cv) {
     + (hTypeF === '*' ? ' Filtra per tipo di allenamento per confrontare sessioni simili.' : ' Solo ' + typeName(hTypeF) + '.') + (more || '');
 }
 /* ---------- programmazione dei disegni ---------- */
-const CHART_IDS = ['cv-peak', 'cv-laps', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba', 'cv-mv'];
-const DRAW = {'cv-mv': drawMv, 'chart': drawChart, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
+const CHART_IDS = ['cv-peak', 'cv-laps', 'cv-min', 'cv-hist', 'cv-hrr', 'cv-trimp', 'cv-hrv', 'cv-dfa', 'cv-poin', 'cv-sub', 'cv-rank', 'cv-zmap', 'cv-peak2', 'cv-trimp2', 'cv-hist2', 'cv-diff', 'cv-ba', 'cv-mv'];
+const DRAW = {'cv-mv': drawMv, 'chart': drawChart, 'cv-rank': drawRank, 'cv-zmap': drawZmap, 'cv-peak': drawPeak, 'cv-peak2': drawPeak, 'cv-min': drawMin, 'cv-hist': drawHist, 'cv-hist2': drawHist, 'cv-hrr': drawHrr, 'cv-trimp': drawTrimpZ,
   'cv-trimp2': drawTrimp, 'cv-hrv': drawHrv, 'cv-dfa': drawDfa, 'cv-poin': drawPoin, 'cv-sub': drawSub, 'cv-diff': drawDiff, 'cv-ba': drawBA, 'cv-laps': drawLaps,
   'cv-sig': drawSig, 'cv-day': drawDay, 'cv-acwr': drawAcwr, 'cv-pmc': drawPmc, 'cv-week': drawWeek, 'cv-trend': drawTrend,
   'cv-hvtrend': drawHvTrend, 'cv-hvrr': drawHvRr, 'cv-htrr': drawHvRr, 'cv-hvpsd': drawHvPsd, 'cv-hvpoin': drawHvPoin, 'cv-hvort': drawOrt};
@@ -9856,7 +10267,7 @@ function dispFit(n) {
   const room = () => { const q = getComputedStyle(d), p = (a, b) => parseFloat(q[a]) + parseFloat(q[b]); return [d.clientWidth - p('paddingLeft', 'paddingRight'), d.clientHeight - p('paddingTop', 'paddingBottom')]; };
   if (n > 2) {
     const [W, H] = room(), G = H - h('.dtop') - h('.dfoot') - 20; let best = [0, 1];
-    for (let c = 1; c <= n; c++) { const s = Math.min((W + 20) / c, G / Math.ceil(n / c) - 44); if (s > best[0]) best = [s, c]; }
+    for (let c = 1; c <= n; c++) { const s = Math.min((W + 20) / c, G / Math.ceil(n / c) - 44); if (s > best[0] * 1.08) best = [s, c]; }
     const g = document.querySelector('.dgrid').style; g.setProperty('--dc', best[1]); g.setProperty('--dr', Math.ceil(n / best[1])); g.setProperty('--ds', fit(best[0]));
     return;
   }
@@ -9995,13 +10406,16 @@ function afterFs() {
 }
 document.addEventListener('fullscreenchange', afterFs);
 const dispOn = () => !$('disp').hidden;
+/* Larghezza di tre cifre rispetto all'altezza del carattere, che l'utente può cambiare. */
+let digK = '', digV = 1.3;
+function dig3() { if (digK !== FONT + tachFont) { const g = document.createElement('canvas').getContext('2d'); g.font = '700 100px ' + FONT; digV = Math.max(.6, g.measureText('200').width / 100 + .04); digK = FONT + tachFont; } return digV; }
 function renderDisplay() {
   if (!dispOn()) return;
   $('dTime').textContent = fmtDur(ses.activeMs);
   const chip = $('dChip'), st = {rec: ['● REC', C.rec, C.on], pause: ['Pausa', C.warn, C.on], stop: ['Terminata', C.s2, C.ink2]}[ses.state] || ['Anteprima', C.s2, C.ink2];
   chip.textContent = st[0]; chip.style.background = st[1]; chip.style.color = st[2];
   const vals = CHS.map(i => current(i));
-  const act = activeChs(), solo = act.length > 1 && act.includes(dispSolo), shown = solo ? [dispSolo] : act.length ? act : [0, 1], n = shown.length, many = n > 2, land = innerWidth > innerHeight, gauge = tachOn();
+  const act = activeChs(), solo = act.length > 1 && act.includes(dispSolo), shown = solo ? [dispSolo] : act.length ? act : [0], n = shown.length, many = n > 2, land = innerWidth > innerHeight, gauge = tachOn();
   const box = $('disp').classList;
   box.toggle('one', n === 1); box.toggle('two', n === 2); box.toggle('many', many);
   $('dSty').hidden = !gauge;
@@ -10009,12 +10423,17 @@ function renderDisplay() {
   dispOne = n === 1 ? shown[0] : -1;
   const cols = !many ? 1 : land ? Math.ceil(n / 2) : 2, rows = !many ? n : Math.ceil(n / cols), grid = document.querySelector('.dgrid');
   grid.classList.toggle('many', many);
-  if (many) { grid.style.setProperty('--dc', cols); grid.style.setProperty('--dr', rows); grid.style.setProperty('--dbf', 'min(calc(var(--vh)*' + Math.round(52 / rows) + '),calc(var(--vw)*' + Math.round(30 / cols) + '))'); }
+  if (many) {
+    grid.style.setProperty('--dc', cols); grid.style.setProperty('--dr', rows);
+    const vm = Math.min(VIEW.w(), VIEW.h()) / 100, fs = Math.max(17, Math.min(30, vm * 4.6)), cw = grid.clientWidth / cols - 14, chh = grid.clientHeight / rows - 26 - fs * 3 - vm * 1.2;      // sotto il numero restano nome e zona
+    grid.style.setProperty('--dbf', Math.round(Math.max(40, Math.min(chh / .82, cw / dig3()))) + 'px'); grid.style.setProperty('--dfs', fs.toFixed(1) + 'px');
+  }
   for (const i of CHS) {
     const s = sensors[i], z = zones(i), v = vals[i];
     $('xp' + i).hidden = !shown.includes(i);
     if (!shown.includes(i)) continue;
     zoneScale(i, z, v, 'x');
+    for (const [k, on] of [['al-up', alSt[i].up], ['al-dn', alSt[i].dn]]) $('xp' + i).classList.toggle(k, alOn() && s.wanted && !!on);
     $('xn' + i).textContent = cardTeam() ? (cardAth(i) || {}).athlete || 'Atleta' : gauge ? dispName(i) : s.wanted ? s.name.replace(/^Demo · /, '') : ses.names[i] || 'Fascia ' + L(i);
     const qb = sigBars(sigNow(i));
     put($('xs' + i), qb >= 0 ? sigSvg(qb, 1.3) : '');
@@ -10052,7 +10471,7 @@ function renderDisplay() {
     $('tpKt').textContent = kc !== null || hv < 0 ? 'kcal' : 'RMSSD'; $('tpK').textContent = kc !== null ? Math.round(kc) : hv >= 0 ? hv : '—';
   }
   const vv = shown.map(i => vals[i]).filter(v => v > 0);
-  $('dFoot').textContent = !sesSame() || vv.length < 2 ? '' : n === 2 ? 'Differenza ' + L(shown[0]) + ' − ' + L(shown[1]) + ': ' + sg(vals[shown[0]] - vals[shown[1]], 0) + ' bpm' : 'Scarto tra le fasce: ' + (Math.max(...vv) - Math.min(...vv)) + ' bpm';
+  $('dFoot').textContent = alOn() ? alText().map(t => t[1]).join(' · ') : !sesSame() || vv.length < 2 ? '' : n === 2 ? 'Differenza ' + L(shown[0]) + ' − ' + L(shown[1]) + ': ' + sg(vals[shown[0]] - vals[shown[1]], 0) + ' bpm' : 'Scarto tra le fasce: ' + (Math.max(...vv) - Math.min(...vv)) + ' bpm';
   document.querySelector('.dgrid').classList.toggle('one', n === 1);
   if (gauge) dispFit(n);
 }
@@ -10073,7 +10492,7 @@ function renderZone() {
   $('xCsv').disabled = !hasData; $('xRr').disabled = !hasRr; $('xShare').disabled = !hasData; $('xCopy').disabled = !hasData; $('xTcx').disabled = !hasData;
   const used = CHS.filter(c => ses.has[c]), chs = used.length ? used : ses.state === 'idle' ? shownChs() : [0];
   const many = chs.length > 2, zc = chs.includes(gCh) ? gCh : chs[0];
-  $('zTeam').hidden = !many;
+  $('zTeam').hidden = !many; $('xTeam').hidden = sesSame() || used.length < 2;
   if (many) $('zTeamB').innerHTML = chs.map(i => {
     const st = chStats(ses, i, lowerBounds(zones(i)));
     return `<tr data-ch="${i}" class="${i === zc ? 'on' : ''}"><td><i class="dot" style="background:${SC[i]};width:8px;height:8px"></i> ${esc(chLabel(i))}</td><td>${st.avg > 0 ? st.avg : '—'}</td><td>${st.max > 0 ? st.max : '—'}</td><td>${st.validMs > 0 ? Math.round(trimpEdwards(st.zoneMs)) : '—'}</td><td>${st.validMs > 0 ? fmtDur(st.zoneMs[4] + st.zoneMs[5]) : '—'}</td><td>${st.totalMs ? Math.round(st.validMs / st.totalMs * 100) + '%' : '—'}</td></tr>`;
@@ -10518,7 +10937,7 @@ function renderAll() {
 const covered = () => !!(maxed.length || document.fullscreenElement);
 function onTickUi() {
   if (document.visibilityState !== 'visible') return;
-  if (tab === 'live' && !covered()) for (const i of CHS) if (!$('sc' + i).hidden) renderCard(i);
+  if (tab === 'live' && !covered()) { for (const i of CHS) if (!$('sc' + i).hidden) renderCard(i); renderAlerts(); }
   tachTick();
   if (tab === 'lab') { labTime(); labKpis(); labRun(); }
   $('timer').textContent = fmtDur(ses.activeMs);
@@ -10551,14 +10970,18 @@ $('t-set').addEventListener('click', () => go('set'));
 $('t-hist').addEventListener('click', () => go('hist'));
 $('t-hrv').addEventListener('click', () => go('hrv'));
 $('b1').addEventListener('click', onPrimary);
+$('aSumB').addEventListener('click', () => { aOpen = !aOpen; renderAssign(); });
 $('t-lab').addEventListener('click', () => go('lab'));
 $('b2').addEventListener('click', onSecondary);
 $('toZone').addEventListener('click', () => go('zone'));
 $('addSens').addEventListener('click', () => {
-  const shown = shownChs(), free = CHS.find(i => !shown.includes(i));
-  if (free == null) return;
-  if (demo) addDemoSensor(free); else onSensorButton(free);
+  const act = activeChs(), free = CHS.filter(i => !act.includes(i));
+  if (!free.length) return;
+  if (demo) addDemoSensor(free[0]); else if (free.length === 1) onSensorButton(free[0]); else { slOpen = true; renderLayout(); }
 });
+$('slG').addEventListener('click', e => { const b = e.target.closest('.slot'); if (b) { if (demo) addDemoSensor(+b.dataset.ch); else onSensorButton(+b.dataset.ch); } });
+$('slAll').addEventListener('click', reconnectAll);
+$('alBtn').addEventListener('click', askAlerts);
 $('chSel').addEventListener('change', e => { gCh = +e.target.value; for (const id in hov) delete hov[id]; renderChSeg(); sched(...CHART_IDS); });
 $('cmpSel').addEventListener('change', e => { cmpP = e.target.value.split('-').map(Number); renderCmp(); sched('cv-diff', 'cv-ba'); });
 $('zTeamB').addEventListener('click', e => { const r = e.target.closest('tr[data-ch]'); if (r) { gCh = +r.dataset.ch; renderZone(); renderChSeg(); } });
@@ -10574,6 +10997,11 @@ $('wins').addEventListener('click', e => {
   renderWins(); sched('chart');
 });
 segBind('viewSeg', setView);
+const chartOpt = o => { Object.assign(cfg, o); store.set(K.cfg, cfg); delete hov.chart; delete hov['cv-peak2']; renderLayout(); sched('chart', 'cv-peak2'); };
+segBind('lmSeg', v => chartOpt({lm: v})); segBind('lySeg', v => chartOpt({yp: v === 'pct'})); segBind('pySeg', v => chartOpt({yp: v === 'pct'}));
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.keyb button'); if (!b) return; hiCh = hiCh === +b.dataset.ch ? -1 : +b.dataset.ch; renderLiveKey(shownChs()); sched('chart', 'cv-rank', 'cv-zmap', 'cv-peak2', 'cv-trimp2', 'cv-hist2'); });
+$('rkSel').innerHTML = RANK.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); $('rkSel').value = (RANK.find(x => x[0] === cfg.rk) || RANK[0])[0];
+$('rkSel').addEventListener('change', e => { cfg.rk = e.target.value; store.set(K.cfg, cfg); sched('cv-rank'); });
 const labSave = () => { cfg.lab = {v: 2, win: lab.win, filt: lab.filt, fs: lab.accFs, mv: lab.mv, qz: lab.qz}; store.set(K.cfg, cfg); };
 if (cfg.lab && typeof cfg.lab === 'object') { if ([3, 6, 10].includes(cfg.lab.win)) lab.win = cfg.lab.win; lab.filt = cfg.lab.filt !== false; if (cfg.lab.v === 2 && [25, 50, 100, 200].includes(cfg.lab.fs)) lab.accFs = cfg.lab.fs; lab.mv = cfg.lab.mv !== false; lab.qz = cfg.lab.qz !== false; }   // fino alla 1.12 la frequenza salvata era quella di partenza, 50 Hz
 $('ecgWin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === lab.win)));
@@ -10638,6 +11066,7 @@ $('fontFile').addEventListener('change', onFontFile);
 $('fontPick').addEventListener('click', () => $('fontFile').click());
 $('fontReset').addEventListener('click', resetFont);
 $('xCsv').addEventListener('click', () => download(exportName(false), samplesCsv(ses, profAll())));
+$('xTeam').addEventListener('click', () => download(exportName(false).replace(/\.csv$/, '_atleti.csv'), teamCsv(ses, profAll())));
 $('xRr').addEventListener('click', () => download(exportName(true), rrCsv(ses)));
 $('xShare').addEventListener('click', share);
 $('xCopy').addEventListener('click', () => copyText(summaryNow()));
@@ -10711,7 +11140,7 @@ if (navigator.bluetooth && navigator.bluetooth.addEventListener) navigator.bluet
 /* ---------- aggiornamenti e spazio ----------
    La pagina si apre dalla copia sul telefono. Se il service worker trova una versione nuova la scarica e avvisa: se nessuno ha ancora toccato lo
    schermo la pagina si ricarica da sola, altrimenti compare un avviso, mai durante una sessione. Alla prossima apertura la versione nuova c'è comunque. */
-const APP_V = '1.18.1';
+const APP_V = '1.19.0';
 let updV = '', touched = false;
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = true; }, {capture: true, once: true});
 const busyNow = () => keepNeed() || !!htest || sensors.some(s => s.wanted);

@@ -1,6 +1,6 @@
-# PalmHR 1.18 – web app installabile
+# PalmHR 1.19 – web app installabile
 
-Frequenza cardiaca da 1 a 7 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG in diretta con analisi del complesso QRS e battiti da controllare, movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
+Frequenza cardiaca da 1 a 8 fasce Bluetooth in contemporanea (es. Polar, Bryton, Garmin, Wahoo), con un atleta per fascia oppure tutte sulla stessa persona, il tipo di allenamento di ogni sessione e il segnale di ogni fascia: valori live con α1 della DFA, tempi in Z1–Z5, giri ed esercizi, curva dei picchi di FC, recuperi dopo i picchi, carico interno (Edwards, Stagno, Banister, sRPE), HRV con DFA α1 e diagramma di Poincaré, stima di carboidrati, glicogeno muscolare e grassi con FATmax e crossover point, stima della temperatura muscolare, concordanza tra fasce sulla stessa persona con le statistiche di uno studio di validazione, Storico per atleta con carico nel tempo (ACWR, monotonia, strain, forma e fatica), carico per tipo di allenamento e test HRV in stile Kubios con valutazione e storico. Con una Polar H10 anche ECG in diretta con analisi del complesso QRS e battiti da controllare, movimento in diretta (attività, cadenza, impatti, simmetria, carico e salti), movimento salvato accanto alla FC in ogni sessione, registrazione nella memoria della fascia senza telefono e test ortostatico che riconosce da solo l'alzata. Funziona con Chrome su Android.
 
 Indirizzo pubblicato: https://futsafe.github.io/FUTSAFE/palmhr/
 
@@ -18,13 +18,26 @@ Dopo la prima visita PalmHR si apre sempre dalla copia salvata sul telefono, qui
 
 Chrome può aprire un indirizzo come **Sito desktop**: impagina su 980 px, come su un monitor, e rimpicciolisce tutto. La scelta vale per tutto `futsafe.github.io`, quindi per tutte le app FUTSAFE, anche installate. PalmHR se ne accorge e si ingrandisce da sola, in verticale e di traverso, a tutto schermo compreso; in fondo alle Impostazioni un avviso dice quando succede. Per toglierlo alla radice apri la pagina in Chrome, tocca il menu **⋮** e togli la spunta a **Sito desktop**.
 
-## Da una a sette fasce
+## Da una a otto fasce
 
-Ogni fascia ha una lettera, dalla A alla G, e un colore. Con una sola fascia l'app mostra la FC a tutta larghezza, la zona e una scala delle zone; con due, due colonne affiancate; da tre a sette, un tabellone a righe con atleta, segnale, zona e FC. **+ Collega un’altra fascia (fino a 7)** apre la ricerca di Chrome per la fascia successiva.
+Ogni fascia ha una lettera, dalla A alla H, e un colore. Prima dell'avvio vedi otto caselle, con l'atleta e l'ultima fascia usata: tocca una casella per collegare la sua fascia. Quelle collegate diventano schede, le altre restano piccole qui sotto e **spariscono quando avvii la sessione**. Se qualcuno arriva dopo, **+ Aggiungi una fascia** riapre le caselle libere. Una fascia che perde il segnale durante la sessione resta visibile e si ricollega da sola.
 
-Android di solito regge fino a 7 collegamenti Bluetooth contemporanei, ma alcuni telefoni ne reggono meno: se una fascia resta su «Connessione…», scollegane una.
+Con una sola fascia l'app mostra la FC a tutta larghezza, la zona e una scala delle zone; con due, due colonne affiancate; da tre a otto, un tabellone a righe con atleta, segnale, zona e FC. Quando PalmHR conosce già due o più fasce delle caselle libere compare **Ricollega tutte**, che le collega una dopo l'altra.
 
-Con la demo, **+ Aggiungi una fascia simulata** arriva fino a 7 fasce: A e B simulano lo stesso cuore (confronto tra dispositivi), dalla C in poi atleti diversi, alcuni con segnale disturbato.
+Con più di due atleti i menu per sceglierli stanno in una riga sola (**Cambia** li apre), così Avvia, Pausa e Stop restano vicini. Se due atleti hanno lo stesso nome si aggiunge l'iniziale del cognome: Marco R., Marco F.
+
+**Quante fasce regge il telefono.** Nel codice di Android i collegamenti Bluetooth a basso consumo sono 7 al massimo fino ad Android 14 e almeno 8 da Android 15 (tra 8 e 16, lo decide il produttore). Contano tutti i dispositivi collegati, anche orologi e altri accessori, non solo le fasce. Per usare 8 fasce insieme serve quindi Android 15 o più recente. Se una fascia nuova non si aggancia mentre ce ne sono già almeno cinque, PalmHR lo dice e continua a riprovare.
+
+Con la demo, le caselle e **+ Aggiungi una fascia simulata** arrivano fino a 8 fasce: A e B simulano lo stesso cuore (confronto tra dispositivi), dalla C in poi atleti diversi, alcuni con segnale disturbato.
+
+### Avvisi sulla FC
+
+**Avvisi FC**, sotto le schede, apre due soglie in % della FCmax di ogni atleta, spente finché non le scegli:
+
+- **Sopra**: la scheda si segna in rosso quando l'atleta resta oltre la soglia per 3 secondi di fila; l'avviso finisce quando scende di 1 punto sotto.
+- **Recupero**: la scheda si segna in verde dopo 3 secondi di fila sotto la soglia, e una riga conta quanti hanno recuperato («Sotto il 65%: 5 su 8»): serve a decidere quando far ripartire il gruppo.
+
+Suono e vibrazione sono facoltativi e valgono solo mentre registri: due note quando un atleta passa la soglia alta, tre quando tutti hanno recuperato. Gli avvisi si vedono anche nel display a schermo intero.
 
 ## Contagiri
 
@@ -260,17 +273,17 @@ Se Android chiude comunque la pagina, la sessione non va persa: riaprendo PalmHR
 
 ## Schede
 
-- **Live**: atleti e tipo di allenamento della sessione; le fasce collegate con FC, zona, % FCmax o % FCR, batteria, segnale e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido per fascia con FC media, massima, TRIMP e tempo in Z4–Z5; segnale delle fasce negli ultimi 10′; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori). Con una Polar H10 anche la memoria della fascia e gli interruttori **Movimento** e **Copia di sicurezza**.
-- **Grafici**, divisa in sezioni; con più fasce scegli in alto quale analizzare (pulsanti fino a 3 fasce, menu a tendina da 4 a 7):
+- **Live**: atleti e tipo di allenamento della sessione; le fasce collegate con FC, zona, % FCmax o % FCR, batteria, segnale e HRV (RMSSD sugli ultimi 60 s e α1 della DFA sugli ultimi 2′, se la fascia trasmette gli RR). Durante la registrazione **⚑ Nuovo giro** (anche dal display) divide l'allenamento in esercizi; l'inizio di ogni giro compare sul grafico. Sessione con avvio, pausa e stop; riepilogo rapido per fascia con FC media, massima, TRIMP e tempo in Z4–Z5; segnale delle fasce negli ultimi 10′; grafico della FC con le soglie delle zone (finestra 1′, 5′, 10′, 30′ o tutta la sessione; tocca e trascina per leggere i valori). Con più fasce scegli **Linee** o **Zone**: la seconda è una mappa con una riga per atleta, colorata secondo la zona. Con atleti diversi le linee si possono leggere in bpm o in **% FCmax**, che li rende confrontabili; da tre in su, toccando un nome nella legenda quell'atleta resta in evidenza e gli altri si attenuano. Con una Polar H10 anche la memoria della fascia e gli interruttori **Movimento** e **Copia di sicurezza**.
+- **Grafici**, divisa in sezioni; con più fasce scegli in alto quale analizzare (pulsanti fino a 3 fasce, menu a tendina da 4 a 8):
   - **Intensità**: curva dei picchi di FC, giri ed esercizi (carico, FC media e % FCmax di ciascuno; tocca il nome per rinominarlo), zone minuto per minuto, distribuzione della FC a classi di 5 bpm, recupero della FC dopo i picchi (curve sovrapposte o andamento nella sessione).
   - **Carico**: carico interno cumulativo diviso per zona, con il metodo scelto toccando i riquadri (Edwards, Stagno, Banister), e RPE della sessione per il carico sRPE.
   - **HRV**: intervalli RR battito per battito colorati per zona oppure RMSSD su 60″, DFA α1 nel tempo e in funzione della FC con le soglie HRVT1 e HRVT2, diagramma di Poincaré con SD1 e SD2.
   - **Movimento** (con una H10): FC e carico meccanico sullo stesso tempo, tratti di corsa con il recupero dallo stop vero, HRex e rapporto esterno:interno.
   - **Energia**: substrati energetici.
-  - **Confronto** (con più fasce): curve dei picchi, carico cumulativo e distribuzioni di tutte le fasce (con più di due fasce, a linee); con due fasce sulla stessa persona anche la differenza nel tempo e Bland–Altman con bias, limiti di concordanza, CCC di Lin, MAPE, errore tipico e bias proporzionale. Con più coppie possibili scegli quale confrontare: la prima fascia della coppia è il riferimento.
+  - **Confronto** (con più fasce): con atleti diversi, gli atleti in ordine secondo una misura a scelta (TRIMP di Edwards, Stagno o Banister, FC media, picchi di 1′ e 5′, tempo oltre il 90% della FCmax o in Z4–Z5, HRR60) con media, deviazione standard e chi si scosta di più di 1 DS; la mappa delle zone di tutti nel tempo; curve dei picchi (in bpm o % FCmax), carico cumulativo e distribuzioni di tutte le fasce (con più di due fasce, a linee); con due fasce sulla stessa persona anche la differenza nel tempo e Bland–Altman con bias, limiti di concordanza, CCC di Lin, MAPE, errore tipico e bias proporzionale. Con più coppie possibili scegli quale confrontare: la prima fascia della coppia è il riferimento.
 
   Ogni grafico ha in alto i suoi indicatori principali. Tieni premuto e scorri su un grafico per leggere i valori.
-- **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Esporta CSV** (con il giro di ogni secondo e, se registrato, il movimento), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
+- **Zone**: con più di due fasce una tabella di tutte le fasce (media, massima, TRIMP, Z4–Z5, dati validi), poi il dettaglio della fascia scelta; tempi e percentuali in Z1–Z5 (più *sotto Z1*), FC media/max/min, dati validi, intensità media, picchi della media su 1′ e 5′, tempo in Z4–Z5 e sopra il 90% della FCmax, TRIMP di Edwards, Stagno e Banister, sRPE, calorie stimate (Keytel), grammi di carboidrati (glicogeno), grassi e proteine, RER medio stimato, RMSSD della sessione, recupero medio dopo i picchi, soglie stimate da DFA α1, concordanza tra le fasce sulla stessa persona. **Tabella atleti (CSV)** (con atleti diversi: una riga per atleta con durata, dati validi, FC, picchi, minuti per zona, TRIMP, RPE e recuperi, pronta per Excel in italiano), **Esporta CSV** (con il giro di ogni secondo e, se registrato, il movimento), **Esporta RR** (per Kubios), **Esporta TCX** (TrainingPeaks, Golden Cheetah, Strava, un giro per esercizio), **Condividi**, **Copia riepilogo**.
 - **Storico**: per ogni atleta, sessioni archiviate (si salvano da sole con Stop) da riaprire, modificare o eliminare, filtro per tipo di allenamento, carico nel tempo e per tipo; esportazione e importazione dell'archivio in un file .json.
 - **HRV**: test HRV in stile Kubios, a riposo o ortostatico, con parametri, risultati, valutazione e storico (vedi *Test HRV in stile Kubios*).
 - **Impostazioni** (icona ⚙ in alto a destra): FCmax, FC a riposo, modello delle zone (% FCmax, Karvonen, soglie in bpm), sesso, età, peso, altezza e VO2max (per le stime, le calorie, i substrati e il TRIMP di Banister), FATmax e crossover point da test (facoltativi), alimentazione (carboidrati e grassi giornalieri, carboidrati nelle 4 h prima e durante) di ogni atleta dell'elenco, stesso atleta su tutte le fasce o un atleta per fascia, registrazione a schermo spento, schermo acceso durante la sessione, carattere.
@@ -398,11 +411,11 @@ L'app usa **PalmHR Condensed**, un carattere condensato simile a Juventus Fans, 
 
 ## Uso
 
-1. **Live › Connetti**: Chrome mostra l'elenco delle fasce (inumidisci gli elettrodi e indossala). Per la seconda fascia tocca **+ Collega la seconda fascia**. La volta successiva l'app propone di ricollegare l'ultima fascia usata.
+1. **Live**: tocca una casella e Chrome mostra l'elenco delle fasce (inumidisci gli elettrodi e indossala). Per altre fasce tocca le altre caselle. La volta successiva l'app propone di ricollegare l'ultima fascia usata.
 2. Scegli atleta e tipo di allenamento, poi **Avvia sessione**. Pausa e Riprendi escludono il tempo di pausa; **⚑ Nuovo giro** segna l'inizio di un nuovo esercizio. Puoi spegnere lo schermo con il tasto di accensione: la registrazione continua (vedi *Registrazione a schermo spento*).
 3. Alla fine, **Stop**: la sessione va nello Storico dell'atleta, e grafici e tempi in zona restano consultabili ed esportabili. Inserisci l'RPE in **Grafici › Carico** circa 30′ dopo.
 
-La sessione viene salvata sul telefono ogni 30 secondi, in forma compatta: con 7 fasce e il movimento lo spazio del browser basta per circa 10 ore. Se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
+La sessione viene salvata sul telefono ogni 30 secondi, in forma compatta: con 8 fasce lo spazio del browser basta per circa 10 ore, circa 6 con il movimento acceso su tutte. Se chiudi la pagina per errore, la ritrovi riaprendola e puoi continuarla. I secondi senza dato (fascia scollegata, senza contatto o app sospesa) risultano come dati mancanti e non entrano nei tempi in zona.
 
 ## Pubblicarla altrove
 
