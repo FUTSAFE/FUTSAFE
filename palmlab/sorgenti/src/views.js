@@ -172,8 +172,8 @@
         return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(exs)}: ${sets.length} serie, ${U.many(reps, 'ripetizione', 'ripetizioni')}${s.source === 'fighttech' ? ', da FightTech' : s.source === 'demo' ? ', simulata' : ''}</div></div>${w ? right(A.fmt.kg(w.load) + ' kg', !own.length ? A.names.ex(w.exerciseId) : U.isNum(v) ? U.n(v, 2) + ' m/s' : '') : ''}</button>`;
       }
       /* un test alla volta: mettere insieme SJ e CMJ farebbe sembrare un progresso il passaggio da uno all'altro */
-      const ts = [...new Set(s.jumps.map(j => j.test))], tk = ts.includes(H.tk) ? H.tk : ts[0], js = s.jumps.filter(j => j.test === tk && !j.excl), sm = J.summary(js), tests = [...new Set(s.jumps.map(j => J.TESTS[j.test].name))].join(', ');
-      return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(tests)}: ${U.many(s.jumps.length, 'salto', 'salti')}${s.source === 'demo' ? ', simulata' : s.source === 'fighttech' ? ', da FightTech' : ''}</div></div>${tk ? right(sm.n ? U.n(sm.best * 100, 1) + ' cm' : '–', tk !== H.tk ? J.TESTS[tk].name : J.TESTS[tk].side ? legTxt(js) : U.isNum(J.TESTS[tk].hops ? sm.rsiTest : sm.rsiMean) ? 'RSI ' + U.n(J.TESTS[tk].hops ? sm.rsiTest : sm.rsiMean, 2) : sm.n > 1 ? 'media ' + U.n(sm.mean * 100, 1) : '', C.spark(js.map(j => j.h * 100), 72)) : ''}</button>`;
+      const ts = [...new Set(s.jumps.map(j => j.test))], tk = ts.includes(H.tk) ? H.tk : ts[0], Q = J.TESTS[tk] || {}, js = s.jumps.filter(j => j.test === tk && (Q.rb || !j.excl)), sm = J.summary(js), m = J.main(tk), mv = sm.n && m !== 'h' ? J.val(sm, m, 'best') : NaN, tests = [...new Set(s.jumps.map(j => J.TESTS[j.test].name))].join(', ');
+      return `<button class="li" data-open="${esc(s.id)}"><div><div class="t1">${U.date(s.startedAt)}, ${U.time(s.startedAt)}</div><div class="t2">${esc(tests)}: ${U.many(s.jumps.length, 'salto', 'salti')}${s.source === 'demo' ? ', simulata' : s.source === 'fighttech' ? ', da FightTech' : ''}</div></div>${tk ? right(!sm.n ? '–' : U.isNum(mv) ? (m === 'p' ? U.n(mv, 1) + ' W/kg' : 'RSI ' + U.n(mv, 2)) : U.n(sm.best * 100, 1) + ' cm', tk !== H.tk && ts.length > 1 ? Q.name : Q.side ? legTxt(js) : U.isNum(mv) ? (U.isNum(sm.tcMean) ? U.int(sm.tcMean * 1000) + ' ms' : '') : U.isNum(sm.rsiMean) ? 'RSI ' + U.n(sm.rsiMean, 2) : sm.n > 1 ? 'media ' + U.n(sm.mean * 100, 1) : '', C.spark((U.isNum(mv) && m === 'rsi' ? (Q.rb ? sm.runs.flatMap(r => r.ok) : js).map(j => j.rsi) : J.counted(js).map(j => j.h * 100)).filter(U.isNum), 72)) : ''}</button>`;
     };
     /* l'elenco si allunga da solo mentre lo si scorre */
     const list = $('#hList'), more = $('#hMore'), first = Math.max(30, H.n); H.n = 0;
@@ -220,7 +220,7 @@
       if ($('#hAllJ')) $('#hAllJ').onclick = () => { A.set.period = 'all'; A.savePref(); H.render(); }; return;
     }
     el.innerHTML = `<div class="blk" id="hJMain"></div><div class="blk hide" id="hJM"></div><div class="blk">${A.jumpViz.how()}</div>`;
-    if (!A.jumpViz.main($('#hJMain'), pool, test)) $('#hJMain').remove(); return [['jt', () => A.jumpViz.trend($('#hJM'), pool, test)]];
+    if (!A.jumpViz.main($('#hJMain'), pool, test)) $('#hJMain').remove(); return [['jt', () => A.jumpViz.trend($('#hJM'), pool, test, at.id)]];
   };
   /* ---------- dettaglio della sessione ---------- */
   H.detail = () => {
@@ -275,22 +275,23 @@
     else { el._plDraw = null; el.innerHTML = c === undefined ? '' : '<p class="small">Curve non disponibili per questa serie.</p>'; }
   };
   H.jumpDetail = (s, head) => {
-    const el = H.el, tests = [...new Set(s.jumps.map(j => j.test))], one = tests.includes(H.tk) ? H.tk : tests[0];
+    const el = H.el, tests = [...new Set(s.jumps.map(j => j.test))], one = tests.includes(H.tk) ? H.tk : tests[0], at = A.ath.find(a => a.id === s.athleteId) || {}, of = t => s.jumps.filter(j => j.test === t);
+    /* più test nella stessa seduta: in cima il valore che conta di ognuno; poi i numeri, i risultati e i grafici di quello scelto */
+    const main = (js, t, n) => { const sm = J.summary(js), m = J.main(t), v = sm.n && m !== 'h' ? J.val(sm, m, 'best') : NaN; return U.isNum(v) ? [`${J.TESTS[t].name}, ${m === 'p' ? 'potenza' : 'RSI'}`, U.n(v, J.MET[m].d), J.MET[m].unit] : [n, sm.n ? U.n(sm.best * 100, 1) : '–', 'cm']; };
+    const top = tests.length < 2 ? '' : statsHtml(tests.flatMap(t => J.TESTS[t].side ? ['L', 'R'].map(d => [d, of(t).filter(j => j.side === d)]).filter(x => x[1].length).map(([d, js]) => main(js, t, `${J.TESTS[t].name}, ${J.SIDES[d]}`)) : [main(of(t), t, J.TESTS[t].name + ' migliore')]));
     el.innerHTML = `${head}<p class="muted" style="margin:-6px 0 8px">${esc(A.names.ath(s.athleteId))}${s.source === 'demo' ? ', dati simulati' : s.source === 'fighttech' ? ', importata da FightTech' : ''}</p>
-      ${statsHtml(tests.flatMap(t => { const q = s.jumps.filter(j => j.test === t), T = J.TESTS[t], one = (js, n) => { const sm = J.summary(js); return T.hops && U.isNum(sm.rsiTest) ? [T.name + ', RSI', U.n(sm.rsiTest, 2), ''] : [n, sm.n ? U.n(sm.best * 100, 1) : '–', 'cm']; }; return T.side ? ['L', 'R'].map(d => [d, q.filter(j => j.side === d)]).filter(x => x[1].length).map(([d, js]) => one(js, `${T.name}, ${J.SIDES[d]}`)) : [one(q, T.name + ' migliore')]; }))}
-      <div class="blk"><div class="blk-h"><div><h3>Tutti i salti</h3><p>Altezza in cm</p></div></div><div class="chart" id="djB"></div></div>
-      ${tests.length > 1 ? `<div class="seg wrap" id="djT" style="margin:4px 0 12px">${tests.map(t => `<button data-k="${t}" aria-pressed="${t === one}">${esc(J.TESTS[t].name)}</button>`).join('')}</div>` : ''}<div class="blk hide" id="djE"></div><div class="blk hide" id="djM"></div>
+      ${top}${tests.length > 1 ? `<div class="seg wrap" id="djT" style="margin:4px 0 12px">${tests.map(t => `<button data-k="${t}" aria-pressed="${t === one}">${esc(J.TESTS[t].name)}</button>`).join('')}</div>` : ''}<div class="blk hide" id="djE"></div><div id="djS"></div><div class="blk hide" id="djM"></div>
       <div class="blk">${A.jumpTable(s.jumps, i => `data-jx="${i}"`)}</div>
       <div class="actions"><button class="b warnb" data-hdel="1">Elimina</button><button class="b" data-hcsv="1">Esporta CSV</button></div>`;
-    C.bars($('#djB'), { h: 220, groups: tests.map(t => { const js = s.jumps.filter(j => j.test === t), K = A.jumpKey(js); return { label: J.TESTS[t].name, bars: js.map((j, i) => ({ v: j.h * 100, x: i + 1, fill: K.fill(j), hollow: K.hollow(j), tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: J.TESTS[t].name + K.tip(j) }].concat(j.load > 0 ? [{ v: A.fmt.kg(j.load) + ' kg', l: 'carico' }] : []) })) }; }), legend: tests.some(t => J.TESTS[t].side) ? [{ name: 'Sinistra', color: 'var(--ink)' }, { name: 'Destra', color: 'var(--acc)' }] : [], aria: 'Altezza dei salti' });
-    const part = k => { A.evalv.past($('#djE'), s, k); A.jumpViz.session($('#djM'), s, [k], 'djX'); }; part(one); bindSeg('djT', k => { A.set.hTest = H.tk = k; A.savePref(); part(k); });
+    const part = k => { const js = of(k), sm = J.summary(js), it = sm.n ? A.evalv.stats(js, sm, A.jumpViz.usual(s, k), k, at.mass) : []; $('#djS').innerHTML = it.length ? A.statGrid(it) : ''; A.evalv.past($('#djE'), s, k); A.jumpViz.session($('#djM'), s, [k], 'djX'); };
+    part(one); bindSeg('djT', k => { A.set.hTest = H.tk = k; A.savePref(); part(k); });
   };
   H.remove = async s => { try { await DB.delSession(s.id); } catch (e) { A.toast('Non riesco a eliminarla: ' + (e && e.message || e), 5000); return; } A.sessions = A.sessions.filter(x => x !== s); A.touch(); H.shut(); A.toast('Sessione eliminata'); };
   H.detailClick = async (e) => {
     const s = A.sessions.find(x => x.id === H.open), on = q => e.target.closest('[data-' + q + ']'); if (!s) return;
     if (on('hback')) { H.shut(); return; }
     if (on('rx')) { const r = H.selOf(s).reps.find(q => q.i === +on('rx').dataset.rx); r.excl = !r.excl; if (!(await keep(s))) { r.excl = !r.excl; A.touch(s); } H.detail(); return; }
-    if (on('jx')) { const j = s.jumps[+on('jx').dataset.jx]; j.excl = !j.excl; if (!(await keep(s))) { j.excl = !j.excl; A.touch(s); } H.detail(); return; }
+    if (on('jx')) { const back = A.flipX(s.jumps[+on('jx').dataset.jx]); if (!(await keep(s))) { back(); A.touch(s); } H.detail(); return; }
     if (on('hcsv')) { const csv = isVbt(s) ? PL.exportVbtCSV([s], A.names) : PL.exportJumpCSV([s], A.names); PL.download('palmlab-' + U.dayKey(s.startedAt) + (isVbt(s) ? '-ripetizioni' : '-salti') + '.csv', csv, 'text/csv'); return; }
     if (on('hdel')) { if (await A.ask('Eliminare la sessione?', 'La sessione del ' + U.date(s.startedAt) + ' verrà cancellata da questo dispositivo. Non si può annullare.', 'Elimina', true)) await H.remove(s); return; }
     if (on('editset')) { H.fixSheet(s, H.selOf(s)); return; }
@@ -378,7 +379,7 @@
   M.calls = () => {
     const el = $('#mCalls'), th = A.set.call, c = A.CALLS[th]; if (!el) return;
     if (!c.start) { el.innerHTML = '<p class="hint">Nessun suono quando tocchi «Inizia serie». Alla fine delle ripetizioni previste, o quando la serie si chiude da sola, ti avvisano il segnale acustico, la vibrazione e la voce, se sono accesi qui sotto.</p>'; return; }
-    el.innerHTML = '<p class="hint">L’inizio suona quando in Live tocchi «Inizia serie»; la fine all’ultima ripetizione prevista, o quando la serie si chiude da sola.</p>' + ['start', 'end'].map(k => { const own = A.mySound(k); return `<p class="d snd">${k === 'start' ? 'Inizio' : 'Fine'}: ${own ? esc(own.name) : c[k]}</p><div class="row"><button class="b" data-act="try-call" data-k="${k}" aria-label="Ascolta il suono ${k === 'start' ? 'd’inizio' : 'di fine'}">Ascolta</button><label class="b">${own ? 'Cambia' : 'Carica audio'}<input type="file" data-snd="${k}" accept="audio/*,video/*" hidden></label>${own ? `<button class="b" data-sndx="${k}">Togli</button>` : ''}</div>`; }).join('') + `<p class="hint">${th === 'boxe' && !A.mySound('start') ? 'La voce è sintetica: se hai una registrazione che preferisci, caricala. ' : th === 'palestra' && !(A.mySound('start') && A.mySound('end')) ? 'Le voci di serie sono sintetiche: se hai le registrazioni che preferisci, caricale. ' : ''}Il tuo audio può essere un file, una nota vocale o un video: se ne sentono i primi 8 secondi e resta solo su questo dispositivo. Il volume è quello dei contenuti multimediali.</p>`;
+    el.innerHTML = '<p class="hint">L’inizio suona quando in Live tocchi «Inizia serie»; la fine all’ultima ripetizione prevista, o quando la serie si chiude da sola, dopo che la voce ha detto la velocità.</p>' + ['start', 'end'].map(k => { const own = A.mySound(k); return `<p class="d snd">${k === 'start' ? 'Inizio' : 'Fine'}: ${own ? esc(own.name) : c[k]}</p><div class="row"><button class="b" data-act="try-call" data-k="${k}" aria-label="Ascolta il suono ${k === 'start' ? 'd’inizio' : 'di fine'}">Ascolta</button><label class="b">${own ? 'Cambia' : 'Carica audio'}<input type="file" data-snd="${k}" accept="audio/*,video/*" hidden></label>${own ? `<button class="b" data-sndx="${k}">Togli</button>` : ''}</div>`; }).join('') + `<p class="hint">${th === 'boxe' && !A.mySound('start') ? 'La voce è sintetica: se hai una registrazione che preferisci, caricala. ' : th === 'palestra' && !(A.mySound('start') && A.mySound('end')) ? 'Le voci di serie sono sintetiche: se hai le registrazioni che preferisci, caricale. ' : ''}Il tuo audio può essere un file, una nota vocale o un video: se ne sentono i primi 8 secondi e resta solo su questo dispositivo. Il volume è quello dei contenuti multimediali.</p>`;
     $$('[data-snd]', el).forEach(inp => inp.addEventListener('change', async e => {
       const f = e.target.files[0], k = inp.dataset.snd; e.target.value = ''; if (!f) return;
       try { const r = await PL.MySound.set(th + ':' + k, f, A.audio()); A.freshOwn(); M.calls(); A.call(k); A.toast(r.cut ? 'Audio caricato: ne senti i primi 8 secondi' : `Audio caricato: dura ${U.n(r.secs, 1)} secondi`); }
@@ -560,7 +561,7 @@
       const seen = new Set(s.jumps.map(j => j.ftKey).concat(s.ftGone || []));
       st.jumps.forEach((q, i) => {
         const ftKey = [st.t, st.drill, st.set, i].join('|'); if (seen.has(ftKey)) return;
-        const j = { src: 'mat', ftKey, test, t: st.t + i * 6000, tf: q.tf }, tc = J.gtContact(test, q.tc), sd = J.TESTS[test].side && J.sideOf(st.drill); if (tc) j.tc = tc; if (st.load > 0) j.load = st.load; if (sd) j.side = sd;
+        const j = { src: 'mat', ftKey, test, t: st.t + i * 6000, tf: q.tf }, tc = J.gtContact(test, q.tc), sd = J.TESTS[test].side && J.sideOf(st.drill); if (tc) j.tc = tc; else if (J.gtShort(test, q.tc)) j.short = 1; if (st.load > 0) j.load = st.load; if (sd) j.side = sd;
         J.enrich(j, { offsetCm: A.offOf(at.id), mass: at.mass ? at.mass + (j.load || 0) : 0 }); s.jumps.push(j); fresh.push(j); added++;
       });
       s.jumps.sort((a, b) => a.t - b.t); s.startedAt = Math.min(s.startedAt, st.t);

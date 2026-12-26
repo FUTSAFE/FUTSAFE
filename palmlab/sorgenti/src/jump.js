@@ -10,19 +10,21 @@
     ABK: { name: 'Abalakov', long: 'CMJ con le braccia' },
     /* box: si parte da un rialzo; tc: il tempo di contatto fa parte del test.
        Drop jump: rimbalzo, contatto più breve possibile. Depth jump: si cerca l'altezza massima e il contatto può allungarsi */
-    DJ: { name: 'Drop jump', long: 'Drop jump: dal rialzo, contatto più breve possibile', box: true, tc: true },
+    DJ: { name: 'Drop jump', long: 'Drop jump: dal rialzo, contatto più breve possibile', box: true, tc: true, main: 'rsi' },
     DEP: { name: 'Depth jump', long: 'Depth jump: dal rialzo, più in alto possibile', box: true, tc: true },
-    /* rb: rimbalzi dopo il salto da fermo che li avvia, che non conta; hops: quanti ne contano al massimo; side: una gamba alla volta (j.side: 'L' o 'R') */
-    CRJ: { name: 'CMJ + rimbalzo', long: 'CMJ e subito un rimbalzo, tutti e due al massimo', tc: true, rb: true, hops: 1 },
-    RJ5: { name: '5 balzi', long: '5 balzi massimi: il primo avvia, contano gli altri 4', tc: true, rb: true, hops: 4 },
-    RJT: { name: 'RJT 10/5', long: '10 rimbalzi, media dei 5 migliori RSI', tc: true, rb: true, hops: 10 },
-    POG: { name: 'Pogo', long: 'Rimbalzi di caviglia, ginocchia quasi tese', tc: true, rb: true },
-    RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)', tc: true, rb: true },
+    /* rb: rimbalzi dopo il salto da fermo che li avvia, che non conta; hops: quanti ne contano al massimo; side: una gamba alla volta (j.side: 'L' o 'R')
+       main: la misura che si segue nel tempo, 'rsi' o 'p' (potenza); dove manca, l'altezza */
+    CRJ: { name: 'CMJ + rimbalzo', long: 'CMJ e subito un rimbalzo, tutti e due al massimo', tc: true, rb: true, hops: 1, main: 'rsi' },
+    RJ5: { name: '5 balzi', long: '5 balzi massimi: il primo avvia, contano gli altri 4', tc: true, rb: true, hops: 4, main: 'rsi' },
+    RJT: { name: 'RJT 10/5', long: '10 rimbalzi, media dei 5 migliori RSI', tc: true, rb: true, hops: 10, main: 'rsi' },
+    POG: { name: 'Pogo', long: 'Rimbalzi di caviglia, ginocchia quasi tese', tc: true, rb: true, main: 'rsi' },
+    RJ: { name: 'Salti continui', long: 'Salti continui (Bosco)', tc: true, rb: true, main: 'p' },
     CMJ1: { name: 'CMJ a 1 gamba', short: 'CMJ', long: 'CMJ a una gamba, mani ai fianchi', side: true },
     SJ1: { name: 'SJ a 1 gamba', short: 'SJ', long: 'Squat jump a una gamba, mani ai fianchi', side: true },
     DJ1: { name: 'Drop a 1 gamba', short: 'Drop jump', long: 'Drop jump a una gamba: contatto più breve possibile', box: true, tc: true, side: true },
     POG1: { name: 'Pogo a 1 gamba', short: 'Pogo', long: 'Rimbalzi di caviglia a una gamba', tc: true, rb: true, side: true }
   };
+  J.main = t => (J.TESTS[t] || {}).main || 'h'; J.isRun = t => !!(J.TESTS[t] || {}).rb;
   /* come si presentano nella pagina Salti; fv: gli stessi test con carichi crescenti */
   J.GROUPS = [['fermo', 'Da fermo', ['CMJ', 'SJ', 'ABK']], ['reat', 'Reattivi', ['DJ', 'DEP', 'CRJ', 'RJ5', 'RJT', 'POG']], ['uno', 'Una gamba', ['CMJ1', 'SJ1', 'DJ1', 'POG1']], ['res', 'Continui', ['RJ']], ['fv', 'Profilo F-V', ['SJ', 'CMJ']]];
   J.SIDES = { L: 'sinistra', R: 'destra' };
@@ -57,33 +59,53 @@
   J.sayers = (hCm, bm) => 60.7 * hCm + 45.3 * bm - 2055;
 
   /* ---------- serie di rimbalzi ----------
-     Un salto senza contatto valido parte da fermo: apre la serie e non è un rimbalzo. Oltre il numero previsto dal test i rimbalzi in più non contano. */
-  J.series = js => {
-    const T = J.TESTS[(js[0] || {}).test] || {}, out = []; let cur = null;
+     Un salto senza contatto valido parte da fermo: apre la serie e non è un rimbalzo (still). Ne apre una anche chi era uscito dalle barre: tra i due atterraggi passa molto più tempo
+     di contatto e volo, e quel contatto è il tempo passato fermi. Nei salti importati da FightTech valgono le sue serie. Un contatto troppo breve per essere vero (short) non la spezza:
+     quel rimbalzo conta nel numero, non nelle medie */
+  J.TCMIN = 0.08; /* s. Sotto non è un appoggio: è un tallone che esce dai raggi, o il valore fisso di 40 o 51 ms che si trova nelle esportazioni di FightTech */
+  const AWAY = 2500, ftSet = j => String(j.ftKey).split('|').slice(0, 3).join('|');
+  J.runs = js => {
+    const out = []; let cur = null, p = null;
     for (const j of js) {
-      if (!(j.tc > 0) || !cur) { cur = { t: j.t, entry: j.tc > 0 || j.excl ? null : j, hops: [], k: 0, extra: 0, dur: j.dur }; out.push(cur); if (!(j.tc > 0)) continue; }
-      if (T.hops && cur.k >= T.hops) { cur.extra++; continue; }
-      cur.k++; if (!j.excl) cur.hops.push(j);
+      const gone = !!p && !j.ftKey && j.src !== 'manual' && j.t - p.t > ((j.tf || 0) + (j.tc || 0)) * 1000 + AWAY, other = !!p && !!j.ftKey && !!p.ftKey && ftSet(j) !== ftSet(p);
+      if (!cur || gone || other || !(j.tc > 0 || j.short)) { cur = []; cur.still = gone || !(j.tc > 0); out.push(cur); } cur.push(j); p = j;
     }
     return out;
   };
+  /* i rimbalzi di una serie che il test prevede: oltre il numero previsto quelli in più non contano */
+  const hopsOf = (q, T) => { const all = (q.still != null ? q.still : !(q[0].tc > 0)) ? q.slice(1) : q; return T.hops ? all.slice(0, T.hops) : all; }, good = j => !j.excl && j.tf > 0 && j.tc >= J.TCMIN;
+  J.series = js => { const T = J.TESTS[(js[0] || {}).test] || {}; return J.runs(js).map(q => { const reb = hopsOf(q, T), n = q.length - (q.still ? 1 : 0); return { t: q[0].t, entry: q.still && !q[0].excl ? q[0] : null, hops: reb.filter(good), k: reb.length, extra: n - reb.length, dur: q[0].dur, js: q }; }); };
   /* salti che danno altezza e media: nei test di rimbalzo quello che avvia resta fuori; nel CMJ + rimbalzo l'altezza è proprio la sua */
   J.counted = js => {
     const T = J.TESTS[(js[0] || {}).test] || {}; if (!T.rb) return js.filter(j => !j.excl);
     const se = J.series(js), hop = se.filter(s => s.hops.length); if (!hop.length) return js.filter(j => !j.excl);
     return T.hops === 1 ? se.map(s => s.entry).filter(Boolean) : hop.flatMap(s => s.hops);
   };
-  /* contatto oltre il quale il ciclo allungamento-accorciamento non è più «rapido» */
+  /* contatto oltre il quale il ciclo allungamento-accorciamento non è più «rapido»: soglia convenzionale (Schmidtbleicher, 1992; Flanagan e Comyns, 2008) */
   J.FAST = 0.25;
+  /* una serie (vedi J.runs). reb: i rimbalzi che il test prevede; on: quelli che entrano nella media, sempre gli stessi per RSI, contatto, volo e rigidità
+     10/5: i cinque RSI più alti con contatto fino a 250 ms; con meno di cinque si usano tutti e lo si dice (loose)
+     pogo: i centrali, da otto rimbalzi in su senza i primi due e gli ultimi due, come nel foot-ankle rebound jump test (Tourillon et al., 2024); da cinque a sette senza i primi due
+     negli altri tutti. tc, tf: s; fl: altezza di volo, m; f: rimbalzi al secondo; cv: dell'RSI */
+  J.run = (js, test) => {
+    const reb = hopsOf(js, J.TESTS[test] || {}), ok = reb.filter(good), n = reb.length; if (!ok.length) return null;
+    const fast = ok.filter(j => j.tc <= J.FAST), loose = test === 'RJT' && fast.length < 5; let on = ok; if (test === 'RJT') on = [...(loose ? ok : fast)].sort((a, b) => b.rsi - a.rsi).slice(0, 5); else if ((test === 'POG' || test === 'POG1') && n >= 5) on = ok.filter(j => { const i = reb.indexOf(j); return i >= 2 && (n < 8 || i < n - 2); }); if (!on.length) on = ok;
+    const m = f => S.mean(on.map(f).filter(U.isNum)), tc = m(j => j.tc), tf = m(j => j.tf);
+    return { js, reb, ok, on: new Set(on), n, fast: fast.length, loose, entry: reb[0] !== js[0] && !js[0].excl ? js[0] : null, side: js[0].side, t: js[0].t, rsi: m(j => j.rsi), fl: m(J.flight), tc, tf, rsr: m(j => j.tf / j.tc), k: m(j => j.k), f: 1 / (tc + tf), cv: S.cv(on.map(j => j.rsi)) };
+  };
+  /* rimbalzo impossibile in mezzo agli altri. Un atterraggio fuori dai raggi somma due voli (tempo più che doppio, altezza oltre quattro volte); un volo troppo basso per liberare i raggi
+     somma due contatti (circa il triplo); un tallone che si stacca spezza un appoggio in due (volo e contatto minimi). I limiti stanno larghi: un rimbalzo venuto male è un dato, non un errore.
+     Servono almeno tre rimbalzi per dirlo */
+  J.runOdd = (j, reb) => { if (reb.length < 3 || !(j.tc > 0)) return false; const v = (j.tf / S.median(reb.map(q => q.tf))) ** 2, c = j.tc / S.median(reb.map(q => q.tc)); return v < 0.25 || v > 2.5 || c < 0.5 || c > 2.8; };
+  /* esclude da soli i rimbalzi impossibili di una serie, e li rimette se con quelli dopo tornano credibili. Non tocca le scelte dell'utente (keep, o escluso a mano) */
+  J.runCheck = js => { const reb = js.filter(j => j.tc > 0); for (const j of reb) { if (j.keep || (j.excl && !j.odd)) continue; if (J.runOdd(j, reb)) { j.excl = true; j.odd = 1; } else if (j.odd) { j.excl = false; delete j.odd; } } return reb; };
+  /* velocità di stacco dal tempo di volo, m/s */
+  J.vto = j => g * j.tf / 2;
   /* RSI di ogni serie. 10/5: media dei cinque più alti tra i rimbalzi con contatto fino a 250 ms (Harper et al., 2011; Stratford et al., 2020); con meno di cinque
      si usano tutti e lo si dice (loose). 5 balzi: media dei quattro dopo il primo (Lloyd et al., 2009) */
   J.reactive = js => {
-    const test = (js[0] || {}).test, need = { RJT: 10, RJ5: 4 }[test] || 1, m = (h, f) => S.mean(h.map(f));
-    const all = J.series(js).filter(s => s.hops.length).map(s => {
-      const h = s.hops, fast = h.filter(j => j.tc <= J.FAST), q = { t: s.t, entry: s.entry, hops: h, n: s.k, extra: s.extra, fast: fast.length, done: s.k >= need, tc: m(h, j => j.tc), h: m(h, J.flight), k: S.mean(h.map(j => j.k).filter(U.isNum)), rsi: m(h, j => j.rsi) };
-      if (test === 'RJT') { const top = (fast.length >= 5 ? fast : h).map(j => j.rsi).sort((a, b) => b - a).slice(0, 5); q.loose = fast.length < 5; q.rsi = top.length === 5 ? S.mean(top) : NaN; }
-      return q;
-    });
+    const test = (js[0] || {}).test, need = { RJT: 10, RJ5: 4 }[test] || 1, S0 = J.series(js);
+    const all = S0.map(s => { const r = J.run(s.js, test); return r && Object.assign(r, { hops: s.hops, extra: s.extra, dur: s.dur, done: s.k >= need, h: r.fl, rsi: test === 'RJT' && r.on.size < 5 ? NaN : r.rsi }); }).filter(Boolean);
     const ok = all.filter(q => U.isNum(q.rsi) && q.done); return { series: all, best: ok.length ? ok.reduce((a, b) => b.rsi > a.rsi ? b : a) : null };
   };
   /* salti continui divisi in finestre di w secondi, contando dall'inizio del primo contatto: un rimbalzo sta nella finestra in cui finisce. T: durata prevista */
@@ -154,18 +176,21 @@
     const js = J.counted(jumps).filter(j => U.isNum(j.h)), T = J.TESTS[(jumps[0] || {}).test] || {};
     if (!js.length) return { n: 0 };
     const hs = js.map(j => j.h), best = Math.max(...hs);
-    const out = { n: js.length, best, mean: S.mean(hs), sd: S.sd(hs), cv: S.cv(hs), bestJump: js[hs.indexOf(best)] };
+    /* cv, bestF e meanF sull'altezza di volo: vedi J.valF */
+    const fs = js.map(J.flight), out = { n: js.length, best, mean: S.mean(hs), sd: S.sd(hs), cv: S.cv(fs), bestJump: js[hs.indexOf(best)] }; out.bestF = J.flight(out.bestJump); out.meanF = S.mean(fs);
     const withTc = (T.hops === 1 ? J.series(jumps).flatMap(s => s.hops) : js).filter(j => U.isNum(j.tc) && j.tc > 0);
     if (withTc.length) {
       const r = withTc.map(j => j.rsi);
-      out.rsiBest = Math.max(...r); out.rsiMean = S.mean(r); out.tcMean = S.mean(withTc.map(j => j.tc));
+      out.rsiBest = Math.max(...r); out.rsiMean = S.mean(r); out.tcMean = S.mean(withTc.map(j => j.tc)); out.flMean = S.mean(withTc.map(J.flight)); out.rsrMean = S.mean(withTc.map(j => j.tf / j.tc));
       out.kMean = S.mean(withTc.map(j => j.k).filter(U.isNum));
       out.fast = withTc.filter(j => j.tc <= J.FAST).length;
       if (T.hops) { const q = J.reactive(jumps), b = q.best; if (b) { out.rsiTest = b.rsi; out.loose = !!b.loose; out.trials = q.series.length; } if (jumps[0].test === 'RJT' && b) out.rsiTop5 = b.rsi; }
+      /* rimbalzi: ogni serie completa vale uno. rsiBest: la serie migliore; il resto è la media delle serie, dai rimbalzi che entrano nella loro media */
+      if (T.rb) { const rs = J.reactive(jumps).series.filter(q => q.done && U.isNum(q.rsi)), mm = k => S.mean(rs.map(q => q[k]).filter(U.isNum)); out.runs = rs; out.rsiBest = rs.length ? S.max(rs.map(q => q.rsi)) : NaN; for (const [a, b] of [['rsiMean', 'rsi'], ['tcMean', 'tc'], ['flMean', 'fl'], ['kMean', 'k'], ['fMean', 'f'], ['rsrMean', 'rsr']]) out[a] = mm(b); }
       const tfSum = S.sum(withTc.map(j => j.tf)), tTot = S.sum(withTc.map(j => j.tf + j.tc));
       out.bosco = J.bosco(tfSum, tTot, withTc.length);
       /* salti continui: la serie migliore; il calo si legge dentro la serie, non tra una serie e l'altra */
-      if (jumps[0].test === 'RJ') { const e = J.series(jumps).map(J.endure).filter(Boolean); if (e.length) { const b = e.reduce((a, q) => q.p > a.p ? q : a); out.endure = b; out.bosco = b.p; out.fatigue = b.drop; } }
+      if (jumps[0].test === 'RJ') { const e = out.runs.map(q => { const z = J.endure(q); q.p = z ? z.p : NaN; return z; }).filter(Boolean); if (e.length) { const b = e.reduce((a, q) => q.p > a.p ? q : a); out.endure = b; out.bosco = b.p; out.pMean = S.mean(e.map(q => q.p)); out.fatigue = b.drop; } }
     }
     const tt = js.filter(j => U.isNum(j.ttt) && j.ttt > 0);
     if (tt.length) out.mrsi = S.mean(tt.map(j => J.flight(j) / j.ttt));
@@ -365,7 +390,9 @@
   /* volo fuori scala rispetto a quelli dell'atleta (tfs, almeno sei): in altezza meno del 60% o più del 160% della mediana. Di solito è chi entra o esce dalle barre */
   J.gtOdd = (tf, tfs) => { if (tfs.length < 6) return false; const r = (tf / S.median(tfs)) ** 2; return r < 0.6 || r > 1.6; };
   /* il contatto conta solo dove si rimbalza: prima di un CMJ è il tempo passato fermi tra le barre */
-  J.gtContact = (test, tc) => ((J.TESTS[test] || {}).tc && tc > 0.05 && tc <= 1.2 ? tc : undefined);
+  J.gtContact = (test, tc) => ((J.TESTS[test] || {}).tc && tc >= J.TCMIN && tc <= 1.2 ? tc : undefined);
+  /* nei rimbalzi un contatto troppo breve si ricorda, così la serie non si spezza */
+  J.gtShort = (test, tc) => J.isRun(test) && tc > 0 && tc < J.TCMIN;
 
   /* decodifica un pacchetto con il formato appreso */
   J.decodeMat = (u8, map) => {

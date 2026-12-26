@@ -21,9 +21,9 @@
     DEP: ['3 salti da ogni rialzo, un minuto tra uno e l’altro', 'Lasciati cadere e salta il più in alto possibile, anche con un contatto più lungo. Il rialzo giusto è quello da cui salti più in alto.'],
     DJ1: ['3 salti per gamba, un minuto tra uno e l’altro', 'Rialzo basso, 15–20 cm. Cadi e rimbalza sulla stessa gamba. A una gamba il contatto supera spesso 250 ms. Con «Alterna» la gamba cambia da sola dopo ogni salto.'],
     CRJ: ['3 prove, un minuto tra una e l’altra', 'Un CMJ al massimo e, appena tocchi terra, un rimbalzo altrettanto alto con il contatto più breve possibile. In una prova sola hai l’altezza del CMJ e l’RSI (Xu et al., 2024).'],
-    RJ5: ['2–3 prove, 90 secondi tra una e l’altra', 'Cinque balzi di fila, altezza massima e contatto breve. Il primo serve a partire: l’RSI è la media degli altri quattro (Lloyd et al., 2009, provato sui giovani). Un suono avvisa quando hai finito.'],
-    RJT: ['1–3 prove, 90 secondi tra una e l’altra', 'Un salto per partire e 10 rimbalzi, altezza massima e contatto sotto 250 ms. L’RSI è la media dei cinque migliori; una prova sola basta (Stratford et al., 2020). Un suono avvisa al decimo.'],
-    POG: ['20 rimbalzi, una o due prove', 'Rimbalzi di caviglia a ginocchia quasi tese. Con il metronomo la frequenza è la stessa a ogni seduta e la rigidità si può confrontare: cambia molto con il ritmo.'],
+    RJ5: ['2–3 prove, 90 secondi tra una e l’altra', 'Cinque balzi di fila, altezza massima e contatto breve. Il primo serve a partire: l’RSI è la media degli altri quattro (Lloyd et al., 2009, provato sui giovani). Il segnale di fine suona allo stacco dell’ultimo: atterra e fermati.'],
+    RJT: ['1–3 prove, 90 secondi tra una e l’altra', 'Un salto per partire e 10 rimbalzi, altezza massima e contatto sotto 250 ms. L’RSI è la media dei cinque migliori; una prova sola basta (Stratford et al., 2020). Il segnale di fine suona allo stacco del decimo: atterra e fermati.'],
+    POG: ['20 rimbalzi, una o due prove', 'Mani ai fianchi, un salto per partire, poi rimbalzi di caviglia a ginocchia quasi tese, a terra il meno possibile. Scegli quanti: il segnale di fine suona allo stacco dell’ultimo. Da otto in su la media salta i primi due e gli ultimi due. Con il metronomo la frequenza è la stessa a ogni seduta e la rigidità si può confrontare: cambia molto con il ritmo.'],
     POG1: ['15 rimbalzi per gamba', 'Rimbalzi di caviglia su una gamba, ginocchio quasi teso. Usa lo stesso ritmo per tutte e due.'],
     RJ: ['Una prova', 'Mani ai fianchi, ginocchia a circa 90° a ogni contatto, sempre al massimo fino al segnale. Il tempo parte dal primo atterraggio.']
   };
@@ -42,6 +42,7 @@
     if (Q.box) row('Rialzo (cm)', list(Q.side ? [10, 15, 20, 30] : [20, 30, 40, 50, 60], js.map(j => j.boxH || 0).concat(q.boxH)).filter(h => h > 0).map(h => b('box', h, q.boxH === h, A.fmt.kg(h), Q.side ? 0 : many(j => j.boxH === h))).join(''));
     if (q.grp === 'fv') { const at = A.athlete(A.js ? A.js.athleteId : A.set.athleteId), top = at.mass > 0 ? Math.round(at.mass * 0.8 / 10) * 10 : 80, st = Math.max(10, Math.round(top / 20) * 5); row('Carico (kg)', list([0, 1, 2, 3, 4].map(k => k * st), js.map(j => j.load || 0).concat(q.load || 0)).map(l => b('load', l, (q.load || 0) === l, A.fmt.kg(l), many(j => (j.load || 0) === l))).join('')); }
     if (q.test === 'RJ') row('Durata', [[0, 'Libera'], [15, '15 s'], [30, '30 s'], [60, '60 s']].map(([v, t]) => b('dur', v, q.dur === v, t)).join(''));
+    if (q.test === 'POG' || q.test === 'POG1') row('Rimbalzi previsti', list(q.test === 'POG' ? [0, 10, 20, 30] : [0, 10, 15, 20], [A.hops(q.test)]).map(n => b('hops', n, A.hops(q.test) === n, n || 'Liberi')).join(''));
     if (q.test === 'POG' || q.test === 'POG1') row('Metronomo (Hz)', [[0, 'No'], [2, '2,0'], [2.2, '2,2'], [2.5, '2,5']].map(([v, t]) => b('hz', v, q.hz === v, t)).join(''));
     return out.join('');
   };
@@ -55,17 +56,28 @@
   E.bind = () => {
     $('#jOpt').onclick = e => {
       const b = e.target.closest('button'), q = jp(); if (!b) return; const v = b.dataset.v;
-      ({ side: () => { q.side = v; }, alt: () => { q.alt = !q.alt; }, box: () => { q.boxH = +v; }, load: () => { q.load = +v; }, dur: () => { q.dur = +v; E.clear(); }, hz: () => { q.hz = +v; if (E.beating) E.beat(q.hz > 0); } })[b.dataset.o](); A.savePref(); JV.sync(); JV.refresh();
+      ({ side: () => { q.side = v; }, alt: () => { q.alt = !q.alt; }, box: () => { q.boxH = +v; }, load: () => { q.load = +v; }, dur: () => { q.dur = +v; E.clear(); }, hops: () => { q.hops[q.test] = +v; }, hz: () => { q.hz = +v; if (E.beating) E.beat(q.hz > 0); } })[b.dataset.o](); A.savePref(); JV.sync(); JV.refresh();
     };
   };
   /* dopo ogni salto: con «Alterna» tocca all'altra gamba. Annullando si torna alla gamba del salto tolto */
   E.after = j => { const q = jp(), Q = TS[j.test]; if (Q.side && !Q.rb && q.alt && !j.excl) { q.side = j.side === 'L' ? 'R' : 'L'; A.savePref(); } };
   E.undo = j => { if (j && j.side && jp().alt && jp().test === j.test) { jp().side = j.side; A.savePref(); } };
-  /* suono e voce: nei rimbalzi parlano solo a prova finita, così non disturbano il ritmo */
+  /* ---------- fine di una prova di rimbalzi ----------
+     Niente suoni a ogni rimbalzo: darebbero il ritmo. Il segnale di fine suona allo stacco dell'ultimo previsto, così lo si sente in volo, si atterra e ci si ferma; se le barre non annunciano
+     lo stacco, all'atterraggio. La voce dice il risultato dopo il segnale; nei pogo fermati prima, o liberi, due secondi e mezzo dopo l'ultimo rimbalzo */
+  E.goal = t => TS[t].hops || A.hops(t);
+  let rung = 0, told = 0, free = 0; /* prove già segnalate e già dette (il loro inizio); quando la voce può parlare */
+  const lastRun = () => { const s = J.series(cur()); return s[s.length - 1]; };
+  const ring = s => { rung = s.t; const id = A.call('end'); if (!id) A.beep('end'); free = Date.now() + A.callFree(id); if (A.set.vib && navigator.vibrate) navigator.vibrate([180, 120, 180, 120, 600]); };
+  const tell = s => { told = s.t; const r = J.run(s.js, jp().test); if (!r || (jp().test === 'RJT' && r.on.size < 5)) return []; return [`RSI ${U.n(r.rsi, 2)}, contatto ${U.int(r.tc * 1000)}`, Math.max(0, free - Date.now())]; };
+  /* stacco annunciato dalle barre: c, contatto appena finito, in ms */
+  E.off = c => { const t = jp().test, n = TS[t].rb ? E.goal(t) : 0; if (!(n > 1) || !A.hopping || !J.gtContact(t, c / 1000)) return; const s = lastRun(); if (s && s.k === n - 1 && rung !== s.t) ring(s); };
+  /* suono e parole per un salto appena arrivato: [testo, attesa in ms] */
   E.voice = j => {
-    const Q = TS[j.test]; if (!Q.rb) { A.beep('ok'); return U.n(j.h * 100, 1) + ' centimetri' + (Q.side && jp().alt ? ', ora ' + J.SIDES[jp().side] : ''); }
-    if (!Q.hops) return ''; const r = J.reactive(cur()), s = r.series[r.series.length - 1]; if (!s || !s.done || s.extra || !(j.tc > 0)) return ''; A.beep(Q.hops > 1 ? 'end' : 'ok'); return U.isNum(s.rsi) ? 'RSI ' + U.n(s.rsi, 2) : '';
+    const Q = TS[j.test], n = Q.rb ? E.goal(j.test) : 0; if (!Q.rb) { A.beep('ok'); return [U.n(j.h * 100, 1) + ' centimetri' + (Q.side && jp().alt ? ', ora ' + J.SIDES[jp().side] : '')]; }
+    const s = n ? lastRun() : null; if (!s || s.k !== n || s.extra || !(j.tc > 0 || j.short)) return []; if (n > 1) { if (rung !== s.t) ring(s); } else { A.beep('ok'); free = 0; } return tell(s);
   };
+  E.ended = () => { const t = jp().test; if (t !== 'POG' && t !== 'POG1') return; const s = lastRun(); if (!s || told === s.t || s.hops.length < 3) return; const [w] = tell(s); if (w && A.set.voice !== 'off') A.say(w); };
 
   /* ---------- salti continui a tempo ----------
      Il segnale d'inizio arma la prova; il tempo parte dal primo atterraggio, perché da lì comincia il primo contatto. Allo scadere arriva il segnale di fine e i salti
@@ -87,7 +99,7 @@
   const lastP = () => { const s = J.series(cur()), e = s.length ? J.endure(s[s.length - 1]) : null; return e ? `${U.n(e.p, 1)} W/kg in ${R.dur} s` : `Prova di ${R.dur} s finita`; };
   E.run = () => {
     const el = $('#jRun'); if (!el || A.route !== 'jump') return; const q = jp(), line = h => `<div class="note-line">${h}</div>`;
-    if ((q.test === 'POG' || q.test === 'POG1') && q.hz > 0) { put(el, line(`<button class="b${E.beating ? '' : ' pri'}" data-act="jbeat">${E.beating ? 'Ferma il metronomo' : `Avvia il metronomo a ${U.n(q.hz, 1)} Hz`}</button>`)); return; }
+    if ((q.test === 'POG' || q.test === 'POG1') && q.hz > 0 && q.src !== 'manual') { put(el, line(`<button class="b${E.beating ? '' : ' pri'}" data-act="jbeat">${E.beating ? 'Ferma il metronomo' : `Avvia il metronomo a ${U.n(q.hz, 1)} Hz`}</button>`) + E.good()); return; }
     if (q.test !== 'RJ' || !(q.dur > 0) || q.src === 'manual') { put(el, E.good()); return; }
     put(el, line(R.st === 'run' || R.st === 'tail' ? `<span class="tag info"><i></i><span>Ancora <span data-jl="1" aria-live="off">${left()}</span> s, sempre al massimo</span></span>` : R.st === 'arm' ? '<span class="tag info"><i></i>Salta: il tempo parte dal primo atterraggio</span><button class="lnk" data-act="jstop">Annulla</button>' : `${R.st === 'done' ? `<span class="tag ok"><i></i>${lastP()}</span>` : ''}<button class="b pri" data-act="jrun">${R.st === 'done' ? 'Un’altra prova' : `Avvia la prova di ${q.dur} s`}</button>`));
   };
@@ -111,8 +123,10 @@
   };
   E.good = () => {
     const q = jp(), Q = TS[q.test], js = cur(); if (!js.length || Q.box || q.grp === 'fv') return '';
-    /* rimbalzi contati: a che punto è la serie, poi il risultato */
-    if (Q.hops > 1) { const r = J.reactive(js), all = J.series(js), l = all[all.length - 1], s = r.series[r.series.length - 1]; return !l.hops.length ? say('info', `Partito: ora ${Q.hops} rimbalzi`) : !s.done ? say('info', `Rimbalzo ${s.n} di ${Q.hops}`) : U.isNum(s.rsi) ? say(s.loose ? 'warn' : 'ok', `${RSN[q.test]} ${U.n(s.rsi, 2)}`, s.loose ? `Solo ${s.fast} contatti su ${s.hops.length} entro 250 ms: per confrontarlo servono contatti più brevi.` : '') : ''; }
+    /* rimbalzi: a che punto è la prova, poi il risultato */
+    const going = A.hopping || q.src === 'manual';
+    if (q.test === 'POG' || q.test === 'POG1') { const n = E.goal(q.test), s = lastRun(), r = J.run(s.js, q.test), leg = s.js[0].side ? cap(J.SIDES[s.js[0].side]) + ': ' : ''; return !r ? (going ? say('info', n ? `Partito: ora ${n} rimbalzi` : 'Partito: ora rimbalza') : '') : going && !(n && s.k >= n) ? say('info', `${leg ? leg + 'rimbalzo' : 'Rimbalzo'} ${s.k}${n ? ' di ' + n : ''}`) : say('ok', `${leg}RSI ${U.n(r.rsi, 2)}, contatto ${U.int(r.tc * 1000)} ms`); }
+    if (Q.hops > 1) { const r = J.reactive(js), all = J.series(js), l = all[all.length - 1], s = r.series[r.series.length - 1]; return !l.hops.length ? say('info', `Partito: ora ${Q.hops} rimbalzi`) : l.k < Q.hops ? say('info', going ? `Rimbalzo ${l.k} di ${Q.hops}` : `Prova incompleta: ${U.many(l.k, 'rimbalzo', 'rimbalzi')} su ${Q.hops}`) : U.isNum(s.rsi) ? say(s.loose ? 'warn' : 'ok', `${RSN[q.test]} ${U.n(s.rsi, 2)}`, s.loose ? `${s.fast ? `Solo ${s.fast} contatti su ${s.hops.length}` : 'Nessun contatto'} entro 250 ms: per confrontarlo servono contatti più brevi.` : '') : ''; }
     if (Q.rb) return ''; const g = Q.side ? ['L', 'R'].map(s => [s, enough(js.filter(j => j.side === s), true)]) : [['', enough(js)]];
     return g.filter(x => x[1]).map(([s, [ok, t]]) => say(ok ? 'ok' : 'info', s ? cap(J.SIDES[s]) + ': ' + t[0].toLowerCase() + t.slice(1) : t)).join('');
   };
@@ -120,23 +134,24 @@
   /* ===================================================================== SALTI: risultati */
   const uses = { h: ['Volo, cm', J.flight, x => U.n(x * 100, 1)], rsi: ['RSI', j => j.rsi, x => U.n(x, 2)], tc: ['Contatto, ms', j => (j.tc > 0 ? j.tc : NaN), x => U.int(x * 1000)], k: ['Rigidità, kN/m', j => j.k, x => U.n(x / 1000, 1)] };
   const asymCard = (js, test, past) => {
-    const Q = TS[test], ct = a => (Q.rb ? J.series(a).flatMap(s => s.hops) : a), legs = a => ct(a.filter(j => j.side === 'L')).concat(ct(a.filter(j => j.side === 'R'))), P = past.map(legs), list = (Q.tc ? (Q.rb ? ['rsi', 'k', 'tc'] : ['rsi', 'h', 'tc']) : ['h']).map(k => [k, J.asym(legs(js), uses[k][1], P)]).filter(q => q[1]); if (!list.length) return null;
+    const Q = TS[test], ct = a => (Q.rb ? J.runs(a).flatMap(q => { const r = J.run(q, test); return r ? [...r.on] : []; }) : a), legs = a => ct(a.filter(j => j.side === 'L')).concat(ct(a.filter(j => j.side === 'R'))), P = past.map(legs), list = (Q.tc ? (Q.rb ? ['rsi', 'k', 'tc'] : ['rsi', 'h', 'tc']) : ['h']).map(k => [k, J.asym(legs(js), uses[k][1], P)]).filter(q => q[1]); if (!list.length) return null;
     const m = list[0][1], weak = J.SIDES[m.strong === 'L' ? 'R' : 'L'], dif = `Con la ${weak} ${list[0][0] === 'rsi' ? 'l’RSI è più basso' : 'salti più basso'} ${U.del(m.pct, 1)}%`, need = m.need > Math.max(m.nL, m.nR) && m.need <= 15 ? ` Per confermarla servono circa ${m.need} ${Q.rb ? 'rimbalzi' : 'salti'} per gamba.` : '';
     const read = m.pct < 0.05 ? say('ok', 'Le due gambe sono uguali') : !m.df ? say('info', 'Serve più di un salto per gamba', dif + '. Con un salto solo non si sa quanto cambiano da soli.') : m.real ? say('info', 'La differenza è reale', `${dif}, IC 95% da ${U.n(m.lo, 1)} a ${U.n(m.hi, 1)}%: più di quanto cambia da sola la stessa gamba (${U.n(m.cv, 1)}%).`) : say('ok', 'Nessuna differenza certa', `${dif}, ma la stessa gamba da un salto all’altro cambia già ${U.del(m.cv, 1)}%.${need}`);
-    return { html: `${head('Destra e sinistra', `Media di ${m.nL} ${Q.rb ? 'rimbalzi' : 'salti'} a sinistra e ${m.nR} a destra. Differenza in % sulla gamba più forte`)}${C.table([{ h: '' }, { h: 'Sinistra', num: 1 }, { h: 'Destra', num: 1 }, { h: 'Diff.', num: 1 }, { h: 'IC 95%', num: 1 }], list.map(([k, a]) => [uses[k][0], uses[k][2](a.L), uses[k][2](a.R), U.n(a.pct, 1) + '%', a.df ? `${U.n(Math.max(0, a.lo), 0)}–${U.n(a.hi, 0)}%` : '–']), null, 'tw')}${read}<p class="hint">Conta una differenza più grande della variabilità della gamba stessa (Exell et al., 2012). In 28 calciatori e rugbisti amatoriali la media era 7–8%, sia nel CMJ a una gamba sia nell’RSI del drop jump, e la gamba più forte poteva cambiare da una seduta all’altra: da sola non indica un problema (Bishop et al., 2019).</p>` };
+    return { html: `${head('Destra e sinistra', `Media di ${Q.rb ? U.many(m.nL, 'rimbalzo', 'rimbalzi') : U.many(m.nL, 'salto', 'salti')} a sinistra e ${m.nR} a destra. Differenza in % sulla gamba più forte`)}${C.table([{ h: '' }, { h: 'Sinistra', num: 1 }, { h: 'Destra', num: 1 }, { h: 'Diff.', num: 1 }, { h: 'IC 95%', num: 1 }], list.map(([k, a]) => [uses[k][0], uses[k][2](a.L), uses[k][2](a.R), U.n(a.pct, 1) + '%', a.df ? `${U.n(Math.max(0, a.lo), 0)}–${U.n(a.hi, 0)}%` : '–']), null, 'tw')}${read}<p class="hint">Conta una differenza più grande della variabilità della gamba stessa (Exell et al., 2012). In 28 calciatori e rugbisti amatoriali la media era 7–8%, sia nel CMJ a una gamba sia nell’RSI del drop jump, e la gamba più forte poteva cambiare da una seduta all’altra: da sola non indica un problema (Bishop et al., 2019).</p>` };
   };
   /* serie di rimbalzi: una riga per prova */
   const seriesCard = (js, test) => {
     const r = J.reactive(js), q = r.series; if (!q.length || (!r.best && q.length < 2)) return null; const last = q[q.length - 1], cr = test === 'CRJ', T1 = [RSN[test], { RJT: 'Media dei cinque RSI più alti con contatto fino a 250 ms', RJ5: 'Media dei quattro balzi dopo il primo', CRJ: 'Altezza di volo del rimbalzo / contatto' }[test]];
-    const read = r.best && r.best.loose ? say('warn', `Solo ${r.best.fast} contatti su 10 entro 250 ms`, 'L’RSI qui è la media dei cinque migliori comunque: per confrontarlo servono contatti più brevi.') : '';
+    const read = r.best && r.best.loose ? say('warn', r.best.fast ? `Solo ${r.best.fast} contatti su ${r.best.hops.length} entro 250 ms` : 'Nessun contatto entro 250 ms', 'L’RSI qui è la media dei cinque migliori comunque: per confrontarlo servono contatti più brevi.') : '';
     const col = cr ? [{ h: 'Prova' }, { h: 'Volo CMJ cm', num: 1 }, { h: 'Volo rimbalzo cm', num: 1 }, { h: 'Contatto ms', num: 1 }, { h: 'RSI', num: 1 }] : [{ h: 'Prova' }, { h: 'Rimbalzi', num: 1 }, { h: 'Entro 250 ms', num: 1 }, { h: 'Contatto ms', num: 1 }, { h: 'Volo cm', num: 1 }, { h: 'RSI', num: 1 }];
     const rows = q.map((s, i) => cr ? [i + 1, s.entry ? U.n(cm(s.entry), 1) : '–', U.n(s.h * 100, 1), U.int(s.tc * 1000), U.n(s.rsi, 2)] : [i + 1, s.n, s.fast, U.int(s.tc * 1000), U.n(s.h * 100, 1), s.done && U.isNum(s.rsi) ? U.n(s.rsi, 2) : '…']), b = r.best;
     const top = b ? stats([[T1[0], U.n(b.rsi, 2)], ['Contatto medio', U.int(b.tc * 1000), 'ms']].concat(cr ? (b.entry ? [['Rimbalzo / CMJ, volo', U.int(b.h / J.flight(b.entry) * 100), '%']] : []) : [['Contatti entro 250 ms', `${b.fast} su ${b.hops.length}`]])) : '';
     return { html: head(q.length > 1 ? 'Prova migliore' : 'Risultato', T1[1]) + top + read + (q.length > 1 || cr ? `<div style="margin-top:8px">${C.table(col, rows, null, 'tw')}</div>` : '') };
   };
   const pogoCard = (js, test) => {
-    const h = J.series(js).flatMap(s => s.hops), k = h.map(j => j.k).filter(U.isNum); if (h.length < 3) return null; const f = 1 / S.mean(h.map(j => j.tf + j.tc)), bm = h[0].bm, sd = js[0].side;
-    return { html: head(sd ? 'Rigidità, ' + J.SIDES[sd] : 'Rigidità della gamba', `Modello massa-molla dal volo e dal contatto, media di ${h.length} rimbalzi`) + (k.length ? stats([['Rigidità', U.n(S.mean(k) / 1000, 1), 'kN/m'], ['Per kg di peso', bm > 0 ? U.int(S.mean(k) / bm) : '–', 'N/m'], ['Frequenza', U.n(f, 2), 'Hz'], ['Contatto', U.int(S.mean(h.map(j => j.tc)) * 1000), 'ms'], ['CV della rigidità', U.n(S.cv(k) * 100, 0), '%']]) : '<p class="small">Per la rigidità serve la massa corporea dell’atleta.</p>') + '<p class="hint">Con barre ottiche la rigidità concorda con quella della pedana di forza (r 0,98–0,99; Ruggiero et al., 2016). Confronta solo prove alla stessa frequenza: cambiando ritmo cambia la rigidità.</p>' };
+    const R = J.runs(js).map(q => J.run(q, test)).filter(Boolean), h = R.flatMap(r => [...r.on]), tot = S.sum(R.map(r => r.ok.length)), k = h.map(j => j.k).filter(U.isNum); if (h.length < 3) return null; const f = 1 / S.mean(h.map(j => j.tf + j.tc)), bm = h[0].bm, sd = js[0].side;
+    const m = f => S.mean(h.map(f)), base = [['RSI', U.n(m(j => j.rsi), 2)], ['Contatto', U.int(m(j => j.tc) * 1000), 'ms'], ['Altezza di volo', U.n(m(J.flight) * 100, 1), 'cm'], ['Frequenza', U.n(f, 2), 'Hz']];
+    return { html: head('Risultato' + (sd ? ', ' + J.SIDES[sd] : ''), `Media ${tot > h.length ? `dei ${h.length} rimbalzi centrali su ${tot}` : `di ${h.length} rimbalzi`}. Rigidità dal modello massa-molla, con volo e contatto`) + stats(base.concat(k.length ? [['Rigidità', U.n(S.mean(k) / 1000, 1), 'kN/m'], ['Per kg di peso', bm > 0 ? U.int(S.mean(k) / bm) : '–', 'N/m'], ['CV della rigidità', U.n(S.cv(k) * 100, 0), '%']] : [])) + (k.length ? '' : '<p class="small">Per la rigidità serve la massa corporea dell’atleta.</p>') + '<p class="hint">Con barre ottiche la rigidità concorda con quella della pedana di forza (r 0,98–0,99; Ruggiero et al., 2016). Confronta solo prove alla stessa frequenza: cambiando ritmo cambia la rigidità.</p>' };
   };
   const endureCard = (js, id) => {
     const q = J.series(js).map(J.endure).filter(Boolean); if (!q.length) return null; const e = q.reduce((a, b) => b.p > a.p ? b : a), w = e.w, z = i => (i < w.length - 1 ? (i + 1) * 15 : Math.max(i * 15 + 1, Math.round(e.dur)));
@@ -172,14 +187,17 @@
   const pastOf = (ath, test, skip, demo) => A.sessions.filter(s => s.type === 'jump' && s.athleteId === ath && s.id !== skip && A.isDemo(s) === demo && s.startedAt > Date.now() - 180 * DAY).slice(0, 40).map(s => s.jumps.filter(j => j.test === test)).filter(a => a.length);
   E.live = () => { const el = $('#jEval'); if (!el || A.route !== 'jump') return; const q = jp(), js = cur(), at = A.athlete(A.js ? A.js.athleteId : A.set.athleteId), fv = q.grp === 'fv'; if (!js.length && !fv) { el.innerHTML = ''; el.classList.add('hide'); return; } E.jumps(el, js, { test: q.test, id: 'jE', ath: at, fv, past: TS[q.test].side ? pastOf(at.id, q.test, A.js && A.js.id, !!A.demo.mat) : [] }); };
   E.past = (el, s, test) => { const js = s.jumps.filter(j => j.test === test); E.jumps(el, js, { test, id: 'dE', ath: A.ath.find(a => a.id === s.athleteId) || { id: s.athleteId, name: 'questo atleta', mass: 0 }, past: TS[test].side ? pastOf(s.athleteId, test, s.id, A.isDemo(s)) : [] }); };
-  /* numeri di riepilogo del test in corso: solo quelli che hanno senso per quel test. d: scarto % dal solito */
-  E.stats = (js, sm, d) => {
-    const q = jp(), Q = TS[q.test], it = [], c1 = x => U.n(x * 100, 1);
-    if (Q.side) { for (const s of ['L', 'R']) { const m = J.summary(js.filter(j => j.side === s)); if (m.n) it.push([`Migliore, ${J.SIDES[s]}`, c1(m.best), 'cm'], [`CV, ${J.SIDES[s]}`, U.isNum(m.cv) ? c1(m.cv) : '–', '%']); } return it; }
+  /* numeri di riepilogo di un test, uguali in Salti e in Storico: solo quelli che hanno senso per quel test e che non sono già nei risultati. d: scarto % dal solito; bm: massa corporea */
+  E.stats = (js, sm, d, test = jp().test, bm = 0) => {
+    const Q = TS[test], it = [], m = J.main(test), c1 = x => U.n(x * 100, 1), add = (l, v, f, u) => { if (U.isNum(v)) it.push([l, f(v), u]); }, n2 = x => U.n(x, 2), ms = x => U.int(x * 1000), usual = l => { if (U.isNum(d)) it.push([l + ', sul solito', sg(d, 1), '%']); };
+    if (Q.side) { for (const s of ['L', 'R']) { const m = J.summary(js.filter(j => j.side === s)); if (m.n) it.push([`Migliore, ${J.SIDES[s]}`, c1(m.best), 'cm'], ...(U.isNum(m.cv) ? [[`CV, ${J.SIDES[s]}`, c1(m.cv), '%']] : [])); } return it; }
     if (new Set(js.filter(j => !j.excl).map(j => (j.load || 0) + '|' + (j.boxH || 0))).size > 1) return it; /* carichi o rialzi diversi: una media non direbbe niente */
-    it.push([q.test === 'CRJ' ? 'CMJ migliore' : 'Migliore', c1(sm.best), 'cm'], ['Media', c1(sm.mean), 'cm']); if (U.isNum(d)) it.push(['Migliore, sul solito', sg(d, 1), '%']); it.push(['CV', U.isNum(sm.cv) ? c1(sm.cv) : '–', '%']);
-    if (!Q.hops && q.test !== 'RJ' && U.isNum(sm.rsiMean)) it.push(['RSI medio', U.n(sm.rsiMean, 2)]); if (!Q.hops && q.test !== 'RJ' && q.test !== 'POG' && U.isNum(sm.tcMean)) it.push(['Contatto medio', U.int(sm.tcMean * 1000), 'ms']);
-    if (q.test !== 'POG' && q.test !== 'CRJ' && U.isNum(sm.kMean)) it.push(['Rigidità', U.n(sm.kMean / 1000, 1), 'kN/m']); if (U.isNum(sm.mrsi)) it.push(['mRSI', U.n(sm.mrsi, 2)]); return it;
+    const h = () => { it.push([test === 'CRJ' ? 'CMJ migliore' : 'Migliore', c1(sm.best), 'cm'], [test === 'CRJ' ? 'CMJ, media' : 'Media', c1(sm.mean), 'cm']); if (m === 'h' || !U.isNum(sm.rsiMean)) usual('Migliore'); add('CV', sm.cv, c1, '%'); };
+    if (test === 'POG' && U.isNum(sm.rsiMean)) { if (sm.runs.length > 1) add('RSI, prova migliore', sm.rsiBest, n2); usual('RSI migliore'); add('Volo / contatto', sm.rsrMean, n2); return it; } /* il resto è nel risultato */
+    if (test === 'DJ' && U.isNum(sm.rsiMean)) { add('RSI migliore', sm.rsiBest, n2); add('RSI medio', sm.rsiMean, n2); usual('RSI migliore'); add('Contatto medio', sm.tcMean, ms, 'ms'); h(); add('Rigidità', sm.kMean, x => U.n(x / 1000, 1), 'kN/m'); return it; }
+    h(); if (m === 'rsi') usual('RSI migliore'); if (m === 'p') { usual('Potenza migliore'); add('RSI medio', sm.rsiMean, n2); } if (test === 'DEP') { add('RSI medio', sm.rsiMean, n2); add('Contatto medio', sm.tcMean, ms, 'ms'); }
+    if (Q.rb && test !== 'CRJ') add('Rigidità', sm.kMean, x => U.n(x / 1000, 1), 'kN/m'); add('mRSI', sm.mrsi, n2); if (!Q.tc) add('Velocità di stacco', J.vto(sm.bestJump), n2, 'm/s');
+    const pp = (sm.bestJump || {}).pp; add('Potenza di picco stimata', pp, U.int, 'W'); if (bm > 0) add('Potenza di picco stimata', pp / bm, x => U.n(x, 1), 'W/kg'); return it;
   };
 
   /* ===================================================================== ENCODER: valutazioni in Live */

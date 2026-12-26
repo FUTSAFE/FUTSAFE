@@ -33,8 +33,7 @@
   /* Live: lo squat mostra la readiness; gli altri esercizi la migliore della serie contro le sedute allo stesso carico */
   const old = A.readyLab;
   A.readyLab = set => { if (R.kind(A.exercise(set.exerciseId)) !== 'squat') return old(set); return any(A.rdToday(set.athleteId)); };
-  /* Salti: { tag, delta: scarto % dal solito nel test in corso } */
-  A.readyJump = test => { if (!isJ(test) || !A.js) return null; const q = A.rdToday(A.js.athleteId), m = q && q.ms.find(x => x.id === test); return q ? { tag: any(q), delta: m && U.isNum(m.z) ? (m.x - m.m) / m.m * 100 : NaN } : null; };
+  A.readyJump = test => { if (!isJ(test) || !A.js) return null; const q = A.rdToday(A.js.athleteId); return q ? { tag: any(q) } : null; };
   V.touch = () => { V.ex = false; if (A.route === 'ready') A.later('ready', V.render); };
 
   /* ---------- esempio con dati simulati: niente viene salvato ---------- */

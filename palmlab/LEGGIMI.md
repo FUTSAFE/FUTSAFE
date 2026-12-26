@@ -42,7 +42,7 @@ Se tra due pacchetti del sensore ne manca uno, la ripetizione che lo contiene av
 
 1. Scrivi le **Ripetizioni** previste (− e +, oppure il numero). Ogni esercizio ricorda le sue; senza numero la serie è libera.
 2. Tocca **Inizia serie 1**: parte il suono d'inizio, di serie un fischio. **Ripeti il fischio** serve se la partenza è da rifare.
-3. All'ultima ripetizione prevista arriva il suono di fine, di serie il **triplice fischio**, con la vibrazione; la voce dice la velocità subito dopo.
+3. All'ultima ripetizione prevista arriva la vibrazione, la voce dice subito la velocità e poi suona la fine: di serie il **triplice fischio**, oppure la voce, la campana o l'audio che hai scelto. Con la voce spenta il suono di fine è immediato.
 4. La registrazione continua: le ripetizioni in più restano nella stessa serie, senza altri segnali, finché non tocchi **Inizia serie 2**. Nessuna pausa la chiude, quindi vale anche per serie con soste in mezzo (cluster, rest-pause). Solo un carico, un esercizio o un atleta diverso aprono comunque una serie nuova.
 
 Se dopo più di 30 secondi arriva una ripetizione a serie finita, PalmLab la aggiunge a quella serie e te lo dice: di solito ci si è dimenticati di toccare «Inizia serie». Si rimedia nello **Storico**, con **Dividi o unisci**.
@@ -57,7 +57,7 @@ Contano le ripetizioni complete. Il bilanciere staccato dal rack, o rimesso a po
 - **Boxe**: «It's time!» all'inizio, tre rintocchi di campana alla fine.
 - **Palestra**: «Lightweight, baby!» all'inizio, «Yeah, buddy!» alla fine.
 - **Spenti**: nessun suono all'inizio; alla fine restano il segnale acustico, la vibrazione e la voce, se accesi in Altro › Avvisi e voce.
-- **Carica audio**: un audio tuo prende il posto del suono d'inizio, o di quello di fine, nella scelta aperta; le altre restano come sono. Va bene un file audio, una nota vocale o un video, lungo al massimo 4 minuti. Se ne sentono i primi 8 secondi, e si spegne da solo se arriva la ripetizione dopo. Alla fine della serie la voce dice la velocità quando l'audio è finito. Resta solo su quel dispositivo: non finisce nel sito né nel backup.
+- **Carica audio**: un audio tuo prende il posto del suono d'inizio, o di quello di fine, nella scelta aperta; le altre restano come sono. Va bene un file audio, una nota vocale o un video, lungo al massimo 4 minuti. Se ne sentono i primi 8 secondi, e si spegne da solo se arriva la ripetizione dopo. Alla fine della serie parte dopo che la voce ha detto la velocità. Resta solo su quel dispositivo: non finisce nel sito né nel backup.
 
 Fischietto e campana sono calcolati dall'app. Le voci sono sintetiche e generiche: non sono registrazioni e non imitano nessuno. Funziona tutto anche senza rete.
 
@@ -198,7 +198,7 @@ Fonti: Nuzzo et al. 2024 (doi 10.1007/s40279-023-01937-7); Sánchez-Medina et al
 
 - **Velocità migliore** al carico più usato e **1RM stimato**: solo serie con la stessa ROM.
 - **ROM mediana per seduta**: un punto per seduta e la fascia della corsa abituale. Quelle a un'altra profondità sono in grigio.
-- **Elenco delle sessioni**: a destra il carico più alto dell'esercizio scelto con la sua velocità migliore; nei salti il migliore e la media del test scelto (l'RSI, se c'è il contatto).
+- **Elenco delle sessioni**: a destra il carico più alto dell'esercizio scelto con la sua velocità migliore; nei salti il migliore e la media del test scelto; in drop jump e rimbalzi l'RSI e il contatto, nei salti continui la potenza.
 - **Dettaglio di una seduta**: nella tabella delle serie c'è il recupero prima di ognuna; sotto, le ripetizioni previste, con «extra» accanto a quelle in più.
 - **Classifica atleti**, se ce n'è più di uno: ultimi 90 giorni per tutti. Nelle trazioni il rapporto comprende il peso del corpo.
 
@@ -245,7 +245,7 @@ La salita sulle punte non si misura con le barre: FightTech somma 6 cm fissi e P
 
 Il valore uguale per tutti si cambia in **Altro › Salti e readiness**: PalmLab ricalcola tutto lo storico, così l'andamento non fa scalini. Con 0 resta solo il volo. RSI e mRSI usano sempre il volo; la potenza di Sayers l'altezza di salto, come nello studio originale. La Readiness non dipende dalla compensazione.
 
-- Il contatto e l'RSI compaiono in tutti i test con un rimbalzo. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi tra le barre prima di saltare, quindi non si usa.
+- Il contatto e l'RSI compaiono in tutti i test con un rimbalzo. In CMJ, SJ e Abalakov il contatto è il tempo passato fermi tra le barre prima di saltare, quindi non si usa. Sotto 80 ms non è un appoggio vero e resta fuori dai calcoli.
 - Un volo oltre 1,5 s non conta come salto: è chi esce dalle barre e rientra.
 
 ### Se è collegato ma non arriva niente
@@ -282,14 +282,13 @@ In **Salti** scegli il gruppo, poi il test. Sotto compaiono le sue scelte (gamba
 | | CMJ + rimbalzo | altezza del CMJ e RSI del rimbalzo nella stessa prova (Xu et al., 2024) |
 | | 5 balzi | RSI medio dei quattro dopo il primo (Lloyd et al., 2009) |
 | | RJT 10/5 | media dei cinque RSI migliori su 10 rimbalzi con contatto fino a 250 ms (Stratford et al., 2020) |
-| | pogo | rigidità della gamba, con metronomo a 2,0, 2,2 o 2,5 Hz |
+| | pogo | RSI e rigidità della gamba, liberi o con metronomo a 2,0, 2,2 o 2,5 Hz |
 | **Una gamba** | CMJ, SJ, drop jump, pogo | differenza tra destra e sinistra |
 | **Continui** | salti di Bosco, liberi o da 15, 30, 60 s | potenza media e quanta ne resta alla fine |
 | **Profilo F-V** | SJ o CMJ con carichi crescenti | F0, V0 e potenza massima |
 
 - **Quando una prova è completa.** Nei salti singoli PalmLab lo dice sotto il numero: almeno tre salti, i due migliori entro il 5% e l'ultimo che non sia il più alto. È una regola pratica.
 - **Il salto che avvia i rimbalzi non conta**, né nell'altezza né nella media: nei grafici è la barra vuota. Fino alla 3.1 entrava: nelle sedute vecchie di RJT e salti continui altezza migliore e media cambiano. RSI 10/5 e potenza cambiano solo dove c'erano più prove nella stessa seduta o contatti oltre 250 ms.
-- Nel RJT 10/5, se i contatti fino a 250 ms sono meno di cinque l'RSI usa i cinque migliori comunque, e PalmLab lo segnala. Vale la prova migliore, non la somma delle prove.
 - Con un rimbalzo ci sono anche contatto, RSI e, tranne nel depth jump, rigidità verticale (Dalleau et al., 2004). La rigidità dipende molto dal ritmo: confronta solo prove alla stessa frequenza.
 
 ### Destra e sinistra
@@ -323,28 +322,83 @@ Tutti e due partono da un rialzo, di cui scrivi l'altezza in **Rialzo**. Cambia 
 
 **Profilo di caduta.** Fai tre salti da ogni rialzo, dal più basso, finché il valore smette di aumentare: PalmLab dice da quale altezza rendi di più e quali altre non si distinguono, considerata la variabilità dei tuoi salti. Se due rialzi sono pari scegli il più basso, che carica meno. L'RSI da rialzi di 20–50 cm cambia da un salto all'altro del 2–3% (Markwick et al., 2015).
 
+**Quale rialzo** mostra la media di ogni rialzo con il suo intervallo al 95% e dice se il migliore batte davvero gli altri: il confronto è dentro le stesse sedute quando ce ne sono almeno tre con tutti e due i rialzi, e il limite si alza con il numero di confronti. L'altezza da cui si cade è quasi sempre diversa da quella del rialzo (dal 29 al 37% con rialzi da 20 a 50 cm: McMahon et al., 2021, doi 10.3390/biomechanics1020015): scendi sempre allo stesso modo.
+
+Sopra 250 ms di contatto un drop jump non è più un ciclo stiramento-accorciamento veloce (soglia convenzionale: Flanagan e Comyns, 2008, doi 10.1519/SSC.0b013e318187e25b). La linea compare nei grafici quando ci arrivi vicino.
+
 La rigidità non si calcola nel depth jump: il modello massa-molla vale per i rimbalzi.
+
+### Prove di rimbalzi
+
+CMJ + rimbalzo, 5 balzi, 10/5, pogo e salti continui si misurano con le barre: l'encoder legge la posizione ogni 10 ms, troppo poco per i contatti brevi. Entra tra i raggi, stai fermo un secondo, fai un salto di avvio e poi rimbalza sul posto.
+
+- **Quando fermarsi.** Nel 10/5 e nei 5 balzi il numero è quello del test; nel pogo lo scegli tu in **Rimbalzi previsti** (di serie 20, 15 a una gamba, oppure liberi). Allo stacco dell'ultimo suona il segnale di fine serie scelto in Altro, così atterri e ti fermi.
+- **Mentre rimbalzi** nessun suono e nessuna voce a ogni appoggio: darebbero il ritmo e cambierebbero la frequenza che vuoi misurare. A prova finita la voce dice RSI e contatto; i grafici arrivano due secondi e mezzo dopo l'ultimo rimbalzo.
+- **Una prova nuova** comincia dopo una pausa: con un contatto più lungo di 1,2 s, o quando esci dalle barre e rientri. **Togli la prova** elimina l'ultima intera.
+
+| | Quali rimbalzi entrano nella media |
+|---|---|
+| Pogo | i centrali: da otto in su senza i primi due e gli ultimi due, come nel test di Tourillon et al., 2024 (doi 10.1123/ijspp.2024-0062); da cinque a sette senza i primi due; meno di cinque, tutti |
+| RJT 10/5 | i cinque con l'RSI più alto tra i contatti fino a 250 ms (Comyns et al., 2019; Stratford et al., 2020). Se sono meno di cinque si usano i cinque migliori comunque, e PalmLab lo segnala |
+| 5 balzi | i quattro dopo il primo |
+| Salti continui | tutti |
+
+Con più prove nella stessa seduta ognuna resta separata: valgono la migliore e la media delle prove, non la somma dei rimbalzi. RSI, contatto, altezza di volo e rigidità vengono sempre dagli stessi rimbalzi.
+
+Un rimbalzo impossibile in mezzo agli altri entra come escluso: altezza di volo sotto un quarto o sopra due volte e mezzo la mediana della prova, contatto sotto la metà o quasi il triplo. Di solito è un atterraggio fuori dai raggi, che unisce due voli, o un appoggio letto in due pezzi. Un rimbalzo soltanto venuto male resta. Se l'esclusione è sbagliata tocca **includi**. Un contatto sotto 80 ms conta nel numero dei rimbalzi ma non nella media.
+
+RSI = altezza di volo / contatto (m/s); volo / contatto è lo stesso rapporto con i tempi. Lo stesso RSI si ottiene saltando di più o stando meno a terra: guarda sempre i due pezzi (Healy et al., 2018, doi 10.1123/ijspp.2017-0511). Un sistema ottico legge il contatto circa 5 ms più lungo e il volo 5 ms più corto di una pedana di forza (Healy et al., 2016, doi 10.1515/hukin-2016-0032). Nel test di Tourillon l'RSI cambiava del 12% da una settimana all'altra: va bene per vedere l'effetto di un ciclo di lavoro, non per giudicare un giorno solo.
 
 ### Grafici dei salti
 
 In **Salti**, prima di saltare, e in **Storico › Salti**. Se non c'è ancora niente la pagina permette di importare subito il file di FightTech.
 
-- **Nel tempo:** la misura principale del test. Nei salti singoli tutti i salti (punti piccoli) e il migliore di ogni seduta (grandi); nei rimbalzi contati l'RSI, nei salti continui la potenza, nei pogo la rigidità, a una gamba destra e sinistra. Poi andamento robusto e fascia dell'errore tipico. Sotto, in parole, se l'ultima seduta è cambiata davvero.
-- **Dove sta l'ultima seduta:** quante sedute a ogni altezza, con l'ultima in azzurro.
-- **CMJ e SJ**, **vantaggio del CMJ sullo SJ**, **Depth jump e CMJ**.
-- **Ultima seduta** salto per salto; con il contatto anche altezza e contatto con le linee di pari RSI, RSI, contatto e rigidità; con carichi diversi altezza e carico; per rialzo RSI (drop jump) o altezza contro il CMJ (depth jump).
+Una pausa lunga tra due periodi di test si stringe in una fascia grigia con la sua durata, così le sedute hanno tutto lo spazio. I centimetri sono di altezza di salto; le percentuali partono dall'altezza di volo.
+
+**Nel tempo**
+
+- **Il test scelto:** tutti i salti o tutte le prove (punti piccoli), il valore di ogni seduta (grandi), andamento robusto e fascia dell'errore tipico. La misura è quella del test: altezza nei salti da fermo e nel depth jump, RSI in drop jump, CMJ + rimbalzo, 5 balzi, 10/5 e pogo, potenza nei salti continui; a una gamba, destra e sinistra. Sopra scegli **Migliore** o **Media**, nel pogo anche **Rigidità**: per seguire fatica e recupero nel CMJ la media è risultata più sensibile (Claudino et al., 2017, doi 10.1016/j.jsams.2016.08.011).
+- **Numeri del periodo:** ultima seduta, media, deviazione standard, errore tipico, differenza reale e variazione al mese, per ogni misura.
+- **Ogni seduta contro il tuo solito:** una barra per seduta, scarto dalla media delle sei prima. La fascia è quanto oscilli senza che cambi niente; in colore le sedute che ne escono.
+- **Che cosa è cambiato:** ultime quattro settimane di test contro le otto prima, in % con intervallo al 95%, tutti i test insieme. Con poche sedute, le ultime cinque contro le dieci prima.
+- **Mese per mese:** la distribuzione di tutti i salti.
+- **CMJ e SJ**, **vantaggio del CMJ sullo SJ**, **depth jump e CMJ**; con i carichi **F0 e potenza massima** di ogni profilo; a una gamba la **differenza tra le gambe**.
+- Con il contatto: **come cambia il rimbalzo** (contatto e altezza, con le linee di pari RSI), **da dove viene il cambio di RSI**, contatto, altezza di volo e rigidità.
+
+**Quanto fidarsi del test**
+
+- **La tua prova tipo** (rimbalzi): RSI, o altezza nei salti continui, rimbalzo per rimbalzo: media di tutte le prove e fascia in cui ne cadono otto su dieci, con l'ultima seduta sopra. Dice da quale rimbalzo rendi al massimo e quando cali.
+- **Quale prova rende di più:** quanto ogni tentativo si scosta dalla media della sua seduta. Se l'ultimo è ancora il migliore, le prove sono poche.
+- **Quanti salti fare:** la differenza minima reale con uno, due, tre… dieci salti per seduta, e facendo la media di due sedute.
+- **Regolarità nella seduta:** coefficiente di variazione tra i salti dello stesso giorno.
+
+**Confronti:** il salto dopo i pesi per le gambe, i tuoi test, gli atleti che hanno fatto lo stesso test, quale rialzo, altezza e carico. Il salto dopo i pesi confronta le sedute fatte uno o due giorni dopo con quelle fatte dopo tre giorni o più: ne servono almeno tre per gruppo.
+
+**Seduta:** ogni salto sulla fascia in cui cadono di solito otto salti su dieci, la seduta contro la media delle sei prima con intervallo al 95%, le ultime dieci sedute. Con sei salti o più anche la distanza di ognuno dal migliore. Se hai fatto più prove del solito, PalmLab dice di quanto sale il migliore solo per quello. Nei rimbalzi ogni prova si legge rimbalzo per rimbalzo (RSI, contatto, altezza di volo, rigidità), con contatti e voli in scala vera e le prove a confronto.
 
 ### Che cosa è un cambiamento reale
 
 | Grandezza | Come |
 |---|---|
-| Errore tipico | deviazione standard delle differenze tra sedute vicine / √2 (Hopkins, 2000, doi 10.2165/00007256-200030010-00001). Non contano quelle a cavallo di una pausa oltre sei settimane |
+| Percentuali (Salti) | sull'altezza di volo. I 6 cm fissi aggiunti all'altezza di salto renderebbero più piccoli scarti, CV e vantaggio del CMJ sullo SJ rispetto agli studi, che usano il volo |
+| Errore tipico | deviazione standard delle differenze tra sedute vicine / √2 (Hopkins, 2000, doi 10.2165/00007256-200030010-00001). Non contano quelle a cavallo di una pausa oltre sei settimane. Con il suo intervallo al 95% (chi quadrato, 2m²/(3m − 1) gradi di libertà per m differenze) |
 | Differenza minima reale | t · √2 · errore tipico, al 95% (Weir, 2005, doi 10.1519/15184.1) |
 | Ultima seduta | differenza dalla media delle 6 prima, con intervallo al 95%: «reale» se non comprende lo zero |
+| Variazione al mese (Salti) | retta sulle sedute del periodo; l'intervallo si allarga secondo quanto si somigliano le sedute vicine. Da cinque sedute in tre settimane |
+| Che cosa è cambiato (Salti) | confronto tra medie sui logaritmi dei valori di seduta, almeno tre per periodo, con una variabilità sola e la correzione per le sedute vicine che si somigliano |
+| Fascia dei salti (Salti) | dove cadranno otto salti su dieci di una giornata nuova: variabilità tra sedute più variabilità dentro la seduta, dalle ultime sei. I percentili semplici ne conterrebbero sei o sette |
+| Quanti salti fare (Salti) | errore tipico diviso in giornata e singolo salto; t · √2 · √(giornata² + salto²/n) |
+| Quale rialzo (Salti) | differenza con intervallo al 95%, dentro le stesse sedute, corretta per il numero di confronti (Bonferroni) |
 | Adesso e prima (Profilo) | ultimi 30 giorni contro i 90 prima, stessa ROM: pendenza comune, una velocità per seduta, t di Student. L'unità è la seduta, non il singolo punto |
 | Salti e squat (Readiness) | correlazione tra gli scarti della stessa giornata, intervallo di Fisher; da otto giornate in su |
 
+Prova dei metodi su storici simulati in cui non cambia niente: l'ultima seduta risulta «reale» nel 5% dei casi, il confronto tra periodi dal 3 al 7% (con sedute correlate fino a 0,3). Le prove sono in `sorgenti/test`.
+
 Servono almeno sei sedute vicine nel tempo. Controllando tante sedute, una su venti risulta «reale» per caso: conta di più se si ripete.
+
+Barre ed encoder non danno lo stesso valore: se un test è stato misurato con tutti e due, i grafici usano solo le sedute fatte con lo strumento dell'ultima. Per le barre ottiche di un'altra marca (Optojump) l'altezza è risultata molto vicina a quella di una pedana di forza (Glatthorn et al., 2011, doi 10.1519/JSC.0b013e3181ccb18d); per il GT01 non risultano studi.
+
+La media di due o tre salti è di solito sufficiente (Kennedy e Drake, 2021, doi 10.1519/JSC.0000000000002615). Atterra a gambe distese, come allo stacco, altrimenti il volo si allunga (Sports Medicine, 2024, doi 10.1007/s40279-024-02098-x). Nello SJ un piccolo contromovimento è frequente e a occhio non si vede (Sheppard e Doyle, 2008, doi 10.1519/JSC.0b013e31816602d4). Dopo squat al 60% dell'1RM il CMJ era ancora più basso a 24 ore (Pareja-Blanco et al., 2019, doi 10.3390/sports7030059).
 
 Il vantaggio del CMJ sullo SJ non misura l'energia elastica: dipende soprattutto da quanto il contromovimento mette in tensione i muscoli prima della spinta (Van Hooren e Zolotarjova, 2017, doi 10.1519/JSC.0000000000001913), ed è poco utile per prevedere la prestazione (Kozinc et al., 2021, doi 10.3390/ijerph182211754). La potenza stimata dal salto non ha un grafico: a peso costante è la stessa curva dell'altezza.
 
@@ -412,7 +466,7 @@ Confronta sempre con lo stesso riscaldamento, alla stessa ora e alla massima vel
 
 Tutto resta nel browser del dispositivo. In **Altro › Dati**:
 
-- ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano), con valutazione, lato, gamba, carico e corsa della spinta;
+- ripetizioni e salti in CSV (separatore `;` e virgola decimale, per Excel in italiano), con valutazione, lato, gamba, carico, corsa della spinta, numero della prova e quali rimbalzi entrano nella media;
 - backup completo in JSON e ripristino;
 - **Importa da FightTech**: il file `.xlsx` esportato da FightTech (foglio «All»), dell'encoder o dei salti. PalmLab capisce da solo quale dei due è, e quello che è già importato non si duplica. Per i salti riconosce i test dal nome (Squat jump, Counter movement jump, Salto contromovimento…); per gli altri, come «Allenamento libero», scegli tu. Se il nome dice anche la gamba (destra, sinistra, dx, sx, left, right) il salto va dalla parte giusta. L'altezza di salto è la stessa di FightTech: volo più i suoi 6 cm. I salti sotto il 60% o sopra il 160% della mediana di quel test, di solito chi entra o esce dalle barre, entrano come esclusi. Se con la 2.5 o una versione precedente avevi già importato un file di salti, importalo di nuovo: le serie di bilanciere create per errore spariscono.
 
@@ -438,7 +492,7 @@ Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'ap
 
 ## Sorgenti
 
-`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js`, `eval.test.js` (valutazioni) e simili, quelli del collegamento Bluetooth, con sensori finti, con `node sorgenti/test/ble.test.js`.
+`palmlab-….js` è compresso. Il codice leggibile e lo script che costruisce l'app sono nella cartella `sorgenti/`: `python3 sorgenti/tools/build.py` scrive il risultato in `sorgenti/dist/palmlab` (serve `esbuild` per la versione compressa); i controlli del calcolo si avviano con `node sorgenti/test/synth.test.js`, `eval.test.js` (valutazioni), `rimbalzi.test.js`, `metodi.test.js` (statistica dei salti) e simili, quelli del collegamento Bluetooth, con sensori finti, con `node sorgenti/test/ble.test.js`.
 
 ## Licenze
 

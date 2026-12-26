@@ -56,6 +56,18 @@
   S.sd = a => { if (a.length < 2) return NaN; const m = S.mean(a); let s = 0; for (const x of a) s += (x - m) * (x - m); return Math.sqrt(s / (a.length - 1)); };
   S.cv = a => { const m = S.mean(a); return a.length > 1 && m ? S.sd(a) / m : NaN; };
   S.median = a => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+  /* quartili per le scatole: interpolazione lineare tra i valori ordinati */
+  /* quantile (p·(n + 1)-esimo valore): su pochi dati non stringe la fascia come fa quello dei fogli di calcolo */
+  S.q = (v, p) => { const a = [...v].sort((x, y) => x - y), i = U.clamp(p * (a.length + 1) - 1, 0, a.length - 1), k = Math.floor(i); return a[k] + (a[Math.min(a.length - 1, k + 1)] - a[k]) * (i - k); };
+  /* quantile della t di Student, p > 0,5, anche con gradi di libertà non interi: x = √v·tan θ, la densità diventa cos^(v−1) θ e si integra con Simpson */
+  const TQ = new Map();
+  S.tq = (p, v) => {
+    const key = p + '|' + v.toFixed(2); if (TQ.has(key)) return TQ.get(key); const f = z => { const h = z / 200; let s = 0; for (let i = 0; i <= 200; i++) s += Math.max(0, Math.cos(i * h)) ** (v - 1) * (i === 0 || i === 200 ? 1 : i % 2 ? 4 : 2); return s * h; }, tot = 2 * f(Math.PI / 2);
+    let a = 0, b = Math.PI / 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(m) / tot < p - 0.5) a = m; else b = m; } const t = Math.sqrt(v) * Math.tan((a + b) / 2); TQ.set(key, t); return t;
+  };
+  /* chi quadrato al 2,5 e al 97,5% (Wilson e Hilferty): intervallo di una deviazione standard */
+  S.chi95 = v => [-1.959964, 1.959964].map(z => { const a = 2 / (9 * v); return v * (1 - a + z * Math.sqrt(a)) ** 3; });
+  S.box = v => { const a = [...v].sort((x, y) => x - y), q = p => { const i = (a.length - 1) * p, k = Math.floor(i); return a[k] + (a[Math.min(a.length - 1, k + 1)] - a[k]) * (i - k); }; return { n: a.length, min: a[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: a[a.length - 1] }; };
   /* con un ciclo: Math.max(...a) si rompe sugli elenchi molto lunghi */
   S.max = a => { if (!a.length) return NaN; let m = -Infinity; for (const x of a) if (x > m) m = x; return m; };
   S.min = a => { if (!a.length) return NaN; let m = Infinity; for (const x of a) if (x < m) m = x; return m; };

@@ -142,12 +142,16 @@
     return PL.csv(head, rows);
   };
   PL.exportJumpCSV = (sessions, names) => {
-    const head = ['Data', 'Ora', 'Atleta', 'Test', 'Salto', 'Origine', 'Tempo di volo ms', 'Contatto ms', 'Altezza di salto cm', 'Altezza di volo cm', 'RSI m/s', 'Profondità contromovimento cm', 'Tempo al decollo s', 'mRSI', 'Rigidità kN/m', 'Potenza di picco W', 'Rialzo cm', 'Carico kg', 'Escluso', 'Gamba', 'Corsa della spinta cm', 'Prova a tempo s'];
-    const rows = [];
-    for (const ss of sessions) (ss.jumps || []).forEach((j, i) => {
-      const t = j.t || ss.startedAt;
-      rows.push([U.date(t), U.time(t), names.ath(ss.athleteId), (PL.J.TESTS[j.test] || {}).name || j.test, i + 1, j.src, j.tf * 1000, U.isNum(j.tc) ? j.tc * 1000 : null, j.h * 100, PL.J.flight(j) * 100, j.rsi, U.isNum(j.cmDepth) ? j.cmDepth * 100 : null, j.ttt, U.isNum(j.ttt) ? PL.J.flight(j) / j.ttt : null, U.isNum(j.k) ? j.k / 1000 : null, j.pp, j.boxH, j.load, j.excl ? 'sì' : '', j.side ? PL.J.SIDES[j.side] : '', U.isNum(j.hpo) ? j.hpo * 100 : null, j.dur > 0 ? j.dur : null]);
-    });
+    const head = ['Data', 'Ora', 'Atleta', 'Test', 'Salto', 'Origine', 'Tempo di volo ms', 'Contatto ms', 'Altezza di salto cm', 'Altezza di volo cm', 'RSI m/s', 'Profondità contromovimento cm', 'Tempo al decollo s', 'mRSI', 'Rigidità kN/m', 'Potenza di picco W', 'Rialzo cm', 'Carico kg', 'Escluso', 'Gamba', 'Corsa della spinta cm', 'Prova a tempo s', 'Prova', 'Nella media della prova', 'Volo / contatto', 'Rimbalzi al secondo', 'Velocità di stacco m/s'];
+    const rows = [], J = PL.J;
+    for (const ss of sessions) {
+      /* rimbalzi: numero della prova e se il rimbalzo entra nella sua media */
+      const no = new Map(); for (const t of new Set((ss.jumps || []).map(j => j.test))) if (J.isRun(t)) J.runs(ss.jumps.filter(j => j.test === t)).forEach((q, k) => { const r = J.run(q, t); q.forEach(j => no.set(j, [k + 1, r && r.on.has(j) ? 'sì' : 'no'])); });
+      (ss.jumps || []).forEach((j, i) => {
+        const t = j.t || ss.startedAt, [set, use] = no.get(j) || [null, ''];
+        rows.push([U.date(t), U.time(t), names.ath(ss.athleteId), (PL.J.TESTS[j.test] || {}).name || j.test, i + 1, j.src, j.tf * 1000, U.isNum(j.tc) ? j.tc * 1000 : null, j.h * 100, PL.J.flight(j) * 100, j.rsi, U.isNum(j.cmDepth) ? j.cmDepth * 100 : null, j.ttt, U.isNum(j.ttt) ? PL.J.flight(j) / j.ttt : null, U.isNum(j.k) ? j.k / 1000 : null, j.pp, j.boxH, j.load, j.excl ? 'sì' : '', j.side ? PL.J.SIDES[j.side] : '', U.isNum(j.hpo) ? j.hpo * 100 : null, j.dur > 0 ? j.dur : null, set, use, j.tc > 0 ? j.tf / j.tc : null, set && j.tc > 0 ? 1 / (j.tf + j.tc) : null, J.vto(j)]);
+      });
+    }
     return PL.csv(head, rows);
   };
 

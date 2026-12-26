@@ -1,7 +1,7 @@
 /* PalmLab · grafici SVG e canvas fatti a mano: assi sobri, segni sottili, cursore con valori, tabella gemella. */
 (function (G) {
   'use strict';
-  const PL = G.PL, U = PL.U;
+  const PL = G.PL, { U, S } = PL;
   const C = PL.C = {};
   /* colori, carattere e larghezze dei testi si leggono una volta: chiederli al browser a ogni disegno lo costringe a ricalcolare la pagina */
   const cssC = new Map(), twC = new Map();
@@ -110,12 +110,19 @@
     const mr = 10 + (refLab.length ? Math.min(150, Math.max(...refLab)) + 6 : 0) + (sp.mr || 0) + (ends.length ? Math.ceil(Math.max(...ends.map(s => tw(s.end, 16, 600)))) + 4 : 0);
     const mt = sp.mt || (yd.unit ? 30 : 14), mb = xd.label ? 44 : 28;
     const pw = W - ml - mr, ph = H - mt - mb;
-    const sx = v => ml + (v - X.lo) / (X.hi - X.lo || 1) * pw;
+    /* x.cut: pause lunghe, [da, a, scritta]: ogni tratto vuoto si stringe a CW px e i punti si prendono tutto lo spazio */
+    const CW = 26, cuts = (xd.cut || []).filter(c => c[0] > X.lo && c[1] < X.hi), kx = (pw - CW * cuts.length) / (X.hi - X.lo - S.sum(cuts.map(c => c[1] - c[0])) || 1);
+    const sx = v => { let x = ml, t = X.lo; for (const [a, b] of cuts) { if (v <= a) break; x += (a - t) * kx; if (v < b) return x + (v - a) / (b - a) * CW; x += CW; t = b; } return x + (v - t) * kx; };
     const sy = v => mt + ph - (v - Y.lo) / (Y.hi - Y.lo || 1) * ph;
     let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sp.aria || '')}">`;
     for (const v of Y.t) { if (v < Y.lo - 1e-9 || v > Y.hi + 1e-9) continue; const y = sy(v).toFixed(1); o += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml - 8}" y="${+y + 5}" text-anchor="end">${esc(fy(v))}</text>`; }
     const xt = days ? days.t : xd.ticks || X.t;
-    for (const v of xt) { if (v < X.lo - 1e-9 || v > X.hi + 1e-9) continue; const x = sx(v); o += `<text class="tick" x="${x.toFixed(1)}" y="${H - mb + 20}" text-anchor="middle">${esc(fx(v))}</text>`; }
+    const tickX = (x, s) => { o += `<text class="tick" x="${x.toFixed(1)}" y="${H - mb + 20}" text-anchor="middle">${esc(s)}</text>`; };
+    if (cuts.length && days) {
+      /* date tratto per tratto: un tratto corto ha una data sola, gli altri le loro; poi si tolgono quelle che si toccherebbero */
+      const seg = []; let a = X.lo, end = -1e9; for (const c of cuts) { seg.push([a, c[0]]); a = c[1]; } seg.push([a, X.hi]);
+      for (const [p, z] of seg) { const w = (z - p) * kx, q = z - p < 14 * 864e5 || w < 44 ? { t: [(p + z) / 2], fmt: U.dateShort } : C.days(p, z, Math.max(1, Math.floor(w / 60))); for (const v of q.t) { const s = q.fmt(v), h = tw(s, FS) / 2, x = U.clamp(sx(v), h, W - h); if (x - h < end + 8) continue; tickX(x, s); end = x + h; } }
+    } else for (const v of xt) if (v >= X.lo - 1e-9 && v <= X.hi + 1e-9) { const s = fx(v), h = tw(String(s), FS) / 2; tickX(U.clamp(sx(v), h, W - h), s); }
     o += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${mt + ph}" y2="${mt + ph}"/>`;
     if (xd.label) o += `<text class="alab" x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle">${esc(xd.label)}</text>`;
     if (yd.unit) o += `<text class="alab" x="0" y="11">${esc(yd.unit)}</text>`;
@@ -139,23 +146,25 @@
       if (s.type === 'dots' && pts.length > 150 && !src.some(p => p[2] && p[2].off)) o += `<path d="${pts.map(p => `M${p[0].toFixed(1)} ${p[1].toFixed(1)}h0`).join('')}" fill="none" stroke="${s.color}" stroke-width="${(2 * r).toFixed(1)}" stroke-linecap="round" stroke-opacity=".7"/>`;
       else if (s.type === 'dots' || (s.marks && gap >= 3)) pts.forEach((p, i) => { const hol = src[i][2] && src[i][2].off; o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${hol ? 'var(--bg)' : s.color}" stroke="${hol ? s.color : 'var(--bg)'}" stroke-width="${r < 3 ? 1 : 2}"/>`; });
     }
+    for (const [a, b, s] of cuts) { const x = sx(a), y = mt + ph / 2, t = [s, (s || '').split(' ').slice(0, 2).join(' ')].find(q => q && tw(q, FS) < ph - 8) || ''; o += `<rect x="${x.toFixed(1)}" y="${mt}" width="${CW}" height="${ph}" fill="var(--fill)"/><text class="tick" transform="translate(${(x + CW / 2 + 5).toFixed(1)} ${y.toFixed(1)}) rotate(-90)" text-anchor="middle">${esc(t)}</text>`; }
     /* etichette: ognuna prova la posizione preferita e quelle vicine, e prende la prima che non copre punti, altre etichette o il bordo.
        tries: [x, base del testo, allineamento, da dove far partire un filo se è lontana] */
-    const pin = [], box = [], fin = p => isFinite(p[0]) && isFinite(p[1]);
+    const pin = [], box = yd.unit ? [[0, 0, tw(yd.unit, FS - 1) + 6, 13]] : [], fin = p => isFinite(p[0]) && isFinite(p[1]);
     for (const s of sp.series) if (!s.band && s.color !== 'none' && (s.type === 'dots' || s.marks)) for (const p of s.pts || []) if (fin(p)) pin.push([sx(p[0]), sy(p[1]), s.r || 4.5]);
     for (const a of sp.notes || []) if (isFinite(a.x) && isFinite(a.y)) pin.push([sx(a.x), sy(a.y), 6]);
     for (const r of sp.refs || []) if (r.y != null && r.label && r.inside) { const w = tw(r.label, FS - 1), y = sy(r.y) - 6, x = r.inside === 'l' ? ml + 4 : W - mr - w; box.push([x, y - 11, x + w, y + 1]); }
-    const write = (cls, txt, tries) => {
+    /* opt: se nessuna posizione è pulita l'etichetta non si scrive */
+    const write = (cls, txt, tries, opt) => {
       const w = tw(txt, 16, 600); let best = null;
       tries.forEach(([x, y, an, from], i) => {
-        if (an === 'middle') x = Math.max(ml + w / 2 + 3, Math.min(W - w / 2, x)); const x0 = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x, b = [x0, y - 12, x0 + w, y + 1]; let c = i * 0.15;
+        if (an === 'middle') x = Math.max(ml + w / 2 + 3, Math.min(W - w / 2, x)); const x0 = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x, b = [x0, y - 12, x0 + w, y + (opt ? 4 : 1)]; let c = i * 0.15;
         if (b[0] < ml - 2) c += 6; if (b[2] > W) c += 8; if (b[1] < 0) c += 8; if (b[3] > mt + ph) c += 5;
         for (const [px, py, r] of pin) if (px + r > b[0] && px - r < b[2] && py + r > b[1] && py - r < b[3]) c++;
         for (const q of box) if (q[2] > b[0] && q[0] < b[2] && q[3] > b[1] && q[1] < b[3]) c += 4;
         if (!best || c < best.c) best = { c, x, y, an, b, from };
       });
-      box.push(best.b); if (best.from) o += `<line class="lead" x1="${best.from[0].toFixed(1)}" y1="${best.from[1].toFixed(1)}" x2="${best.from[0].toFixed(1)}" y2="${(best.y < best.from[1] ? best.y + 4 : best.y - 14).toFixed(1)}"/>`;
-      o += `<text class="${cls}" x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}"${best.an === 'start' ? '' : ` text-anchor="${best.an}"`}>${esc(txt)}</text>`;
+      if (opt && best.c >= 1) return false; box.push(best.b); if (best.from) o += `<line class="lead" x1="${best.from[0].toFixed(1)}" y1="${best.from[1].toFixed(1)}" x2="${best.from[0].toFixed(1)}" y2="${(best.y < best.from[1] ? best.y + 4 : best.y - 14).toFixed(1)}"/>`;
+      o += `<text class="${cls}" x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}"${best.an === 'start' ? '' : ` text-anchor="${best.an}"`}>${esc(txt)}</text>`; return true;
     };
     /* lab: valore scritto sopra i punti (a destra, se side lo dice), dopo tutte le linee così nessuna lo copre */
     for (const s of sp.series) if (s.lab) for (const p of s.pts) {
@@ -170,9 +179,8 @@
     for (const a of sp.notes || []) {
       if (!isFinite(a.x) || !isFinite(a.y)) continue;
       const x = sx(a.x), y = sy(a.y), right = x > ml + pw * 0.62, sg = right ? -1 : 1, an = right ? 'end' : 'start', na = right ? 'start' : 'end';
-      o += `<circle cx="${x}" cy="${y}" r="6" fill="${a.color || 'var(--ink)'}" stroke="var(--bg)" stroke-width="2"/>`;
       const dn = [[x + sg * 10, y + 26, an], [x - sg * 10, y + 26, na]], up = [[x + sg * 10, y - 12, an], [x - sg * 10, y - 12, na]], far = k => [x, y + k, 'middle', [x, y + (k > 0 ? 7 : -7)]];
-      write('note', a.text, (a.below !== false && y + 30 < mt + ph ? dn.concat(up) : up.concat(dn)).concat([-28, -42, -58, 44, 60, 78].map(far)));
+      if (write('note', a.text, (a.at ? [[x + a.at[0], y + a.at[1], a.at[2]]] : []).concat(a.below !== false && y + 30 < mt + ph ? dn.concat(up) : up.concat(dn), [-28, -42, -58, 44, 60, 78].map(far)), a.opt)) o += `<circle cx="${x}" cy="${y}" r="6" fill="${a.color || 'var(--ink)'}" stroke="var(--bg)" stroke-width="2"/>`;
     }
     o += `</g><line class="xh" x1="0" x2="0" y1="${mt}" y2="${mt + ph}" visibility="hidden"/><rect class="hit" x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
     if (sp.legend && sp.legend.length) o = `<div class="lg">${sp.legend.map(l => `<span><i class="${l.type === 'line' ? 'ln' : l.type === 'dash' ? 'ln da' : l.type === 'dot' ? (l.hollow ? 'c o' : 'c') : l.hollow ? 'h' : ''}" style="--c:${l.color}"></i>${esc(l.name)}</span>`).join('')}</div>` + o;
@@ -188,9 +196,8 @@
         else C.tip(null);
         return;
       }
-      const xv = X.lo + (mx - ml) / pw * (X.hi - X.lo);
       let nx = null, nd = 1e18;
-      for (const s of ser) for (const p of s.pts) { const d = Math.abs(p[0] - xv); if (d < nd) { nd = d; nx = p[0]; } }
+      for (const s of ser) for (const p of s.pts) { const d = Math.abs(sx(p[0]) - mx); if (d < nd) { nd = d; nx = p[0]; } }
       if (nx == null) return;
       xh.setAttribute('x1', sx(nx)); xh.setAttribute('x2', sx(nx)); xh.setAttribute('visibility', 'visible');
       const rows = sp.tipX ? sp.tipX(nx) : ser.map(s => { const p = s.pts.find(q => q[0] === nx); return p && isFinite(p[1]) ? { v: fy(p[1]), l: s.name, c: s.color } : null; }).filter(Boolean);
@@ -336,7 +343,140 @@
     hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
   });
 
+  /* ---------- strisce allineate: più misure della stessa sequenza una sotto l'altra, stesso asse orizzontale, ognuna con la sua scala ----------
+     rows: { name, unit, d: decimali, v: [valori], mean }; on: [entra nella media]; off: [escluso]; what: che cosa conta l'asse. A sinistra minimo e massimo veri */
+  C.strips = (el, spec) => mount(el, () => {
+    const W = Math.max(230, el._plW), rows = spec.rows, n = rows[0].v.length, on = spec.on || rows[0].v.map(() => true), off = spec.off || [], hd = 21, ph = 52, gap = 15, rh = hd + ph + gap, H = rows.length * rh + 14;
+    const lim = rows.map(r => { const q = r.v.filter((v, i) => isFinite(v) && !off[i]); return q.length ? [Math.min(...q), Math.max(...q)] : [0, 1]; }), fv = (r, v) => U.n(v, r.d), has = v => typeof v === 'number' && isFinite(v), dom = rows.map((r, k) => has(r.ref) ? [Math.min(lim[k][0], r.ref), Math.max(lim[k][1], r.ref)] : lim[k]);
+    const ml = Math.ceil(Math.max(...rows.flatMap((r, k) => lim[k].map(v => tw(fv(r, v), 14))))) + 12, mr = 10, pw = W - ml - mr, sx = i => ml + (n > 1 ? (i + 0.5) / n : 0.5) * pw;
+    const every = Math.max(1, Math.ceil((tw(String(n), 14) + 8) / (pw / n)));
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((spec.aria || '') + ': ' + rows.map(r => r.name + ' ' + (isFinite(r.mean) ? 'media ' + fv(r, r.mean) : '')).join(', '))}">`;
+    rows.forEach((r, k) => {
+      const y0 = k * rh, top = y0 + hd, [a, b] = lim[k], [da, db] = dom[k], pad = Math.max((db - da) * 0.14, Math.abs(db) * 0.01, 1e-9), sy = v => U.clamp(top + ph - (v - da + pad) / (db - da + 2 * pad) * ph, top - 2, top + ph + 2);
+      const ttl = r.name + (r.unit ? ', ' + r.unit : ''), mt = isFinite(r.mean) ? 'media ' + fv(r, r.mean) : '', us = has(r.ref) ? 'solito ' + fv(r, r.ref) : '', wt = tw(ttl, 16, 600), wm = tw(mt, 16, 600);
+      o += `<text class="blab" x="0" y="${y0 + 14}">${esc(ttl)}</text>${mt && wt + wm + 14 < W ? `<text class="blab" x="${W - mr}" y="${y0 + 14}" text-anchor="end">${esc(mt)}</text>` : ''}${us && wt + wm + tw(us, 14) + 34 < W ? `<text class="tick" x="${(W - mr - wm - 10).toFixed(1)}" y="${y0 + 14}" text-anchor="end">${esc(us)}</text>` : ''}`;
+      o += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${top + ph}" y2="${top + ph}"/>`; if (us) o += `<line class="ref" x1="${ml}" x2="${W - mr}" y1="${sy(r.ref).toFixed(1)}" y2="${sy(r.ref).toFixed(1)}"/>`;
+      /* minimo e massimo: se la serie occupa poco spazio le due scritte si allontanano quanto basta */
+      if (b > a) { let ya = sy(a), yb = sy(b); if (ya - yb < 16) { const m = U.clamp((ya + yb) / 2, top + 12, top + ph - 4); ya = m + 8; yb = m - 8; } for (const [v, y] of [[a, ya], [b, yb]]) o += `<text class="tick" x="${ml - 8}" y="${(y + 5).toFixed(1)}" text-anchor="end">${esc(fv(r, v))}</text>`; } else o += `<text class="tick" x="${ml - 8}" y="${(sy(a) + 5).toFixed(1)}" text-anchor="end">${esc(fv(r, a))}</text>`;
+      const p = r.v.map((v, i) => isFinite(v) ? [sx(i), sy(v), i] : null).filter(Boolean), ln = p.filter(q => !off[q[2]]);
+      if (ln.length > 1) o += `<path d="${pathOf(ln)}" fill="none" stroke="var(--ink3)" stroke-width="1.5" stroke-linejoin="round"/>`;
+      const w = p.filter(q => on[q[2]] && !off[q[2]]); if (isFinite(r.mean) && w.length > 1) o += `<line x1="${(w[0][0] - 6).toFixed(1)}" x2="${(w[w.length - 1][0] + 6).toFixed(1)}" y1="${sy(r.mean).toFixed(1)}" y2="${sy(r.mean).toFixed(1)}" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/>`;
+      for (const [x, y, i] of p) o += off[i] ? `<path d="M${(x - 4).toFixed(1)} ${(y - 4).toFixed(1)}l8 8m0 -8l-8 8" stroke="var(--ink3)" stroke-width="2" fill="none"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${n > 40 ? 2.6 : n > 24 ? 3.3 : 4.4}" fill="${on[i] ? 'var(--ink)' : 'var(--bg)'}" stroke="${on[i] ? 'var(--bg)' : 'var(--ink3)'}" stroke-width="2"/>`;
+    });
+    for (let i = 0; i < n; i++) if (i % every === 0) o += `<text class="tick" x="${sx(i).toFixed(1)}" y="${H - 2}" text-anchor="middle">${i + 1}</text>`;
+    el.innerHTML = o + `<line class="xh" y1="${hd}" y2="${H - 16}" x1="0" x2="0" visibility="hidden"/><rect class="hit" x="${ml}" y="0" width="${pw}" height="${H}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh');
+    const move = ev => { const i = U.clamp(Math.floor((at(svg, ev)[0] - ml) / pw * n), 0, n - 1), x = sx(i); xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible'); C.tip([{ v: (spec.what || 'n.') + ' ' + (i + 1), l: off[i] ? 'escluso' : on[i] ? '' : 'fuori dalla media' }].concat(rows.filter(r => isFinite(r.v[i])).map(r => ({ v: fv(r, r.v[i]) + (r.unit ? ' ' + r.unit : ''), l: r.name }))), ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit, () => xh.setAttribute('visibility', 'hidden'));
+  });
+
+  /* ---------- scatole: come si distribuiscono i valori in ogni gruppo ----------
+     groups: { label, name: per esteso, v: [valori], hi: in evidenza, dots: false per non disegnare i singoli valori }.
+     Scatola: metà centrale; linea: mediana; baffi: minimo e massimo; punti: tutti i valori */
+  C.box = (el, spec) => mount(el, () => {
+    const W = Math.max(230, el._plW), H = spec.h || 240, gs = spec.groups.filter(q => q.v.length), all = gs.flatMap(q => q.v), Y = C.ticks(Math.min(...all), Math.max(...all), 4), fy = v => U.n(v, dec(Y.step)), f = v => U.n(v, spec.d == null ? 1 : spec.d);
+    const ml = Math.ceil(Math.max(...Y.t.map(v => tw(fy(v), 14)))) + 10, mr = 8, mt = spec.unit ? 30 : 12, mb = 28, pw = W - ml - mr, ph = H - mt - mb, u = pw / gs.length, bw = Math.min(54, u * 0.62), sy = v => mt + ph - (v - Y.lo) / (Y.hi - Y.lo) * ph;
+    const every = Math.max(1, Math.ceil((Math.max(...gs.map(q => tw(q.label, 14))) + 6) / u));
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((spec.aria || '') + ': ' + gs.map(q => `${q.name || q.label} mediana ${f(S.median(q.v))}`).join(', '))}">`;
+    for (const v of Y.t) { const y = sy(v).toFixed(1); o += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml - 8}" y="${+y + 5}" text-anchor="end">${esc(fy(v))}</text>`; }
+    if (spec.unit) o += `<text class="alab" x="0" y="11">${esc(spec.unit)}</text>`;
+    gs.forEach((q, i) => {
+      const cx = ml + (i + 0.5) * u, b = S.box(q.v), col = q.hi ? 'var(--acc)' : 'var(--ink)', x0 = cx - bw / 2, many = q.v.length;
+      if (many > 3) o += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${sy(b.max).toFixed(1)}" y2="${sy(b.min).toFixed(1)}" stroke="var(--ink3)" stroke-width="1.5"/><rect x="${x0.toFixed(1)}" y="${sy(b.q3).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, sy(b.q1) - sy(b.q3)).toFixed(1)}" rx="3" fill="var(--bg)"/><rect x="${x0.toFixed(1)}" y="${sy(b.q3).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, sy(b.q1) - sy(b.q3)).toFixed(1)}" rx="3" fill="${col}" fill-opacity=".16"/>`;
+      if (q.dots !== false) q.v.forEach((v, k) => { const x = cx + ((k * 0.618) % 1 - 0.5) * bw * 0.72; o += `<circle cx="${x.toFixed(1)}" cy="${sy(v).toFixed(1)}" r="${many > 40 ? 1.8 : 2.4}" fill="${q.hi ? 'var(--acc)' : 'var(--ink3)'}"/>`; });
+      o += `<line x1="${x0.toFixed(1)}" x2="${(x0 + bw).toFixed(1)}" y1="${sy(b.med).toFixed(1)}" y2="${sy(b.med).toFixed(1)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+      if ((gs.length - 1 - i) % every === 0) o += `<text class="tick" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(q.label)}</text>`;
+    });
+    el.innerHTML = o + `<rect class="hit" x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit'), un = spec.unit ? ' ' + spec.unit : '';
+    const move = ev => { const q = gs[U.clamp(Math.floor((at(svg, ev)[0] - ml) / u), 0, gs.length - 1)], b = S.box(q.v); C.tip([{ v: q.name || q.label }, { v: f(b.med) + un, l: 'mediana' }, { v: `${f(b.q1)}–${f(b.q3)}`, l: 'metà centrale' }, { v: `${f(b.min)}–${f(b.max)}`, l: 'minimo e massimo' }, { v: String(b.n), l: b.n === 1 ? spec.one || 'valore' : spec.many || 'valori' }], ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
+  });
+
+  /* ---------- una serie di rimbalzi vista di lato: contatti a terra e voli, in scala vera di tempo e altezza ----------
+     hops: { t: stacco in s, tf, tc, on, off } */
+  C.bounce = (el, spec) => mount(el, () => {
+    const hs = spec.hops, W = Math.max(230, el._plW), hOf = q => PL.g * q.tf * q.tf / 8 * 100, H = 176, mt = 22, mb = 44, ml = 6, mr = 6, pw = W - ml - mr, ph = H - mt - mb, base = mt + ph;
+    const a = hs[0].t - (hs[0].tc || 0.05), z = hs[hs.length - 1].t + hs[hs.length - 1].tf, top = Math.max(...hs.filter(q => !q.off).map(hOf)) * 1.04, sx = t => ml + (t - a) / (z - a) * pw, use = hs.filter(q => q.on && !q.off && q.tc > 0);
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.aria || '')}"><line class="axis" x1="${ml}" x2="${W - mr}" y1="${base}" y2="${base}"/>`;
+    for (const q of hs) {
+      const x0 = sx(q.t), x1 = sx(q.t + q.tf), h = Math.min(1, hOf(q) / top) * ph, col = q.off ? 'var(--line)' : q.on ? 'var(--ink)' : 'var(--ink3)';
+      o += `<path d="M${x0.toFixed(1)} ${base}Q${((x0 + x1) / 2).toFixed(1)} ${(base - 2 * h).toFixed(1)} ${x1.toFixed(1)} ${base}" fill="none" stroke="${col}" stroke-width="2"${q.off ? ' stroke-dasharray="3 3"' : ''}/>`;
+      if (q.tc > 0) { const c0 = sx(q.t - q.tc); o += `<rect x="${c0.toFixed(1)}" y="${base}" width="${Math.max(2, x0 - c0).toFixed(1)}" height="9" rx="2" fill="${q.on && !q.off ? 'var(--acc)' : 'var(--ink3)'}"/>`; }
+    }
+    /* scritte solo dove servono: il volo più alto e il contatto più breve tra quelli che contano */
+    if (use.length) {
+      const hi = use.reduce((p, q) => q.tf > p.tf ? q : p), lo = use.reduce((p, q) => q.tc < p.tc ? q : p), put = (t, x, y) => { const w = tw(t, 16, 600) / 2; return `<text class="blab" x="${U.clamp(x, w + 2, W - w - 2).toFixed(1)}" y="${y}" text-anchor="middle">${esc(t)}</text>`; };
+      o += put(U.n(hOf(hi), 1) + ' cm', sx(hi.t + hi.tf / 2), base - hOf(hi) / top * ph - 8) + put(U.int(lo.tc * 1000) + ' ms', sx(lo.t - lo.tc / 2), base + 27);
+    }
+    const X = C.ticks(0, z - a, Math.max(2, Math.round(pw / 90))); for (const v of X.t) if (v <= z - a + 1e-9) { const s = U.n(v, dec(X.step)) + ' s', w = tw(s, 14) / 2; o += `<text class="tick" x="${U.clamp(sx(a + v), w, W - w).toFixed(1)}" y="${H - 3}" text-anchor="middle">${s}</text>`; }
+    el.innerHTML = `<div class="lg"><span><i style="--c:var(--acc)"></i>Contatto</span><span><i class="ln" style="--c:var(--ink)"></i>Volo</span></div>` + o + `<rect class="hit" x="${ml}" y="0" width="${pw}" height="${H - 16}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit');
+    const move = ev => { const t = a + (at(svg, ev)[0] - ml) / pw * (z - a), k = hs.findIndex(q => t <= q.t + q.tf), q = hs[k < 0 ? hs.length - 1 : k]; C.tip([{ v: q.name, l: q.off ? 'escluso' : q.on ? '' : 'fuori dalla media' }].concat(q.tc > 0 ? [{ v: U.int(q.tc * 1000) + ' ms', l: 'contatto' }] : [], [{ v: U.int(q.tf * 1000) + ' ms', l: 'volo' }, { v: U.n(hOf(q), 1) + ' cm', l: 'altezza di volo' }], q.tc > 0 ? [{ v: U.n(hOf(q) / 100 / q.tc, 2), l: 'RSI' }] : []), ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
+  });
+
+  /* ---------- differenze con intervallo: una riga per misura, zero al centro ----------
+     rows: { label, sub, d, lo, hi, txt, real, tip }; unit. Azzurro: l'intervallo non comprende lo zero */
+  C.delta = (el, spec) => mount(el, () => {
+    const rows = spec.rows, W = Math.max(230, el._plW), rh = 52, H = rows.length * rh + 22, X = C.ticks(0, Math.max(...rows.flatMap(r => [Math.abs(r.lo), Math.abs(r.hi)]), spec.min || 0.1), 2), L = X.hi;
+    const mr = Math.ceil(Math.max(...rows.map(r => tw(r.txt, 19, 600)))) + 14, x0 = 6, x1 = W - mr - 6, sx = v => x0 + (U.clamp(v, -L, L) + L) / (2 * L) * (x1 - x0), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + U.n(Math.abs(v), dec(X.step)) + (spec.unit || '');
+    const cut = (s, w) => { if (tw(s, 19, 600) <= w) return s; while (s.length > 3 && tw(s + '…', 19, 600) > w) s = s.slice(0, -1).trimEnd(); return s + '…'; };
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((spec.aria || '') + ': ' + rows.map(r => r.label + ' ' + r.txt).join(', '))}">`;
+    for (const v of [-L, -L / 2, 0, L / 2, L]) o += `<line class="grid" x1="${sx(v).toFixed(1)}" x2="${sx(v).toFixed(1)}" y1="24" y2="${H - 20}"${v ? '' : ' style="stroke:var(--ink2)"'}/>`;
+    for (const v of [-L, 0, L]) o += `<text class="tick" x="${sx(v).toFixed(1)}" y="${H - 4}" text-anchor="${v < 0 ? 'start' : v > 0 ? 'end' : 'middle'}">${esc(sg(v))}</text>`;
+    rows.forEach((r, i) => {
+      const y = i * rh, m = y + 36, col = !r.real ? 'var(--ink)' : r.bad ? 'var(--crit)' : 'var(--acc)', sub = r.sub && tw(r.label, 19, 600) + tw(r.sub, 16) + 14 <= W ? r.sub : '';
+      o += `<rect x="0" y="${y + 1}" width="${Math.min(W, tw(cut(r.label, W), 19, 600) + 6).toFixed(0)}" height="22" fill="var(--bg)"/><text class="dvl" x="0" y="${y + 17}">${esc(cut(r.label, W - (sub ? tw(sub, 16) + 14 : 0)))}</text>${sub ? `<text class="flab" x="${W}" y="${y + 17}" text-anchor="end">${esc(sub)}</text>` : ''}`;
+      o += `<line x1="${sx(r.lo).toFixed(1)}" x2="${sx(r.hi).toFixed(1)}" y1="${m}" y2="${m}" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-opacity=".35"/><circle cx="${sx(r.d).toFixed(1)}" cy="${m}" r="6.5" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text class="dvl" x="${W}" y="${m + 6}" text-anchor="end">${esc(r.txt)}</text>`;
+    });
+    el.innerHTML = o + `<rect class="hit" x="0" y="0" width="${W}" height="${H - 20}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit');
+    const move = ev => { const r = rows[Math.floor(at(svg, ev)[1] / rh)]; C.tip(r ? r.tip : null, ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
+  });
+
   /* minigrafico in linea per le righe dello storico */
+  /* ---------- scarti dal solito, uno dopo l'altro: una barra per seduta, sopra o sotto lo zero, con la fascia entro cui si oscilla per caso ----------
+     rows: { d, h: mezza fascia di quella seduta, real, x: scritta sotto, o '', tip }; d: decimali */
+  C.control = (el, spec) => mount(el, () => {
+    const rows = spec.rows, W = Math.max(230, el._plW), H = spec.h || 236, f = (v, d = spec.d) => (+Math.abs(v).toFixed(d) === 0 ? '' : v < 0 ? '−' : '+') + U.n(Math.abs(v), d), v = rows.map(r => r.d), lim = Math.max(...rows.map(r => r.h)), lo = Math.min(-lim, ...v), hi = Math.max(lim, ...v), pad = (hi - lo) * 0.09;
+    const Y = C.ticks(lo - pad, hi + pad, 4), fy = q => f(q, dec(Y.step)), ml = Math.ceil(Math.max(...Y.t.map(q => tw(fy(q), 14)))) + 10, mr = 6, mt = spec.unit ? 30 : 14, mb = 28, pw = W - ml - mr, ph = H - mt - mb, u = pw / rows.length, bw = U.clamp(u * 0.64, 1.6, 16), sy = q => mt + ph - (q - Y.lo) / (Y.hi - Y.lo) * ph, cx = i => ml + (i + 0.5) * u, y0 = sy(0);
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.aria || '')}">`;
+    for (const q of Y.t) { const y = sy(q).toFixed(1); o += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml - 8}" y="${+y + 5}" text-anchor="end">${esc(fy(q) || '0')}</text>`; }
+    if (spec.unit) o += `<text class="alab" x="0" y="11">${esc(spec.unit)}</text>`;
+    const edge = s => rows.flatMap((r, i) => [[ml + i * u, sy(s * r.h)], [ml + (i + 1) * u, sy(s * r.h)]]); o += `<path d="${pathOf(edge(1).concat(edge(-1).reverse()))}Z" fill="var(--acc)" fill-opacity=".13"/>`;
+    rows.forEach((r, i) => { const y = sy(r.d); o += `<rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y - y0)).toFixed(1)}" rx="${Math.min(2.5, bw / 3).toFixed(1)}" fill="${!r.real ? 'var(--ink3)' : r.d > 0 ? 'var(--acc)' : 'var(--crit)'}"/>`; });
+    o += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}"/>`;
+    /* si scrivono l'ultima e quelle fuori dalla fascia, se c'è posto; l'ultima ha la precedenza */
+    const put = [], n = rows.length; for (const i of [n - 1].concat(rows.map((r, k) => k).filter(k => rows[k].real && k < n - 1).sort((a, b) => Math.abs(rows[b].d) - Math.abs(rows[a].d)))) { const s = f(rows[i].d), w = tw(s, 16, 600), x = U.clamp(cx(i), ml + w / 2, W - w / 2), dn = rows[i].d < 0, y = sy(rows[i].d) + (dn ? 16 : -6), b = [x - w / 2 - 3, y - 13, x + w / 2 + 3, y + 2]; if (y > mt + ph + 2 || put.some(q => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]) || rows.some((r, k) => k !== i && cx(k) + bw / 2 > b[0] && cx(k) - bw / 2 < b[2] && (dn ? sy(Math.min(0, r.d)) > b[1] : sy(Math.max(0, r.d)) < b[3]))) continue; put.push(b); o += `<text class="blab" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(s)}</text>`; }
+    let end = -1e9; rows.forEach((r, i) => { if (!r.x) return; const w = tw(r.x, 14) / 2, x = U.clamp(cx(i), w, W - w); if (x - w < end + 8) return; end = x + w; o += `<text class="tick" x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(r.x)}</text>`; });
+    el.innerHTML = o + `<line class="xh" x1="0" x2="0" y1="${mt}" y2="${mt + ph}" visibility="hidden"/><rect class="hit" x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh');
+    const move = ev => { const i = U.clamp(Math.floor((at(svg, ev)[0] - ml) / u), 0, n - 1); xh.setAttribute('x1', cx(i)); xh.setAttribute('x2', cx(i)); xh.setAttribute('visibility', 'visible'); C.tip(rows[i].tip, ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit, () => xh.setAttribute('visibility', 'hidden'));
+  });
+
+  /* ---------- corsie: una riga per nome, tutte sulla stessa scala. Punti: tutti i valori; scatola: la metà centrale; trattino: la mediana; punto grande: l'ultimo ----------
+     rows: { label, sub, txt: l'ultimo valore scritto, v: [valori], last, hi, tip } */
+  C.lanes = (el, spec) => mount(el, () => {
+    const rows = spec.rows, W = Math.max(230, el._plW), rh = 56, H = rows.length * rh + 22, all = rows.flatMap(r => r.v.concat(r.last)), a = Math.min(...all), b = Math.max(...all), mr = Math.ceil(Math.max(...rows.map(r => tw(r.txt, 19, 600)))) + 14, x0 = 8, x1 = W - mr - 8, X = C.ticks(a, b, Math.max(2, Math.round((x1 - x0) / 70))), sx = v => x0 + (v - a) / (b - a || 1) * (x1 - x0);
+    const cut = (s, w) => { if (tw(s, 19, 600) <= w) return s; while (s.length > 3 && tw(s + '…', 19, 600) > w) s = s.slice(0, -1).trimEnd(); return s + '…'; };
+    let o = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((spec.aria || '') + ': ' + rows.map(r => r.label + ' ' + r.txt).join(', '))}">`;
+    for (const v of X.t) if (v >= a - 1e-9 && v <= b + 1e-9) { const s = U.n(v, dec(X.step)), w = tw(s, 14) / 2, x = sx(v); rows.forEach((r, i) => { o += `<line class="grid" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${i * rh + 24}" y2="${(i + 1) * rh - 2}"/>`; }); o += `<text class="tick" x="${U.clamp(x, w, W - w).toFixed(1)}" y="${H - 4}" text-anchor="middle">${esc(s)}</text>`; }
+    rows.forEach((r, i) => {
+      const y = i * rh, m = y + 38, q = S.box(r.v), sub = r.sub && tw(r.sub, 16) < W * 0.6 ? r.sub : '';
+      o += `<text class="dvl" x="0" y="${y + 17}">${esc(cut(r.label, W - (sub ? tw(sub, 16) + 14 : 0)))}</text>${sub ? `<text class="flab" x="${W}" y="${y + 17}" text-anchor="end">${esc(sub)}</text>` : ''}<line x1="${sx(q.min).toFixed(1)}" x2="${sx(q.max).toFixed(1)}" y1="${m}" y2="${m}" stroke="var(--ink3)" stroke-width="1.5"/>`;
+      if (r.v.length > 3) o += `<rect x="${sx(q.q1).toFixed(1)}" y="${m - 9}" width="${Math.max(1, sx(q.q3) - sx(q.q1)).toFixed(1)}" height="18" rx="3" fill="var(--bg)"/><rect x="${sx(q.q1).toFixed(1)}" y="${m - 9}" width="${Math.max(1, sx(q.q3) - sx(q.q1)).toFixed(1)}" height="18" rx="3" fill="var(--ink)" fill-opacity=".16"/>`;
+      r.v.forEach((v, k) => { o += `<circle cx="${sx(v).toFixed(1)}" cy="${(m + ((k * 0.618) % 1 - 0.5) * 11).toFixed(1)}" r="${r.v.length > 40 ? 1.8 : 2.4}" fill="var(--ink3)"/>`; });
+      if (r.v.length > 1) o += `<line x1="${sx(q.med).toFixed(1)}" x2="${sx(q.med).toFixed(1)}" y1="${m - 9}" y2="${m + 9}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+      o += `<circle cx="${sx(r.last).toFixed(1)}" cy="${m}" r="6.5" fill="${r.hi ? 'var(--acc)' : 'var(--ink)'}" stroke="var(--bg)" stroke-width="2"/><text class="dvl" x="${W}" y="${m + 6}" text-anchor="end">${esc(r.txt)}</text>`;
+    });
+    el.innerHTML = o + `<rect class="hit" x="0" y="0" width="${W}" height="${H - 20}" fill="transparent"/></svg>`;
+    const svg = el.querySelector('svg'), hit = svg.querySelector('.hit'), move = ev => { const r = rows[Math.floor(at(svg, ev)[1] / rh)]; C.tip(r ? r.tip : null, ev.clientX, ev.clientY); };
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); onLeave(hit);
+  });
+
   C.spark = (vals, w = 96, h = 26, color = 'var(--ink)') => {
     const v = vals.filter(isFinite); if (v.length < 3) return '';
     const mn = Math.min(...v), mx = Math.max(...v), sx = i => 2 + i / (v.length - 1) * (w - 4), sy = y => h - 3 - (y - mn) / (mx - mn || 1) * (h - 6);

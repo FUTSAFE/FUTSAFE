@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '3.2', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '3.3', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -29,7 +29,7 @@
     vlWarn: 20, vlStop: 30, metric: 'mv', stop: { n: 1, vl: false }, target: { on: false, lo: 0.5, hi: 0.75 },
     voice: 'mv', vib: true, beep: true, call: 'calcio', goals: {},
     minRom: 60, minPv: 0.15, setGap: 30, partialPct: 85, exclPartial: true, fc: 10,
-    jump: { src: 'mat', test: 'CMJ', grp: 'fermo', last: {}, side: 'L', dur: 30, hz: 0, off: 6, boxH: 30, load: 0, baseN: 6, swcK: 1 }, vt: null,
+    jump: { src: 'mat', test: 'CMJ', grp: 'fermo', last: {}, side: 'L', dur: 30, hz: 0, hops: { POG: 20, POG1: 15 }, off: 6, boxH: 30, load: 0, baseN: 6, swcK: 1, stat: 'best', pogo: 'rsi' }, vt: null,
     matMap: null, matOrd: 'fc', ftOff: null, matStart: null, matRec: null, btExtra: '', romStep: 50, rmT: 'all', romSel: {}, rmv: { v: 'rom', ks: [1, 4, 6, 8, 10], roms: {}, mine: {} }, period: '90', hType: 'vbt', pPeriod: 'last', rdPer: '90'
   };
   const deep = (a, b) => { const o = Array.isArray(a) ? [...a] : Object.assign({}, a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? deep(a[k], b[k]) : b[k]; return o; };
@@ -46,6 +46,8 @@
   A.callWords = () => { const c = A.CALLS[A.set.call], q = A.mySound; return c.start ? { start: q('start') ? 'il tuo audio' : c.start, end: q('end') ? 'il tuo audio' : c.end, again: q('start') ? 'l’audio' : c.again } : null; };
   /* ripetizioni previste per serie: ogni esercizio ricorda le sue. 0: nessuna */
   A.MAXG = 50; A.goal = id => { const g = A.set.goals[id || A.set.exerciseId]; return U.isNum(g) ? g : 5; };
+  /* pogo: rimbalzi previsti in una prova. 0: liberi */
+  A.MAXH = 100; A.hops = t => (A.set.jump.hops || {})[t] || 0;
   const inside = (s, k) => { const p = k.split('.'), last = p.pop(); return [p.reduce((o, q) => o[q], s), last]; };
   A.path = k => inside(A.set, k);
   /* impostazioni lette dal telefono o da un backup: completate con quelle di partenza, portate alla versione di adesso e dentro i limiti */
@@ -61,6 +63,8 @@
     if (s.call !== 'off' && !PL.Calls.THEMES[s.call]) s.call = DEF.call;
     if (!s.goals || typeof s.goals !== 'object') s.goals = {};
     for (const k in s.goals) if (!(s.goals[k] >= 0 && s.goals[k] <= A.MAXG)) delete s.goals[k];
+    const jp = s.jump, dj = DEF.jump; if (!J.TESTS[jp.test]) jp.test = dj.test; if (jp.stat !== 'mean') jp.stat = 'best'; if (jp.pogo !== 'k') jp.pogo = 'rsi';
+    jp.hops = Object.fromEntries(Object.keys(dj.hops).map(k => { const n = (jp.hops || {})[k]; return [k, Number.isInteger(n) && n >= 0 && n <= A.MAXH ? n : dj.hops[k]]; }));
     for (const k in A.LIM) { const [o, q] = inside(s, k), [d] = inside(DEF, k); o[q] = U.isNum(o[q]) ? U.clamp(o[q], ...A.LIM[k]) : d[q]; }
     return s;
   };
@@ -248,7 +252,7 @@
     } catch (e) { }
   };
   /* segnali di inizio e fine serie (calls.js). Si preparano la prima volta e poi restano pronti */
-  const ready = {}, half = {}; let sound = null, vol = null, turn = 0, brief = false;
+  const ready = {}, half = {}; let sound = null, vol = null, turn = 0, brief = false, last = false;
   /* quale suono: quello che l'utente ha messo in questo tema, se c'è, al posto di quello di serie */
   const mine = id => id.startsWith('own:') ? PL.MySound.of[id.slice(4)] : null;
   const sig = kind => A.mySound(kind) ? 'own:' + A.set.call + ':' + kind : (PL.Calls.THEMES[A.set.call] || PL.Calls.THEMES.calcio)[kind];
@@ -267,36 +271,45 @@
   A.audio = audio;
   /* suona il segnale e restituisce il suo nome; se la voce non è ancora decodificata parte appena lo è */
   A.call = (kind, force) => {
-    if (A.set.call === 'off' && !force) return '';
+    last = false; if (A.set.call === 'off' && !force) return '';
     const id = sig(kind), my = ++turn;
-    const go = b => { if (my !== turn) return; sound = ac.createBufferSource(); vol = ac.createGain(); sound.buffer = b; sound.connect(vol); vol.connect(ac.destination); sound.start(); brief = kind === 'start' || !!mine(id); };
+    const go = b => { if (my !== turn) return; sound = ac.createBufferSource(); vol = ac.createGain(); sound.buffer = b; sound.connect(vol); vol.connect(ac.destination); sound.start(); brief = true; };
     try { audio(); if (sound) sound.stop(); } catch (e) { }
     try { const b = cook(id); if (b) go(b); else half[id].then(go, () => { }); return id; } catch (e) { return ''; }
   };
-  /* il suono d'inizio, e quelli dell'utente, non coprono la ripetizione dopo: si spengono in un paio di decimi */
+  /* il suono di fine della serie viene dopo la velocità dell'ultima ripetizione (last: deve ancora suonare). Non suona più se intanto parte un altro segnale */
+  const finale = () => { if (last) A.call('end'); };
+  /* nessun segnale copre la ripetizione dopo: si spegne in un paio di decimi */
   const fadeOut = () => { if (!brief) return; brief = false; turn++; try { vol.gain.setTargetAtTime(0, ac.currentTime, 0.05); sound.stop(ac.currentTime + 0.3); } catch (e) { } };
   /* quanto dura il segnale, e dopo quanto può parlare la voce, in millisecondi */
   const lasts = (id, T) => { const s = mine(id); return (s ? s.pcm.length / s.rate : T[id]) * 1000; };
+  A.callFree = id => id ? lasts(id, PL.Calls.FREE) : 800; /* ms dopo i quali la voce non copre il segnale */
   A.callMs = kind => A.set.call === 'off' ? 0 : lasts(sig(kind), PL.Calls.LEN);
-  /* la voce aspetta che il segnale finisca */
-  let sayT = 0;
-  A.say = (txt, wait) => { clearTimeout(sayT); if (wait) sayT = setTimeout(() => talk(txt), wait); else talk(txt); };
-  const talk = (txt) => { try { if (!('speechSynthesis' in window)) return; if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) { } };
+  /* la voce. wait: millisecondi prima di parlare; then: che cosa fare quando ha finito. Una frase nuova prende il posto di quella in corso, e allora conta solo la fine della nuova */
+  let sayT = 0, sayN = 0, utter = null; /* utter: Chrome a volte dimentica la frase prima di avvisare che è finita, se nessuno la tiene */
+  A.say = (txt, wait, then) => { clearTimeout(sayT); const n = ++sayN; if (wait) sayT = setTimeout(() => talk(txt, n, then), wait); else talk(txt, n, then); };
+  /* quanto può durare una frase al massimo, per i telefoni che non avvisano quando la voce ha finito: le cifre si leggono lunghe */
+  const sayMax = t => 1200 + 75 * t.replace(/\d/g, 'cinque').replace(/,/g, ' virgola').length;
+  const talk = (txt, n, then) => {
+    let cap = 0; const done = () => { clearTimeout(cap); if (then && n === sayN) { const f = then; then = null; f(); } };
+    try {
+      if (!('speechSynthesis' in window)) { done(); return; } if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      const u = utter = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.1; if (then) { u.onend = u.onerror = done; cap = setTimeout(done, sayMax(txt)); } speechSynthesis.speak(u);
+    } catch (e) { done(); }
+  };
   /* o: closed, chiusa per velocità; goal, ultima delle previste; late, dopo una lunga pausa a serie finita; n, numero della serie; all: prova fino in fondo, il calo di velocità non fa dire stop */
   A.alertRep = (rep, vl, o = {}) => {
     fadeOut();
-    const closed = o.closed, fin = closed || o.goal, blown = fin ? A.call('end') : '', wait = blown ? lasts(blown, PL.Calls.FREE) : 0;
-    if (fin && A.set.vib && navigator.vibrate) navigator.vibrate(blown === 'bell' ? [140, 160, 140, 160, 450] : [180, 120, 180, 120, 600]);
+    const closed = o.closed, fin = closed || o.goal, call = A.set.call !== 'off', mode = A.set.voice, met = rep[A.set.metric], st = closed ? 'end' : rep.after ? 'crit' : o.all ? 'ok' : A.statusOf(vl); if (fin) last = call;
+    if (A.set.vib && navigator.vibrate) { if (fin) navigator.vibrate(call && sig('end') === 'bell' ? [140, 160, 140, 160, 450] : [180, 120, 180, 120, 600]); else if (!rep.hole) navigator.vibrate(st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]); }
     if (o.late) A.toast(`Ripetizione aggiunta alla serie ${o.n}: per cominciarne un’altra tocca «Inizia serie ${o.n + 1}»`, 6000);
-    if (rep.hole) { if (!blown) A.beep('warn'); if (A.set.voice !== 'off') A.say('dati persi', wait); A.toast('Ripetizione ' + rep.i + ': il sensore ha perso il segnale, non entra nei calcoli', 4500); return; }
-    const st = closed ? 'end' : rep.after ? 'crit' : o.all ? 'ok' : A.statusOf(vl);
-    if (!fin && A.set.vib && navigator.vibrate) navigator.vibrate(st === 'crit' ? [220, 90, 220] : st === 'warn' ? [130] : [40]);
-    if (!blown) A.beep(fin ? 'end' : st);
-    const v = U.n(rep[A.set.metric], 2), end = (closed ? ', serie chiusa' : st === 'crit' ? ', stop' : '') + (o.late ? ', serie ' + o.n + ' ancora aperta' : '');
-    if (A.set.voice === 'mv') A.say(v + end, wait);
-    else if (A.set.voice === 'cm') A.say(Math.round(rep[A.set.metric] * 100) + end, wait);
-    else if (A.set.voice === 'mvvl') A.say(v + (vl > 0.005 ? ', perdita ' + Math.round(vl * 100) + ' per cento' : '') + end, wait);
-    else if (A.set.voice === 'alert' && (st !== 'ok' || o.late)) A.say(closed ? 'serie chiusa' : st === 'crit' ? 'stop' : st === 'warn' ? 'attenzione' : 'serie ' + o.n + ' ancora aperta', wait);
+    if (rep.hole) A.toast('Ripetizione ' + rep.i + ': il sensore ha perso il segnale, non entra nei calcoli', 4500);
+    const v = U.n(met, 2), open = 'serie ' + o.n + ' ancora aperta', end = (closed ? ', serie chiusa' : st === 'crit' ? ', stop' : '') + (o.late ? ', ' + open : '');
+    const txt = mode === 'off' ? '' : rep.hole ? 'dati persi' : mode === 'mv' ? v + end : mode === 'cm' ? Math.round(met * 100) + end : mode === 'mvvl' ? v + (vl > 0.005 ? ', perdita ' + Math.round(vl * 100) + ' per cento' : '') + end
+      : mode === 'alert' && (st !== 'ok' || o.late) ? (closed ? 'serie chiusa' : st === 'crit' ? 'stop' : st === 'warn' ? 'attenzione' : open) : '';
+    /* a fine serie prima la velocità, che serve subito, poi il suono di fine. Se la voce non ha niente da dire il suono parte subito, al posto del segnale acustico */
+    if (txt || !(fin && call)) A.beep(rep.hole ? 'warn' : !fin ? st : call ? 'ok' : 'end');
+    if (txt) A.say(txt, 0, last ? finale : null); else if (fin) finale();
   };
 
   /* ---------- dispositivi ---------- */
@@ -512,14 +525,17 @@
     if (TT.side) j.side = j.side || jp.side;
     if (jp.load > 0) j.load = jp.load;
     J.enrich(j, { offsetCm: A.offOf(at.id), mass: at.mass ? at.mass + (j.load || 0) : 0 });
-    s.jumps.push(j); A.evalv.after(j);
+    s.jumps.push(j); A.evalv.after(j); if (TT.rb) { const R = J.runs(s.jumps.filter(q => q.test === j.test)); J.runCheck(R[R.length - 1]); if (j.src !== 'manual') hop(); }
     if (A.set.vib && navigator.vibrate && !TT.rb) navigator.vibrate(60);
-    const word = A.evalv.voice(j); if (word && A.set.voice !== 'off' && !j.excl) A.say(word);
+    const [word, wait] = A.evalv.voice(j); if (word && A.set.voice !== 'off' && !(j.excl && !TT.rb)) A.say(word, wait);
     A.views.jump.onJump(); A.views.jump.reveal(s.jumps.length === 1); A.saveDraft();
   };
+  /* mentre si rimbalza si aggiornano solo i numeri: i grafici arrivano a prova finita, due secondi e mezzo dopo l'ultimo rimbalzo */
+  A.hopping = false; let hopT = 0; const hop = () => { A.hopping = true; clearTimeout(hopT); hopT = setTimeout(() => { A.still(); A.evalv.ended(); A.views.jump.onJump(); }, 2500 / (A.demo.mat ? A.demoSpeed : 1)); };
+  A.still = () => { clearTimeout(hopT); A.hopping = false; };
   /* seduta passata a un altro atleta, o massa corporea appena scritta: si rifanno i valori che dipendono da chi salta */
   A.reJump = s => { const at = A.ath.find(a => a.id === s.athleteId) || {}; for (const j of s.jumps) { for (const k of ['k', 'fm', 'pp', 'bm']) delete j[k]; J.enrich(j, { offsetCm: A.offOf(s.athleteId), mass: at.mass ? at.mass + (j.load || 0) : 0 }); } };
-  A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: J.gtContact(A.set.jump.test, r.tc), cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot, hpo: U.isNum(r.hpo) ? r.hpo : undefined });
+  A.onEncJump = (r) => A.addJump({ src: 'encoder', tf: r.tf, tc: J.gtContact(A.set.jump.test, r.tc), short: J.gtShort(A.set.jump.test, r.tc) ? 1 : undefined, cmDepth: r.cmDepth, ttt: r.ttt, vto: r.vto, hTot: r.hTot, hpo: U.isNum(r.hpo) ? r.hpo : undefined });
   /* ---------- GT01: volo e contatto (vedi J.gt01) ---------- */
   A.gtLast = null; let gtCt = null; /* contatto annunciato allo stacco */
   /* ultimo stacco senza atterraggio: { t, c: contatto in ms }. Prima del primo salto si spiega; dopo è solo chi esce dalle barre */
@@ -528,8 +544,8 @@
   /* riempie il salto dai due numeri grezzi; false se il volo non può essere un salto */
   A.gtFill = (j, ord) => {
     const r = J.gtRead(j.raw, ord); j.ord = ord; if (!r) return false;
-    for (const k of ['h', 'tc', 'rsi', 'rsiR', 'k', 'fm', 'pp']) delete j[k];
-    j.tf = r.tf; const tc = J.gtContact(j.test, r.tc); if (tc) j.tc = tc;
+    for (const k of ['h', 'tc', 'rsi', 'rsiR', 'k', 'fm', 'pp', 'short']) delete j[k];
+    j.tf = r.tf; const tc = J.gtContact(j.test, r.tc); if (tc) j.tc = tc; else if (J.gtShort(j.test, r.tc)) j.short = 1;
     return true;
   };
   /* salti da fermo: voli già fatti dall'atleta con lo stesso test o, se sono pochi, con CMJ, SJ e Abalakov insieme */
@@ -595,16 +611,18 @@
     /* con due ricevitori collegati conta solo quello del formato: per identificativo o, dopo un riavvio di Chrome, per nome */
     if (map && dev && A.mat.on.length > 1) { const m = A.mat.on.find(u => u.key === map.dev) || (map.name && A.mat.on.find(u => u.name === map.name)); if (m && m.key !== dev) return; }
     const c = A.demo.mat ? null : J.gtOff(u8); if (c != null) {
-      gtCt = c; A.gtOut = { t, c }; clearTimeout(outT); outT = setTimeout(() => { if (!A.gtLast && A.gtOut && A.route === 'jump') { A.toast('Stacco visto, atterraggio no: resta tra le barre quando atterri', 4000); A.views.jump.diag(); } }, 1800); return;
+      A.evalv.off(c); gtCt = c; A.gtOut = { t, c }; clearTimeout(outT); outT = setTimeout(() => { if (!A.gtLast && A.gtOut && A.route === 'jump') { A.toast('Stacco visto, atterraggio no: resta tra le barre quando atterri', 4000); A.views.jump.diag(); } }, 1800); return;
     }
     const q = A.demo.mat ? null : J.gt01(u8), d = q ? null : J.decodeMat(u8, map); if (!d && !q) return;
-    const key = Array.from(u8).join(',');
-    if ((key === lastMat.key && t - lastMat.t < 600) || (dev !== lastMat.dev && t - lastMat.t < 350)) return;
+    /* lo stesso salto può arrivare due volte (due ricevitori, o la stessa notifica ripetuta), ma mai prima che siano passati contatto e volo:
+       nei rimbalzi veloci la finestra si accorcia, altrimenti due rimbalzi uguali di fila diventerebbero uno */
+    const key = Array.from(u8).join(','), dt = t - lastMat.t, cyc = 0.6 * (q ? q[0] + q[1] : (d.tf + (d.tc || 0)) * 1000);
+    if ((key === lastMat.key && dt < U.clamp(cyc, 60, 600)) || (dev !== lastMat.dev && dt < U.clamp(cyc, 60, 350))) return;
     lastMat = { key, t, dev };
-    if (q) A.gtJump(q); else A.addJump({ src: A.demo.mat ? 'demo' : 'mat', tf: d.tf, tc: d.tc });
+    if (q) A.gtJump(q); else { const id = A.set.jump.test; A.addJump({ src: A.demo.mat ? 'demo' : 'mat', tf: d.tf, tc: J.gtContact(id, d.tc), short: J.gtShort(id, d.tc) ? 1 : undefined }); }
   };
   A.finishJump = async () => {
-    if (!A.js || !A.js.jumps.length) return;
+    if (!A.js || !A.js.jumps.length) return; A.still();
     const s = A.js; s.endedAt = Date.now(); s.source = s.jumps.some(j => j.src === 'demo') ? 'demo' : 'live';
     let a; try { a = await DB.saveSession(s); } catch (e) { A.saveFailed(s, e, A.finishJump); return; }
     A.addSession(a); if (A.js === s) A.js = null; A.toast('Sessione di salti salvata: ' + U.many(s.jumps.length, 'salto', 'salti')); A.keepSafe();
@@ -1019,7 +1037,6 @@
       <div id="jRun" role="status"></div>
       <div class="blk hide" id="jEval"></div>
       <div id="jStats"></div>
-      <div class="two"><div class="blk" id="jB1"></div><div class="blk" id="jB2"></div></div>
       <div class="blk hide" id="jB3"></div>
       <div class="blk" id="jList"></div>
       <div id="jTech"></div>
@@ -1040,7 +1057,7 @@
   };
   JV.show = () => { if (!JV.el) JV.render(); else { JV.sync(); JV.refresh(); } };
   JV.refresh = () => { if (!JV.el || A.route !== 'jump') return; A.evalv.sync(); $('#jBoxF').classList.toggle('hide', !TESTS[A.set.jump.test].box); JV.panel(); JV.onJump(); };
-  JV.onJump = () => { A.bump(); A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); A.evalv.sync(); A.evalv.run(); JV.stats(); JV.actions(); A.later('j-eval', () => A.evalv.live()); A.later('j-charts', () => JV.charts()); A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
+  JV.onJump = () => { A.bump(); A.views.ready.touch(); if (!JV.el || A.route !== 'jump') return; JV.rd = A.readyJump(A.set.jump.test); if (matWorks() && $('#jPanel #jDiag')) JV.panel(); JV.hero(); A.evalv.sync(); A.evalv.run(); JV.stats(); JV.actions(); A.later('j-eval', () => A.evalv.live()); if (A.hopping && TESTS[A.set.jump.test].rb) return; A.later('j-more', () => curJumps().length ? A.jumpViz.session($('#jB3'), A.js, [A.set.jump.test], 'jX') : A.jumpViz.past($('#jB3'), A.set.jump.test)); A.later('j-list', () => JV.list()); };
   /* il risultato si deve vedere: se il numero è fuori dallo schermo e da qualche secondo non si tocca nulla, la pagina torna su */
   JV.reveal = first => {
     const b = $('#jHero .big'); if (!b || A.route !== 'jump' || A.set.jump.src === 'manual' || (!first && Date.now() - (A.touched || 0) < 4000)) return;
@@ -1053,13 +1070,13 @@
   const matWorks = () => !!A.js && A.js.jumps.some(j => j.src === 'mat');
   JV.panel = () => {
     $('#jTech').innerHTML = '';
-    const el = $('#jPanel'), src = A.set.jump.src;
+    const el = $('#jPanel'), src = A.set.jump.src, run = J.isRun(A.set.jump.test);
     if (src === 'manual') {
-      el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Inserisci un salto</h3><p>Dal display delle barre o da un altro strumento: basta il tempo di volo oppure l’altezza</p></div></div>
+      el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>${run ? 'Inserisci i rimbalzi' : 'Inserisci un salto'}</h3><p>${run ? 'Uno alla volta, nell’ordine in cui sono stati fatti: volo e contatto. Senza contatto è il salto che avvia una prova nuova' : 'Dal display delle barre o da un altro strumento: basta il tempo di volo oppure l’altezza'}</p></div></div>
         <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end">
           <label class="fld"><span>Tempo di volo (ms)</span><input id="mTf" inputmode="decimal"></label>
           <label class="fld"><span>oppure altezza (cm)</span><input id="mH" inputmode="decimal"></label>
-          <label class="fld"><span>Contatto (ms, facoltativo)</span><input id="mTc" inputmode="decimal"></label>
+          <label class="fld"><span>Contatto (ms${run ? '' : ', facoltativo'})</span><input id="mTc" inputmode="decimal"></label>
           <button class="b pri" data-act="jman">Aggiungi salto</button></div></div>`;
       return;
     }
@@ -1067,7 +1084,7 @@
       const on = A.encMode === 'jump';
       el.innerHTML = `<div class="blk"><div class="blk-h"><div><h3>Salto con l’encoder</h3><p>Encoder a terra sotto di te, cavo agganciato alla cintura in vita (o al bilanciere per i salti con carico). Resta fermo un istante prima di ogni salto.</p></div></div>
         ${!A.encLive() ? `<div class="row">${A.connectBtns('encoder')}</div>` : on ? `<div class="note-line"><span class="tag ok"><i></i>Misura attiva</span><button class="lnk" data-act="enc-vbt">Ferma e torna alle ripetizioni</button></div>` : `<div class="row"><button class="b pri" data-act="enc-jump">Avvia la misura dei salti</button></div>`}
-        <p class="hint">Altezza dal tempo di volo (decollo e atterraggio alla stessa quota, come tra le barre); con l’encoder anche profondità del contromovimento, tempo al decollo e mRSI. Incertezza tipica ±1 cm a 100 Hz.</p></div>`;
+        <p class="hint">${run ? 'Per i rimbalzi usa le barre: l’encoder legge la posizione ogni 10 ms, quindi su un contatto di 170 ms sbaglia di 10–20 ms, e i rimbalzi più rapidi possono sfuggirgli. ' : ''}Altezza dal tempo di volo (decollo e atterraggio alla stessa quota, come tra le barre); con l’encoder anche profondità del contromovimento, tempo al decollo e mRSI. Incertezza tipica ±1 cm a 100 Hz.</p></div>`;
       return;
     }
     const demoOn = !!A.demo.mat, on = A.mat.state === 'on' || demoOn, map = demoOn ? PL.Demo.matMap : A.set.matMap;
@@ -1114,7 +1131,7 @@
     if (!on.length) state = `<span class="tag warn"><i></i>Barre scollegate</span><p class="hint">PalmLab prova a ricollegarle${pr.on ? ' e poi riprende la ricerca' : ''}.</p>`;
     else if (pr.on) state = `<span class="tag info"><i></i>Ricerca del comando: ${hx(pr.cmd)}, ${pr.i} di ${pr.n}</span><p class="hint">Continua a fare piccoli saltelli, uno ogni 2 secondi. Mi fermo appena le barre mandano un dato.</p><button class="lnk" data-act="mat-probe-stop">Ferma la ricerca</button>`;
     else if (good.length) state = `<span class="tag ok"><i></i>${us.length > 1 ? 'Arrivano dati da ' + good.map(nm).join(' e ') : 'Le barre mandano dati'}</span>${!A.gtLast && A.gtOut && Date.now() - A.gtOut.t > 1700 ? `<p class="hint">Ho visto lo stacco, dopo ${U.n(A.gtOut.c / 1000, 1)} s tra le barre, ma non l’atterraggio: l’altezza esce solo se atterri dentro i raggi. ${PLACE}</p>` : ''}${A.gtLast && !A.gtLast.ok ? `<p class="hint">L’ultimo segnale non è un salto: ${A.gtLast.q.map(U.int).join(' e ')} ms.</p>` : ''}${mute.length && st.n >= 3 ? `<p class="hint">${nm(mute[0])} non manda dati: puoi scollegarlo.</p>` : ''}${st.odd && !st.gt && !A.set.matMap && !A.learn.on ? '<p class="hint">Non è il solito formato del GT01. Se salti e il risultato non esce, PalmLab lo impara dai valori del display.</p><button class="lnk" data-act="learn-start">Impara il formato</button>' : ''}`;
-    else if (sec < (gt ? 40 : 5)) state = `<span class="tag info"><i></i>In ascolto</span><p class="hint">Fai un salto: il risultato arriva quando atterri. ${gt ? PLACE : ''}</p>`;
+    else if (sec < (gt ? 40 : 5)) state = `<span class="tag info"><i></i>In ascolto</span><p class="hint">${J.isRun(A.set.jump.test) && A.set.jump.test !== 'RJ' ? 'Comincia quando vuoi: il risultato arriva a prova finita.' : 'Fai un salto: il risultato arriva quando atterri.'} ${gt ? PLACE : ''}</p>`;
     else if (gt && !pr.end) state = `<span class="tag warn"><i></i>Nessun salto ancora</span><p class="hint">Se il display segna il salto ma qui non arriva niente, chiudi FightTech, spegni e riaccendi le barre e ricollegale.</p><div class="row">${search('')}</div>`;
     else if (us.length < 2 && !pr.end) state = `<span class="tag warn"><i></i>Nessun dato da ${nm(on[0])}</span><p class="hint">Se hai già saltato, forse questo non è il ricevitore che manda i risultati. Collega anche l’altro, quello con il display, e salta di nuovo. Se nella lista di Chrome non c’è un secondo nome, cerca il comando di avvio.</p><div class="row">${other('pri')}${search('')}<button class="lnk" data-act="connect-all" data-role="mat">Mostra tutti i dispositivi</button></div>`;
     else {
@@ -1136,27 +1153,14 @@
     el.innerHTML = `<div class="hero"><div><div class="lab hl">${esc(TESTS[j.test].name)}${j.side ? ' ' + J.SIDES[j.side] : ''}, salto ${j.side ? js.filter(q => q.side === j.side).length : js.length}${j.excl ? ' (escluso)' : ''}</div><div class="big">${U.n(j.h * 100, 1)}<span class="u">cm</span></div></div>
       <div class="side"><span class="lab">volo ${U.int(j.tf * 1000)} ms${j.h - J.flight(j) > 1e-6 ? ', ' + U.n(J.flight(j) * 100, 1) + ' cm' : ''}</span>${U.isNum(j.tc) ? `<span class="lab">contatto ${U.int(j.tc * 1000)} ms</span>${ck || `<span class="tag vl info"><i></i>RSI ${U.n(j.rsi, 2)}</span>`}` : ck}${U.isNum(j.ttt) ? `<span class="lab">mRSI ${U.n(J.flight(j) / j.ttt, 2)}</span>` : ''}${j.side && A.set.jump.alt && !TESTS[j.test].rb ? `<span class="lab" style="color:var(--ink)">Ora ${J.SIDES[A.set.jump.side]}</span>` : ''}${JV.rd && !(j.load > 0) && A.set.jump.grp !== 'fv' ? JV.rd.tag : ''}</div></div>`;
   };
+  A.statGrid = it => `<div class="stats">${it.map(([l, v, u]) => `<div><b>${v}<small>${u || ''}</small></b><span>${esc(l)}</span></div>`).join('')}</div>`;
   JV.stats = () => {
     const el = $('#jStats'), js = curJumps(), sm = J.summary(js);
     if (!sm.n) { el.innerHTML = ''; return; }
-    const it = A.evalv.stats(js, sm, JV.rd ? JV.rd.delta : NaN);
+    const at = A.athlete(A.js && A.js.athleteId), t = A.set.jump.test, it = A.evalv.stats(js, sm, A.hopping && TESTS[t].rb ? NaN : A.jumpViz.usual(A.js, t), t, at.mass); /* a metà di una prova il confronto col solito non dice niente */
     const all = A.js ? A.js.jumps : [], cmj = J.summary(all.filter(x => x.test === 'CMJ' && !(x.load > 0))), sj = J.summary(all.filter(x => x.test === 'SJ' && !(x.load > 0)));
-    if (cmj.n && sj.n && it.length && !TESTS[A.set.jump.test].tc) it.push(['CMJ / SJ', U.n(cmj.best / sj.best, 2), '']);
-    const pp = sm.bestJump && sm.bestJump.pp; if (U.isNum(pp) && it.length) it.push(['Potenza di picco', U.int(pp), 'W']);
-    el.innerHTML = it.length ? `<div class="stats">${it.map(([l, v, u]) => `<div><b>${v}<small>${u || ''}</small></b><span>${l}</span></div>`).join('')}</div>` : '';
-  };
-  JV.charts = () => {
-    const js = curJumps(), b1 = $('#jB1'), b2 = $('#jB2');
-    if (!js.length) { b1.innerHTML = ''; b2.innerHTML = ''; b1.classList.add('hide'); b2.classList.add('hide'); return; }
-    b1.classList.remove('hide');
-    const sm = J.summary(js), K = A.jumpKey(js), Q = TESTS[A.set.jump.test], one = !Q.side && Q.hops !== 1 && new Set(js.map(j => j.load || 0)).size < 2;
-    b1.innerHTML = `<div class="blk-h"><div><h3>Altezza per salto</h3><p>${esc(TESTS[A.set.jump.test].long)}${K.note}</p></div></div><div class="chart" id="jC1"></div>`;
-    C.bars($('#jC1'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: j.h * 100, x: i + 1, fill: K.fill(j), hollow: K.hollow(j), label: (one ? j === sm.bestJump : K.top.has(j)) || i === js.length - 1 ? U.n(j.h * 100, 1) : '', tip: [{ v: U.n(j.h * 100, 1) + ' cm', l: 'salto ' + (i + 1) + K.tip(j) }, { v: U.int(j.tf * 1000) + ' ms', l: 'volo' }].concat(j.load > 0 ? [{ v: A.fmt.kg(j.load) + ' kg', l: 'carico' }] : [], j.boxH > 0 ? [{ v: A.fmt.kg(j.boxH) + ' cm', l: 'rialzo' }] : [], U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto' }, { v: U.n(j.rsi, 2), l: 'RSI' }] : []) })) }], legend: K.legend, refs: sm.n && one ? [{ y: sm.mean * 100, label: 'media ' + U.n(sm.mean * 100, 1) }] : [], y: {}, aria: 'Altezza di ogni salto in cm' });
-    const withTc = js.filter(j => U.isNum(j.tc));
-    if (!withTc.length) { b2.innerHTML = ''; b2.classList.add('hide'); return; }
-    b2.classList.remove('hide');
-    b2.innerHTML = `<div class="blk-h"><div><h3>Tempo di contatto e RSI</h3><p>Contatto in ms per ogni salto; tocca una barra per l’RSI (altezza di volo / contatto)</p></div></div><div class="chart" id="jC2"></div>`;
-    C.bars($('#jC2'), { h: 220, groups: [{ label: '', bars: js.map((j, i) => ({ v: U.isNum(j.tc) ? j.tc * 1000 : NaN, x: i + 1, fill: Q.side ? K.fill(j) : 'var(--acc)', hollow: j.excl, tip: U.isNum(j.tc) ? [{ v: U.int(j.tc * 1000) + ' ms', l: 'contatto, salto ' + (i + 1) }, { v: U.n(j.rsi, 2), l: 'RSI' }] : [{ v: 'senza contatto' }] })) }], legend: Q.side ? K.legend : [], y: {}, aria: 'Tempo di contatto per salto' });
+    if (cmj.n && sj.n && it.length && !TESTS[A.set.jump.test].tc) it.push(['CMJ / SJ, sul volo', U.n(cmj.bestF / sj.bestF, 2), '']);
+    el.innerHTML = it.length ? A.statGrid(it) : '';
   };
   /* colori e legenda dei salti di un test: una gamba e l'altra; il CMJ e il suo rimbalzo; vuoto il salto che avvia i rimbalzi. top: il migliore di ogni gruppo */
   A.jumpKey = js => {
@@ -1168,9 +1172,12 @@
   /* elenco dei salti, uguale qui e in Storico; la fonte compare solo se ce n'è più di una */
   const SRC = { mat: 'barre', encoder: 'encoder', manual: 'a mano', demo: 'simulato' };
   A.jumpTable = (js, attr) => {
-    const many = new Set(js.map(j => j.src)).size > 1, kg = js.some(j => j.load > 0), ms = x => (U.isNum(x) ? U.int(x * 1000) : '–');
-    return C.table([{ h: '#' }, { h: 'Test' }, { h: 'Altezza cm', num: 1 }, { h: 'Volo ms', num: 1 }, { h: 'Contatto ms', num: 1 }, { h: 'RSI', num: 1 }].concat(kg ? [{ h: 'Carico kg', num: 1 }] : [], many ? [{ h: 'Fonte' }] : [], [{ act: 1 }]),
-      js.map((j, i) => [i + 1, (j.side ? TESTS[j.test].short.replace(' jump', '') + (j.side === 'L' ? ' sx' : ' dx') : TESTS[j.test].name), U.n(j.h * 100, 1), ms(j.tf), ms(j.tc), U.isNum(j.rsi) ? U.n(j.rsi, 2) : '–'].concat(kg ? [A.fmt.kg(j.load || 0)] : [], many ? [SRC[j.src] || j.src] : [], [{ html: `<button class="x" ${attr(i)} aria-label="${j.excl ? 'Includi' : 'Escludi'} il salto ${i + 1}">${j.excl ? 'includi' : 'escludi'}</button>` }])), js.map(j => j.excl), 'tw');
+    const many = new Set(js.map(j => j.src)).size > 1, kg = js.some(j => j.load > 0), ms = x => (U.isNum(x) ? U.int(x * 1000) : '–'), no = new Map(), only = js.every(j => J.isRun(j.test) && TESTS[j.test].hops !== 1), names = new Set(js.map(j => j.test)).size > 1 || js.some(j => j.side), thin = only && names; /* più test di rimbalzo insieme: senza i ms di volo la tabella sta nel telefono */
+    /* rimbalzi: numero della prova, e qual è il salto che la avvia */
+    for (const t of new Set(js.map(j => j.test))) if (J.isRun(t)) J.runs(js.filter(j => j.test === t)).forEach((q, k) => q.forEach((j, i) => no.set(j, [k + 1, !i && q.still])));
+    const rsi = j => U.isNum(j.rsi) && j.tc >= J.TCMIN ? U.n(j.rsi, 2) : no.has(j) && no.get(j)[1] && TESTS[j.test].hops !== 1 ? 'avvio' : '–';
+    return C.table([{ h: '#' }].concat(names ? [{ h: 'Test' }] : [], no.size ? [{ h: 'Prova', num: 1 }] : [], [{ h: only ? 'Volo cm' : 'Altezza cm', num: 1 }].concat(thin ? [] : [{ h: 'Volo ms', num: 1 }], [{ h: 'Contatto ms', num: 1 }, { h: 'RSI', num: 1 }]), kg ? [{ h: 'Carico kg', num: 1 }] : [], many ? [{ h: 'Fonte' }] : [], [{ act: 1 }]),
+      js.map((j, i) => [i + 1].concat(names ? [j.side ? TESTS[j.test].short.replace(' jump', '') + (j.side === 'L' ? ' sx' : ' dx') : TESTS[j.test].name] : [], no.size ? [no.has(j) ? no.get(j)[0] : '–'] : [], [U.n((only ? J.flight(j) : j.h) * 100, 1)].concat(thin ? [] : [ms(j.tf)], [ms(j.tc), rsi(j)]), kg ? [A.fmt.kg(j.load || 0)] : [], many ? [SRC[j.src] || j.src] : [], [{ html: `<button class="x" ${attr(i)} aria-label="${j.excl ? 'Includi' : 'Escludi'} il salto ${i + 1}">${j.excl ? 'includi' : 'escludi'}</button>` }])), js.map(j => j.excl), 'tw');
   };
   JV.list = () => {
     const el = $('#jList'), all = A.js ? A.js.jumps : [];
@@ -1178,7 +1185,10 @@
     el.classList.remove('hide');
     el.innerHTML = `<div class="blk-h"><div><h3>Salti della sessione</h3><p>Tocca «escludi» per togliere un salto dai calcoli</p></div></div><p style="margin:0 0 10px">${A.dayBtn(A.js.athleteId)}</p>${A.jumpTable(all, i => `data-act="jx" data-i="${i}"`)}`;
   };
-  JV.actions = () => { const el = $('#jAct'); el.innerHTML = A.js && A.js.jumps.length ? `<button class="b" data-act="jundo">Annulla ultimo</button><button class="b pri" data-act="jfinish">Salva sessione</button>` : ''; };
+  JV.actions = () => { const el = $('#jAct'), l = A.js && A.js.jumps[A.js.jumps.length - 1]; el.innerHTML = l ? `<button class="b" data-act="jundo">${J.isRun(l.test) ? 'Togli la prova' : 'Annulla ultimo'}</button><button class="b pri" data-act="jfinish">Salva sessione</button>` : ''; };
+
+  /* escludi o includi un salto a mano: da qui in poi il controllo automatico dei rimbalzi impossibili non lo tocca (vedi J.runCheck). Restituisce come tornare indietro */
+  A.flipX = j => { const was = { excl: j.excl, odd: j.odd, keep: j.keep }; j.excl = !j.excl; delete j.odd; if (j.excl) delete j.keep; else j.keep = 1; return () => { for (const k in was) if (was[k] === undefined) delete j[k]; else j[k] = was[k]; }; };
 
   /* ---------- azioni (delega globale) ---------- */
   const act = A.act = {
@@ -1215,8 +1225,17 @@
       A.addJump({ src: 'manual', tf: t, tc: tc > 20 && tc < 3000 ? tc / 1000 : undefined });
       $('#mTf').value = ''; $('#mH').value = ''; $('#mTc').value = '';
     },
-    jx: b => { const j = A.js && A.js.jumps[+b.dataset.i]; if (!j) return; j.excl = !j.excl; JV.onJump(); A.saveDraft(); },
-    jundo: () => { if (A.js && A.js.jumps.length) { A.evalv.undo(A.js.jumps.pop()); JV.onJump(); A.saveDraft(); } },
+    jx: b => { const j = A.js && A.js.jumps[+b.dataset.i]; if (!j) return; A.flipX(j); JV.onJump(); A.saveDraft(); },
+    /* i rimbalzi si tolgono una prova alla volta */
+    jundo: async () => {
+      const s = A.js, l = s && s.jumps[s.jumps.length - 1]; if (!l) return;
+      if (!J.isRun(l.test)) A.evalv.undo(s.jumps.pop());
+      else {
+        const R = J.runs(s.jumps.filter(j => j.test === l.test)), q = R[R.length - 1], n = q.length - (q.still ? 1 : 0); if (n > 1 && (!(await A.ask(`Togliere la prova ${R.length}?`, `${TESTS[l.test].name}, ${U.many(n, 'rimbalzo', 'rimbalzi')}. Non si può annullare.`, 'Togli', true)) || A.js !== s)) return;
+        A.still(); s.jumps = s.jumps.filter(j => !q.includes(j));
+      }
+      JV.onJump(); A.saveDraft();
+    },
     jfinish: () => A.finishJump(),
     'mat-off': b => { const u = A.mat.units[+b.dataset.i]; if (u) A.mat.disconnect(u); },
     /* ricerca del comando di avvio: un comando alla volta, dal più al meno plausibile, a tutti i ricevitori collegati.

@@ -148,6 +148,7 @@
      te    errore tipico: deviazione standard delle differenze tra sedute vicine / √2 (Hopkins, 2000). Con le differenze un miglioramento lento non lo gonfia;
            quelle a cavallo di una pausa oltre sei settimane non contano
      mdc   minima differenza reale tra due sedute, al 95%: t · √2 · te (Weir, 2005), con t al posto di 1,96 perché le sedute sono poche
+     teLo, teHi  intervallo al 95% dell'errore tipico: con poche sedute è largo. Le differenze vicine hanno una seduta in comune, quindi m differenze valgono 2m²/(3m − 1) gradi di libertà
      last  ultima seduta contro la media delle N prima: { d, lo, hi } al 95%; real: l'intervallo non comprende lo zero */
   D.change = (pts, N = 6) => {
     const gap = 42 * 864e5, df = []; for (let i = 1; i < pts.length; i++) if (pts[i][0] - pts[i - 1][0] <= gap) df.push(pts[i][1] - pts[i - 1][1]);
@@ -155,7 +156,8 @@
     /* l'ultima seduta non entra nell'errore con cui la si giudica, appena ce ne sono abbastanza senza */
     if (df.length > 5 && pts[pts.length - 1][0] - pts[pts.length - 2][0] <= gap) df.pop();
     const te = S.sd(df) / Math.SQRT2, t = S.t95(df.length - 1), v = pts.map(p => p[1]), prev = v.slice(-N - 1, -1), m = S.mean(prev), d = v[v.length - 1] - m, h = t * te * Math.sqrt(1 + 1 / prev.length);
-    return { te, cv: te / S.mean(v), mdc: t * Math.SQRT2 * te, n: df.length, k: prev.length, m, last: { d, lo: d - h, hi: d + h, real: Math.abs(d) > h } };
+    const nu = 2 * df.length ** 2 / (3 * df.length - 1), [x0, x1] = S.chi95(nu);
+    return { te, teLo: te * Math.sqrt(nu / x1), teHi: te * Math.sqrt(nu / x0), cv: te / S.mean(v), mdc: t * Math.SQRT2 * te, n: df.length, k: prev.length, m, last: { d, lo: d - h, hi: d + h, real: Math.abs(d) > h } };
   };
   /* correlazione con intervallo al 95% (Fisher) */
   D.corr = pts => { const n = pts.length; if (n < 6) return null; const f = S.linfit(pts); if (!f) return null; const z = Math.atanh(U.clamp(f.r, -0.9999, 0.9999)), e = 1.96 / Math.sqrt(n - 3); return { r: f.r, lo: Math.tanh(z - e), hi: Math.tanh(z + e), n, f }; };
