@@ -2,7 +2,8 @@
 <html lang="it">
 <head><meta name=robots content=noindex><script>// Guida l'app da sola: ?k=percorso&s=metri,metri&cam=0&alto=0&luce=mattina&w=900&h=560. In fondo mostra i disegni in fila e le misure.
 (() => {
-  const P = new URLSearchParams(location.search), p0 = performance.now.bind(performance); window.PALM_STEP = 1; try { delete Navigator.prototype.serviceWorker; } catch {} if (P.get('src') === 'finto') window.PALM_SRC = { tilejson: 'http://127.0.0.1:8899/planet.json', dem: 'http://127.0.0.1:8899/dem/{z}/{x}/{y}.png' };
+  const P = new URLSearchParams(location.search), p0 = performance.now.bind(performance); window.PALM_STEP = 1; try { indexedDB.deleteDatabase('palmride'); } catch {} // il percorso si ricalcola ogni volta
+  try { delete Navigator.prototype.serviceWorker; } catch {} if (P.get('src') === 'finto') window.PALM_SRC = { tilejson: 'http://127.0.0.1:8899/planet.json', dem: 'http://127.0.0.1:8899/dem/{z}/{x}/{y}.png' };
   const L = localStorage; L.setItem('palmride.ultimo', P.get('k') || 'tre-stadi'); L.setItem('palmride.atleta', JSON.stringify({ nome: 'Davide', kg: 75, cm: 175, hrMax: 190, hrRest: 55, hrThr: 168, ftp: 220, fatto: true })); L.setItem('palmride.corsa', JSON.stringify({ luce: P.get('luce') || 'mattina', compagni: 0, qualita: 'auto', ritmo: '30', riquadri: 'piccoli', camera: 0, tifo: true }));
   const out = document.createElement('div'); out.style.cssText = 'position:absolute;left:0;top:0;z-index:99999;background:#fff;color:#000;font:13px monospace;white-space:pre;width:100%'; const log = t => { const d = document.createElement('div'); d.textContent = t; out.append(d); }, wait = ms => new Promise(r => setTimeout(r, ms)), errori = []; addEventListener('error', e => errori.push(e.message)); addEventListener('unhandledrejection', e => errori.push(String(e.reason?.stack || e.reason).slice(0, 400)));
   addEventListener('DOMContentLoaded', async () => {
