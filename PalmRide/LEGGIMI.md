@@ -1,4 +1,4 @@
-# PalmRide 1.9 – web app installabile
+# PalmRide 1.10 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -33,23 +33,32 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 - **Torino**: Superga, Colle della Maddalena e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri e verso San Mauro.
 - **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce lungo i corsi veri (13,5 km).
 - **Circuiti**: **Monte Carlo F1**, il giro del Gran Premio (3,3 km, 39 m di dislivello).
-- **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
+- **Roma**: **Vaticano, Olimpico e Fori** (18,8 km, 66 m di dislivello), oppure Fori e Appia Antica.
+- **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo.
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
 Le salite pronte seguono la strada vera, tornante per tornante: dove il calcolo sceglierebbe sentieri o scorciatoie ci sono punti di passaggio in più. Le quote vengono dai rilievi usati da BRouter, più puliti del modello del terreno; ponti e gallerie sono riconosciuti.
 
-Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi e circuiti).
+Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi, circuiti e giro di Roma).
 
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
 
 ### Monte Carlo F1
 
-Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con cordoli, guard-rail e reti, griglia di partenza, semafori, tribune, yacht e i nomi delle curve. A destra del rettilineo ci sono i box, con garage aperti, meccanici e ospiti in balconata.
+Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con cordoli, vie di fuga, guard-rail e reti dove stanno davvero, griglia di partenza, semafori, tribune, yacht e i nomi delle curve. Il tunnel ha il soffitto piatto e guarda il mare tra i pilastri. Riconosci la chiesetta di Sainte-Dévote, il Casinò con la fontana, la piscina, i viadotti e la terrazza della premiazione. A destra del rettilineo ci sono i box, che danno le spalle alla pista: i garage e la corsia stanno dall'altra parte, verso il porto.
 
 Con te girano cinque **monoposto**. Aspettano in griglia alle tue spalle, partono quando si spegne il semaforo e poi ti doppiano ogni due minuti circa, sempre a sinistra. Quando arrivano compare **Bandiera blu** e i commissari la sventolano; sulla mappa piccola le vedi come puntini colorati. Per toglierle: menu di pausa → **Monoposto in pista**.
 
-La linea viene dalle strade di OpenStreetMap e dal tracciato libero del progetto f1-circuits; l'altimetria è ricostruita. È lungo 3295 m contro i 3337 ufficiali. Allestimento, squadre, vetture e pubblicità sono inventati, senza marchi del campionato.
+La linea segue la mezzeria della pista, ripresa dalle strade di OpenStreetMap e misurata sulle foto aeree dell'IGN, come la larghezza (da 8 a 12 metri). Le quote vengono dal rilievo laser RGE ALTI dell'IGN: da 1 a 42 metri. È lungo 3308 m contro i 3337 ufficiali, che si misurano in un altro modo. Allestimento, squadre, vetture e pubblicità sono inventati, senza marchi del campionato.
+
+### Vaticano, Olimpico e Fori
+
+Via della Conciliazione, piazza San Pietro, Arco delle Campane tra le Guardie Svizzere, Giardini Vaticani fino all'eliporto, mura, Musei, cortile del Belvedere, Porta Sant'Anna. Poi piazza Risorgimento, viale Angelico, un giro attorno allo **Stadio Olimpico** e allo Stadio dei Marmi, ponte Duca d'Aosta, lungotevere, piazza del Popolo, via del Corso, piazza Venezia, **via dei Fori Imperiali**, il giro del **Colosseo**, via di San Gregorio, Circo Massimo, lungotevere, ponte Sant'Angelo e Castel Sant'Angelo. Sono 18,8 km e 66 m di dislivello: la salita vera è quella dei Giardini Vaticani, fino all'11%. Si calcola anche senza rete.
+
+La strada segue OpenStreetMap; piazza San Pietro e via dei Fori Imperiali sono ricalcate dalle foto aeree. Dal vero nei Giardini Vaticani non si entra in bici, e via dei Fori e piazza San Pietro hanno le loro regole: qui la strada è tutta tua.
+
+Una trentina di monumenti sono ricostruiti in forme semplici, alla misura e nel punto veri: basilica e colonnato, Olimpico con la copertura, obelischi, Porta del Popolo e chiese gemelle, Vittoriano, Colonna Traiana, Mercati di Traiano, Fori di Augusto, Nerva e Cesare, Curia, Basilica di Massenzio, Tempio di Venere e Roma, archi di Costantino, di Tito e di Settimio Severo, arcate del Palatino, Castel Sant'Angelo con gli angeli del ponte. Il Tevere scorre in basso tra i muraglioni. Dove la mappa segna rovine senza altezza vedi muri di mattoni spezzati. Gli altri palazzi vengono dalla mappa, con i colori di Roma.
 
 ### Giro dei tre stadi
 
@@ -147,7 +156,7 @@ Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sost
 
 ## Cosa è stato provato
 
-Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova.
+Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova. Il circuito di Monte Carlo è stato percorso per intero sui dati veri di OpenStreetMap; il giro di Roma su una mappa di prova ricavata da OpenStreetMap, con un controllo automatico che nessun monumento invada la strada.
 
 ## Riferimenti
 
@@ -157,7 +166,7 @@ Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stat
 
 ## Dati e licenze
 
-Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi: OpenStreetMap. Circuito di Monte Carlo: OpenStreetMap e [f1-circuits](https://github.com/bacinger/f1-circuits) di Tomislav Bacinger (MIT). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi e giro di Roma: OpenStreetMap; quote di Roma da Copernicus EU-DEM. Circuito di Monte Carlo: OpenStreetMap, BD ORTHO e RGE ALTI dell'[IGN](https://geoservices.ign.fr) (Licence Ouverte 2.0). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
 
 ## Modificarla
 

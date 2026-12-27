@@ -8,6 +8,7 @@ import { buildFar } from './far.js';
 import { facciate, folla, grana, rumore, STRATI } from './trame.js';
 import { corpo } from './corpo.js';
 import { prepara } from './viale.js';
+import { vicini } from './roma.js';
 
 const SRC = {
   tilejson: 'https://tiles.openfreemap.org/planet',
@@ -86,6 +87,7 @@ function setWorld(m) {
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
   W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight, grana: GRANA ||= grana(rumore()), tifo: new Map((m.tifo || []).map(t => [t.i, t])) };
   W.stadi = Object.keys(STADI).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
+  W.monumenti = vicini(R, W.frame); // Colosseo, San Pietro e gli altri: su ogni percorso che ci passa accanto
   if (R.E?.some(v => v)) prepara(R, W.frame); else R.E = null; // i corsi di Torino
   dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame);
 }

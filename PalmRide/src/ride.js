@@ -1,8 +1,9 @@
 // La corsa: potenza → velocità, compagni, telecamera, allenamento, registrazione.
+import { NOMI } from './roma.js';
 import * as THREE from 'three';
 import { conNome, Rider } from './rider.js';
 import { Bike, HrPower, airDensity, cdaFor, cornerLimit, draftAt, TRAINERS } from './physics.js';
-import { at, findClimbs } from './route.js';
+import { at, campione, findClimbs } from './route.js';
 import { arch, campioni, dispose, kmSign, tag, tempo } from './props.js';
 import { Tifo } from './tifo.js';
 import { Pubblico } from './pubblico.js';
@@ -54,6 +55,7 @@ export class Ride {
       w.stream(p.x, p.z, p.tx, p.tz); w.integrate(4); const near = [...w.cells.keys()].length; need = Math.max(need, near + (w.missing || 0)); const enough = need > 0 && near >= Math.min(need, 26) && (w.orizzonte || performance.now() - t0 > 8000); progress?.(Math.min(1, near / Math.min(need || 1, 26) * 0.92 + (w.orizzonte ? 0.08 : 0)));
       if (enough || (performance.now() - t0 > 45000 && near > 6)) break; if (performance.now() - t0 > 90000) throw new Error('Le mappe di questa zona non arrivano. Controlla la rete e riprova.'); if (this.dead) return; await new Promise(r => setTimeout(r, 30));
     }
+    if (this.route.roma) for (const [a, b, name] of NOMI) w.names.push({ name, from: campione(this.route, a), to: campione(this.route, b) });
     for (const o of this.route.zone) w.names.push({ name: o.name, from: o.a + 4, to: o.b - 4 }); if (this.route.circuito) { const d = this.route.ds; for (const [s, name] of CIRCUITI[this.route.circuito].curve) { const l = name === 'Tunnel' ? 190 : 42; w.names.push({ name, from: Math.round((s - l) / d), to: Math.round((s + l * 0.7) / d), curva: true }); } } w.names.sort((a, b) => a.from - b.from); this.state = 'fermo'; this.last = performance.now(); this.place(0); this.camera(1, true);
   }
   mate(i, ahead) {

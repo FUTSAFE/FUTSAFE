@@ -1,4 +1,4 @@
-// Percorsi pronti: punti di passaggio [lon, lat]. La strada la calcola BRouter sulle mappe OpenStreetMap; stadi, circuiti e giro dei tre stadi hanno la loro.
+// Percorsi pronti: punti di passaggio [lon, lat]. La strada la calcola BRouter sulle mappe OpenStreetMap; stadi, circuiti, giro dei tre stadi e giro di Roma hanno la loro.
 // Dove il calcolo sceglierebbe sentieri o scorciatoie, i punti in più stanno sui tornanti della strada vera e il profilo 'car-eco' resta sull'asfalto.
 export const PRESETS = [
   { gruppo: 'Torino' },
@@ -14,6 +14,9 @@ export const PRESETS = [
   { key: 'filadelfia', name: 'Stadio Filadelfia', da: 'giro di campo', km: 0.4, stadio: 'filadelfia' },
   { gruppo: 'Circuiti' },
   { key: 'montecarlo', name: 'Monte Carlo F1', da: 'il giro del Gran Premio', km: 3.3, circuito: 'montecarlo' },
+  { gruppo: 'Roma' },
+  { key: 'giro-roma', name: 'Vaticano, Olimpico e Fori', da: 'anello da San Pietro', km: 18.8, roma: true }, // la strada e i monumenti sono in roma.js
+  { key: 'roma', name: 'Roma, Fori e Appia Antica', da: 'anello dal Colosseo', km: 12, pts: [[12.4930, 41.8896], [12.5190, 41.8560], [12.5060, 41.8720]], loop: true, profile: 'trekking' },
   { gruppo: 'Salite celebri', celebre: true },
   { key: 'finestre', name: 'Colle delle Finestre', da: 'da Susa', km: 18, celebre: true, pts: [[7.0590, 45.1345], [7.0655, 45.1305], [7.0677, 45.1234], [7.06195, 45.1106], [7.06275, 45.1099], [7.06264, 45.1092], [7.05335, 45.07205]], profile: 'trekking' },
   { key: 'stelvio', name: 'Passo dello Stelvio', da: 'da Prato', km: 25, celebre: true, pts: [[10.5915, 46.6185], [10.4533, 46.5287]], profile: 'car-eco' },
@@ -24,5 +27,4 @@ export const PRESETS = [
   { gruppo: 'Giri da corsa' },
   { key: 'sella', name: 'Sellaronda', da: 'quattro passi da Corvara', km: 52, pts: [[11.8735, 46.5497], [11.8080, 46.5497], [11.7573, 46.5088], [11.8143, 46.4878]], loop: true },
   { key: 'poggio', name: 'Finale della Sanremo', da: 'Cipressa e Poggio', km: 28, profile: 'car-eco', pts: [[7.9667, 43.8576], [7.9568, 43.85725], [7.9500, 43.85777], [7.95475, 43.85279], [7.95034, 43.85234], [7.94419, 43.85663], [7.94133, 43.85656], [7.92762, 43.8500], [7.93517, 43.84938], [7.92968, 43.84737], [7.8311, 43.81664], [7.82346, 43.82051], [7.82957, 43.8180], [7.83043, 43.82043], [7.80955, 43.82871], [7.7769, 43.81632]] },
-  { key: 'roma', name: 'Roma, Fori e Appia Antica', da: 'anello dal Colosseo', km: 12, pts: [[12.4930, 41.8896], [12.5190, 41.8560], [12.5060, 41.8720]], loop: true, profile: 'trekking' },
 ];

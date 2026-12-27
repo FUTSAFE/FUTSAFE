@@ -88,7 +88,7 @@ export function buildRoute(src, quote = true) {
   if (closed) { // il giro si chiude davvero sul punto di partenza
     const dx = x[0] - x[nd], dz = z[0] - z[nd], k = Math.min(nd, 20);
     for (let i = 0; i <= k; i++) { const f = 1 - i / k; x[nd - i] += dx * f; z[nd - i] += dz * f; }
-    x = gaussian(x.subarray(0, nd), 2.4, true); z = gaussian(z.subarray(0, nd), 2.4, true);
+    const arrotonda = src.circuito ? 0.8 : 2.4; x = gaussian(x.subarray(0, nd), arrotonda, true); z = gaussian(z.subarray(0, nd), arrotonda, true); // la linea di un circuito è già quella giusta
     x = Float64Array.from([...x, x[0]]); z = Float64Array.from([...z, z[0]]);
   } else { x = gaussian(x, 2.4); z = gaussian(z, 2.4); }
 
@@ -98,12 +98,13 @@ export function buildRoute(src, quote = true) {
   const passo = src.ways?.some(w => w.cls === 'stadio' || w.cls === 'pista') && total < 30000 ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
   const length = acc[nd], n = Math.max(4, Math.round(length / passo)) + 1, ds = length / (n - 1);
   const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n), corsi = !!src.ways?.some(w => w.viale), V = corsi ? new Uint8Array(n) : null, E = corsi ? new Uint8Array(n) : null, U = corsi ? new Float32Array(n * 3) : null; // U: di quanto si spostano le carreggiate parallele; V: sezione del corso (torino.js), E: 1 dove si disegna
+  const O = src.roma ? new Float32Array(n) : null; // a quale metro del tracciato di partenza corrisponde ogni campione: nomi, filari e statue sono segnati lì
   for (let i = 0, j = 0, w = 0; i < n; i++) {
     const d = i * ds;
     while (j < nd - 1 && acc[j + 1] < d) j++;
     const f = acc[j + 1] > acc[j] ? Math.min(1, (d - acc[j]) / (acc[j + 1] - acc[j])) : 0;
     X[i] = x[j] + (x[j + 1] - x[j]) * f; Z[i] = z[j] + (z[j + 1] - z[j]) * f; H0[i] = h[j] + (h[j + 1] - h[j]) * f;
-    const o = od[j] + (od[j + 1] - od[j]) * f;
+    const o = od[j] + (od[j + 1] - od[j]) * f; if (O) O[i] = o;
     if (src.ways?.length) {
       while (w < src.ways.length - 1 && src.ways[w].to < o) w++;
       const y = src.ways[w], [wd, look] = roadLook(y.cls, y.surface);
@@ -118,7 +119,7 @@ export function buildRoute(src, quote = true) {
   const r = {
     name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, V, E, U, raw: H0,
     H: new Float64Array(n), G: new Float32Array(n), K: new Float32Array(n), known: !!src.ways?.length, eleFrom: hasEle ? (src.eleFrom || 'file') : null,
-    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null,
+    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null, roma: !!src.roma, O,
   };
   if (r.circuito) { const C = CIRCUITI[r.circuito], piano = ([a, b], f) => { for (let i = Math.max(0, Math.floor((a - 12) / ds)); i < Math.min(n, (b + 12) / ds); i++) F[i] |= f; }; for (const t of [...C.tribune, ...C.barche]) piano(t, F_PIANO); piano(C.box, F_BOX); }
   for (let i = 0; i < n; i++) if (F[i] & F_STADIO) { // tratti dentro gli stadi: quota unica, quella del campo
@@ -132,6 +133,9 @@ export function buildRoute(src, quote = true) {
   }
   return r;
 }
+
+// Il campione più vicino a un metro del tracciato di partenza (serve O).
+export function campione(r, s) { let a = 0, b = r.n - 1; while (a < b) { const m = (a + b) >> 1; if (r.O[m] < s) a = m + 1; else b = m; } return a; }
 
 function dropShort(F, bit, minLen) {
   for (let i = 0; i < F.length;) {

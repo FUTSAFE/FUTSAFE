@@ -58,7 +58,7 @@ function sedili(g, tinte) { // otto file di sedici seggiolini, ognuna sul suo gr
   const r = dado(5), forma = (c, q, ...p) => { g.fillStyle = c; g.beginPath(); g.roundRect(...p, q); g.fill(); }; g.fillStyle = '#a9abad'; g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 8; y++) { const b = y * 16; g.fillStyle = '#c2c3c4'; g.fillRect(0, b, 128, 3.4); g.fillStyle = 'rgba(28,30,34,.55)'; g.fillRect(0, b + 13, 128, 3); for (let x = 0; x < 16; x++) { const c = tinte[Math.floor(r() * tinte.length)], a = x * 8; forma('rgba(20,22,26,.35)', 1.2, a + 0.6, b + 4.4, 7, 9.6); forma(c, 1.4, a + 0.9, b + 3, 6.2, 7.6); g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(a + 1.6, b + 3.3, 4.8, 0.9); forma(scuro(c, 0.80), 1, a + 0.7, b + 9.8, 6.6, 3.4); } }
 }
-export const STRATI = 23, TELI = 22; // i teli delle transenne occupano gli ultimi due strati
+export const STRATI = 27, TELI = 22; // teli delle transenne: 22 e 23; monumenti: 24 arcata, 25 colonnato, 26 facciata a lesene, 27 mattoni antichi
 export function facciate() {
   const S = 128, L = STRATI, Q = 2, D = S * Q, all = new Uint8Array(D * D * 4 * L), c = new OffscreenCanvas(D, D), g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); // disegno a 128, pixel doppi
   const glass = [];
@@ -143,6 +143,23 @@ export function facciate() {
     ...[[['TORINO', '#0b57a4', '#ffffff'], ['DAI DAI DAI', '#f7c600', '#1b1d1f'], ['VAI COSÌ!', '#c8202a', '#ffffff'], ['FORZA!', '#138a56', '#ffffff']], [['FORZA!', '#7f1a2b', '#f3ead8'], ['TORINO', '#f3ead8', '#7f1a2b'], ['FORZA!', '#17181b', '#f4f5f6'], ['VAI VAI!', '#f4f5f6', '#17181b']]].map(R => () => R.forEach(([t, fondo, col], i) => { // 22 e 23: teli delle transenne, quattro per strato
       const y = i * 32; g.fillStyle = fondo; g.fillRect(0, y, S, 32); g.fillStyle = col; g.fillRect(0, y + 29, S, 1.6); g.font = '700 27px "Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = Math.min(1.75, 116 / g.measureText(t).width); g.save(); g.translate(S / 2, y + 15.5); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
     })),
+    () => { // 24: arcata di travertino tra due semicolonne
+      g.fillStyle = '#f6f0e3'; g.fillRect(0, 0, S, S); const r = dado(41); for (let i = 0; i < 260; i++) { g.fillStyle = r() < 0.6 ? 'rgba(120,98,66,.10)' : 'rgba(255,255,255,.25)'; g.fillRect(r() * S, r() * S, 2 + 9 * r(), 1 + 2.4 * r()); }
+      const l = g.createLinearGradient(0, 30, 0, S); l.addColorStop(0, '#2b241d'); l.addColorStop(1, '#5e4f3e'); g.fillStyle = l; g.beginPath(); g.moveTo(30, S); g.lineTo(30, 62); g.arc(64, 62, 34, Math.PI, 0); g.lineTo(98, S); g.fill(); g.strokeStyle = '#fffaf0'; g.lineWidth = 5; g.beginPath(); g.moveTo(27, S); g.lineTo(27, 62); g.arc(64, 62, 37, Math.PI, 0); g.lineTo(101, S); g.stroke(); g.strokeStyle = 'rgba(80,62,40,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(64, 62, 40, Math.PI, 0); g.stroke();
+      for (const x of [-11, 117]) { const c = g.createLinearGradient(x, 0, x + 22, 0); c.addColorStop(0, '#cdbfa3'); c.addColorStop(0.45, '#fffcf4'); c.addColorStop(1, '#b3a386'); g.fillStyle = c; g.fillRect(x, 16, 22, S); g.fillStyle = '#fffaf0'; g.fillRect(x - 2, 15, 26, 5); } g.fillStyle = '#fdf8ec'; g.fillRect(0, 0, S, 14); g.fillStyle = 'rgba(80,62,40,.42)'; g.fillRect(0, 13, S, 2.2); g.fillRect(0, 5, S, 1.1);
+    },
+    () => { // 25: colonnato, due colonne per modulo con l'ombra dietro
+      const l = g.createLinearGradient(0, 0, 0, S); l.addColorStop(0, '#352f28'); l.addColorStop(1, '#6d6152'); g.fillStyle = l; g.fillRect(0, 0, S, S); for (const x of [32, 96]) { const c = g.createLinearGradient(x - 12, 0, x + 12, 0); c.addColorStop(0, '#d9d0be'); c.addColorStop(0.42, '#ffffff'); c.addColorStop(1, '#a89d89'); g.fillStyle = c; g.fillRect(x - 11, 14, 22, 108); g.fillStyle = '#fffdf7'; g.fillRect(x - 15, 12, 30, 6); g.fillRect(x - 14, 118, 28, 6); }
+      g.fillStyle = '#fbf6ec'; g.fillRect(0, 0, S, 12); g.fillRect(0, 123, S, 5); g.fillStyle = 'rgba(80,62,40,.4)'; g.fillRect(0, 11, S, 1.6);
+    },
+    () => { // 26: facciata a lesene, finestra con il timpano e finestrella sopra
+      g.fillStyle = '#f4eee2'; g.fillRect(0, 0, S, S); for (const x of [-9, 119]) { const c = g.createLinearGradient(x, 0, x + 18, 0); c.addColorStop(0, '#e2d8c4'); c.addColorStop(0.4, '#ffffff'); c.addColorStop(1, '#cbbfa8'); g.fillStyle = c; g.fillRect(x, 10, 18, S); g.fillStyle = '#fffdf6'; g.fillRect(x - 3, 9, 24, 6); }
+      g.fillStyle = '#fffcf4'; g.fillRect(38, 54, 52, 60); pane(45, 60, 38, 50, '#4c555c', 25); g.fillStyle = '#fffcf4'; g.fillRect(62, 60, 4, 50); g.beginPath(); g.moveTo(32, 54); g.lineTo(64, 40); g.lineTo(96, 54); g.fill(); g.fillStyle = 'rgba(80,62,40,.32)'; g.fillRect(32, 54, 64, 1.8); g.fillStyle = '#fffcf4'; g.fillRect(46, 18, 36, 17); pane(50, 21, 28, 11, '#4c555c', 25); g.fillStyle = '#fdf8ee'; g.fillRect(0, 0, S, 9); g.fillStyle = 'rgba(80,62,40,.4)'; g.fillRect(0, 8.4, S, 1.6); g.fillRect(0, 120, S, 1.4);
+    },
+    () => { // 27: muro di mattoni antichi, un modulo di quattro metri: corsi sottili, rappezzi, buche pontaie. Si ripete senza giunte
+      const r = dado(57); g.fillStyle = '#d8cfc2'; g.fillRect(0, 0, S, S); for (let y = 0; y < 40; y++) for (let x = -7 * r(); x < S;) { const w = 5 + 6 * r(), t = 0.80 + 0.2 * r(); g.fillStyle = `rgb(${255 * t | 0},${247 * t | 0},${238 * t | 0})`; g.fillRect(x, y * 3.2 + 0.4, w - 0.6, 2.6); x += w; }
+      const macchia = (x, y, a, b, c) => { g.fillStyle = c; for (const u of [-S, 0, S]) for (const v of [-S, 0, S]) { g.beginPath(); g.ellipse(x + u, y + v, a, b, 0.2, 0, 7); g.fill(); } }; for (let i = 0; i < 16; i++) macchia(S * r(), S * r(), 8 + 20 * r(), 5 + 12 * r(), i % 3 ? 'rgba(92,58,36,.10)' : 'rgba(255,248,232,.20)'); for (const [x, y] of [[22, 30], [86, 30], [54, 94], [118, 94]]) { g.fillStyle = '#5d4a3c'; g.fillRect(x, y, 3.4, 3.4); }
+    },
   ];
   draw.forEach((f, l) => {
     f(); const d = g.getImageData(0, 0, D, D).data;
