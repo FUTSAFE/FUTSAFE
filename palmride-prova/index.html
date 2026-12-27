@@ -16,10 +16,11 @@
         r.bike.v = 8; for (let i = 0; i < 8; i++) { r.last = performance.now() - 33; r.S = s; r.sceneAt = null; r.frame(performance.now()); await wait(3); } r.S = s; r.last = performance.now() - 16; r.camera(1, true); r.frame(performance.now());
         w.renderer.setDrawingBufferSize(W, H, 1); const C = w.camera; C.aspect = W / H; C.updateProjectionMatrix(); if (alto) { const p = r.p; C.position.set(p.x - p.tx * alto * 0.02, p.y + alto, p.z - p.tz * alto * 0.02); C.up.set(p.tx, 0, p.tz); C.lookAt(p.x, p.y, p.z); C.up.set(0, 1, 0); C.fov = 50; C.updateProjectionMatrix(); w.light.uFogK.value.x = 0; }
         t = p0(); w.renderer.info.reset(); C.updateMatrixWorld(); window.SCATTA = true; w.renderer.render(w.scene, C); r.camPos.set(1e9, 0, 0); const k = document.createElement('canvas'); k.width = W; k.height = H; k.getContext('2d').drawImage(gl, 0, 0, W, H, 0, 0, W, H); const f = document.createElement('div'); f.style.cssText = `width:${W}px;white-space:pre-wrap`; f.append(k); const d = document.createElement('div');
-        let gente = 0; for (const q of w.cells.values()) gente += q.persone ? q.persone.length / 8 : 0; d.textContent = `m ${Math.round(r.p.s)} (${cam || 0}) CHIAMATE ${w.stats.calls} TRIANGOLI ${w.stats.tris} quota ${r.p.y.toFixed(1)} pend ${(r.p.grade * 100).toFixed(1)}% via ${r.street()?.name || '-'} gente ${gente} | ${Object.entries(w.renderer.conta || {}).map(e => e.join(' ')).join(', ')} | ${Math.round(p0() - t)} ms`; f.append(d); griglia.append(f); await wait(30);
+        let gente = 0; for (const q of w.cells.values()) gente += q.persone ? q.persone.length / 8 : 0; d.textContent = `m ${Math.round(r.p.s)} (${cam || 0}) CHIAMATE ${w.stats.calls} TRIANGOLI ${w.stats.tris} quota ${r.p.y.toFixed(1)} pend ${(r.p.grade * 100).toFixed(1)}% via ${r.street()?.name || '-'} gente ${gente} | ${Object.entries(w.renderer.conta || {}).map(e => e.join(' ')).join(', ')} | ${Math.round(p0() - t)} ms`; if (!P.get('pulito')) f.append(d); griglia.append(f); await wait(30);
       }
       const M = [...w.stats.chunkMs].sort((a, b) => a - b); log(`celle ${M.length}, mediana ${M[M.length >> 1]?.toFixed(0)} ms, massimo ${M[M.length - 1]?.toFixed(0)} ms`);
-    } catch (e) { log('ERRORE ' + (e.stack || e)); } for (const e of errori.slice(0, 5)) log('errore: ' + e); log('FINE');
+      if (P.get('pulito')) { [...out.children].forEach(q => q !== griglia && q.remove()); out.style.background = '#000'; griglia.style.gap = '4px'; document.title = 'PRONTO'; }
+    } catch (e) { log('ERRORE ' + (e.stack || e)); } for (const e of errori.slice(0, 5)) log('errore: ' + e); if (!P.get('pulito')) log('FINE');
   });
 })();
 </script>
