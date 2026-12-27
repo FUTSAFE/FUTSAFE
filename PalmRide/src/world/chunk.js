@@ -8,6 +8,8 @@ import { tileRect } from '../geo.js';
 import { roadLook, ROAD, F_BRIDGE, F_TUNNEL } from '../route.js';
 import { F_BOX, F_PIANO, F_PISTA } from '../circuiti.js';
 import { Mesher, TREES, plant } from './mesher.js';
+import { arredo, corso, luoghi, persone, strisce } from './viale.js';
+import { VIALI } from '../torino.js';
 import { hash2, rng, vnoise, clamp, smooth, mix, hex } from './noise.js';
 
 export const SUB = 8;
@@ -34,7 +36,7 @@ const BARK = hex('#6b5541'), WHITE = [243, 243, 240], BLACK = [32, 33, 35], STEE
 
 // ---- Indice della tile: a ogni cella le geometrie che la toccano ----
 export function indexTile(layers) {
-  const cells = Array.from({ length: SUB * SUB }, () => ({ area: [], water: [], stream: [], road: [], rail: [], house: [], name: [] }));
+  const cells = Array.from({ length: SUB * SUB }, () => ({ area: [], water: [], stream: [], road: [], rail: [], tram: [], house: [], name: [] }));
   const spread = (box, pad, fn) => {
     const x0 = Math.max(0, Math.floor((box[0] - pad) / CELL)), x1 = Math.min(SUB - 1, Math.floor((box[2] + pad) / CELL));
     const y0 = Math.max(0, Math.floor((box[1] - pad) / CELL)), y1 = Math.min(SUB - 1, Math.floor((box[3] + pad) / CELL));
@@ -54,7 +56,7 @@ export function indexTile(layers) {
   each('waterway', f => { if (f.type === 2) line(f, 8, g => c => c.stream.push({ g, kind: f.props.class, tunnel: f.props.brunnel === 'tunnel' })); });
   each('transportation', f => {
     const p = f.props, cls = p.class.replace('_construction', '');
-    if (cls === 'rail' || cls === 'transit') { if (f.type === 2 && p.brunnel !== 'tunnel') line(f, 14, g => c => c.rail.push(g)); return; }
+    if (cls === 'rail' || cls === 'transit') { if (f.type === 2 && p.brunnel !== 'tunnel') line(f, 14, g => c => (cls === 'transit' ? c.tram : c.rail).push(g)); return; }
     if (cls === 'pier' || cls === 'ferry' || cls === 'aerialway' || p.subclass === 'corridor') return;
     if (f.type === 3) { poly(f, 2, q => c => c.area.push({ p: q, kind: 'piazza', sub: '', use: 1, seed: 0 })); return; }
     const kind = cls.replace('_link', ''), foot = kind === 'path';
@@ -109,6 +111,7 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   }
   if (dist > 60) dist = Math.min(dist, W.distance(ox + C / 2, oz + C / 2) - C * 0.7);
   if (cell && !R.known) matchWays(R, near, cell, X, Zt, ox, oz);
+  const viale = R.E && dist < 60 ? corso(R, near, cell, X, Zt, ox, oz, C) : null; if (viale && dist < 48) dist = Math.min(dist, 12); // la fascia di un corso arriva ben oltre la carreggiata
 
   const SD = W.stadi.filter(S => S.y !== null && S.bordo(ox + C / 2, oz + C / 2) < C * 0.75 + 60); // stadi che toccano la cella
 
@@ -117,20 +120,24 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   const st = C / n, m = n + 3, HG = new Float32Array(m * m), nc = near.length;
   const nx = new Float32Array(nc), nz = new Float32Array(nc);
   for (let i = 0; i < nc; i++) { nx[i] = R.X[near[i]] - ox; nz[i] = R.Z[near[i]] - oz; }
+  // Nel giro dei tre stadi la città attorno alla strada è piatta davvero: il rilievo, che risente ancora dei palazzi, torna piano e lontano dalla strada.
+  const largo = R.V ? 140 : 60, vic = R.V ? W.nearby(ox - largo, oz - largo, ox + C + largo, oz + C + largo) : near, vx = R.V ? Float32Array.from(vic, i => R.X[i] - ox) : nx, vz = R.V ? Float32Array.from(vic, i => R.Z[i] - oz) : nz, vn = vic.length;
   const cut = new Uint8Array(m * m), bagnato = cell?.water.length && demWin?.acqua ? acque(cell, C / k, u0, v0, C) : null; // dove c'è acqua il terreno è piatto e basso, non segue le rive
   const ground = (x, z, mark) => {
-    let base = demWin ? demWin(x + ox, z + oz) : null, acqua = false; if (base != null && bagnato) { const r = bagnato(x, z); if (r < 26) { const a = demWin.acqua(x + ox, z + oz); if (!r) { base = Math.min(base, a); acqua = true; } else if (a < 2.5) base = Math.min(base, a + 1.2 + r * 0.2); } } // moli e spiagge stanno bassi sul mare; oltre, la scogliera
+    let base = demWin ? demWin(x + ox, z + oz) : null, acqua = false, riva = 1; if (base != null && bagnato) { const r = bagnato(x, z); riva = smooth(8, 26, r); if (r < 26) { const a = demWin.acqua(x + ox, z + oz); if (!r) { base = Math.min(base, a); acqua = true; } else if (a < 2.5) base = Math.min(base, a + 1.2 + r * 0.2); } } // moli e spiagge stanno bassi sul mare; oltre, la scogliera
     for (const S of SD) { const f = smooth(48, 0, S.bordo(x + ox, z + oz)); if (f > 0) base = base == null ? S.y - 0.13 : base + (S.y - 0.13 - base) * f; }
-    let bd = 3600, bi = -1;
-    for (let i = 0; i < nc; i++) { const dx = nx[i] - x, dz = nz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
+    let bd = largo * largo, bi = -1;
+    for (let i = 0; i < vn; i++) { const dx = vx[i] - x, dz = vz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     if (bi < 0) return base ?? W.fallbackHeight(x + ox, z + oz);
-    const i = near[bi], [hr, d] = projectOn(R, i, x + ox, z + oz), f = R.F[i], half = (R.W[i] || 6) / 2 + (f & F_BOX ? 18.5 : f & F_PIANO ? 11 : f & F_PISTA ? 3.5 : 2);
+    const i = vic[bi], [hr, d] = projectOn(R, i, x + ox, z + oz), f = R.F[i]; let half = (R.W[i] || 6) / 2 + (f & F_BOX ? 18.5 : f & F_PIANO ? 11 : f & F_PISTA ? 3.5 : 2);
+    if (R.E) { const a = Math.max(0, i - 1), b = Math.min(R.n - 1, i + 1); half = ((R.X[b] - R.X[a]) * (z + oz - R.Z[i]) - (R.Z[b] - R.Z[a]) * (x + ox - R.X[i]) > 0 ? R.dx : R.sx)[i]; }
     if (base == null) base = hr;
     if (f & F_TUNNEL) { if (mark !== undefined && d < half + 1.5) cut[mark] = 2; return d < 14 ? Math.max(base, hr + 7.4) : base; }
     if (f & F_BRIDGE) return d < half + 3 ? Math.min(base, hr - 1.5) : base;
     if (mark !== undefined && d < half + 1.5) cut[mark] = 1;
     const y = hr - 0.13; if (d <= half) return y;
-    return y + (base - y) * smooth(0, 1, (d - half) / (acqua ? 3 : clamp(Math.abs(base - y) * 1.7 + 7, 9, 52))); // il fiume accanto alla strada resta in basso, come sotto i Murazzi
+    const salto = acqua ? 3 : clamp(Math.abs(base - y) * 1.7 + 7, 9, 52); if (R.V) return y + (base - y) * smooth(0, 1, (d - half - 26 * riva) / (salto + (clamp(largo - half - 32, 9, 70) - salto) * riva));
+    return y + (base - y) * smooth(0, 1, (d - half) / salto); // il fiume accanto alla strada resta in basso, come sotto i Murazzi
   };
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) HG[j * m + i] = ground((i - 1) * st, (j - 1) * st, j * m + i);
   const surf = (x, z) => {
@@ -165,18 +172,20 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   const mesh = new Mesher(dist < 60 ? 9000 : 3000), shade = [], via = mine.length ? strada(R, mine, cell, X, Zt, ox, oz, cell ? cell.house.length : 0) : null, tifo = cell && W.tifo.size ? piazza(W, R, mine, near, cell, X, Zt, surf, ox, oz) : null;
   const town = cell ? cell.house.length : 0; let cover = 0; if (cell) for (const h of cell.house) if (h.home === sy * SUB + sx) cover += Math.abs(ringArea(h.p[0])) / (CELL * CELL); // quota di suolo edificato
   if (cell && SD.length) for (const h of cell.house) { const hx = X((h.b[0] + h.b[2]) / 2) + ox, hz = Zt((h.b[1] + h.b[3]) / 2) + oz; if (SD.some(S => S.bordo(hx, hz) < 4)) h.gone = true; }
+  if (R.E) luoghi(mesh, W, ox, oz, C, surf, cell, X, Zt);
   const gente = SD.length && dist < 60 ? new Mesher(6000) : null; for (const S of SD) stadio(mesh, gente, S, ox, oz, C, R, near, dist, sun);
   if (cell) for (const h of cell.house) if (!h.gone && h.inside && h.home === sy * SUB + sx) { const s = house(mesh, h, X, Zt, surf, ox, oz, dist, R, near, W, town); if (s) h.top = s; }
-  trees(mesh, W, { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita: tifo?.evita || [] });
+  trees(mesh, W, { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita: tifo?.evita || [], dentro: viale?.dentro });
+  const vuoti = (tifo?.evita || []).filter(e => e[2] > 9); if (viale) arredo(viale, mesh, shade, vuoti); // sotto le chiome alte i cartelloni si vedono: basta liberare il posto
   if (via) filari(mesh, R, mine, via, cell, X, Zt, ox, oz, surf, shade, tifo?.evita || []);
   const T = dist < 26 ? (SD.some(S => S.bordo(ox + C / 2, oz + C / 2) < C * 0.7) && near.some(i => R.F[i] & F_STADIO) ? 1024 : 512) : dist < 260 ? 256 : 128;
-  const bitmap = paintGround(W, cell, T, k, u0, v0, C, { town, cover, shade, teli: tifo?.ombre || [], alt: surf(C / 2, C / 2), sun, R, near, ox, oz, stadi: SD, C });
-  const road = mine.length ? ribbon(W, R, mine, ox, oz, via, mesh, surf, town, C) : null;
+  const bitmap = paintGround(W, cell, T, k, u0, v0, C, { town, cover, shade, teli: tifo?.ombre || [], alt: surf(C / 2, C / 2), sun, R, near, ox, oz, stadi: SD, C, viale });
+  const road = mine.length || viale ? ribbon(W, R, mine, ox, oz, via, mesh, surf, town, C, viale) : null;
   const names = cell && mine.length ? streetNames(R, mine, cell, X, Zt, ox, oz) : null;
 
   return {
     ox, oz, C, dist, tris: GI.length / 3 + mesh.ni / 3,
-    ground: { P: GP, N: GN, C: GC, I: nv < 65536 ? Uint16Array.from(GI) : Uint32Array.from(GI) }, bitmap, objects: mesh.done(), folla: gente?.done(), road, names, posti: tifo?.posti,
+    ground: { P: GP, N: GN, C: GC, I: nv < 65536 ? Uint16Array.from(GI) : Uint32Array.from(GI) }, bitmap, objects: mesh.done(), folla: gente?.done(), road, names, posti: tifo?.posti, persone: viale && persone(viale, vuoti),
   };
 }
 
@@ -255,7 +264,7 @@ function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
   g.fillStyle = '#0000ff'; for (const p of cell.water) fillPoly(g, p); g.beginPath(); for (const h of cell.house) pianta(g, h); g.fill();
   g.strokeStyle = '#0000ff'; g.lineJoin = 'round'; g.lineCap = 'round';
   for (const [w, l] of fasci(cell.road.filter(o => !o.r.tunnel), ({ r }) => r.w + (r.rank < 2 ? 1.5 : 3.4))) { g.lineWidth = w / k; g.beginPath(); for (const o of l) trace(g, o.g); g.stroke(); }
-  g.lineWidth = 7 / k; for (const l of cell.rail) { g.beginPath(); trace(g, l); g.stroke(); }
+  g.lineWidth = 7 / k; for (const l of [...cell.rail, ...cell.tram]) { g.beginPath(); trace(g, l); g.stroke(); }
   g.lineWidth = 5 / k; for (const l of cell.stream) { if (l.tunnel) continue; g.beginPath(); trace(g, l.g); g.stroke(); }
   g.fillStyle = '#0000ff'; for (const S of SD) { const q = M / C * S.k; g.setTransform(S.ux * q, S.uz * q, S.vx * q, S.vz * q, (S.x - ox) * M / C, (S.z - oz) * M / C); g.beginPath(); g.roundRect(-S.area[0] - 5, -S.area[1] - 5, 2 * S.area[0] + 10, 2 * S.area[1] + 10, S.area[2]); g.fill(); }
   return g.getImageData(0, 0, M, M).data;
@@ -284,13 +293,19 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     if (cell.rail.length) { // binari: massicciata e traversine (da lontano un filo unico)
       g.beginPath(); for (const l of cell.rail) trace(g, l); g.strokeStyle = '#8f8578'; g.lineWidth = 4.4 / k; g.stroke(); g.lineWidth = 1.9 / k; g.lineCap = 'butt'; if (T > 400) { g.strokeStyle = '#6a615a'; g.setLineDash([0.5 / k, 0.7 / k]); } else g.strokeStyle = '#80766b'; g.stroke(); g.setLineDash([]); g.lineCap = 'round';
     }
+    if (o.R.V) for (const i of o.near) if (o.R.V[i] && !o.R.E[i] && i % o.R.k4 === 0) { g.fillStyle = INK.marciapiede; g.beginPath(); g.arc((o.R.X[i] - o.ox) / k + u0, (o.R.Z[i] - o.oz) / k + v0, ((o.R.W[i] || 6) / 2 + 9) / k, 0, 7); g.fill(); } // agli angoli tra due corsi c'è selciato, non prato
+    if (cell.tram.length) { g.strokeStyle = '#8f9480'; g.lineWidth = 3 / k; g.beginPath(); for (const l of cell.tram) trace(g, l); g.stroke(); } // la sede del tram, dove corre fuori dalle strade
     // Strade: prima i bordi, poi il fondo, dalla più piccola alla più grande.
-    const urban = o.town > 10, roads = [...cell.road].filter(r => !r.r.tunnel).sort((a, b) => a.r.rank - b.r.rank);
+    const urban = o.town > 10 || !!o.R.V, roads = [...(o.viale ? o.viale.strade : cell.road)].filter(r => !r.r.tunnel).sort((a, b) => a.r.rank - b.r.rank);
     for (const [k0, l] of fasci(roads.filter(o => o.r.rank > 1), ({ r }) => `${r.rough || !urban ? INK.ciglio : INK.marciapiede}|${r.w + (urban && r.rank > 2 ? 3.4 : 1.3)}`)) { const [col, w] = k0.split('|'); g.strokeStyle = col; g.lineWidth = w / k; g.beginPath(); for (const o of l) trace(g, o.g); g.stroke(); }
+    if (o.viale) { g.fillStyle = INK.asfalto; for (const t of o.viale.tratti) { const v = VIALI[t.v], q = [...t.passi.map(i => o.viale.P(i, v.L)), ...t.passi.map(i => o.viale.P(i, v.D)).reverse()]; g.beginPath(); q.forEach(([x, z], n) => (n ? g.lineTo(x / k + u0, z / k + v0) : g.moveTo(x / k + u0, z / k + v0))); g.fill(); } } // il fondo dei corsi: le strisce in rilievo si posano sopra
     const fondo = r => (r.rough ? INK.sterrato : r.kind === 'path' ? (r.sub === 'pedestrian' || r.sub === 'footway' ? INK.piazza : r.sub === 'cycleway' ? '#a8695a' : INK.sentiero) : r.rank > 5 ? INK.asfaltoGrande : INK.asfalto);
     for (const [k0, l] of fasci(roads, ({ r }) => `${r.rank}|${fondo(r)}|${r.w}`)) {
       const [rank, col, w] = k0.split('|'); g.strokeStyle = col; g.lineWidth = Math.max(px, w / k); g.beginPath(); for (const o of l) trace(g, o.g); g.stroke();
       if (T > 400 && rank >= 5) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(px * 0.7, 0.14 / k); g.setLineDash([3 / k, 4.5 / k]); g.lineCap = 'butt'; g.stroke(); g.setLineDash([]); g.lineCap = 'round'; }
+    }
+    if (cell.tram.length && T > 400) { // due rotaie sottili, non una massicciata
+      g.strokeStyle = 'rgba(214,218,222,.62)'; g.lineWidth = Math.max(px * 0.75, 0.12 / k); g.beginPath(); for (const l of cell.tram) for (const e of [-0.72 / k, 0.72 / k]) for (let i = 0; i + 3 < l.length; i += 2) { const dx = l[i + 2] - l[i], dy = l[i + 3] - l[i + 1], q = Math.hypot(dx, dy) || 1, nx = -dy / q * e, ny = dx / q * e; g.moveTo(l[i] + nx, l[i + 1] + ny); g.lineTo(l[i + 2] + nx, l[i + 3] + ny); } g.stroke();
     }
     g.fillStyle = 'rgba(70,64,56,.55)'; g.beginPath(); for (const h of cell.house) if (!h.gone) pianta(g, h); g.fill();
   }
@@ -298,12 +313,12 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
   // Bordo e sottofondo della strada del percorso, sulla curva già arrotondata.
   if (o.near.length) {
     const R = o.R, seg = [];
-    for (let i = 0; i < o.near.length; i++) if (i && o.near[i] === o.near[i - 1] + 1 && !((R.F[o.near[i]] ^ R.F[o.near[i - 1]]) & F_STADIO)) seg[seg.length - 1].push(o.near[i]); else seg.push([o.near[i]]);
+    for (let i = 0; i < o.near.length; i++) if (i && o.near[i] === o.near[i - 1] + 1 && !((R.F[o.near[i]] ^ R.F[o.near[i - 1]]) & F_STADIO) && R.E?.[o.near[i]] === R.E?.[o.near[i - 1]]) seg[seg.length - 1].push(o.near[i]); else seg.push([o.near[i]]);
     const tx = i => (R.X[i] - o.ox) / k + u0, tz = i => (R.Z[i] - o.oz) / k + v0;
     for (const p of seg) if (p.length > 1) {
-      if (R.F[p[0]] & (F_BRIDGE | F_TUNNEL | F_STADIO)) continue;
-      const w = R.W[p[p.length >> 1]] || 6, look = R.T[p[p.length >> 1]];
-      for (const [extra, col] of [[o.town >= 25 ? 3.2 : 1.8, o.town >= 25 && look !== ROAD.sterrato ? INK.marciapiede : INK.ciglio], [0.5, look === ROAD.sterrato ? INK.sterrato : INK.asfalto]]) {
+      if (R.F[p[0]] & (F_BRIDGE | F_TUNNEL | F_STADIO) || R.E?.[p[0]]) continue;
+      const w = R.W[p[p.length >> 1]] || 6, look = R.T[p[p.length >> 1]], citta = o.town >= 25 || !!R.V?.[p[0]];
+      for (const [extra, col] of [[citta ? 3.2 : 1.8, citta && look !== ROAD.sterrato ? INK.marciapiede : INK.ciglio], [0.5, look === ROAD.sterrato ? INK.sterrato : INK.asfalto]]) {
         g.strokeStyle = col; g.lineWidth = (w + extra) / k; g.beginPath(); p.forEach((i, n) => (n ? g.lineTo(tx(i), tz(i)) : g.moveTo(tx(i), tz(i)))); g.stroke();
       }
     }
@@ -323,7 +338,7 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     if (area > 0) { q.moveTo(r[0] + a, r[1] + b); for (let i = 2; i < n; i += 2) q.lineTo(r[i] + a, r[i + 1] + b); } else { q.moveTo(r[n - 2] + a, r[n - 1] + b); for (let i = n - 4; i >= 0; i -= 2) q.lineTo(r[i] + a, r[i + 1] + b); }
   }
   const ang = Math.atan2(dz, dx), ca = Math.cos(ang), sa = Math.sin(ang);
-  for (const t of o.shade) { const L = t.h * cot * 0.5, x = (t.x + dx * L) / k + u0, y = (t.z + dz * L) / k + v0, R = Math.max(t.r, t.h * cot * 0.42) / k; q.moveTo(x + ca * R, y + sa * R); q.ellipse(x, y, R, t.r / k, ang, 0, 2 * Math.PI); }
+  for (const t of o.shade) { const L = t.h * cot * 0.5, x = (t.x + dx * L) / k + u0, y = (t.z + dz * L) / k + v0, R = (t.macchia ? t.r * 1.2 : Math.max(t.r, t.h * cot * 0.42)) / k; q.moveTo(x + ca * R, y + sa * R); q.ellipse(x, y, R, t.r / k, ang, 0, 2 * Math.PI); }
   for (const [ax, az, bx, bz, h0, h1] of o.teli) { // cartelloni e striscioni: la sagoma spostata dal sole, sempre nello stesso verso delle altre ombre
     const l0 = h0 * cot, l1 = h1 * cot + 0.35, p = [[ax + dx * l0, az + dz * l0], [bx + dx * l0, bz + dz * l0], [bx + dx * l1, bz + dz * l1], [ax + dx * l1, az + dz * l1]].map(([x, z]) => [x / k + u0, z / k + v0]); if ((p[1][0] - p[0][0]) * (p[2][1] - p[1][1]) - (p[2][0] - p[1][0]) * (p[1][1] - p[0][1]) < 0) p.reverse(); q.moveTo(...p[0]); for (let i = 1; i < 4; i++) q.lineTo(...p[i]); q.closePath();
   }
@@ -424,7 +439,7 @@ function pitched(m, o, y, col, wall, s) {
 
 // ---- Alberi ----
 function trees(m, W, o) {
-  const { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita } = o, r = rng(cx * 73856093 ^ cy * 19349663), lat = Math.abs(W.frame.lat0);
+  const { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita, dentro } = o, r = rng(cx * 73856093 ^ cy * 19349663), lat = Math.abs(W.frame.lat0);
   const treeline = lat < 50 ? 2150 - Math.max(0, lat - 44) * 25 : Math.max(500, 2000 - (lat - 50) * 90);
   const g = dist < 26 ? 7 : dist < 110 ? 9.5 : dist < 320 ? 14 : 22, n = Math.floor(C / g), cap = (dist < 26 ? 230 : dist < 110 ? 190 : dist < 320 ? 130 : 70) * W.detail / 2 + 20;
   const list = [], pista = W.route.F[0] & F_PISTA;
@@ -435,7 +450,7 @@ function trees(m, W, o) {
     let prob = wood > 200 ? 0.93 : wood > 90 ? 0.4 : orchard ? 0.9 : busy > 120 ? 0 : green > 150 ? 0.17 : green > 100 ? 0.08 : green > 70 ? 0.24 : green > 30 ? 0.06 : green > 10 ? 0.012 : 0.05;
     if (wood < 90 && !orchard) prob *= 0.45 + 1.4 * vnoise((x + ox) / 55, (z + oz) / 55, 11) ** 1.5 * (g / 9);
     if (p > prob) continue;
-    const rd = dist < 26 ? roadDist(x, z) : 99; if (rd < (pista ? 19 : 2.4)) continue;
+    const rd = dist < 26 ? roadDist(x, z) : 99; if (rd < (pista ? 19 : 2.4) || dentro?.(x, z, 2) || (W.route.V && rd < 9 && dist < 26)) continue;
     const y = surf(x, z); if (y > treeline - 40 || evita.some(e => (e[0] - x) ** 2 + (e[1] - z) ** 2 < e[2])) continue;
     list.push({ x, z, y, q, wood, orchard, green, rd, scrub: wood > 90 && wood < 200, w: r() });
   }
@@ -472,7 +487,7 @@ function piazza(W, R, mine, near, cell, X, Zt, surf, ox, oz) {
     const libero = (lat, av, strade) => lat.every(a => av.every(b => { const [x, z] = P(a, b), y = surf(x, z) - R.H[i]; return y > -1.5 && y < 1.2 && !muri.some(p => dentro(p, x, z)) && !acqua.some(p => dentro(p, x, z)) && !altra(x, z) && !(strade && vie.some(([ax, az, dx, dz, q, h]) => { const f = clamp(((x - ax) * dx + (z - az) * dz) / q / q, 0, 1); return Math.hypot(ax + dx * f - x, az + dz * f - z) < h; })); }));
     const largo = s => libero([0.5, 1.2, 1.9, 2.6, 3.3, 4, 4.6].map(e => s * (w + e)), [-1.1, 0, 1.1], true), stretto = s => libero([0.35, 0.7, 1.05].map(e => s * (w + e)), [-3.6, -1.8, 0, 1.8, 3.6], true), sopra = () => libero([-w - 1.2, -w - 0.8, w + 0.8, w + 1.2], [-0.2, 0.2], false);
     const s = t.lato, tifo = () => t.v % 6 === 5 && sopra() ? [s, 2] : largo(s) ? [s, 0] : largo(-s) ? [-s, 0] : t.v % 2 && sopra() ? [s, 2] : stretto(s) ? [s, 1] : stretto(-s) ? [-s, 1] : sopra() ? [s, 2] : null, maxi = s => libero([1.2, 2.5, 3.8, 5.1, 6.4, 7.8].map(e => s * (w + e)), [-2, 0, 2], true), palina = s => libero([0.4, 1, 1.6, 2.2].map(e => s * (w + e)), [-0.6, 0.6], true);
-    const scelta = t.pub === undefined ? tifo() : maxi(s) ? [s, 3] : maxi(-s) ? [-s, 3] : largo(s) ? [s, 0] : largo(-s) ? [-s, 0] : palina(s) ? [s, 4] : palina(-s) ? [-s, 4] : stretto(s) ? [s, 1] : stretto(-s) ? [-s, 1] : null; if (!scelta) continue;
+    const scelta = t.arco !== undefined ? [1, 2] : t.pub === undefined ? tifo() : maxi(s) ? [s, 3] : maxi(-s) ? [-s, 3] : largo(s) ? [s, 0] : largo(-s) ? [-s, 0] : palina(s) ? [s, 4] : palina(-s) ? [-s, 4] : stretto(s) ? [s, 1] : stretto(-s) ? [-s, 1] : null; if (!scelta) continue;
     const [lato, forma] = scelta, c = P(lato * (w + [2.4, 0.55, 0.55, 4.6, 1.5][forma]), 0); posti.push([t.v, lato, forma, forma === 2 ? R.H[i] : Math.min(surf(...c), R.H[i] + 0.5)]);
     const [a, b, h0, h1] = forma === 2 ? [P(-w - 1, 0), P(w + 1, 0), 4.75, 5.85] : forma === 1 ? [P(lato * (w + 0.55), -3.5), P(lato * (w + 0.55), 3.5), 0.1, 1.06] : forma === 3 ? [P(lato * (w + 1.6), 0), P(lato * (w + 7.6), 0), 2.1, 5.1] : forma === 4 ? [P(lato * (w + 0.8), 0), P(lato * (w + 2.2), 0), 0, 2.5] : t.pub !== undefined ? [P(lato * (w + 0.8), 0), P(lato * (w + 4), 0), 0.8, 2.4] : [P(lato * (w + 0.8), 0), P(lato * (w + 4), 0), t.v % 5 === 0 || t.v % 5 === 3 ? 0.7 : 0, t.v % 5 === 2 ? 3.4 : 2.05]; ombre.push([...a, ...b, h0, h1]);
     for (const e of [-1, 1]) for (const [av, raggio] of [[0, 3.4], [7, 2.8], [14, 2.4]]) evita.push([...P(lato * (w + 2.2), av * e), raggio * raggio]); // niente alberi davanti
@@ -493,7 +508,7 @@ function strada(R, mine, cell, X, Zt, ox, oz, town) {
     for (const s of segs) { const dx = s[2] - s[0], dz = s[3] - s[1], l = Math.hypot(dx, dz); if (l < 1 || Math.abs(dx * tz - dz * tx) / l < 0.5) continue; if (lontano(s, x, z) < w + s[4] + 0.5) { v = 0; break; } }
     marks.set(i, v); return v;
   };
-  const citta = i => town >= 25 && !R.F[i] && R.T[i] !== ROAD.sterrato && i > 1 && i < R.n - 2;
+  const citta = i => town >= 25 && !R.F[i] && !R.E?.[i] && R.T[i] !== ROAD.sterrato && i > 1 && i < R.n - 2;
   const largo = (i, lato) => {
     const c = i * 2 + (lato > 0 ? 1 : 0); let v = spazi.get(c); if (v !== undefined) return v; v = 0;
     if (citta(i) && mark(i) && mark(Math.max(0, i - k)) && mark(Math.min(R.n - 1, i + k))) {
@@ -519,16 +534,16 @@ function filari(m, R, mine, via, cell, X, Zt, ox, oz, surf, shade, evita) {
     }
   }
 }
-function ribbon(W, R, mine, ox, oz, via, m, surf, town, C) {
+function ribbon(W, R, mine, ox, oz, via, m, surf, town, C, viale) {
   const P = [], N = [], A = [], I = []; let nv = 0;
-  const T = i => direzione(R, i), { mark } = via;
+  const T = i => direzione(R, i), mark = via?.mark;
   const runs = []; for (const i of mine) { const l = runs[runs.length - 1]; if (l && i === l[1] + 1) l[1] = i; else runs.push([i, i]); }
   for (const [a, b0] of runs) {
     const b = Math.min(R.n - 1, b0 + 1), giro = Math.floor(a * R.ds / 6045) * 6045; if (b <= a) continue;
     let prev = -1;
     for (let i = a; i <= b; i++) {
       if (R.dup[i] && (i === a || R.dup[i - 1]) && (i === b || R.dup[i + 1])) { prev = -1; continue; }
-      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = R.T[i] + (mark(i) || R.F[i] & F_PISTA ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0) + (R.F[i] & F_PISTA ? 32 : 0); // 32: asfalto da gara, gommato al centro
+      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = (R.E?.[i] && VIALI[R.V[i]].corsie ? 64 : R.T[i]) + (mark(i) || R.F[i] & F_PISTA ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0) + (R.F[i] & F_PISTA ? 32 : 0); // 32: asfalto da gara, gommato al centro
       for (const [o, d] of [[-w - 0.3, -0.35], [-w, 0], [w, 0], [w + 0.3, -0.35]]) { P.push(x - tz * o, y + d, z + tx * o); N.push(-tx * g / l * 127, 127 / l, -tz * g / l * 127, 0); A.push(o, i * R.ds - giro, w, look); }
       if (prev >= 0) for (let c = 0; c < 3; c++) { const p = prev + c, q = nv + c; I.push(p, p + 1, q, p + 1, q + 1, q); }
       prev = nv; nv += 4;
@@ -536,6 +551,7 @@ function ribbon(W, R, mine, ox, oz, via, m, surf, town, C) {
     marciapiede(R, a, b, via, ox, oz, giro, P, N, A, I); nv = P.length / 3;
     furniture(W, R, a, b, T, ox, oz, m, surf, town, via);
   }
+  if (viale) { strisce(viale, P, N, A, I); nv = P.length / 3; }
   return nv ? { P: Float32Array.from(P), N: Int8Array.from(N), A: Float32Array.from(A), I: Uint16Array.from(I) } : null;
 }
 
@@ -564,7 +580,7 @@ function furniture(W, R, a, b, T, ox, oz, m, surf, town, via) {
   };
   for (let i = a; i < b; i++) {
     const w = (R.W[i] || 6) / 2, f = R.F[i], look = R.T[i], [tx, tz] = T(i), rural = !via.citta(i) && (town < 12 || look === ROAD.extra || look === ROAD.stretta);
-    if (R.dup[i] || f & F_STADIO) continue;
+    if (R.dup[i] || f & F_STADIO || R.E?.[i]) continue;
     if (f & F_TUNNEL) { const prima = !(R.F[i - 1] & F_TUNNEL); if (prima || i % R.k4 === 0) { let j = i + 1; while (j % R.k4 && R.F[j] & F_TUNNEL) j++; tunnel(m, R, i, j, at, w, prima, !(R.F[j] & F_TUNNEL)); } continue; }
     if (f & F_PISTA) continue; // barriere e arredo del circuito stanno in gp.js
     if (f & F_BRIDGE) {

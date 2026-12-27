@@ -96,6 +96,20 @@ function trunk(h, r, sides) {
   for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; f.push([i, i + sides, j], [j, i + sides, j + sides]); }
   return [v, f];
 }
+// Chioma fatta di tante fronde: [x, y, z, raggio, schiacciamento]. La luce segue la chioma intera, non la singola fronda.
+function fronde(lista, seme) {
+  const v = [], f = [], c = lista.reduce((a, b) => a + b[1], 0) / lista.length;
+  lista.forEach(([x, y, z, r, s = 0.86], n) => { const [a, t] = blob(ICO, x, y, z, r, r * s, r, 0.17, seme + n * 3.7), o = v.length; for (const p of a) { const q = [p[0], (p[1] - c) * 0.9, p[2]], l = Math.hypot(...q) || 1, m = [0, 1, 2].map(i => p[3 + i] * 0.45 + q[i] / l * 0.75), k = Math.hypot(...m) || 1; v.push([p[0], p[1], p[2], m[0] / k, m[1] / k, m[2] / k, 0.66 + 0.42 * Math.max(0, Math.min(1, (p[1] - c + 0.22) / 0.44)), 2]); } for (const q of t) f.push(q.map(i => i + o)); });
+  return [v, f];
+}
+function tronco(lati, G = [[-0.04, 0.0235], [0.05, 0.0190], [0.42, 0.0150], [0.72, 0.0055]]) { // si assottiglia fin dentro la chioma
+  const v = [], f = []; G.forEach(([y, r], k) => { for (let i = 0; i < lati; i++) { const a = i / lati * 2 * Math.PI; v.push([Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), 0.05, Math.sin(a), k > 1 ? 0.78 : 1, 1]); if (k) { const p = (k - 1) * lati + i, q = (k - 1) * lati + (i + 1) % lati; f.push([p, p + lati, q], [q, p + lati, q + lati]); } } });
+  return [v, f];
+}
+function rami(n, y0, y1, r, a0) { // rami che salgono dal tronco dentro la chioma
+  const v = [], f = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), o = v.length; for (const [d, y, g] of [[0, y0, 0.011], [r, y1, 0.006]]) for (let k = 0; k < 3; k++) { const b = k / 3 * 2 * Math.PI; v.push([c * d + Math.cos(b) * g, y, s * d + Math.sin(b) * g, Math.cos(b), 0.1, Math.sin(b), 0.72, 1]); } for (let k = 0; k < 3; k++) { const p = o + k, q = o + (k + 1) % 3; f.push([p, p + 3, q], [q, p + 3, q + 3]); } }
+  return [v, f];
+}
 function palm() {
   const v = [], f = [], S = 5, seg = 4;
   for (let k = 0; k <= seg; k++) for (let i = 0; i < S; i++) { const a = i / S * 2 * Math.PI, y = k / seg * 0.82, r = 0.028 - 0.010 * k / seg, bx = 0.05 * (k / seg) ** 2; v.push([bx + Math.cos(a) * r, y - (k ? 0 : 0.03), Math.sin(a) * r, Math.cos(a), 0, Math.sin(a), k % 2 ? 0.9 : 1.05, 1]); }
@@ -126,6 +140,9 @@ export const TREES = {
   cespuglio: [
     shape([blob(ICO, 0, 0.35, 0, 0.55, 0.55, 0.55, 0.14, 7)]), shape([blob(OCT, 0, 0.35, 0, 0.6, 0.6, 0.6)]), shape([blob(OCT, 0, 0.35, 0, 0.6, 0.6, 0.6)])],
   viale: [shape([trunk(0.42, 0.016, 5), blob(ICO2, 0, 0.665, 0, 0.215, 0.285, 0.215, 0.13, 3), blob(ICO, 0.09, 0.80, 0.06, 0.150, 0.165, 0.150, 0.12, 2), blob(ICO, -0.10, 0.60, -0.08, 0.140, 0.135, 0.140, 0.12, 6)])], // albero da filare: tronco alto e chioma raccolta
+  platano: [ // i viali di Torino: tronco alto, rami aperti, chioma larga
+    shape([tronco(6), rami(3, 0.40, 0.62, 0.15, 0.6), fronde([[0, 0.79, 0, 0.165], [0.155, 0.68, 0.05, 0.145], [-0.145, 0.70, 0.085, 0.15], [0.03, 0.66, -0.165, 0.145], [-0.05, 0.59, 0.185, 0.125], [0.185, 0.555, -0.115, 0.12], [-0.195, 0.56, -0.085, 0.125], [0.085, 0.89, 0.06, 0.115], [-0.075, 0.87, -0.075, 0.12]], 3)]),
+    shape([tronco(3, [[-0.04, 0.0235], [0.44, 0.0165], [0.74, 0.0055]]), fronde([[0, 0.80, 0.02, 0.19], [0.13, 0.65, 0.09, 0.19], [-0.14, 0.64, -0.02, 0.195], [0.05, 0.66, -0.15, 0.17]], 5)])],
   palma: [shape([palm()]), shape([palm()]), shape([blob(OCT, 0, 0.86, 0, 0.3, 0.12, 0.3)])],
 };
 export function plant(m, T, x, y, z, h, wide, rot, leaf, bark) {

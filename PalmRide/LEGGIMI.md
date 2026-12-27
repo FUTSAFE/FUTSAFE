@@ -1,4 +1,4 @@
-# PalmRide 1.8 – web app installabile
+# PalmRide 1.9 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -31,7 +31,7 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 ## Percorsi
 
 - **Torino**: Superga, Colle della Maddalena e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri e verso San Mauro.
-- **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce passando sotto le tribune (12,6 km).
+- **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce lungo i corsi veri (13,5 km).
 - **Circuiti**: **Monte Carlo F1**, il giro del Gran Premio (3,3 km, 39 m di dislivello).
 - **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo, Roma.
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
@@ -50,6 +50,14 @@ Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con 
 Con te girano cinque **monoposto**. Aspettano in griglia alle tue spalle, partono quando si spegne il semaforo e poi ti doppiano ogni due minuti circa, sempre a sinistra. Quando arrivano compare **Bandiera blu** e i commissari la sventolano; sulla mappa piccola le vedi come puntini colorati. Per toglierle: menu di pausa → **Monoposto in pista**.
 
 La linea viene dalle strade di OpenStreetMap e dal tracciato libero del progetto f1-circuits; l'altimetria è ricostruita. È lungo 3295 m contro i 3337 ufficiali. Allestimento, squadre, vetture e pubblicità sono inventati, senza marchi del campionato.
+
+### Giro dei tre stadi
+
+Filadelfia, via Filadelfia, piazzale San Gabriele di Gorizia, Olimpico, corso Agnelli, corso Sebastopoli, corso Siracusa, corso Trapani, piazza Rivoli, corso Lecce, corso Potenza, corso Grosseto, corso Gaetano Scirea, Allianz: 13,5 km e 38 m di dislivello, giri di campo compresi. Si calcola anche senza rete.
+
+Le linee delle strade sono quelle di OpenStreetMap. Corsie, controviali, corsie dei bus, banchine alberate, binari del tram, ciclabili, sottopassi e parcheggi stanno alla distanza misurata sulla mappa; alberi e arredo seguono le foto dal satellite. I palazzi vengono dalla mappa, come nelle altre città, e i marciapiedi arrivano alle facciate. In alcuni tratti la mappa mette i palazzi troppo vicini alla strada: lì il percorso si sposta di qualche metro, tre al massimo. Riconosci, semplificati, il mercato di corso Sebastopoli, la chiesa di Santa Rita, l'Inalpi Arena, il Palazzetto Gianni Asti, il ponte sulla ferrovia, quello sulla Dora e i sottopassi di piazza Rivoli e di corso Grosseto. La strada è chiusa al traffico: le auto sono tutte in sosta.
+
+Lungo tutto il giro c'è gente che applaude, salta, filma, sventola bandiere e alza **cartelli di incitamento**, molti con il tuo nome. Quando arrivi si gira a guardarti e si scalda, e senti applausi e campanacci. È più fitta, dietro le transenne, vicino agli stadi, al mercato, nelle piazze e sulla Dora; i colori sono granata tra il Filadelfia e l'Olimpico, bianconeri all'Allianz. Otto archi di tela portano il saluto dei quartieri che attraversi.
 
 ### Tempi sul giro
 
@@ -139,7 +147,7 @@ Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sost
 
 ## Cosa è stato provato
 
-Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e.
+Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova.
 
 ## Riferimenti
 
@@ -149,7 +157,7 @@ Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stat
 
 ## Dati e licenze
 
-Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Circuito di Monte Carlo: OpenStreetMap e [f1-circuits](https://github.com/bacinger/f1-circuits) di Tomislav Bacinger (MIT). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi: OpenStreetMap. Circuito di Monte Carlo: OpenStreetMap e [f1-circuits](https://github.com/bacinger/f1-circuits) di Tomislav Bacinger (MIT). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
 
 ## Modificarla
 
@@ -162,3 +170,5 @@ npm run build
 ```
 
 Il risultato è in `dist/`, da copiare in `palmride/` sul ramo `gh-pages`.
+
+Strade, sezioni dei corsi, distanze misurate (`SCARTI`, `sposta`), punti dove la gente si accalca e archi del Giro dei tre stadi stanno in `src/torino.js`. Le linee si rigenerano con `node tools/tre-stadi.mjs`; se cambiano, alza `v` nelle tappe del percorso in `src/presets.js`, così i tablet ricalcolano il giro.

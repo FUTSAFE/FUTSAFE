@@ -3,6 +3,7 @@
 import { F_STADIO, STADI, stadioVicino } from './stadi.js';
 import { CIRCUITI, F_BOX, F_PIANO, F_PISTA } from './circuiti.js';
 import { makeFrame, haversine } from './geo.js';
+import { lineare } from './torino.js';
 
 export const STEP = 4;
 
@@ -96,7 +97,7 @@ export function buildRoute(src, quote = true) {
   for (let i = 1; i <= nd; i++) acc[i] = acc[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]) * scale(i);
   const passo = src.ways?.some(w => w.cls === 'stadio' || w.cls === 'pista') && total < 30000 ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
   const length = acc[nd], n = Math.max(4, Math.round(length / passo)) + 1, ds = length / (n - 1);
-  const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n);
+  const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n), corsi = !!src.ways?.some(w => w.viale), V = corsi ? new Uint8Array(n) : null, E = corsi ? new Uint8Array(n) : null, U = corsi ? new Float32Array(n * 3) : null; // U: di quanto si spostano le carreggiate parallele; V: sezione del corso (torino.js), E: 1 dove si disegna
   for (let i = 0, j = 0, w = 0; i < n; i++) {
     const d = i * ds;
     while (j < nd - 1 && acc[j + 1] < d) j++;
@@ -107,6 +108,7 @@ export function buildRoute(src, quote = true) {
       while (w < src.ways.length - 1 && src.ways[w].to < o) w++;
       const y = src.ways[w], [wd, look] = roadLook(y.cls, y.surface);
       W[i] = y.w || wd; T[i] = look; F[i] = (y.cls === 'pista' ? F_PISTA : 0) | (y.bridge ? F_BRIDGE : 0) | (y.tunnel ? F_TUNNEL : 0) | (y.cls === 'stadio' ? F_STADIO : 0);
+      if (y.viale) { V[i] = y.viale; y.scarti?.forEach((T, g) => { U[i * 3 + g] = lineare(T, o - (w ? src.ways[w - 1].to : 0)); }); E[i] = o >= (w ? src.ways[w - 1].to : 0) + y.m[0] && o <= y.to - y.m[1] ? 1 : 0; }
     }
   }
   if (src.ways?.length) { // passaggi sotto i palazzi e gallerie brevissime non contano come gallerie
@@ -114,7 +116,7 @@ export function buildRoute(src, quote = true) {
     const s = gaussian(W, 12 / ds); for (let i = 0; i < n; i++) W[i] = s[i];
   }
   const r = {
-    name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, raw: H0,
+    name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, V, E, U, raw: H0,
     H: new Float64Array(n), G: new Float32Array(n), K: new Float32Array(n), known: !!src.ways?.length, eleFrom: hasEle ? (src.eleFrom || 'file') : null,
     points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null,
   };

@@ -36,7 +36,7 @@ export class World {
     this.sky = new THREE.Mesh(cupola(), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SH.skyVert, fragmentShader: SH.skyFrag, uniforms: { uSun: this.light.uSun, uFog: this.light.uFog, uFogSun: this.light.uFogSun, uTop: U(P()), uHor: U(P()), uDisc: U(P()), uNoise: U(this.noise), uT: U(0), uCloud: U(0) }, side: THREE.BackSide, depthWrite: false }));
     this.sky.frustumCulled = false; this.sky.renderOrder = 50; this.scene.add(this.sky);
     this.mk = mk; this.U = U; this.cells = new Map(); this.pending = new Map(); this.ready = []; this.fresh = []; this.far = null; this.farAt = null; this.epoch = 0; this.liberi = { suolo: [], strada: [], tele: new Map() };
-    this.volo = 0; this.names = []; this.posti = new Map(); this.piano = { cart: [], scritte: [] }; this.stats = { fps: 60, calls: 0, tris: 0, chunkMs: [] }; this.lavoro = 0; this.turno = 0;
+    this.volo = 0; this.arrivi = 0; this.names = []; this.posti = new Map(); this.piano = { cart: [], scritte: [] }; this.stats = { fps: 60, calls: 0, tris: 0, chunkMs: [] }; this.lavoro = 0; this.turno = 0;
     const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info');
     this.tier = gpuTier(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''); this.rhythm = new Rhythm(); this.rhythm.hz = hz; this.regia = new Regia(); this.rate = rate; this.acceso = false;
     this.setLight('mattina'); this.setQuality(quality);
@@ -68,14 +68,14 @@ export class World {
   async start(route) {
     const tifosi = route.circuito ? 'misto' : route.zone.length ? 'stadi' : null; if (tifosi && this.tifosi !== tifosi) { this.tifosi = tifosi; this.tribune = this.call('folla', { tipo: tifosi }).then(r => { this.gente.image = r.bitmap; this.gente.needsUpdate = true; }); } await this.trame; await this.tribune; const firma = [this.lightName, this.detail, route.zone.map(o => o.y)].join(); if (this.route === route && this.quote === route.H && this.firma === firma) return this.avvio; // già preparato mentre si era nel menu
     this.clear(); this.route = route; this.piano = semina(route); this.quote = route.H; this.firma = firma; const e = ++this.epoch, f = route.frame, s = this.sunV;
-    const c = a => Float64Array.from(a), R = { n: route.n, ds: route.ds, known: route.known, X: c(route.X), Z: c(route.Z), H: c(route.H), G: Float32Array.from(route.G), W: Float32Array.from(route.W), T: Uint8Array.from(route.T), F: Uint8Array.from(route.F) };
+    const c = a => Float64Array.from(a), R = { n: route.n, ds: route.ds, known: route.known, X: c(route.X), Z: c(route.Z), H: c(route.H), G: Float32Array.from(route.G), W: Float32Array.from(route.W), T: Uint8Array.from(route.T), F: Uint8Array.from(route.F), V: route.V && Uint8Array.from(route.V), E: route.E && Uint8Array.from(route.E), U: route.U && Float32Array.from(route.U) };
     const S = 2 * Math.PI * 6378137 / 2 ** 17; this.C = S * f.k; this.cx0 = (f.mx0 + Math.PI * 6378137) / S; this.cy0 = (Math.PI * 6378137 - f.my0) / S;
     return (this.avvio = this.call('world', { epoch: e, lon0: f.lon0, lat0: f.lat0, route: R, sun: { dx: -s.x / Math.hypot(s.x, s.z), dz: -s.z / Math.hypot(s.x, s.z), cot: s.cot, shadow: this.shadowK.value }, detail: this.detail, quote: Object.fromEntries(route.zone.map(o => [o.key, o.y])), tifo: this.piano.cart }));
   }
   // Mentre si sceglie nel menu: programmi grafici compilati e paesaggio della partenza già pronto. libero() dice se si può lavorare.
   async anticipa(route, luce, provini, libero) {
     const n = ++this.turno, fermo = async () => { while (n === this.turno && !libero()) await pausa(400); return n !== this.turno; };
-    await this.trame; const tipo = `${+!!route.zone.length}${+!!route.circuito}`; if (!(this.provini ||= {})[tipo]) { this.provini[tipo] = provini(this, route); await this.renderer.compileAsync(this.provini[tipo], this.camera); } if (await fermo()) return false;
+    await this.trame; const tipo = `${+!!route.zone.length}${+!!route.circuito}${+!!route.E}`; if (!(this.provini ||= {})[tipo]) { this.provini[tipo] = provini(this, route); await this.renderer.compileAsync(this.provini[tipo], this.camera); } if (await fermo()) return false;
     this.setLight(luce); await this.start(route); const p = at(route, 0); this.camera.position.set(p.x - p.tx * 5, p.y + 2, p.z - p.tz * 5); this.camera.lookAt(p.x + p.tx * 9, p.y + 1, p.z + p.tz * 9); let compilati = false;
     for (let giri = 0; giri < 2000; giri++) {
       if (await fermo()) return false; this.stream(p.x, p.z, p.tx, p.tz); this.integrate(1); if (this.fresh.length) { if (!compilati && this.cells.size > 2) { compilati = true; await this.renderer.compileAsync(this.scene, this.camera); if (n !== this.turno) return false; } this.carica(); }
@@ -145,6 +145,7 @@ export class World {
     if (r.objects) { const o = r.objects, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(o.C, 4, true)); g.setAttribute('aUv', new THREE.BufferAttribute(o.U, 2)); g.setIndex(new THREE.BufferAttribute(o.I, 1)); add(g, this.matObj, 2); }
     if (r.folla) { const o = r.folla, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(o.C, 4, true)); g.setAttribute('aUv', new THREE.BufferAttribute(o.U, 2)); g.setIndex(new THREE.BufferAttribute(o.I, 1)); add(g, this.matFolla, 1); } // prima del resto: i seggiolini coperti dalle persone non costano
     if (r.road) { const o = r.road, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.N, 4, true)); g.setAttribute('aRoad', new THREE.BufferAttribute(o.A, 4)); g.setIndex(new THREE.BufferAttribute(o.I, 1)); const mr = this.liberi.strada.pop() || this.mk(SH.roadVert, SH.roadFrag, { uMap: U(null), uNoise: U(this.noise), uC: U(C) }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mr.uniforms.uMap.value = tex; mr.uniforms.uC.value = C; add(g, mr, 4); }
+    if (r.persone) { cell.persone = r.persone; cell.ox = r.ox; cell.oz = r.oz; this.arrivi++; }
     if (r.names) for (const s of r.names) this.names.push(s); if (r.posti) for (const [v, ...p] of r.posti) this.posti.set(v, p);
     this.cells.set(k, cell);
   }

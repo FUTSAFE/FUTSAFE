@@ -19,7 +19,7 @@ export function nudo() { return $('#hud').classList.toggle('nudo'); }
 export function manual(on) { $('#hMano').hidden = !on; }
 
 export function tick(r) {
-  if (r.route.zone.length || r.gp) { const i = r.p.i, dentro = r.state === 'corsa' && settings.get('corsa').voce !== false && (r.pubblico || r.route.zone.some(z => i >= z.a && i <= z.b)); folla(dentro ? 0.03 + 0.11 * Math.min(1, r.watts / (r.athlete.ftp * 1.2)) + 0.22 * (r.boato || 0) : 0); }
+  if (r.route.zone.length || r.gp) { const i = r.p.i, corsa = r.state === 'corsa' && settings.get('corsa').voce !== false, dentro = corsa && (r.pubblico || r.route.zone.some(z => i >= z.a && i <= z.b)), strada = corsa && r.gente ? Math.min(0.13, r.gente.vicini * 0.0021) * (0.7 + 0.3 * Math.min(1, r.watts / r.athlete.ftp)) : 0; folla(dentro ? 0.03 + 0.11 * Math.min(1, r.watts / (r.athlete.ftp * 1.2)) + 0.22 * (r.boato || 0) : strada); if (!dentro) applausi(strada); }
   if (r !== R || !R) return; const a = r.athlete, z = zoneOf(r.hr, a.hrMax), p = r.p, g = r.goal();
   put('#hFc b', r.hr ? num(r.hr) : r.demoHr && r.kind === 'manuale' ? num(r.demoHr) : '–'); const zz = r.hr ? z : r.kind === 'manuale' && r.demoHr ? zoneOf(r.demoHr, a.hrMax) : -1; if (last.z !== zz) { last.z = zz; const e = $('#hZona'); e.textContent = zz < 0 ? '' : 'Z' + (zz + 1); e.style.setProperty('--c', zz < 0 ? 'var(--cordolo)' : `var(--z${zz + 1})`); }
   put('#hW b', r.kind ? num(r.watts) : '–'); put('#hWn', { misurata: `${num(r.watts / a.kg, 1)} W/kg`, 'dalla FC': 'stimati, da FC', 'dalla velocità': 'stimati, da ruota', manuale: 'a mano' }[r.kind] || 'nessun sensore'); put('#hCad b', r.cadReal !== null ? num(r.cadReal) : r.kind === 'manuale' ? num(r.cad) : '–'); // senza sensore non si mostra una cadenza inventata
@@ -74,6 +74,17 @@ export function folla(v) {
       const s = audio.createBufferSource(), f = audio.createBiquadFilter(); coro = audio.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 640; f.Q.value = 0.55; coro.gain.value = 0; s.connect(f).connect(coro).connect(audio.destination); s.start();
     }
     if (audio.state === 'suspended') audio.resume(); coro.gain.setTargetAtTime(v, audio.currentTime, v > 0 ? 0.9 : 0.15);
+  } catch { /* senza audio si pedala lo stesso */ }
+}
+// Lungo la strada: battiti di mani sparsi nel prossimo quarto di secondo e, ogni tanto, un campanaccio.
+let mano = null;
+function applausi(v) {
+  if (v < 0.012) return;
+  try {
+    audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume(); const t = audio.currentTime, caso = Math.random, lato = () => { const p = audio.createStereoPanner(); p.pan.value = caso() * 1.6 - 0.8; p.connect(audio.destination); return p; };
+    if (!mano) { const n = Math.round(audio.sampleRate * 0.045), d = (mano = audio.createBuffer(1, n, audio.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = (caso() * 2 - 1) * Math.exp(-7 * i / n); }
+    for (let i = Math.min(9, Math.round(v * 80)); i > 0; i--) { const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); s.buffer = mano; f.type = 'bandpass'; f.frequency.value = 900 + 1500 * caso(); f.Q.value = 1.1; g.gain.value = v * (0.5 + caso()); s.connect(f).connect(g).connect(lato()); s.start(t + caso() * 0.25); }
+    if (caso() < v * 1.8) for (const [hz, k] of [[587, 1], [845, 0.8]]) { const o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain(), q = t + 0.02; o.type = 'square'; o.frequency.value = hz * (0.97 + 0.06 * caso()); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1; g.gain.setValueAtTime(v * 0.5 * k, q); g.gain.exponentialRampToValueAtTime(0.0008, q + 0.34); o.connect(f).connect(g).connect(lato()); o.start(q); o.stop(q + 0.36); }
   } catch { /* senza audio si pedala lo stesso */ }
 }
 // Motori delle monoposto: due voci per le due vetture più vicine, con marce, distanza, lato e effetto Doppler. Se nessuno la richiama, il suono sfuma da solo.

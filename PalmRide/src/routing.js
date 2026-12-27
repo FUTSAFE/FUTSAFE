@@ -1,5 +1,6 @@
 // Percorsi su strade OpenStreetMap: calcolo (BRouter, riserva OSRM), ricerca luoghi, file GPX.
 import { giro } from './stadi.js';
+import { viaggio } from './torino.js';
 import { haversine } from './geo.js';
 
 const BROUTER = 'https://brouter.de/brouter'; // processUnusedTags: senza, la risposta non dice dove sono ponti e gallerie
@@ -49,7 +50,7 @@ export async function planRoute(waypoints, { profile = 'fastbike', loop = false,
   throw new Error(noRoad(first) ? 'Nessuna strada ciclabile vicino a uno dei punti. Spostalo più vicino a una strada.' : 'Il servizio che calcola il percorso è sovraccarico. Riprova tra un minuto.');
 }
 
-// Unisce più tratti in una traccia sola: strade calcolate, linee dritte e giri dentro gli stadi.
+// Unisce più tratti in una traccia sola: strade calcolate o già pronte, linee dritte e giri dentro gli stadi.
 export function unisci(tratti) {
   const points = [], ways = []; let d = 0;
   for (const t of tratti) {
@@ -61,7 +62,7 @@ export function unisci(tratti) {
   return { points, ways, eleFrom: ele ? 'router' : null };
 }
 export async function planTour(tappe) {
-  const out = []; for (const t of tappe) out.push(t.stadio ? { points: giro(t.stadio, t), cls: 'stadio' } : t.linea ? { points: t.linea, cls: 'service' } : await planRoute(t.pts, { profile: 'trekking' }));
+  const out = []; for (const t of tappe) out.push(t.stadio ? { points: giro(t.stadio, t), cls: 'stadio' } : t.linea ? { points: t.linea, cls: 'service' } : t.torino !== undefined ? viaggio(t.torino) : await planRoute(t.pts, { profile: 'trekking' }));
   return unisci(out);
 }
 

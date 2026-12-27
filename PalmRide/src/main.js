@@ -43,7 +43,7 @@ function prepara() {
   clearTimeout(attesa); world?.smetti(); if (ride || document.hidden || parco() || rete?.type === 'cellular') return;
   attesa = setTimeout(async () => {
     const c = percorso.current(); if (!c?.dem || ride || page !== 'percorso') return;
-    try { const respiro = () => new Promise(r => setTimeout(r, 40)), { provini, disegniTifo } = await mondo(); await respiro(); const w = await terra(); await respiro(); if (ride) return; if (await w.anticipa(c.route, settings.get('corsa').luce, provini, () => !ride && page === 'percorso' && !document.hidden)) { if (settings.get('corsa').tifo !== false && !ride) disegniTifo(w, settings.get('atleta').nome); if (scorta) return; scorta = true; setTimeout(() => { if (calmo()) percorso.scorta(calmo); else scorta = false; }, 15000); } } catch (e) { console.warn(e); } // senza anticipo si carica tutto a «Pedala»
+    try { const respiro = () => new Promise(r => setTimeout(r, 40)), { provini, preparaTifo } = await mondo(); await respiro(); const w = await terra(); await respiro(); if (ride) return; if (await w.anticipa(c.route, settings.get('corsa').luce, provini, () => !ride && page === 'percorso' && !document.hidden)) { if (settings.get('corsa').tifo !== false && !ride) preparaTifo(w, c.route, settings.get('atleta').nome); if (scorta) return; scorta = true; setTimeout(() => { if (calmo()) percorso.scorta(calmo); else scorta = false; }, 15000); } } catch (e) { console.warn(e); } // senza anticipo si carica tutto a «Pedala»
   }, 900);
 }
 function dialog(html, wire) { const d = $('#dlg'); d.innerHTML = html; wire?.(d); d.showModal(); return d; }

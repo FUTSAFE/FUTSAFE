@@ -1,4 +1,4 @@
-// Percorsi pronti: punti di passaggio [lon, lat]. La strada la calcola BRouter sulle mappe OpenStreetMap.
+// Percorsi pronti: punti di passaggio [lon, lat]. La strada la calcola BRouter sulle mappe OpenStreetMap; stadi, circuiti e giro dei tre stadi hanno la loro.
 // Dove il calcolo sceglierebbe sentieri o scorciatoie, i punti in più stanno sui tornanti della strada vera e il profilo 'car-eco' resta sull'asfalto.
 export const PRESETS = [
   { gruppo: 'Torino' },
@@ -7,9 +7,8 @@ export const PRESETS = [
   { key: 'po-sud', name: 'Ciclabile del Po, sud', da: 'da Piazza Vittorio a Moncalieri', km: 8, pts: [[7.6962, 45.0641], [7.6770, 45.0015]], profile: 'trekking' },
   { key: 'po-nord', name: 'Ciclabile del Po, nord', da: 'da Piazza Vittorio a San Mauro', km: 9, pts: [[7.6962, 45.0641], [7.7680, 45.1015]], profile: 'trekking' },
   { gruppo: 'Stadi di Torino' },
-  { key: 'tre-stadi', name: 'Giro dei tre stadi', da: 'Filadelfia, Olimpico, Allianz', km: 13, tappe: [
-    { stadio: 'filadelfia', a: 'S', giri: 1.25 }, { pts: [[7.658263, 45.037359], [7.650051, 45.040353]] }, { stadio: 'olimpico', da: 'S', a: 'W', giri: 1.75 },
-    { pts: [[7.648093, 45.041810], [7.637789, 45.108809]] }, { linea: [[7.639164, 45.109078], [7.639304, 45.109105]] }, { stadio: 'allianz', da: 'W', giri: 1.5 }] },
+  { key: 'tre-stadi', name: 'Giro dei tre stadi', da: 'Filadelfia, Olimpico, Allianz', km: 13.5, tappe: [
+    { stadio: 'filadelfia', a: 'S', giri: 1.25 }, { torino: 0, v: 1 }, { stadio: 'olimpico', da: 'S', a: 'W', giri: 1.75 }, { torino: 1, v: 1 }, { stadio: 'allianz', da: 'W', giri: 1.5 }] }, // le strade sono in torino.js; v cambia quando cambiano
   { key: 'olimpico', name: 'Stadio Olimpico', da: 'giro di pista, Grande Torino', km: 0.4, stadio: 'olimpico' },
   { key: 'allianz', name: 'Allianz Stadium', da: 'giro di campo', km: 0.4, stadio: 'allianz' },
   { key: 'filadelfia', name: 'Stadio Filadelfia', da: 'giro di campo', km: 0.4, stadio: 'filadelfia' },

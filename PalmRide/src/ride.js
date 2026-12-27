@@ -5,6 +5,7 @@ import { Bike, HrPower, airDensity, cdaFor, cornerLimit, draftAt, TRAINERS } fro
 import { at, findClimbs } from './route.js';
 import { arch, campioni, dispose, kmSign, tag, tempo } from './props.js';
 import { Tifo } from './tifo.js';
+import { Pubblico } from './pubblico.js';
 import { arene } from './arena.js';
 import { Gp } from './gp.js';
 import { Coriandoli, Fumo } from './festa.js';
@@ -22,7 +23,7 @@ const SKIN = ['#f1c8a4', '#d9a07a', '#b97c55', '#8a5638', '#5d3a28'];
 export function provini(world, route) {
   const g = new THREE.Group(), look = { pelle: '#d9a07a', capelli: '#3a2a1e', maglia: '#ffffff', maglia2: '#111111', motivo: 2, pantaloni: '#15171a', casco: '#f2f2f0', scarpe: '#f4f4f2', calze: '#ffffff', telaio: '#0b57a4', cerchi: '#26282c', numero: '1' };
   const q = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], r = new Rete(), o = { x: 0, y: 0, z: 0 }; r.quad(...q, 0, 1, 0, 1); g.add(new Rider(world.shared, look).group, ...campioni(world.light), new Coriandoli(world).mesh);
-  if (route.zone.length || route.circuito) g.add(new Gente(world, 1, TUTE, o).gruppo); if (route.zone.length) g.add(new Fumo(world, o, [[0, 0, 0]], '#ffffff').mesh); if (route.circuito) g.add(new Monoposto(world, route, 1).gruppo, r.mesh(filo(world.light))); return g;
+  if (route.zone.length || route.circuito) g.add(new Gente(world, 1, TUTE, o).gruppo); if (route.E) g.add(new Pubblico(world, '', true).gruppo); if (route.zone.length) g.add(new Fumo(world, o, [[0, 0, 0]], '#ffffff').mesh); if (route.circuito) g.add(new Monoposto(world, route, 1).gruppo, r.mesh(filo(world.light))); return g;
 }
 
 // Circuiti e giri di campo: contano i giri e il loro tempo.
@@ -146,9 +147,9 @@ export class Ride {
     c.position.copy(this.camPos); c.lookAt(this.camLook); const want = fov + Math.min(9, this.bike.v * 0.45) + (c.aspect < 1 ? 14 : 0); if (Math.abs(c.fov - want) > 0.05) { c.fov += (want - c.fov) * Math.min(1, dt * 2 + (snap ? 1 : 0)); c.updateProjectionMatrix(); }
     if (this.me) this.me.firstPerson = this.cam === 2 && Math.abs(this.orbit.a) <= 0.02 && this.orbit.h <= 0.05 && !turning;
   }
-  tifa(si) { this.tifo?.dispose(); this.tifo = si ? new Tifo(this.world, this.route, this.athlete.nome) : null; if (si && this.p) this.tifo.aggiorna(this.p.s, this.p.dir); }
+  tifa(si) { this.tifo?.dispose(); this.gente?.dispose(); this.tifo = si ? new Tifo(this.world, this.route, this.athlete.nome) : null; this.gente = si && this.route.E ? new Pubblico(this.world, this.athlete.nome) : null; if (si && this.p) { this.tifo.aggiorna(this.p.s, this.p.dir); this.gente?.aggiorna(this.p); } }
   scenery() { // cartelloni, scritte e cartelli dei chilometri: si creano quando servono
-    this.tifo?.aggiorna(this.p.s, this.p.dir); const L = this.route.length, sc = this.world.scene, s = this.p.s, now = Math.floor(this.S / 40) * this.p.dir; if (now === this.sceneAt) return; this.sceneAt = now;
+    this.tifo?.aggiorna(this.p.s, this.p.dir); this.gente?.aggiorna(this.p, Math.abs(this.orbit.a) > 0.6 || this.cam === 4 ? 70 : 14); const L = this.route.length, sc = this.world.scene, s = this.p.s, now = Math.floor(this.S / 40) * this.p.dir; if (now === this.sceneAt) return; this.sceneAt = now;
     for (let k = 1; k * 1000 < L - 80; k++) { const d = Math.abs(k * 1000 - s), has = this.signs.get(k); if (d < 330 && !has) { const h0 = at(this.route, k * 1000).y, e = Math.max(0, Math.min(L, k * 1000 + this.p.dir * 1000)), g = (at(this.route, e).y - h0) / Math.max(1, Math.abs(e - k * 1000)), m = kmSign(this.world.light, this.route, k * 1000, this.p.dir > 0 ? k : Math.round(L / 1000 - k), g, this.p.dir); m.dir = this.p.dir; sc.add(m); this.signs.set(k, m); } else if (has && (d > 420 || has.dir !== this.p.dir)) { sc.remove(has); dispose(has); this.signs.delete(k); } }
   }
   street() { const i = this.p.i, k = Math.max(1, Math.round(4 / this.route.ds)); for (const n of this.names) { if (n.from > i + 4 * k) break; if (i >= n.from - 6 * k && i <= n.to + 10 * k) this.lastStreet = n; } const n = this.lastStreet; return n && i <= n.to + 40 * k && i >= n.from - 40 * k ? n : null; }
@@ -158,5 +159,5 @@ export class Ride {
   finish() { // chiude la registrazione
     const n = this.rec.n, m = this.rec.meta; m.power = n && this.measured > n * 0.9 ? 'misurata' : this.rec.c.w.some(Number.isFinite) ? 'stimata' : null; m.how = this.kind; m.vera = (this.vere || 0) > n / 2; m.laps = this.S / this.route.length; return this.rec.pack();
   }
-  dispose() { this.dead = true; this.sensors.libera(); const sc = this.world.scene; for (const r of [this.me, ...(this.others || []).map(o => o.r)]) if (r) { sc.remove(r.group); r.dispose(); } for (const m of [...(this.props || []), ...this.signs.values()]) if (m) { sc.remove(m); dispose(m); } this.tifo?.dispose(); this.festa?.dispose(); for (const a of this.arene || []) a.dispose(); this.world.clear(); }
+  dispose() { this.dead = true; this.sensors.libera(); const sc = this.world.scene; for (const r of [this.me, ...(this.others || []).map(o => o.r)]) if (r) { sc.remove(r.group); r.dispose(); } for (const m of [...(this.props || []), ...this.signs.values()]) if (m) { sc.remove(m); dispose(m); } this.tifo?.dispose(); this.gente?.dispose(); this.festa?.dispose(); for (const a of this.arene || []) a.dispose(); this.world.clear(); }
 }

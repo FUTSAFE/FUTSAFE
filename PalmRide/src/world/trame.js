@@ -58,7 +58,7 @@ function sedili(g, tinte) { // otto file di sedici seggiolini, ognuna sul suo gr
   const r = dado(5), forma = (c, q, ...p) => { g.fillStyle = c; g.beginPath(); g.roundRect(...p, q); g.fill(); }; g.fillStyle = '#a9abad'; g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 8; y++) { const b = y * 16; g.fillStyle = '#c2c3c4'; g.fillRect(0, b, 128, 3.4); g.fillStyle = 'rgba(28,30,34,.55)'; g.fillRect(0, b + 13, 128, 3); for (let x = 0; x < 16; x++) { const c = tinte[Math.floor(r() * tinte.length)], a = x * 8; forma('rgba(20,22,26,.35)', 1.2, a + 0.6, b + 4.4, 7, 9.6); forma(c, 1.4, a + 0.9, b + 3, 6.2, 7.6); g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(a + 1.6, b + 3.3, 4.8, 0.9); forma(scuro(c, 0.80), 1, a + 0.7, b + 9.8, 6.6, 3.4); } }
 }
-export const STRATI = 21;
+export const STRATI = 23, TELI = 22; // i teli delle transenne occupano gli ultimi due strati
 export function facciate() {
   const S = 128, L = STRATI, Q = 2, D = S * Q, all = new Uint8Array(D * D * 4 * L), c = new OffscreenCanvas(D, D), g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); // disegno a 128, pixel doppi
   const glass = [];
@@ -140,6 +140,9 @@ export function facciate() {
       const r = dado(23); g.fillStyle = '#8d958a'; g.fillRect(0, 0, S, S);
       for (let i = 0; i < 1050; i++) { const x = r() * S, y = r() * S, a = r() * Math.PI, l = 2.6 + 2.6 * r(), q = Math.min(1, i / 700), v = 0.62 + 0.30 * q * r() + 0.10 * q, c = [Math.min(255, 262 * v), Math.min(255, 266 * v), 226 * v].map(Math.round); g.fillStyle = `rgb(${c})`; for (const ox of x < 6 ? [0, S] : x > S - 6 ? [0, -S] : [0]) for (const oy of y < 6 ? [0, S] : y > S - 6 ? [0, -S] : [0]) { g.beginPath(); g.ellipse(x + ox, y + oy, l, l * 0.52, a, 0, 7); g.fill(); } }
     },
+    ...[[['TORINO', '#0b57a4', '#ffffff'], ['DAI DAI DAI', '#f7c600', '#1b1d1f'], ['VAI COSÌ!', '#c8202a', '#ffffff'], ['FORZA!', '#138a56', '#ffffff']], [['FORZA!', '#7f1a2b', '#f3ead8'], ['TORINO', '#f3ead8', '#7f1a2b'], ['FORZA!', '#17181b', '#f4f5f6'], ['VAI VAI!', '#f4f5f6', '#17181b']]].map(R => () => R.forEach(([t, fondo, col], i) => { // 22 e 23: teli delle transenne, quattro per strato
+      const y = i * 32; g.fillStyle = fondo; g.fillRect(0, y, S, 32); g.fillStyle = col; g.fillRect(0, y + 29, S, 1.6); g.font = '700 27px "Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = Math.min(1.75, 116 / g.measureText(t).width); g.save(); g.translate(S / 2, y + 15.5); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+    })),
   ];
   draw.forEach((f, l) => {
     f(); const d = g.getImageData(0, 0, D, D).data;

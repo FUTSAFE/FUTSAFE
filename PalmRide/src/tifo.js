@@ -5,6 +5,7 @@ import { F_STADIO } from './stadi.js';
 import { at, F_TUNNEL, ROAD } from './route.js';
 import { canvasTex, F, face, Kit } from './props.js';
 import { disegnaAnnunci, uvAnnuncio } from './pubblicita.js';
+import { ARCHI } from './torino.js';
 
 const caso = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 export const nomeTifo = n => { const s = (n || '').trim().toUpperCase().replace(/\s+/g, ' '); return s.length > 12 ? s.split(' ')[0].slice(0, 14) : s; };
@@ -17,7 +18,11 @@ export function semina(r) {
   for (let s = 45, k = 0; s < L - 60; k++) { const q = i(s); if (!(r.F[q] & F_TUNNEL) && r.T[q] !== ROAD.sterrato) scritte.push({ s, v: k }); s += r.F[q] & F_STADIO ? 130 : (sale(s) ? 190 : 330) + caso(k) * 90; }
   for (let s = 115, k = 0; s < L - 70; k++) { // lontano da lampioni, paletti di margine e cartelli dei chilometri
     let q = Math.round(i(s) / k4); q += ((4 - q) % 8 + 8) % 8; if (q % 24 === 12) q += 8; q *= k4; const d = q * r.ds, m = d % 1000;
-    if (q < r.n - 8 * k4 && m > 26 && m < 974 && !(r.F[q] & (F_TUNNEL | F_STADIO))) cart.push({ i: q, s: d, v: cart.length, lato: caso(k + 50) < 0.68 ? 1 : -1 }); s = d + (sale(d) ? 210 : 340) + caso(k + 9) * 110;
+    if (q < r.n - 8 * k4 && m > 26 && m < 974 && !(r.F[q] & (F_TUNNEL | F_STADIO))) cart.push({ i: q, s: d, v: cart.length, lato: caso(k + 50) < 0.68 ? 1 : -1 }); s = d + (r.E ? 150 : sale(d) ? 210 : 340) + caso(k + 9) * (r.E ? 60 : 110);
+  }
+  if (r.E) { // giro dei tre stadi: cartelloni più fitti, un annuncio ogni quattro, e gli archi di tela dei quartieri
+    const liberi = cart.filter((c, j) => j % 4 !== 2), ann = cart.filter((c, j) => j % 4 === 2).map((c, j) => ({ ...c, v: 1000 + j, pub: j % 4 })), archi = []; ARCHI.forEach(([lon, lat], a) => { let b = 1e9, q = -1; const x = r.frame.x(lon), z = r.frame.z(lat); for (let i = 4; i < r.n - 4; i++) if (r.E[i]) { const d = Math.hypot(r.X[i] - x, r.Z[i] - z); if (d < b) { b = d; q = i; } } if (q >= 0 && b < 60) archi.push({ i: q, s: q * r.ds, v: 2000 + a, arco: a, lato: 1 }); });
+    const lontani = c => archi.every(a => Math.abs(a.s - c.s) > 34); return { cart: [...liberi.filter(lontani).map((c, j) => ({ ...c, v: j })), ...ann.filter(lontani), ...archi], scritte };
   }
   // Un cartellone pubblicitario a metà strada tra due di tifo.
   const libero = q => { const m = (q * r.ds) % 1000; return q > 0 && q < r.n - 8 * k4 && m > 26 && m < 974 && !(r.F[q] & (F_TUNNEL | F_STADIO)); }, tifo = cart.slice(); let n = 0;
@@ -28,13 +33,13 @@ export function semina(r) {
 // ---- Disegni ----
 const BLU = '#0b57a4', GIALLO = '#f7c600', ROSSO = '#c8102e', NERO = '#1b1d1f', TELA = '#f3efe4';
 // Scrive un testo dentro una larghezza, a corpo pieno.
-function riga(g, t, x, y, w, corpo, col, max = 1.25) { g.font = F(700, corpo); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = Math.min(max, w / g.measureText(t).width); g.save(); g.translate(x, y); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); }
+export function riga(g, t, x, y, w, corpo, col, max = 1.25) { g.font = F(700, corpo); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = Math.min(max, w / g.measureText(t).width); g.save(); g.translate(x, y); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); }
 // Lettere dipinte a mano: ognuna un po' storta, più o meno carica di vernice.
-function pennello(g, t, x, y, w, corpo, col, seme = 1) {
+export function pennello(g, t, x, y, w, corpo, col, seme = 1) {
   g.font = F(700, corpo); g.textAlign = 'left'; g.textBaseline = 'middle'; const l = [...t], m = l.map(c => g.measureText(c).width), tot = m.reduce((a, b) => a + b, 0), k = Math.min(1.35, w / tot); let q = -tot / 2;
   g.save(); g.translate(x, y); g.scale(k, 1); g.fillStyle = g.strokeStyle = col; g.lineJoin = 'round'; l.forEach((c, i) => { const a = caso(i * 3 + seme * 17), b = caso(i * 5 + seme * 31); g.save(); g.translate(q + m[i] / 2, (a - 0.5) * corpo * 0.07); g.rotate((b - 0.5) * 0.10); g.lineWidth = corpo * (0.02 + 0.035 * a); g.globalAlpha = 0.9 + 0.1 * b; g.fillText(c, -m[i] / 2, 0); g.strokeText(c, -m[i] / 2, 0); g.restore(); q += m[i]; }); g.restore();
 }
-const cuore = (g, x, y, r) => { g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.7, y - r * 0.15, x - r * 0.9, y - r * 1.25, x, y - r * 0.35); g.bezierCurveTo(x + r * 0.9, y - r * 1.25, x + r * 1.7, y - r * 0.15, x, y + r); g.fill(); };
+export const cuore = (g, x, y, r) => { g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.7, y - r * 0.15, x - r * 0.9, y - r * 1.25, x, y - r * 0.35); g.bezierCurveTo(x + r * 0.9, y - r * 1.25, x + r * 1.7, y - r * 0.15, x, y + r); g.fill(); };
 const pieghe = (g, x, y, w, h) => { for (let i = 0; i < 9; i++) { const a = x + w * (i + 0.5) / 9, l = g.createLinearGradient(a - w / 18, 0, a + w / 18, 0); l.addColorStop(0, 'rgba(60,54,44,0)'); l.addColorStop(0.5, `rgba(60,54,44,${0.06 + 0.07 * caso(i)})`); l.addColorStop(1, 'rgba(60,54,44,0)'); g.fillStyle = l; g.fillRect(a - w / 18, y, w / 9, h); } };
 
 const A = 1024, Z = { // zone dell'immagine, in pixel: x, y, larghezza, altezza
@@ -111,10 +116,15 @@ let pronti = null;
 export function disegniTifo(world, nome) {
   const N = nomeTifo(nome); if (pronti?.N === N) return pronti; pronti?.tc.dispose(); pronti?.tv.dispose(); pronti = { N, tc: disegni(N), tv: vernice(N), tp: pronti?.tp || canvasTex(A, A, disegnaAnnunci, 8) }; for (const t of [pronti.tc, pronti.tv, pronti.tp]) world.renderer.initTexture(t); return pronti; // subito sulla scheda grafica: nessuno scatto al primo cartellone
 }
+// Gli archi dei quartieri: otto scritte, una per riga, in un'immagine preparata solo per il giro dei tre stadi.
+let archi = null; const ARCO = [['#7f1a2b', '#f3ead8'], ['#0b57a4', '#ffffff'], ['#c8202a', '#ffffff'], ['#138a56', '#ffffff'], ['#f7c600', '#1b1d1f'], ['#0b57a4', '#ffd21a'], ['#ffffff', '#c8202a'], ['#17181b', '#f4f5f6']];
+export function telaArchi(world, N) {
+  if (archi?.N === N) return archi.t; archi?.t.dispose(); archi = { N, t: canvasTex(A, A, g => ARCHI.forEach(([, , con, senza], i) => { const y = i * 128, [fondo, col] = ARCO[i]; g.fillStyle = fondo; g.fillRect(0, y, A, 128); g.fillStyle = col; g.fillRect(0, y + 7, A, 4); g.fillRect(0, y + 117, A, 4); riga(g, N ? con.replace('{N}', N) : senza, A / 2, y + 67, A - 60, 96, col, 1.5); }), 4) }; world.renderer.initTexture(archi.t); return archi.t;
+}
 export class Tifo {
   constructor(world, route, nome) {
     this.w = world; this.route = route; this.piano = world.piano; this.vivi = new Map(); this.qui = null;
-    const { N, tc, tv, tp } = disegniTifo(world, nome); this.N = N; const k = () => { const q = new Kit(); q.quad([0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 1, 0], T1, 1); return q; }, a = k().mesh(world.light, tc, { lit: 0.74 }), b = k().mesh(world.light, tv, { alpha: true, decal: true, side: THREE.DoubleSide }); this.mc = a.material; this.mv = b.material; const c = k().mesh(world.light, tp, { lit: 0.72 }); this.mp = c.material; for (const m of [a, b, c]) m.geometry.dispose(); this.mv.uniforms.uA.value = 1;
+    const { N, tc, tv, tp } = disegniTifo(world, nome); this.N = N; const k = () => { const q = new Kit(); q.quad([0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 1, 0], T1, 1); return q; }, a = k().mesh(world.light, tc, { lit: 0.74 }), b = k().mesh(world.light, tv, { alpha: true, decal: true, side: THREE.DoubleSide }); this.mc = a.material; this.mv = b.material; const c = k().mesh(world.light, tp, { lit: 0.72 }); this.mp = c.material; if (route.E) { const d = k().mesh(world.light, telaArchi(world, N), { lit: 0.72 }); this.ma = d.material; d.geometry.dispose(); } for (const m of [a, b, c]) m.geometry.dispose(); this.mv.uniforms.uA.value = 1;
   }
   // Tiene in scena ciò che sta vicino al ciclista. dir: verso di marcia, che si inverte in fondo ai percorsi non chiusi.
   aggiorna(s, dir) {
@@ -131,12 +141,13 @@ export class Tifo {
     const c = V[0], col = VERNICE[v % VERNICE.length]; for (let i = 0; i < n; i++) { const j = f[i >> 2], x = (j % 4) / 4, y = 1 - (Math.floor(j / 4) + 1) / 4, b = (i % 4) / 4, z = [x, y + b / 4, x + 0.25, y + (b + 0.25) / 4], q = [V[i * 2], V[i * 2 + 1], V[i * 2 + 3], V[i * 2 + 2]].map(a => [a[0] - c[0], a[1] - c[1], a[2] - c[2]]); k.quad(...q, [0, 1, 0], j === 9 ? [0.86, 0.16, 0.24] : j === 0 || f.length < 3 ? col : VERNICE[0], 1, z); }
     const m = k.mesh(this.w.light, null, { mat: this.mv, decal: true }); m.position.set(...c); return m;
   }
-  cartello({ i, s, v, pub }, [lato, forma, y], dir) {
+  cartello({ i, s, v, pub, arco }, [lato, forma, y], dir) {
     const p = at(this.route, s), k = new Kit(), d = dir * lato, w = (p.width || 6) / 2; if (dir < 0) { p.tx = -p.tx; p.tz = -p.tz; } // chi torna indietro vede i cartelloni dall'altra parte, sempre rivolti a lui
     if (pub !== undefined) { const m = face((forma === 1 ? barriera(k, pub) : forma === 3 ? grande(k, d, pub) : forma === 4 ? manifesto(k, d, pub) : medio(k, d, pub), k.mesh(this.w.light, null, { mat: this.mp })), p, d * (w + (forma === 1 ? 0.55 : forma === 3 ? 1.5 : 0.75)), y - p.y); m.rotation.y -= d * (forma === 1 ? Math.PI / 2 : 0.2); return m; }
+    if (arco !== undefined) { const x = w + 0.75, G = [0.86, 0.87, 0.88], b = 1 - arco / 8, z = [0.002, b - 0.123, 0.998, b - 0.002]; for (const e of [-1, 1]) { k.box(e * x - 0.11, -0.8, -0.11, e * x + 0.11, 6.75, 0.11, G); k.box(e * x - 0.55, -0.1, -0.4, e * x + 0.55, 0.32, 0.4, [0.30, 0.32, 0.35]); } telo(k, -x + 0.11, 5.05, x - 0.11, 6.6, 0.08, z, 0.25, 16); return face(k.mesh(this.w.light, null, { mat: this.ma }), p, 0, 0); }
     if (forma === 2) { const x = w + 0.95; for (const e of [-1, 1]) k.box(e * x - 0.05, -0.8, -0.05, e * x + 0.05, 5.95, 0.05, PALO); telo(k, -x + 0.05, 4.75, x - 0.05, 5.85, 0.06, uv('arco'), 0.35, 14); return face(k.mesh(this.w.light, null, { mat: this.mc }), p, 0, 0); }
     if (forma === 1) { transenne(k, d, v); const m = face(k.mesh(this.w.light, null, { mat: this.mc }), p, d * (w + 0.55), y - p.y); m.rotation.y -= d * Math.PI / 2; return m; }
     FORME[GIRO[v % GIRO.length]](k, d, v); const m = face(k.mesh(this.w.light, null, { mat: this.mc }), p, d * (w + 0.75), y - p.y); m.rotation.y -= d * 0.2; return m;
   }
-  dispose() { for (const [k, m] of [...this.vivi]) this.togli(k, m); this.mc.dispose(); this.mv.dispose(); this.mp.dispose(); }
+  dispose() { for (const [k, m] of [...this.vivi]) this.togli(k, m); this.mc.dispose(); this.mv.dispose(); this.mp.dispose(); this.ma?.dispose(); }
 }

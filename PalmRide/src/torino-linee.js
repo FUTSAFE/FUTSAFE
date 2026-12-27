@@ -1,0 +1,28 @@
+// Scritto da tools/tre-stadi.mjs: le strade di Torino del giro dei tre stadi, polilinee codificate a sei decimali.
+// © OpenStreetMap contributors, licenza ODbL.
+export const LINEE = {
+  filadelfia: "}{z{tAihlrMx@tAk@zEqB`IyN`l@kMxg@iDfNsSty@qKtb@mBzH",
+  gorizia: "eg}{tAigerM}BjEcBrB{AdBuCvCyDnB{IxDqDdBoEpEkAnCoBlEs@rBeHvSiCpHwAdElC`FtSjMtAf@",
+  filadelfia2: "on~{tAqxarM}A|Fe@pBwLlf@iHvY{VzcA_DbMaDfEwGx@qG?",
+  agnelli: "}bc|tAohzqMOvViDzEwG{@wGcEcpAqx@kFgD_FyCwCgBmAs@",
+  sebastopoli: "}`g|tAkz{qMuApFuAlFaBvGm@fC}@lDoQbt@aA|DsN~k@mPxq@yPjs@oApFqAlF_Mlg@u@xC",
+  sebastopoli2: "}hj|tAmmrqMuBvIwA~FwAnHmDdPmEhSmArFmQzs@{AlG{Rny@iJ``@wEtRaCvJiBhHeVndAwTz~@sI~]ySzz@}Td~@aOrl@}EjR{E~ReBrH",
+  siracusa: "mfq|tAkd~pMgHSqWa@yl@_B{`@aAaOYovAeDoSg@meAeCkSe@_e@eAoYs@iKY",
+  ferrovia: "s{}|tAk|~pMwWq@",
+  trapani: "kt~|tA}}~pM{LQ{]i@_JQqx@eBiO]_Rg@_mBkE}Mc@wMiAkw@{G{VwBeD_@iDiAgdCuy@}JgDaToH_GiBa|Bav@}bA_]st@uVoP_G_GaCoCkBec@cZiQuLcD_C__Ce|AwNmJ",
+  rivoli: "u}~}tA{}jqMsKgJiDoKwDwGgk@i`@oEuCsI}FwmAyx@kBmAqJ}G",
+  rotonda: "mpd~tAoqoqMkAy@gAcEy@eB}@}AiC{AiBQeBCwBF",
+  rivoli2: "kge~tA{bpqMgE{@sDsCuDcCslBsoAeKgEoK{@gJoB",
+  lecce: "ojj~tAwisqMipAmz@mN}Is~@{i@sHoE}G_EqrBolAqKkGoGsDw`@gUix@ue@yIiG{HkFmkBwgAkYwPoIeF",
+  potenza: "cg|~tAiq_rMgL{GcIgFgEeCsaB_aA{hAmp@",
+  dora: "gqb_uAaycrMaWaO",
+  potenza2: "iic_uAcidrMkWqO}NwIgLwGcvAey@q|@ah@iGwD{o@m_@gGoDyy@{f@}CaBuZsPmDsBmG}DgKyGgHwEokAkr@yG_EasAow@eMqHiFiDcz@gf@meBycA",
+  largo: "gtz_uAs~srMsH_HiLeJgCoBiFkDoEuBae@mTiH_E}DmCwE}CoCgBoC{@iD}@iEk@uD[wBGyDJiFn@oF~CuBpFW~IQdK",
+  grosseto: "_q_`uAchurMO`Ja@zGs@tSy@p^o@~YuEjvB_Bxn@",
+  grosseto2: "ea``uAw}lrMcD||Ai@r[eCnrAcArf@aAv^",
+  rampa: "_p``uAihdrM_BxLaGjqA_Chu@QlHu@hZ",
+  sosta: "iaa`uAam~qMaAr_@mApc@YvNy@n]i@jTWfJe@zQMxKu@pXqAr|@q@h]m@vV{@|d@w@~\\QpFoB`q@",
+  grosseto3: "a{a`uAonpqMuAbn@kE`}BYdOgExiBk@dWQpH",
+  scirea: "cmb`uAqdfqMgAhFuCz@qBmA{BgAiBg@eB[uBMeBv@eBxAsBlCsCjEwQpXwKjPgTx\\gEbHwBg@",
+  accesso: "ase`uAsbcqMyAgEyHeYuJov@eKox@sFuR",
+};

@@ -7,6 +7,7 @@ import { buildChunk, indexTile, WANTED } from './chunk.js';
 import { buildFar } from './far.js';
 import { facciate, folla, grana, rumore, STRATI } from './trame.js';
 import { corpo } from './corpo.js';
+import { prepara } from './viale.js';
 
 const SRC = {
   tilejson: 'https://tiles.openfreemap.org/planet',
@@ -85,6 +86,7 @@ function setWorld(m) {
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
   W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight, grana: GRANA ||= grana(rumore()), tifo: new Map((m.tifo || []).map(t => [t.i, t])) };
   W.stadi = Object.keys(STADI).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
+  if (R.E?.some(v => v)) prepara(R, W.frame); else R.E = null; // i corsi di Torino
   dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame);
 }
 
@@ -119,6 +121,7 @@ const jobs = {
     r.ms = performance.now() - t0; r.bare = !tile;
     const tf = [r.ground.P.buffer, r.ground.N.buffer, r.ground.C.buffer, r.ground.I.buffer, r.bitmap];
     for (const o of [r.objects, r.folla]) if (o) tf.push(o.P.buffer, o.N.buffer, o.C.buffer, o.U.buffer, o.I.buffer);
+    if (r.persone) tf.push(r.persone.buffer);
     if (r.road) tf.push(r.road.P.buffer, r.road.N.buffer, r.road.A.buffer, r.road.I.buffer);
     r.transfer = tf; return r;
   },
