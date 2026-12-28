@@ -26,7 +26,7 @@ var CFG = {
   ACWR_BASSO: 0.8, ACWR_ALTO: 1.3, ACWR_SOGLIA: 1.5,
   RPE_MAX: 11                // valore usato nel carico per il punto «•» sopra il 10
 };
-var VERSIONE = '1.0.1';
+var VERSIONE = '1.0.2';
 var RPE_OK = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 /* Infortuni secondo il consenso CIO 2020 (Bahr et al., 2020) e l'estensione FIFA per il calcio (Waldén et al., 2023):
    aree corporee, tipo di lesione, insorgenza, contatto, azione, ricaduta, giorni persi e fasce di gravità. */
@@ -98,10 +98,10 @@ function invioSerale() { report_(false); }
 function nuovoPin() {
   var ui = SpreadsheetApp.getUi(), r = ui.prompt('Nuovo PIN', 'Codice atleta (es. U19N-47):', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
-  var id = String(r.getResponseText()).trim().toUpperCase(), sh = chiave_(), i = indice_(sh, 0, id);
-  if (i < 0) { ui.alert('Codice non trovato: ' + id); return; }
+  var id = String(r.getResponseText()).trim().toUpperCase();
+  if (indice_(chiave_(), 0, id) < 0) { ui.alert('Codice non trovato: ' + id); return; }
   var pin = ('000' + Math.floor(Math.random() * 10000)).slice(-4), sale = casuale_(8);
-  sh.getRange(i + 2, 9, 1, 2).setValues([[sale + ':' + sha_(sale + pin), '']]);
+  sotto_(function () { var sh = chiave_(); riscrivi_(sh, indice_(sh, 0, id) + 2, 9, [sale + ':' + sha_(sale + pin), '']); }); dimentica_(id);
   ui.alert('Nuovo PIN di ' + id + ': ' + pin + '\nDaglielo a voce: non viene salvato in chiaro.');
 }
 function eliminaAtleta() {
@@ -109,10 +109,10 @@ function eliminaAtleta() {
   if (r.getSelectedButton() !== ui.Button.OK) return;
   var id = String(r.getResponseText()).trim().toUpperCase();
   if (indice_(chiave_(), 0, id) < 0) { ui.alert('Codice non trovato: ' + id); return; }
-  var n = elimina_(id); ui.alert(id + ' eliminato (' + n + ' righe).');
+  var n = sotto_(function () { return elimina_(id); }); ui.alert(id + ' eliminato (' + n + ' righe).');
 }
 function elimina_(id) {
-  var n = 0;
+  var n = 0; dimentica_(id);
   [[chiave_(), 0], [foglio_('Profili'), 0], [foglio_('Sedute'), 1], [foglio_('CMJ'), 2], [foglio_('Infortuni'), 1]].forEach(function (c) {
     var v = righe_(c[0]); for (var i = v.length - 1; i >= 0; i--) if (v[i][c[1]] === id) { c[0].deleteRow(i + 2); n++; }
   });
@@ -145,9 +145,15 @@ function righe_(sh) {
   });
 }
 function indice_(sh, col, val) { var v = righe_(sh); for (var i = 0; i < v.length; i++) if (v[i][col] === val) return i; return -1; }
-function aggiungi_(sh, r) { var n = sh.getLastRow() + 1; sh.getRange(n, 1, 1, r.length).setNumberFormat('@').setValues([r.map(cella_)]); SpreadsheetApp.flush(); }
-/* un testo che comincia con = + - @ diventerebbe una formula */
-function cella_(v) { v = v === null || v === undefined ? '' : String(v); return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
+/* appendRow è atomico: tanti giocatori possono salvare nello stesso momento senza mettersi in fila */
+function aggiungi_(sh, r) { sh.appendRow(testi_(r)); }
+function riscrivi_(sh, riga, col, r) { sh.getRange(riga, col, 1, r.length).setValues([testi_(r)]); }
+/* l'apostrofo davanti tiene il valore come testo: niente date, numeri o formule trasformati dai Fogli */
+function testi_(r) { return r.map(function (v) { v = v === null || v === undefined ? '' : String(v); return v === '' ? '' : "'" + v; }); }
+/* se una risposta si perde e il telefono ripete l'invio, lo stesso riferimento dello stesso atleta conta una volta sola */
+var RIF = { Sedute: [1, 8], CMJ: [2, 10], Infortuni: [1, 0] };
+function leggi_(n) { return uniche_(n, righe_(foglio_(n))); }
+function uniche_(n, v) { var c = RIF[n], visti = {}; return v.filter(function (r) { var k = r[c[0]] + ' ' + r[c[1]]; if (!r[c[1]]) return true; if (visti[k]) return false; return visti[k] = true; }); }
 function impostazioni_() { var o = {}; righe_(foglio_('Impostazioni')).forEach(function (r) { o[r[0]] = String(r[1]).trim(); }); return o; }
 function num_(v) { return typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); }
 
@@ -167,7 +173,8 @@ function doPost(e) {
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function no_(err, msg) { return { ok: false, err: err, msg: msg }; }
-function sotto_(f) { var l = LockService.getScriptLock(); l.waitLock(25000); try { var r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); } }
+/* uno alla volta, solo per i codici nuovi e per le righe da riscrivere. Dopo l'attesa i fogli si riaprono, così si leggono aggiornati */
+function sotto_(f) { var l = LockService.getScriptLock(); l.waitLock(40000); APERTI = {}; try { var r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); } }
 function freno_(k, max) {
   var c = CacheService.getScriptCache(), n = +(c.get(k) || 0);
   return { pieno: n >= max, segna: function () { c.put(k, String(n + 1), 900); }, azzera: function () { c.remove(k); } };
@@ -205,18 +212,25 @@ function registra_(q) {
   if (inf === null) return no_('infortuni', 'Aggiungi almeno un infortunio, oppure scegli un\'altra risposta.');
   if (pat === null) return no_('patologie', 'Scrivi la patologia, oppure scegli un\'altra risposta.');
 
-  return sotto_(function () {
+  var ora = adesso_(), c = sotto_(function () {
     var ks = chiave_(), k = righe_(ks), min = function (s) { return String(s).toLowerCase(); };
-    if (k.some(function (r) { return min(r[1]) === min(nome) && min(r[2]) === min(cognome) && +r[4] === anno; })) return no_('gia', 'Risulti già registrato: entra con codice atleta e PIN. Se li hai persi, chiedi al preparatore.');
+    var io = k.filter(function (r) { return min(r[1]) === min(nome) && min(r[2]) === min(cognome) && +r[4] === anno; })[0]; if (io) return { gia: io[0] };
     var usati = {}, liberi = []; k.forEach(function (r) { usati[r[0]] = 1; });
     for (var i = 10; i < 100; i++) if (!usati[sq.k + '-' + i]) liberi.push(i);
     if (!liberi.length) return no_('piena', 'Non ci sono più codici liberi per questa squadra. Avvisa il preparatore.');
-    var id = sq.k + '-' + liberi[Math.floor(Math.random() * liberi.length)], sale = casuale_(8), tok = casuale_(32), ora = adesso_();
+    var id = sq.k + '-' + liberi[Math.floor(Math.random() * liberi.length)], sale = casuale_(8), tok = casuale_(32);
     aggiungi_(ks, [id, nome, cognome, sq.n, anno, minore ? 'sì' : 'no', minore ? 'da verificare' : '-', ora, sale + ':' + sha_(sale + q.pin), sha_(tok)]);
-    aggiungi_(foglio_('Profili'), [id, sq.k, ora, anno, peso, alt, inf, pat, q.ora, ore, q.qualita]);
-    vecchi.forEach(function (x, i) { aggiungi_(foglio_('Infortuni'), ['r' + casuale_(10) + i, id, sq.k, 'pregresso', x.anno, x.l.area, x.l.lato, x.l.vista, TIPI[x.tipo][0], TIPI[x.tipo][1], '', '', '', '', '', '', '', '', '', x.stop >= 0 ? FASCE[x.stop][1] : '', x.nota, ora, ora]); });
-    return { ok: true, id: id, token: tok, squadra: sq.n, stato: stato_(id) };
+    return { ok: true, id: id, token: tok, squadra: sq.n };
   });
+  /* già registrato con lo stesso PIN: la risposta di prima si era persa, rientra e vede il suo codice */
+  if (c.gia) { c = accedi_({ id: c.gia, pin: q.pin }); if (c.err === 'accesso') return no_('gia', 'Risulti già registrato: entra con codice atleta e PIN. Se li hai persi, chiedi al preparatore.'); }
+  if (!c.ok) return c;
+  if (indice_(foglio_('Profili'), 0, c.id) < 0) {
+    vecchi.forEach(function (x, i) { aggiungi_(foglio_('Infortuni'), ['pre' + i, c.id, sq.k, 'pregresso', x.anno, x.l.area, x.l.lato, x.l.vista, TIPI[x.tipo][0], TIPI[x.tipo][1], '', '', '', '', '', '', '', '', '', x.stop >= 0 ? FASCE[x.stop][1] : '', x.nota, ora, ora]); });
+    aggiungi_(foglio_('Profili'), [c.id, sq.k, ora, anno, peso, alt, inf, pat, q.ora, ore, q.qualita]); SpreadsheetApp.flush();
+  }
+  c.stato = c.stato || { oggi: oggi, infortuni: [], sedute: [], cmj: null };
+  return c;
 }
 /* 'no' | 'si' | 'nd': null se ha detto sì senza scrivere niente */
 function dichiarato_(r, f) { if (r === 'no') return 'nessuno'; if (r !== 'si') return 'preferisce non dirlo'; return f() || null; }
@@ -224,29 +238,34 @@ function dichiarato_(r, f) { if (r === 'no') return 'nessuno'; if (r !== 'si') r
 function accedi_(q) {
   var id = testo_(q.id, 12).toUpperCase().replace(/\s/g, ''), fr = freno_('pin' + id, 5);
   if (fr.pieno) return no_('attendi', 'Troppi tentativi. Riprova tra 15 minuti.');
-  return sotto_(function () {
-    var sh = chiave_(), v = righe_(sh), i = -1; v.forEach(function (r, j) { if (r[0] === id) i = j; });
+  var r = sotto_(function () {
+    var sh = chiave_(), v = righe_(sh), i = -1; v.forEach(function (x, j) { if (x[0] === id) i = j; });
     var p = i < 0 ? ['', ''] : String(v[i][8]).split(':');
     if (i < 0 || sha_(p[0] + String(q.pin || '')) !== p[1]) { fr.segna(); return no_('accesso', 'Codice atleta o PIN non corretti.'); }
     fr.azzera();
     var tok = casuale_(32), tutti = [sha_(tok)].concat(String(v[i][9]).split(' ').filter(String)).slice(0, 3);
-    sh.getRange(i + 2, 10).setValue(tutti.join(' '));
-    return { ok: true, id: id, token: tok, squadra: v[i][3], stato: stato_(id) };
+    riscrivi_(sh, i + 2, 10, [tutti.join(' ')]);
+    return { ok: true, id: id, token: tok, squadra: v[i][3] };
   });
+  if (r.ok) r.stato = stato_(id);
+  return r;
 }
 function chi_(q) {
   var id = testo_(q.id, 12), t = String(q.token || ''); if (t.length !== 32) return null;
-  var h = sha_(t), r = righe_(chiave_()).filter(function (x) { return x[0] === id; })[0];
-  return r && String(r[9]).split(' ').indexOf(h) >= 0 ? { id: id, k: id.replace(/-\d+$/, '') } : null;
+  var h = sha_(t), a = { id: id, k: id.replace(/-\d+$/, '') }, m = CacheService.getScriptCache(), c = function (s) { return String(s || '').split(' ').indexOf(h) >= 0; };
+  if (c(m.get('acc' + id))) return a;                                     // visto da poco: si evita di riaprire il foglio Chiave
+  var r = righe_(chiave_()).filter(function (x) { return x[0] === id; })[0]; if (!r || !c(r[9])) return null;
+  m.put('acc' + id, String(r[9]), 1200); return a;
 }
+function dimentica_(id) { CacheService.getScriptCache().remove('acc' + id); }
 var FUORI = function () { return no_('fuori', 'Entra di nuovo con codice atleta e PIN.'); };
 
-function stato_(id) {
-  SpreadsheetApp.flush();
-  var oggi = oggi_(), lun = lunedi_(oggi);
-  var s = righe_(foglio_('Sedute')).filter(function (r) { return r[1] === id; }).sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[7] < b[7] ? 1 : -1; });
-  var c = righe_(foglio_('CMJ')).filter(function (r) { return r[2] === id && r[1] === lun; })[0];
-  var inf = righe_(foglio_('Infortuni')).filter(function (r) { return r[1] === id && r[3] === 'stagione' && !r[17]; }).map(function (r) { return { rif: r[0], nome: nomeArea_(r[5], r[6], r[7]), tipo: r[8], data: r[4], stato: r[16] }; });
+/* gia: righe appena lette o scritte in questa richiesta, da non rileggere */
+function stato_(id, gia) {
+  var oggi = oggi_(), lun = lunedi_(oggi), leggi = function (n) { return gia && gia[n] ? uniche_(n, gia[n]) : leggi_(n); };
+  var s = leggi('Sedute').filter(function (r) { return r[1] === id; }).sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[7] < b[7] ? 1 : -1; });
+  var c = leggi('CMJ').filter(function (r) { return r[2] === id && r[1] === lun; })[0];
+  var inf = leggi('Infortuni').filter(function (r) { return r[1] === id && r[3] === 'stagione' && !r[17]; }).map(function (r) { return { rif: r[0], nome: nomeArea_(r[5], r[6], r[7]), tipo: r[8], data: r[4], stato: r[16] }; });
   return { oggi: oggi, infortuni: inf, sedute: s.slice(0, 6).map(function (r) { return { data: r[0], tipo: r[3], minuti: num_(r[4]), rpe: num_(r[5]), carico: num_(r[6]) }; }), cmj: c ? { data: c[0], salti: [num_(c[4]), num_(c[5]), num_(c[6])] } : null };
 }
 function home_(q) { var a = chi_(q); return a ? { ok: true, stato: stato_(a.id) } : FUORI(); }
@@ -259,15 +278,16 @@ function seduta_(q) {
   var min = Math.round(tra_(q.minuti, 1, 240)); if (!min) return no_('minuti', 'Controlla i minuti: tra 1 e 240.');
   var rpe = q.rpe === null || q.rpe === '' ? NaN : num_(q.rpe); if (RPE_OK.indexOf(rpe) < 0) return no_('rpe', 'Scegli un valore della scala.');
   var rif = testo_(q.rif, 40), r = [data, a.id, a.k, tipo, min, rpe, Math.round(min * rpe * 10) / 10, adesso_(), rif];
-  return sotto_(function () {
-    var sh = foglio_('Sedute'), v = righe_(sh), uguale = -1, nel = 0;
-    for (var i = 0; i < v.length; i++) if (v[i][1] === a.id) { if (rif && v[i][8] === rif) return { ok: true, stato: stato_(a.id) }; if (v[i][0] === data) { nel++; if (v[i][3] === tipo) uguale = i; } }
-    if (uguale >= 0 && q.modo !== 'sostituisci' && q.modo !== 'aggiungi') return { ok: false, err: 'doppia', msg: 'Hai già inserito un dato uguale per questo giorno.', prima: { minuti: num_(v[uguale][4]), rpe: num_(v[uguale][5]) } };
-    if (uguale >= 0 && q.modo === 'sostituisci') sh.getRange(uguale + 2, 1, 1, r.length).setValues([r.map(cella_)]);
-    else if (nel >= 4) return no_('troppe', 'Per questo giorno ci sono già 4 sedute.');
-    else aggiungi_(sh, r);
+  var v = righe_(foglio_('Sedute')), mie = v.filter(function (x) { return x[1] === a.id; }), nel = mie.filter(function (x) { return x[0] === data; }), uguale = nel.filter(function (x) { return x[3] === tipo; }).pop();
+  if (rif && mie.some(function (x) { return x[8] === rif; })) return { ok: true, stato: stato_(a.id, { Sedute: v }) };
+  if (uguale && q.modo !== 'sostituisci' && q.modo !== 'aggiungi') return { ok: false, err: 'doppia', msg: 'Hai già inserito un dato uguale per questo giorno.', prima: { minuti: num_(uguale[4]), rpe: num_(uguale[5]) } };
+  if (uguale && q.modo === 'sostituisci') {
+    sotto_(function () { var sh = foglio_('Sedute'), i = -1; righe_(sh).forEach(function (x, j) { if (x[1] === a.id && x[0] === data && x[3] === tipo) i = j; }); if (i < 0) aggiungi_(sh, r); else riscrivi_(sh, i + 2, 1, r); });
     return { ok: true, stato: stato_(a.id) };
-  });
+  }
+  if (nel.length >= 4) return no_('troppe', 'Per questo giorno ci sono già 4 sedute.');
+  aggiungi_(foglio_('Sedute'), r); SpreadsheetApp.flush();
+  return { ok: true, stato: stato_(a.id, { Sedute: v.concat([r]) }) };
 }
 
 function cmj_(q) {
@@ -275,13 +295,15 @@ function cmj_(q) {
   var s = (Array.isArray(q.salti) ? q.salti : []).map(function (x) { return Math.round(tra_(x, 5, 90) * 10) / 10; });
   if (s.length !== 3 || !s.every(function (x) { return x > 0; })) return no_('salti', 'Servono tre altezze in centimetri, tra 5 e 90.');
   var oggi = oggi_(), lun = lunedi_(oggi), r = [oggi, lun, a.id, a.k].concat(s, [Math.round(media_(s) * 10) / 10, Math.max.apply(null, s), adesso_(), testo_(q.rif, 40)]);
-  return sotto_(function () {
-    var sh = foglio_('CMJ'), v = righe_(sh), i = -1; v.forEach(function (x, j) { if (x[2] === a.id && x[1] === lun) i = j; });
-    if (i >= 0 && r[10] && v[i][10] === r[10]) return { ok: true, stato: stato_(a.id) };
-    if (i >= 0 && !(v[i][0] === oggi && q.modo === 'sostituisci')) return no_(v[i][0] === oggi ? 'doppia' : 'fatto', 'I tre salti di questa settimana ci sono già. I prossimi da lunedì.');
-    if (i >= 0) sh.getRange(i + 2, 1, 1, r.length).setValues([r.map(cella_)]); else aggiungi_(sh, r);
+  var v = righe_(foglio_('CMJ')), gia = v.filter(function (x) { return x[2] === a.id && x[1] === lun; }).pop();
+  if (gia && r[10] && gia[10] === r[10]) return { ok: true, stato: stato_(a.id, { CMJ: v }) };
+  if (gia && !(gia[0] === oggi && q.modo === 'sostituisci')) return no_(gia[0] === oggi ? 'doppia' : 'fatto', 'I tre salti di questa settimana ci sono già. I prossimi da lunedì.');
+  if (gia) {
+    sotto_(function () { var sh = foglio_('CMJ'), i = -1; righe_(sh).forEach(function (x, j) { if (x[2] === a.id && x[1] === lun) i = j; }); if (i < 0) aggiungi_(sh, r); else riscrivi_(sh, i + 2, 1, r); });
     return { ok: true, stato: stato_(a.id) };
-  });
+  }
+  aggiungi_(foglio_('CMJ'), r); SpreadsheetApp.flush();
+  return { ok: true, stato: stato_(a.id, { CMJ: v.concat([r]) }) };
 }
 
 /* ================= infortuni ================= */
@@ -309,10 +331,9 @@ function infortunio_(q) {
   if (!disp) return no_('stato', 'Scegli come riesci ad allenarti adesso.');
   var rientro = q.stato === 'pieno' ? (dataOk_(q.rientro, q.data, oggi) ? q.rientro : q.data) : '', ora = adesso_(), rif = testo_(q.rif, 40) || 'i' + casuale_(10), g = rientro ? persi_(q.data, rientro) : '';
   var r = [rif, a.id, a.k, 'stagione', q.data, l.area, l.lato, l.vista, tipo[0], tipo[1], q.diagnosi === 'si' ? 'sì' : 'no', ins, ins === 'improvvisa' ? m(CONTATTI, q.contatto) || '' : '', quando, ins === 'improvvisa' && AZIONI.indexOf(q.azioneGioco) >= 0 ? q.azioneGioco : '', ric, disp, rientro, g, rientro ? fascia_(g) : '', testo_(q.nota, 300), ora, ora];
-  var nuovo = false, fuori = sotto_(function () {
-    var sh = foglio_('Infortuni'); if (indice_(sh, 0, rif) < 0) { aggiungi_(sh, r); nuovo = true; }
-    return { ok: true, stato: stato_(a.id) };
-  });
+  var v = righe_(foglio_('Infortuni')), nuovo = !v.some(function (x) { return x[0] === rif && x[1] === a.id; });
+  if (nuovo) { aggiungi_(foglio_('Infortuni'), r); SpreadsheetApp.flush(); }
+  var fuori = { ok: true, stato: stato_(a.id, { Infortuni: nuovo ? v.concat([r]) : v }) };
   if (nuovo && CFG.AVVISO_INFORTUNI) try {
     MailApp.sendEmail({ to: impostazioni_()['Email dei report'], name: 'FUTSAFE Taurinense', subject: a.id + ', infortunio segnalato: ' + nomeArea_(l.area, l.lato, l.vista),
       body: descrivi_(riga_(r), oggi).join('\n') + '\n\nLo ha segnalato il giocatore: tipo e gravità vanno confermati da un medico o da un fisioterapista.' });
@@ -322,14 +343,14 @@ function infortunio_(q) {
 function rientro_(q) {
   var a = chi_(q); if (!a) return FUORI();
   var oggi = oggi_(), disp = Object.prototype.hasOwnProperty.call(DISPONIBILE, q.stato) ? DISPONIBILE[q.stato] : null; if (!disp) return no_('stato', 'Scegli come riesci ad allenarti adesso.');
-  return sotto_(function () {
+  var no = sotto_(function () {
     var sh = foglio_('Infortuni'), v = righe_(sh), i = -1; v.forEach(function (r, j) { if (r[0] === String(q.rif) && r[1] === a.id && r[3] === 'stagione') i = j; });
     if (i < 0) return no_('rif', 'Questo infortunio non c\'è più. Torna all\'inizio.');
     var al = q.stato === 'pieno'; if (al && !dataOk_(q.data, v[i][4], oggi)) return no_('data', 'Il rientro non può essere prima dell\'infortunio.');
     var g = al ? persi_(v[i][4], q.data) : '';
-    sh.getRange(i + 2, 17, 1, 4).setValues([[disp, al ? q.data : '', g === '' ? '' : String(g), al ? fascia_(g) : '']]); sh.getRange(i + 2, 23).setValue(adesso_());
-    return { ok: true, stato: stato_(a.id) };
+    riscrivi_(sh, i + 2, 17, [disp, al ? q.data : '', g, al ? fascia_(g) : '']); riscrivi_(sh, i + 2, 23, [adesso_()]);
   });
+  return no || { ok: true, stato: stato_(a.id) };
 }
 function riga_(r) { return { rif: r[0], id: r[1], sq: r[2], passato: r[3] === 'pregresso', data: r[4], area: r[5], lato: r[6], vista: r[7], tipo: r[8], sanitario: r[10] === 'sì', ins: r[11], contatto: r[12], quando: r[13], azione: r[14], ricaduta: r[15], disp: r[16], rientro: r[17], giorni: r[18] === '' ? NaN : +r[18], fascia: r[19], nota: r[20], agg: r[22] }; }
 /* righe di testo di un infortunio, per email e report */
@@ -407,9 +428,9 @@ function raccogli_() {
     var a = { id: r[0], sq: r[1], reg: r[2], anno: +r[3], eta: anno0 - +r[3], peso: num_(r[4]), alt: num_(r[5]), infText: r[6], inf: [], pat: r[7], ora: r[8], ore: num_(r[9]), sonno: r[10], sed: [], cmj: [], consenso: !!cons[r[0]], ultimo: r[2] };
     A[a.id] = a; el.push(a);
   });
-  righe_(foglio_('Sedute')).forEach(function (r) { var a = A[r[1]]; if (!a) return; a.sed.push({ data: r[0], tipo: r[3], min: num_(r[4]), rpe: num_(r[5]), carico: num_(r[6]) }); if (r[7] > a.ultimo) a.ultimo = r[7]; });
-  righe_(foglio_('CMJ')).forEach(function (r) { var a = A[r[2]]; if (!a) return; a.cmj.push({ data: r[0], sett: r[1], media: num_(r[7]), meglio: num_(r[8]) }); if (r[9] > a.ultimo) a.ultimo = r[9]; });
-  righe_(foglio_('Infortuni')).forEach(function (r) { var a = A[r[1]]; if (!a) return; var x = riga_(r); a.inf.push(x); if (x.agg > a.ultimo) a.ultimo = x.agg; });
+  leggi_('Sedute').forEach(function (r) { var a = A[r[1]]; if (!a) return; a.sed.push({ data: r[0], tipo: r[3], min: num_(r[4]), rpe: num_(r[5]), carico: num_(r[6]) }); if (r[7] > a.ultimo) a.ultimo = r[7]; });
+  leggi_('CMJ').forEach(function (r) { var a = A[r[2]]; if (!a) return; a.cmj.push({ data: r[0], sett: r[1], media: num_(r[7]), meglio: num_(r[8]) }); if (r[9] > a.ultimo) a.ultimo = r[9]; });
+  leggi_('Infortuni').forEach(function (r) { var a = A[r[1]]; if (!a) return; var x = riga_(r); a.inf.push(x); if (x.agg > a.ultimo) a.ultimo = x.agg; });
   var gare = gare_();
   el.forEach(function (a) {
     a.gara = gare[a.sq]; a.aperti = a.inf.filter(function (x) { return !x.passato && !x.rientro; });
@@ -445,8 +466,8 @@ function elenchi_(at) {
 /* ================= report ================= */
 
 function report_(tutti) {
-  /* l'ora si prende prima di leggere: chi inserisce mentre il report si prepara entra nel prossimo */
-  var P = PropertiesService.getScriptProperties(), da = P.getProperty('ULTIMO_INVIO') || '', adesso = adesso_(), D = raccogli_();
+  /* si conta da 20 secondi prima della lettura: chi salva mentre il report si prepara entra nel prossimo */
+  var P = PropertiesService.getScriptProperties(), da = P.getProperty('ULTIMO_INVIO') || '', adesso = Utilities.formatDate(new Date(Date.now() - 20000), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), D = raccogli_();
   var chi = D.atleti.filter(function (a) { return tutti || a.ultimo >= da; }); if (!chi.length) return 0;
   var file = [pdfTotale_(D)].concat(chi.map(function (a) { return pdfAtleta_(a, D.oggi); }));
   var guarda = D.atleti.filter(function (a) { return a.note.length; });
