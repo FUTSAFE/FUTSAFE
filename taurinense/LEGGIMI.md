@@ -30,7 +30,7 @@ I PDF «Totale» e quelli singoli hanno nomi, infortuni e, nei singoli, le patol
 
 ## Area preparatore
 
-In fondo alla pagina iniziale, **Area preparatore › Mandami il link**: arriva un'email con un link che vale 15 minuti e una volta sola. Il telefono da cui lo si apre resta dentro 90 giorni. Da lì si cercano i giocatori, si correggono o eliminano sedute, check, salti e infortuni, si modifica la scheda, si segna il modulo del genitore, si dà un PIN nuovo e si elimina un giocatore con tutti i suoi dati.
+In fondo alla pagina iniziale, **Area preparatore › Mandami il link**: arriva un'email con un link che vale 15 minuti e una volta sola. Il telefono da cui lo si apre resta dentro senza scadenza (al massimo 5 telefoni) e l'indirizzo che finisce con `#staff` porta dritto lì. Da lì si cercano i giocatori, si correggono o eliminano sedute, check, salti e infortuni, si modifica la scheda, si segna il modulo del genitore, si dà un PIN nuovo e si elimina un giocatore con tutti i suoi dati.
 
 Per far uscire tutti i telefoni: menu **FUTSAFE › Chiudi gli accessi all'area preparatore** nel foglio Dati.
 
@@ -49,7 +49,7 @@ I testi sono in parole semplici; in fondo ai PDF per il preparatore ci sono i no
 1. Con l'account Google che deve ricevere i report apri https://sheets.new, poi **Estensioni › Apps Script**.
 2. Cancella quello che c'è, incolla tutto `servizio/Codice.gs` e salva.
 3. In alto scegli la funzione **attiva** e premi **Esegui**. Google chiede i permessi per Fogli, email e invio serale: l'app risulta «non verificata» perché è tua, si prosegue da **Avanzate**.
-4. Arriva un'email con i link per registrarsi, uno per squadra, già con il codice.
+4. Arriva un'email con i link per registrarsi, uno per squadra. Ci si registra anche dall'indirizzo del sito, scegliendo la squadra: non serve nessun codice, quindi un estraneo registrato per errore o per gioco si elimina dall'area preparatore.
 5. **Distribuisci › Nuova distribuzione › App web**, esegui come **Io**, accesso **Chiunque**. Copia l'indirizzo che finisce con `/exec`.
 6. Mettilo in `config.js`, alla voce `servizio`, insieme a `titolare` e `conservazione` per l'informativa. Con `attivo: true` la raccolta si apre ai giocatori.
 
@@ -59,7 +59,7 @@ Se cambi il codice: **Distribuisci › Gestisci distribuzioni › Modifica › N
 
 `servizio/Collaudo.gs` contiene le prove da eseguire su Google dopo un aggiornamento: un giocatore finto dalla registrazione all'eliminazione e 20 salvataggi nello stesso momento. Tolgono da sole quello che creano.
 
-Foglio **Impostazioni**: email dei report, codici squadra, giorno della partita di ogni squadra.
+Foglio **Impostazioni**: email dei report, giorno della partita di ogni squadra.
 
 ## Metodi
 

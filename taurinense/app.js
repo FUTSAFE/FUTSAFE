@@ -207,14 +207,13 @@
 
   /* ---------- registrazione, 5 passi ---------- */
   const R = { passo: 0, inf: [] };
-  VAI.registra = () => { const m = location.hash.match(/^#(U19N|U19R|C1)\.([A-Za-z0-9]{4,10})$/); if (m && !R.squadra) { R.squadra = m[1]; R.codice = m[2]; } passo(R.passo); };
-  const CAMPI = [['squadra', 'codice'], ['nome', 'cognome', 'anno', 'altezza', 'peso'], ['infortuni', 'patologie'], ['ora', 'ore', 'qualita'], ['pin', 'pin2', 'genitore', 'consenso']];
+  VAI.registra = () => { const m = location.hash.match(/^#(U19N|U19R|C1)(\.|$)/); if (m && !R.squadra) R.squadra = m[1]; passo(R.passo); };
+  const CAMPI = [['squadra'], ['nome', 'cognome', 'anno', 'altezza', 'peso'], ['infortuni', 'patologie'], ['ora', 'ore', 'qualita'], ['pin', 'pin2', 'genitore', 'consenso']];
   const eta = () => new Date().getFullYear() - num(R.anno);
   function passo(n) {
     R.passo = n;
     const c = [
-      () => `<h1>La tua squadra</h1>${gruppo('squadra', 'In quale squadra giochi?', scelte('squadra', SQUADRE, R.squadra))}
-        ${campo('codice', 'Codice squadra', `<input id="codice" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" value="${e(R.codice)}" aria-describedby="codice-a">`, 'Te lo dà il preparatore.')}`,
+      () => `<h1>La tua squadra</h1>${gruppo('squadra', 'In quale squadra giochi?', scelte('squadra', SQUADRE, R.squadra))}`,
       () => `<h1>Chi sei</h1>${campo('nome', 'Nome', `<input id="nome" autocomplete="given-name" maxlength="40" value="${e(R.nome)}">`)}${campo('cognome', 'Cognome', `<input id="cognome" autocomplete="family-name" maxlength="40" value="${e(R.cognome)}">`)}
         ${campo('anno', 'Anno di nascita', `<input id="anno" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="2008" value="${e(R.anno)}" aria-describedby="eta"><span class="aiuto giu" id="eta"></span>`)}
         <div class="coppia">${campo('altezza', 'Altezza', `<div class="unita"><input id="altezza" inputmode="decimal" maxlength="5" value="${e(R.altezza)}"><span>cm</span></div>`)}${campo('peso', 'Peso', `<div class="unita"><input id="peso" inputmode="decimal" maxlength="5" value="${e(R.peso)}"><span>kg</span></div>`)}</div>`,
@@ -262,13 +261,13 @@
   }
   function patologie() { $('#pat').innerHTML = R.patologie === 'si' ? `<label class="et" for="testoPatologie">Quali?</label><textarea id="testoPatologie" maxlength="500">${e(R.testoPatologie)}</textarea>` : ''; const t = $('#testoPatologie'); if (t) t.addEventListener('input', () => { R.testoPatologie = t.value; }); }
   function prendi() {
-    ['codice', 'nome', 'cognome', 'anno', 'altezza', 'peso', 'ora', 'ore', 'pin', 'pin2'].forEach(k => { const i = $('#' + k); if (i) R[k] = i.value.trim(); });
+    ['nome', 'cognome', 'anno', 'altezza', 'peso', 'ora', 'ore', 'pin', 'pin2'].forEach(k => { const i = $('#' + k); if (i) R[k] = i.value.trim(); });
     ['squadra', 'infortuni', 'patologie', 'qualita', 'maggiorenne'].forEach(k => { if ($(`input[name=${k}]`)) R[k] = val(k); });
     ['genitore', 'consenso'].forEach(k => { const i = $('#' + k); if (i) R[k] = i.checked; });
   }
   function controlla(n) {
     const tra = (v, a, b) => num(v) >= a && num(v) <= b, anno = new Date().getFullYear();
-    if (n === 0) { if (!R.squadra) return errore('squadra', 'Scegli la tua squadra.'); if (!R.codice) return errore('codice', 'Scrivi il codice squadra.'); }
+    if (n === 0) { if (!R.squadra) return errore('squadra', 'Scegli la tua squadra.'); }
     if (n === 1) {
       if (R.nome.length < 2) return errore('nome', 'Scrivi il nome.'); if (R.cognome.length < 2) return errore('cognome', 'Scrivi il cognome.');
       if (!/^\d{4}$/.test(R.anno) || !tra(R.anno, 1950, anno - 14)) return errore('anno', `Scrivi l’anno con 4 cifre. Bisogna essere nati entro il ${anno - 14}.`);
@@ -287,7 +286,7 @@
     return true;
   }
   async function completa(b) {
-    const r = await occupato(b, 'Registro…', () => chiama({ azione: 'registra', squadra: R.squadra, codice: R.codice, nome: R.nome, cognome: R.cognome, anno: R.anno, altezza: R.altezza, peso: R.peso, infortuni: R.infortuni, elencoInfortuni: R.infortuni === 'si' ? R.inf : [], patologie: R.patologie, testoPatologie: R.patologie === 'si' ? R.testoPatologie : '', ora: R.ora, ore: R.ore, qualita: R.qualita, pin: R.pin, maggiorenne: R.maggiorenne === 'si', genitore: !!R.genitore, consenso: !!R.consenso }));
+    const r = await occupato(b, 'Registro…', () => chiama({ azione: 'registra', squadra: R.squadra, nome: R.nome, cognome: R.cognome, anno: R.anno, altezza: R.altezza, peso: R.peso, infortuni: R.infortuni, elencoInfortuni: R.infortuni === 'si' ? R.inf : [], patologie: R.patologie, testoPatologie: R.patologie === 'si' ? R.testoPatologie : '', ora: R.ora, ore: R.ore, qualita: R.qualita, pin: R.pin, maggiorenne: R.maggiorenne === 'si', genitore: !!R.genitore, consenso: !!R.consenso }));
     if (!r.ok) { const k = CAMPI.findIndex(c => c.includes(r.err)); if (k >= 0 && k !== 4) passo(k); return errore(r.err, r.msg); }
     entra(r); Object.keys(R).forEach(k => delete R[k]); R.passo = 0; R.inf = []; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     mostra(testa() + `<h1>Sei registrato</h1><p>Su questo telefono resti già dentro. Se lo cambi rientri con nome, cognome e PIN: tienilo a mente e non dirlo ai compagni.</p><div class="azioni"><button type="button" class="b" data-vai="casa">Continua</button></div>`);
@@ -450,7 +449,7 @@
   window.addEventListener('hashchange', daLink);
   async function entraSt(t) {
     mostra(testaSt() + '<h1>Entro…</h1>'); const v = vista, r = await chiama({ azione: 'staffEntra', t }); if (v !== vista) return;
-    if (r.ok) { st = r.token; elenco = null; M.scrivi('staff', st); return VAI.staff(); }
+    if (r.ok) { st = r.token; elenco = null; M.scrivi('staff', st); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return VAI.staff(); }
     if (st) return VAI.staff();                                           // link già usato, ma questo telefono è dentro
     chiediLink(r.msg);
   }
@@ -481,7 +480,7 @@
     const omonimo = x => elenco.some(y => y !== x && y.nome === x.nome);
     mostra(testaSt() + `<h1>Giocatori</h1>${nota(msg)}` + (elenco.length ? `<p class="piano">Tocca un nome per vedere, correggere o eliminare i suoi dati. A destra c’è l’ultimo dato inserito.</p>${campo('cerca', 'Cerca', '<input id="cerca" type="search" autocomplete="off" spellcheck="false">')}
       ${SQUADRE.map(([k, n]) => [n, elenco.filter(x => x.squadra === k)]).filter(q => q[1].length).map(([n, g]) => `<section class="blocco gruppo"><h2>${n}, ${g.length}</h2><ul class="elenco nudo">${g.map(x => `<li data-n="${e(liscio(x.nome))}"><button type="button" class="tasto" data-id="${e(x.id)}"><span class="chiaro"><b>${e(x.nome)}</b>${omonimo(x) ? ` <small>nato nel ${x.anno}</small>` : ''}${x.modulo ? '<br><small>manca il modulo del genitore</small>' : ''}</span><span class="fine">${quandoSt(x.ultimo)}</span></button></li>`).join('')}</ul></section>`).join('')}<p class="piano" id="vuoto" hidden>Nessun giocatore con questo nome.</p>`
-      : '<p>Ancora nessun giocatore registrato. Manda a ogni squadra il suo link: lo trovi nell’email «servizio attivo».</p>') +
+      : '<p>Ancora nessun giocatore registrato. Manda alle squadre l’indirizzo di questo sito.</p>') +
       `<p class="blocco"><button type="button" class="testo" id="agg">Aggiorna l’elenco</button><br><button type="button" class="testo" data-vai="inizio">Pagina dei giocatori</button><br><button type="button" class="testo" id="fuoriSt">Esci dall’area preparatore</button></p>`, () => {
       $$('[data-id]').forEach(b => b.addEventListener('click', () => apri(b.dataset.id)));
       $('#agg').addEventListener('click', () => { elenco = null; VAI.staff(); });
