@@ -1,7 +1,7 @@
 /* FUTSAFE Taurinense, avvio. Il codice vero è su GitHub (taurinense/servizio/Codice.gs), in questa versione esatta:
    si scarica una volta sola, si controlla l'impronta SHA-256 e si conserva nelle proprietà dello script. */
-var VERSIONE_GIT = 'ed6a90692cd2133857c007d3f9c55182b0b319e7';
-var IMPRONTA = '51bad9a11b31f1ea5d4c86229835f44ff7a5701b02eadf4e46ec14ce52891e5a';
+var VERSIONE_GIT = 'adcdf4a3a6ec1d046cc22bc66ed57ee5c254e372';
+var IMPRONTA = '53c84574f0a81611d563b738c8719caafe4001f0531b97571cf1ea9284b721fa';
 var M_ = null;
 function m_() {
   if (M_) return M_;
@@ -15,7 +15,7 @@ function m_() {
     for (i = 0; i * 7000 < t.length; i++) o['COD_' + i] = t.slice(i * 7000, i * 7000 + 7000);
     o.COD_N = String(i); P.setProperties(o);
   }
-  M_ = new Function(t + '\nreturn { attiva: attiva, onOpen: onOpen, inviaNovita: inviaNovita, inviaTutti: inviaTutti, invioSerale: invioSerale, nuovoPin: nuovoPin, eliminaAtleta: eliminaAtleta, doGet: doGet, doPost: doPost };')();
+  M_ = new Function(t + '\nreturn { attiva: attiva, onOpen: onOpen, inviaNovita: inviaNovita, inviaTutti: inviaTutti, invioSerale: invioSerale, nuovoPin: nuovoPin, eliminaAtleta: eliminaAtleta, chiudiAccessi: chiudiAccessi, doGet: doGet, doPost: doPost };')();
   return M_;
 }
 function attiva() { m_().attiva(); }
@@ -25,5 +25,6 @@ function inviaTutti() { m_().inviaTutti(); }
 function invioSerale() { m_().invioSerale(); }
 function nuovoPin() { m_().nuovoPin(); }
 function eliminaAtleta() { m_().eliminaAtleta(); }
+function chiudiAccessi() { m_().chiudiAccessi(); }
 function doGet() { return m_().doGet(); }
 function doPost(e) { return m_().doPost(e); }
