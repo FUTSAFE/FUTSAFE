@@ -26,6 +26,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 .b{display:block;width:100%;min-height:54px;padding:12px 18px;border:2px solid var(--giallo);border-radius:4px;background:var(--giallo);color:#191919;font-weight:600;font-size:18px;text-align:center}
 .b.due{background:transparent;color:var(--bianco);border-color:var(--bordo)}
+.b.via{background:var(--errore);border-color:var(--errore)}
 .b+.b{margin-top:12px}
 .b[disabled]{opacity:.6;cursor:progress}
 .testo{background:none;border:0;padding:10px 0;color:var(--giallo);text-decoration:underline;text-underline-offset:3px;text-align:left}
@@ -64,7 +65,9 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--errore);
 .scala .sc span{display:grid;grid-template-columns:66px 1fr;justify-content:start;align-items:center;min-height:50px;padding:4px 14px;border:0;border-top:1px solid var(--riga);border-radius:0;text-align:left;font-size:18px}
 .scala .sc b{font:600 32px/1 'Barlow Condensed','Arial Narrow',sans-serif}
 
-.oggi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 34px}
+.come{min-height:196px;margin-bottom:22px}
+.come .piano{margin-bottom:12px}
+.oggi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
 .oggi .b{margin:0;min-height:112px;display:flex;align-items:flex-end;justify-content:flex-start;padding:14px 14px;font:600 27px/1 'Barlow Condensed','Arial Narrow',sans-serif;text-align:left}
 .blocco{border-top:1px solid var(--riga);padding:20px 0 6px;margin-bottom:18px}
 .elenco{list-style:none;margin:0;padding:0}
@@ -87,6 +90,19 @@ p.et{margin:0 0 4px;font-weight:600}
 .aperto{margin-bottom:14px}
 .elenco.due li{grid-template-columns:1fr auto;align-items:center;padding:4px 0}
 .elenco.due span:first-child{color:inherit}
+/* area preparatore: ogni riga si tocca */
+.elenco.nudo li{display:block;padding:0}
+.tasto{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 2px 8px 0;border:0;background:none;text-align:left;line-height:1.3}
+.tasto::after{content:"";flex:none;width:9px;height:9px;margin-right:3px;border:solid var(--giallo);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.elenco .tasto .chiaro{flex:1;min-width:0;color:inherit;text-align:left;overflow-wrap:anywhere}
+.elenco .tasto .data,.elenco .tasto .fine{flex:none;color:var(--grigio)}
+.elenco .tasto .data{width:76px}
+.tasto small{color:var(--grigio);font-size:15px;font-weight:400}
+.esito{padding:10px 14px;border-left:4px solid var(--giallo);background:var(--rilievo);font-weight:600}
+dl{margin:0 0 16px}
+dl div{padding:9px 0;border-bottom:1px solid var(--riga)}
+dt{color:var(--grigio);font-size:15px}
+dd{margin:0;overflow-wrap:anywhere}
 .su{margin-top:26px}.su14{margin-top:14px}.aiuto.giu{margin:8px 0 0}
 dialog{width:min(520px,calc(100vw - 24px));max-height:86vh;padding:22px 20px;border:1.5px solid var(--bordo);border-radius:4px;background:var(--nero);color:var(--bianco);overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.7)}

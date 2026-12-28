@@ -70,6 +70,12 @@
     ["caviglia","dx","dietro",[270,441,283,441,284,456,269,456]]];
   /* Borg CR10, descrittori tradotti dall'originale (Borg, 1982). 11 è il punto sopra il 10 */
   const CR10 = [[0, 'Nessuno'], [0.5, 'Estremamente debole (appena percettibile)'], [1, 'Molto debole'], [2, 'Debole (leggero)'], [3, 'Moderato'], [4, ''], [5, 'Forte (pesante)'], [6, ''], [7, 'Molto forte'], [8, ''], [9, ''], [10, 'Estremamente forte (quasi massimale)'], [11, 'Massimo assoluto']];
+  /* Check quotidiano: voci della scala a 5 punti di McLean et al. (2010), tradotte. La prima risposta vale 5, l'ultima 1 */
+  const CHECK = [
+    ['sonno', 'Sonno', 'Come hai dormito stanotte?', ['Benissimo, sono riposato', 'Bene', 'Ho fatto fatica ad addormentarmi', 'Sonno agitato', 'Quasi per niente']],
+    ['dolori', 'Dolori muscolari', 'Hai dolori muscolari?', ['Nessuno', 'Appena un po’', 'Come al solito', 'Più del solito', 'Molto forti']],
+    ['umore', 'Umore', 'Di che umore sei?', ['Ottimo', 'Buono', 'Ho meno voglia del solito', 'Nervoso', 'Molto irritato o giù']]
+  ];
   const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 
   /* ---------- piccoli attrezzi ---------- */
@@ -106,12 +112,14 @@
     finally { clearTimeout(t); }
   }
   /* anteprima: stesse risposte, tutto in memoria fino alla chiusura della pagina */
-  const F = { sedute: [], cmj: null, inf: [] };
+  const F = { sedute: [], cmj: null, inf: [], check: null };
   async function finto(q) {
     await new Promise(r => setTimeout(r, 350));
-    const st = () => ({ oggi: oggi(), sedute: [...F.sedute].sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 6), cmj: F.cmj, infortuni: F.inf });
-    if (q.azione === 'registra') return { ok: true, id: q.squadra + '-' + (10 + Math.floor(Math.random() * 90)), token: 'x', squadra: SQUADRE.find(s => s[0] === q.squadra)[1], stato: st() };
-    if (q.azione === 'accedi') return { ok: true, id: q.id.toUpperCase() || 'C1-47', token: 'x', squadra: (SQUADRE.find(s => q.id.toUpperCase().startsWith(s[0])) || SQUADRE[2])[1], stato: st() };
+    const st = () => ({ oggi: oggi(), sedute: [...F.sedute].sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 6), cmj: F.cmj, wellness: F.check, infortuni: F.inf });
+    if (q.azione === 'registra') return { ok: true, id: q.squadra + '-' + (10 + Math.floor(Math.random() * 90)), token: 'x', nome: q.nome + ' ' + q.cognome, squadra: SQUADRE.find(s => s[0] === q.squadra)[1], stato: st() };
+    if (q.azione === 'accedi') return { ok: true, id: 'C1-47', token: 'x', nome: q.nome + ' ' + q.cognome, squadra: SQUADRE[2][1], stato: st() };
+    if (/^staff/.test(q.azione)) return { ok: false, err: '', msg: 'Nell’anteprima quest’area non si apre.' };
+    if (q.azione === 'wellness') F.check = { sonno: q.sonno, dolori: q.dolori, umore: q.umore };
     if (q.azione === 'seduta') {
       const i = F.sedute.findIndex(s => s.data === q.data && s.tipo === q.tipo), n = { data: q.data, tipo: q.tipo, minuti: q.minuti, rpe: q.rpe, carico: q.minuti * q.rpe };
       if (i >= 0 && !q.modo) return { ok: false, err: 'doppia', prima: F.sedute[i] };
@@ -130,9 +138,9 @@
   };
   const FORME = CORPO.map(([a, l, v, q]) => `<path data-a="${a}" data-l="${l}" data-v="${v}" d="${via(q)}"/>`).join('');
   const nomeLuogo = x => AREE[x.area] + (x.lato === 'due' ? ', destra e sinistra' : x.lato === 'dx' ? ', lato destro' : x.lato === 'sx' ? ', lato sinistro' : '') + (x.vista && /^(coscia|gamba)$/.test(x.area) ? ', ' + x.vista : '');
-  const luogoHtml = x => `<div data-campo="area"><p class="et">Tocca dove</p>
+  const luogoHtml = (x, di = 'tua') => `<div data-campo="area"><p class="et">Tocca dove</p>
       <svg class="corpo" viewBox="0 0 340 492" aria-hidden="true">${FORME}</svg>
-      <div class="sotto" aria-hidden="true"><span>Davanti<br><small>la tua destra è a sinistra</small></span><span>Dietro<br><small>la tua destra è a destra</small></span></div>
+      <div class="sotto" aria-hidden="true"><span>Davanti<br><small>la ${di} destra è a sinistra</small></span><span>Dietro<br><small>la ${di} destra è a destra</small></span></div>
       <p class="luogo" id="luogo" aria-live="polite"></p>
       <div class="campo"><label class="et" for="area">Oppure scegli dall’elenco</label><select id="area"><option value="">Scegli</option>${ELENCO.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div></div>
       <fieldset data-campo="lato" id="lati"><legend>Quale lato?</legend>${scelte('lato', [['dx', 'Destro'], ['sx', 'Sinistro'], ['due', 'Tutti e due']], x.lato, 1)}</fieldset>`;
@@ -151,13 +159,14 @@
   const mio = q => ({ ...q, id: io.id, token: io.token });
 
   /* ---------- schermate ---------- */
+  let vista = 0;                                                          // cambia a ogni schermata: una risposta arrivata tardi non copre quella nuova
   function mostra(html, su) {
-    app.innerHTML = html; window.scrollTo(0, 0);
+    vista++; app.innerHTML = html; window.scrollTo(0, 0);
     const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     $$('[data-vai]').forEach(b => b.addEventListener('click', () => VAI[b.dataset.vai](b.dataset)));
     if (su) su();
   }
-  const testa = () => `<header class="testa"><img src="logo.png" alt="Atletico Taurinense" width="58" height="53"><div class="chi">${io ? `<span class="num">${e(io.id)}</span><span class="piano">${e(io.squadra)}</span>` : ''}</div></header>`;
+  const testa = () => `<header class="testa"><img src="logo.png" alt="Atletico Taurinense" width="58" height="53"><div class="chi">${io ? `<span class="num">${e(io.nome)}</span><span class="piano">${e(io.squadra)}</span>` : ''}</div></header>`;
   const indietro = (vai, t = 'Indietro') => `<button type="button" class="testo indietro" data-vai="${vai}">${t}</button>`;
   const scelte = (nome, voci, val, riga) => `<div class="scelte${riga ? ' riga' : ''}">${voci.map(([v, t]) => `<label class="sc"><input type="radio" name="${nome}" value="${e(v)}"${String(val ?? '') === String(v) ? ' checked' : ''}><span>${e(t)}</span></label>`).join('')}</div>`;
   const campo = (id, et, html, aiuto) => `<div class="campo" data-campo="${id}"><label class="et" for="${id}">${et}</label>${aiuto ? `<span class="aiuto" id="${id}-a">${aiuto}</span>` : ''}${html}</div>`;
@@ -178,18 +187,18 @@
     if (io) return VAI.casa();
     mostra(`<img class="stemma" src="logo.png" alt="Atletico Taurinense" width="650" height="591">
       <h1>Com’è andata oggi?</h1>
-      <p>Dopo ogni allenamento o partita inserisci i minuti e lo sforzo che hai sentito. Una volta a settimana, tre salti.</p>
-      <div class="azioni"><button type="button" class="b" data-vai="registra">Registrati</button><button type="button" class="b due" data-vai="accedi">Ho già codice e PIN</button></div>
-      <p class="piano su">I tuoi dati li legge solo il preparatore atletico.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button></p>`);
+      <p>Ogni giorno dici come stai. Dopo ogni allenamento o partita inserisci i minuti e lo sforzo che hai sentito. Una volta a settimana, tre salti.</p>
+      <div class="azioni"><button type="button" class="b" data-vai="registra">Registrati</button><button type="button" class="b due" data-vai="accedi">Sono già registrato</button></div>
+      <p class="piano su">I tuoi dati li legge solo il preparatore atletico.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="staff">Area preparatore</button></p>`);
   };
 
   VAI.info = () => {
     const d = document.createElement('dialog');
     d.innerHTML = `<h2>Come usiamo i tuoi dati</h2>
       <p>${C.titolare ? `Il titolare, cioè chi decide come si usano i tuoi dati e ne risponde, è ${e(C.titolare)}` : 'La raccolta è curata da Davide Palmieri, preparatore atletico'}.</p>
-      <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi minuti, sforzo percepito, salti e gli infortuni che segnali.</p>
+      <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi quello che inserisci tu: come hai dormito, dolori muscolari e umore, minuti e sforzo delle sedute, salti e infortuni.</p>
       <h2>A che cosa serve</h2><p>A regolare i carichi di allenamento e a seguire il recupero di ognuno.</p>
-      <h2>Chi li vede</h2><p>I tuoi dati li legge solo il preparatore atletico, Davide Palmieri. Nei report che riceve ci sono il tuo nome e il cognome. Gli altri giocatori non vedono niente di tuo.</p>
+      <h2>Chi li vede</h2><p>I tuoi dati li legge solo il preparatore atletico, Davide Palmieri. Nei report che riceve ci sono il tuo nome e il cognome. Agli allenatori può dare solo medie e conteggi di squadra, senza nomi. Gli altri giocatori non vedono niente di tuo.</p>
       <h2>Dove stanno</h2><p>Nel Google Drive e nella posta Gmail del preparatore. Google può elaborarli anche su server fuori dall’Unione Europea. Questo sito non li pubblica e su questo telefono resta solo il tuo accesso.${C.conservazione ? ` Si conservano ${e(C.conservazione)}.` : ''}</p>
       <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>. Se pensi che siano usati male puoi rivolgerti anche al Garante per la protezione dei dati personali.</p>
       <button type="button" class="b">Chiudi</button>`;
@@ -199,7 +208,7 @@
   /* ---------- registrazione, 5 passi ---------- */
   const R = { passo: 0, inf: [] };
   VAI.registra = () => { const m = location.hash.match(/^#(U19N|U19R|C1)\.([A-Za-z0-9]{4,10})$/); if (m && !R.squadra) { R.squadra = m[1]; R.codice = m[2]; } passo(R.passo); };
-  const CAMPI = [['squadra', 'codice'], ['nome', 'anno', 'altezza', 'peso'], ['infortuni', 'patologie'], ['ora', 'ore', 'qualita'], ['pin', 'pin2', 'genitore', 'consenso']];
+  const CAMPI = [['squadra', 'codice'], ['nome', 'cognome', 'anno', 'altezza', 'peso'], ['infortuni', 'patologie'], ['ora', 'ore', 'qualita'], ['pin', 'pin2', 'genitore', 'consenso']];
   const eta = () => new Date().getFullYear() - num(R.anno);
   function passo(n) {
     R.passo = n;
@@ -215,7 +224,7 @@
       () => `<h1>Il tuo sonno</h1>${campo('ora', 'A che ora vai a dormire di solito?', `<input id="ora" type="time" value="${e(R.ora)}">`)}
         ${campo('ore', 'Quante ore dormi di solito per notte?', `<select id="ore"><option value="">Scegli</option>${Array.from({ length: 17 }, (_, i) => 4 + i / 2).map(v => `<option value="${v}"${num(R.ore) === v ? ' selected' : ''}>${v === 4 ? '4 o meno' : v === 12 ? '12 o più' : it(v)} ore</option>`).join('')}</select>`)}
         ${gruppo('qualita', 'Di solito dormi', scelte('qualita', [['bene', 'Bene'], ['male', 'Male']], R.qualita, 1))}`,
-      () => `<h1>PIN e consenso</h1>${campo('pin', 'Scegli un PIN di 4 cifre', `<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" aria-describedby="pin-a">`, 'Serve con il tuo codice se cambi telefono.')}
+      () => `<h1>PIN e consenso</h1>${campo('pin', 'Scegli un PIN di 4 cifre', `<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" aria-describedby="pin-a">`, 'Con nome, cognome e PIN rientri se cambi telefono. Non usare la data di nascita e non dirlo ai compagni: vedrebbero i tuoi dati.')}
         ${campo('pin2', 'Ripeti il PIN', `<input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">`)}
         <p><button type="button" class="testo" data-vai="info">Leggi come usiamo i tuoi dati</button></p>
         ${eta() === 18 ? gruppo('maggiorenne', 'Hai già compiuto 18 anni?', scelte('maggiorenne', [['si', 'Sì'], ['no', 'Non ancora']], R.maggiorenne, 1)) : ''}
@@ -271,7 +280,7 @@
     }
     if (n === 3) { if (!R.ora) return errore('ora', 'Scegli l’ora.'); if (!R.ore) return errore('ore', 'Scegli le ore di sonno.'); if (!R.qualita) return errore('qualita', 'Scegli bene o male.'); }
     if (n === 4) {
-      if (!/^\d{4}$/.test(R.pin)) return errore('pin', 'Il PIN è di 4 cifre.'); if (R.pin !== R.pin2) return errore('pin2', 'I due PIN sono diversi.');
+      if (!/^\d{4}$/.test(R.pin)) return errore('pin', 'Il PIN è di 4 cifre.'); if (/^(\d)\1{3}$/.test(R.pin) || '01234567890'.includes(R.pin) || '09876543210'.includes(R.pin) || R.pin === R.anno) return errore('pin', 'È facile da indovinare: niente anno di nascita, 1234 o quattro cifre uguali.'); if (R.pin !== R.pin2) return errore('pin2', 'I due PIN sono diversi.');
       if (eta() === 18 && !R.maggiorenne) return errore('maggiorenne', 'Scegli una risposta.');
       if (!$('#gen').hidden && !R.genitore) return errore('genitore', 'Senza il consenso di un genitore non puoi registrarti.'); if (!R.consenso) return errore('consenso', 'Senza consenso non puoi registrarti.');
     }
@@ -281,37 +290,58 @@
     const r = await occupato(b, 'Registro…', () => chiama({ azione: 'registra', squadra: R.squadra, codice: R.codice, nome: R.nome, cognome: R.cognome, anno: R.anno, altezza: R.altezza, peso: R.peso, infortuni: R.infortuni, elencoInfortuni: R.infortuni === 'si' ? R.inf : [], patologie: R.patologie, testoPatologie: R.patologie === 'si' ? R.testoPatologie : '', ora: R.ora, ore: R.ore, qualita: R.qualita, pin: R.pin, maggiorenne: R.maggiorenne === 'si', genitore: !!R.genitore, consenso: !!R.consenso }));
     if (!r.ok) { const k = CAMPI.findIndex(c => c.includes(r.err)); if (k >= 0 && k !== 4) passo(k); return errore(r.err, r.msg); }
     entra(r); Object.keys(R).forEach(k => delete R[k]); R.passo = 0; R.inf = []; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    mostra(testa() + `<h1>Sei registrato</h1><p>Questo è il tuo codice.</p><p class="num codice">${e(r.id)}</p><p>Fai uno screenshot: con il codice e il PIN rientri se cambi telefono. Su questo telefono resti già dentro.</p><div class="azioni"><button type="button" class="b" data-vai="casa">Continua</button></div>`);
+    mostra(testa() + `<h1>Sei registrato</h1><p>Su questo telefono resti già dentro. Se lo cambi rientri con nome, cognome e PIN: tienilo a mente e non dirlo ai compagni.</p><div class="azioni"><button type="button" class="b" data-vai="casa">Continua</button></div>`);
   }
-  function entra(r) { io = { id: r.id, token: r.token, squadra: r.squadra }; stato = r.stato; if (!PROVA) M.scrivi('io', io); }
+  function entra(r) { io = { id: r.id, token: r.token, nome: r.nome, squadra: r.squadra }; stato = r.stato; if (!PROVA) M.scrivi('io', io); }
 
-  VAI.accedi = () => mostra(testa() + `<form novalidate>${indietro('inizio')}<h1>Bentornato</h1>${campo('id', 'Codice atleta', '<input id="id" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="U19N-47">')}${campo('pin', 'PIN', '<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password">')}<div class="azioni"><button class="b">Entra</button></div><p class="piano su">Hai perso il codice o il PIN? Chiedili al preparatore.</p></form>`, () => {
+  VAI.accedi = () => mostra(testa() + `<form novalidate>${indietro('inizio')}<h1>Bentornato</h1>${campo('nome', 'Nome', '<input id="nome" autocomplete="given-name" maxlength="40">')}${campo('cognome', 'Cognome', '<input id="cognome" autocomplete="family-name" maxlength="40">')}${campo('pin', 'PIN', '<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password">')}<div class="azioni"><button class="b">Entra</button></div><p class="piano su">Hai perso il PIN? Chiedine uno nuovo al preparatore.</p></form>`, () => {
     $('form').addEventListener('submit', async ev => {
-      ev.preventDefault(); pulisci(); const id = $('#id').value.trim().toUpperCase(), pin = $('#pin').value;
-      if (!/^(U19N|U19R|C1)-\d\d$/.test(id)) return errore('id', 'Il codice è fatto così: U19N-47.'); if (!/^\d{4}$/.test(pin)) return errore('pin', 'Il PIN è di 4 cifre.');
-      const r = await occupato($('.azioni .b'), 'Entro…', () => chiama({ azione: 'accedi', id, pin })); if (!r.ok) return errore(r.err === 'accesso' ? 'pin' : '', r.msg); entra(r); VAI.casa();
+      ev.preventDefault(); pulisci(); const nome = $('#nome').value.trim(), cognome = $('#cognome').value.trim(), pin = $('#pin').value;
+      if (!nome) return errore('nome', 'Scrivi il nome.'); if (!cognome) return errore('cognome', 'Scrivi il cognome.'); if (!/^\d{4}$/.test(pin)) return errore('pin', 'Il PIN è di 4 cifre.');
+      const r = await occupato($('.azioni .b'), 'Entro…', () => chiama({ azione: 'accedi', nome, cognome, pin })); if (!r.ok) return errore(r.err === 'accesso' ? 'pin' : r.err, r.msg); entra(r); VAI.casa();
     });
   });
 
   /* ---------- pagina di ogni giorno ---------- */
+  const parole = w => CHECK.map(([k, n, , v]) => n + ': ' + v[5 - w[k]].toLowerCase()).join('. ') + '.';
   VAI.casa = async () => {
+    if (stato && stato.oggi !== oggi()) stato = null;                     // pagina rimasta aperta da ieri
     const disegna = () => {
-      const s = stato, c = s && s.cmj, sett = c && lunedi(c.data) === lunedi(oggi());
-      mostra(testa() + (bozza ? `<div class="avviso"><p><b>Hai un dato non ancora inviato.</b></p><button type="button" class="b" data-vai="bozza">Riprendi e invia</button></div>` : '') + `<h1>Com’è andata oggi?</h1><p class="piano">Meglio circa 30 minuti dopo la fine.</p>
-        <div class="oggi"><button type="button" class="b" data-vai="seduta" data-tipo="Allenamento">Allenamento</button><button type="button" class="b" data-vai="seduta" data-tipo="Partita">Partita</button></div>
-        <section class="blocco"><h2>I tre salti della settimana</h2>${!s ? '<p class="piano">Carico…</p>' : sett ? `<p>Fatti ${gm(c.data)}: ${c.salti.map(it).join(', ')} cm. I prossimi da lunedì.</p>` : '<p class="piano">Non ancora inseriti questa settimana.</p>'}${s && (!sett || c.data === oggi()) ? `<button type="button" class="b due" data-vai="salti">${sett ? 'Correggi i salti' : 'Inserisci i tre salti'}</button>` : ''}</section>
+      const s = stato, c = s && s.cmj, sett = c && lunedi(c.data) === lunedi(oggi()), w = s && s.wellness, attesa = '<p class="piano attesa">Carico…</p>';
+      mostra(testa() + (bozza ? `<div class="avviso"><p><b>Hai un dato non ancora inviato.</b></p><button type="button" class="b" data-vai="bozza">Riprendi e invia</button></div>` : '') +
+        `<section class="come"><h1>Come stai oggi?</h1>${!s ? attesa : w ? `<p><b>Fatto.</b> ${e(parole(w))}</p>` : '<p class="piano">Sonno, dolori muscolari e umore. Meglio prima dell’allenamento.</p>'}${w ? '<button type="button" class="testo" data-vai="check">Correggi</button>' : `<button type="button" class="b due" data-vai="check"${s ? '' : ' disabled'}>Rispondi</button>`}</section>
+        <section class="blocco"><h2>Com’è andata?</h2><p class="piano">Meglio circa 30 minuti dopo la fine.</p>
+        <div class="oggi"><button type="button" class="b" data-vai="seduta" data-tipo="Allenamento">Allenamento</button><button type="button" class="b" data-vai="seduta" data-tipo="Partita">Partita</button></div></section>
+        <section class="blocco"><h2>I tre salti della settimana</h2>${!s ? attesa : sett ? `<p>Fatti ${gm(c.data)}: ${c.salti.map(it).join(', ')} cm. I prossimi da lunedì.</p>` : '<p class="piano">Non ancora inseriti questa settimana.</p>'}${s && (!sett || c.data === oggi()) ? `<button type="button" class="b due" data-vai="salti">${sett ? 'Correggi i salti' : 'Inserisci i tre salti'}</button>` : ''}</section>
         <section class="blocco"><h2>Infortuni</h2>${s && s.infortuni.length ? s.infortuni.map(x => `<div class="aperto"><p><b>${e(x.nome)}</b><br><span class="piano">dal ${gm(x.data)}, ${e(x.stato)}</span></p><button type="button" class="b due" data-vai="rientro" data-rif="${e(x.rif)}">Aggiorna o segnala il rientro</button></div>`).join('') : ''}<button type="button" class="b due" data-vai="infortunio">Segnala un infortunio</button></section>
-        <section class="blocco"><h2>Le tue ultime sedute</h2>${!s ? '<p class="piano">Carico…</p>' : s.sedute.length ? `<ul class="elenco">${s.sedute.map(x => `<li><span>${gm(x.data)}</span><span>${e(x.tipo)}</span><span>${x.minuti} min, RPE ${rpeT(x.rpe)}</span></li>`).join('')}</ul>` : '<p class="piano">Qui compaiono dopo il primo inserimento.</p>'}</section>
-        <p class="blocco"><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="esci">Esci da questo telefono</button></p>`);
+        <section class="blocco"><h2>Le tue ultime sedute</h2>${!s ? attesa : s.sedute.length ? `<ul class="elenco">${s.sedute.map(x => `<li><span>${gm(x.data)}</span><span>${e(x.tipo)}</span><span>${x.minuti} min, RPE ${rpeT(x.rpe)}</span></li>`).join('')}</ul>` : '<p class="piano">Qui compaiono dopo il primo inserimento.</p>'}</section>
+        <p class="blocco"><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="esci">Esci da questo telefono</button>${st ? '<br><button type="button" class="testo" data-vai="staff">Area preparatore</button>' : ''}</p>`);
     };
     const vecchio = !stato; disegna(); if (!vecchio) return;
-    const r = await chiama(mio({ azione: 'home' })); if (r.err === 'fuori') return fuori(); if (!$('.oggi')) { if (r.ok) stato = r.stato; return; }
-    if (r.ok) { stato = r.stato; disegna(); } else $$('.blocco .piano').forEach(p => { p.textContent = 'Senza connessione non riesco a leggerli.'; });
+    const r = await chiama(mio({ azione: 'home' })); if (r.err === 'fuori') return fuori();
+    if (r.ok) { stato = r.stato; if (r.nome && (r.nome !== io.nome || r.squadra !== io.squadra)) { io = { ...io, nome: r.nome, squadra: r.squadra }; if (!PROVA) M.scrivi('io', io); } }
+    if (!$('.oggi')) return; if (r.ok) return disegna();
+    $$('.attesa').forEach(p => { p.textContent = 'Senza connessione non riesco a leggerli.'; }); $('.come .b').disabled = false;
   };
-  function fuori() { io = null; stato = null; M.scrivi('io', null); VAI.accedi(); errore('', 'Entra di nuovo con codice e PIN.'); }
-  VAI.esci = () => mostra(testa() + `<h1>Vuoi uscire?</h1><p>Per rientrare ti servono il codice ${e(io.id)} e il PIN. I dati già inviati restano al preparatore.</p><div class="azioni"><button type="button" class="b" id="si">Esci</button><button type="button" class="b due" data-vai="casa">Resta</button></div>`, () => $('#si').addEventListener('click', () => { io = null; stato = null; bozza = null; M.scrivi('io', null); M.scrivi('bozza', null); VAI.inizio(); }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && io && stato && stato.oggi !== oggi() && $('.oggi')) VAI.casa(); });
+  function fuori() { io = null; stato = null; M.scrivi('io', null); VAI.accedi(); errore('', 'Entra di nuovo con nome, cognome e PIN.'); }
+  VAI.esci = () => mostra(testa() + `<h1>Vuoi uscire?</h1><p>Per rientrare ti servono nome, cognome e PIN. I dati già inviati restano al preparatore.</p><div class="azioni"><button type="button" class="b" id="si">Esci</button><button type="button" class="b due" data-vai="casa">Resta</button></div>`, () => $('#si').addEventListener('click', () => { io = null; stato = null; bozza = null; M.scrivi('io', null); M.scrivi('bozza', null); VAI.inizio(); }));
   const tieni = q => { bozza = q; if (!PROVA) M.scrivi('bozza', q); };
   VAI.bozza = () => bozza.azione === 'cmj' ? VAI.salti() : VAI.seduta({ tipo: bozza.tipo });
+
+  const votiHtml = w => CHECK.map(([k, , t, v]) => gruppo(k, t, scelte(k, v.map((x, i) => [5 - i, x]), w && w[k]))).join('');
+  VAI.check = () => {
+    const w = stato && stato.wellness, r0 = rif(); let modo = w ? 'sostituisci' : '';
+    mostra(testa() + `<form novalidate>${indietro('casa')}<h1>Come stai oggi?</h1><p class="piano">Una volta al giorno, meglio prima dell’allenamento. Rispondi per come ti senti davvero: lo legge solo il preparatore atletico.</p>${votiHtml(w)}<div class="azioni"><button class="b">Salva</button></div></form>`, () => $('form').addEventListener('submit', async ev => {
+      ev.preventDefault(); pulisci(); const q = { azione: 'wellness', rif: r0, modo };
+      for (const [k] of CHECK) { if (!val(k)) return errore(k, 'Scegli una risposta.'); q[k] = +val(k); }
+      const r = await occupato($('.azioni .b'), 'Salvo…', () => chiama(mio(q)));
+      if (r.ok) { stato = r.stato; return q.umore === 1 ? fatto('Salvato', 'Se va così da qualche giorno parlane con qualcuno di cui ti fidi: un familiare, un amico o il preparatore.') : VAI.casa(); }
+      if (r.err === 'fuori') return fuori();
+      if (r.err === 'doppia') { modo = 'sostituisci'; return errore('', 'Il check di oggi c’è già. Per correggerlo tocca di nuovo Salva.'); }
+      errore(r.err, r.msg);
+    }));
+  };
 
   VAI.seduta = ({ tipo }) => {
     const part = tipo === 'Partita', t = oggi(), b = bozza && bozza.azione === 'seduta' && bozza.tipo === tipo ? bozza : null, r0 = b ? b.rif : rif(), giorni = Array.from({ length: 8 }, (_, i) => piu(t, -i));
@@ -405,5 +435,158 @@
   const corretto = ev => { const c = ev.target.closest('[data-campo]'); if (c) { $$('.err', c).forEach(x => x.remove()); $$('[aria-invalid]', c).forEach(x => x.removeAttribute('aria-invalid')); } };
   app.addEventListener('input', corretto); app.addEventListener('change', corretto);
   document.getElementById('anteprima').hidden = !PROVA;
-  VAI.inizio();
+  /* ================= area preparatore =================
+     Si entra con il link mandato all'email dei report; su questo telefono resta solo l'accesso, mai i dati dei giocatori */
+  let st = PROVA ? null : M.leggi('staff'), elenco = null, S = null, tutti = {};
+  const suo = q => ({ ...q, token: st }), pieno = g => g.nome + ' ' + g.cognome, squadraDi = k => (SQUADRE.find(s => s[0] === k) || ['', k])[1];
+  const testaSt = () => '<header class="testa"><img src="logo.png" alt="Atletico Taurinense" width="58" height="53"><div class="chi"><span class="num">Area preparatore</span></div></header>';
+  const nota = msg => msg ? `<p class="esito" role="status">${e(msg)}</p>` : '';
+
+  /* «#staff.» e 32 caratteri: il link dell'email. Si toglie subito dall'indirizzo e si scambia con l'accesso di questo telefono */
+  function daLink() {
+    const m = location.hash.match(/^#staff(?:\.([A-Z0-9]{32}))?$/); if (!m) return false;
+    history.replaceState(null, '', location.pathname + location.search); m[1] ? entraSt(m[1]) : VAI.staff(); return true;
+  }
+  window.addEventListener('hashchange', daLink);
+  async function entraSt(t) {
+    mostra(testaSt() + '<h1>Entro…</h1>'); const v = vista, r = await chiama({ azione: 'staffEntra', t }); if (v !== vista) return;
+    if (r.ok) { st = r.token; elenco = null; M.scrivi('staff', st); return VAI.staff(); }
+    if (st) return VAI.staff();                                           // link già usato, ma questo telefono è dentro
+    chiediLink(r.msg);
+  }
+  function chiediLink(msg) {
+    mostra(testaSt() + `${indietro('inizio')}<h1>Entra con un link</h1><p>Quest’area è solo per il preparatore atletico. Il link arriva all’email dei report: aprilo da questo telefono e sei dentro, senza password.</p><div class="azioni"><button type="button" class="b" id="manda">Mandami il link</button></div>`, () => {
+      if (msg) errore('', msg);
+      $('#manda').addEventListener('click', async ev => {
+        pulisci(); const r = await occupato(ev.target, 'Invio…', () => chiama({ azione: 'staffLink' })); if (!r.ok) return errore('', r.msg);
+        mostra(testaSt() + `<h1>Link inviato</h1><p>Apri la posta e toccalo entro 15 minuti. Vale una volta sola.</p><p class="piano">Se non lo vedi, guarda nello spam.</p>`);
+      });
+    });
+  }
+  /* risposta negativa: accesso scaduto, giocatore eliminato, rete assente */
+  function noSt(r, ancora) {
+    if (r.err === 'staff') { st = null; elenco = null; S = null; M.scrivi('staff', null); return chiediLink(r.msg); }
+    if (r.err === 'giocatore') { elenco = null; return VAI.staff(); }
+    mostra(testaSt() + `<h1>Non riesco a leggere i dati</h1><p>${r.err === 'rete' ? 'Controlla la connessione e riprova.' : e(r.msg)}</p><div class="azioni"><button type="button" class="b" id="ancora">Riprova</button></div>`, () => $('#ancora').addEventListener('click', ancora));
+  }
+
+  /* ---------- elenco ---------- */
+  const liscio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), quandoSt = d => !d ? 'nessun dato' : d >= oggi() ? 'oggi' : d === piu(oggi(), -1) ? 'ieri' : gm(d);
+  VAI.staff = async () => {
+    if (!st) return chiediLink(); if (elenco) return lista();
+    mostra(testaSt() + '<h1>Giocatori</h1><p class="piano">Carico…</p>'); const v = vista, r = await chiama(suo({ azione: 'staffElenco' })); if (v !== vista) return;
+    if (!r.ok) return noSt(r, VAI.staff); elenco = r.giocatori; lista();
+  };
+  function lista(msg) {
+    const omonimo = x => elenco.some(y => y !== x && y.nome === x.nome);
+    mostra(testaSt() + `<h1>Giocatori</h1>${nota(msg)}` + (elenco.length ? `<p class="piano">Tocca un nome per vedere, correggere o eliminare i suoi dati. A destra c’è l’ultimo dato inserito.</p>${campo('cerca', 'Cerca', '<input id="cerca" type="search" autocomplete="off" spellcheck="false">')}
+      ${SQUADRE.map(([k, n]) => [n, elenco.filter(x => x.squadra === k)]).filter(q => q[1].length).map(([n, g]) => `<section class="blocco gruppo"><h2>${n}, ${g.length}</h2><ul class="elenco nudo">${g.map(x => `<li data-n="${e(liscio(x.nome))}"><button type="button" class="tasto" data-id="${e(x.id)}"><span class="chiaro"><b>${e(x.nome)}</b>${omonimo(x) ? ` <small>nato nel ${x.anno}</small>` : ''}${x.modulo ? '<br><small>manca il modulo del genitore</small>' : ''}</span><span class="fine">${quandoSt(x.ultimo)}</span></button></li>`).join('')}</ul></section>`).join('')}<p class="piano" id="vuoto" hidden>Nessun giocatore con questo nome.</p>`
+      : '<p>Ancora nessun giocatore registrato. Manda a ogni squadra il suo link: lo trovi nell’email «servizio attivo».</p>') +
+      `<p class="blocco"><button type="button" class="testo" id="agg">Aggiorna l’elenco</button><br><button type="button" class="testo" data-vai="inizio">Pagina dei giocatori</button><br><button type="button" class="testo" id="fuoriSt">Esci dall’area preparatore</button></p>`, () => {
+      $$('[data-id]').forEach(b => b.addEventListener('click', () => apri(b.dataset.id)));
+      $('#agg').addEventListener('click', () => { elenco = null; VAI.staff(); });
+      $('#fuoriSt').addEventListener('click', () => { const t = st; st = null; elenco = null; S = null; M.scrivi('staff', null); chiama({ azione: 'staffEsci', token: t }); VAI.inizio(); });
+      const c = $('#cerca'); if (c) c.addEventListener('input', () => {
+        const q = liscio(c.value).split(/\s+/).filter(Boolean); let n = 0;
+        $$('.gruppo').forEach(g => { let k = 0; $$('li', g).forEach(l => { l.hidden = !q.every(w => l.dataset.n.includes(w)); if (!l.hidden) k++; }); g.hidden = !k; n += k; }); $('#vuoto').hidden = n > 0;
+      });
+    });
+  }
+
+  /* ---------- un giocatore ---------- */
+  async function apri(id, dove, msg) {
+    mostra(testaSt() + `${indietro('staff', 'Tutti i giocatori')}<h1>${e((elenco || []).filter(x => x.id === id).map(x => x.nome)[0] || 'Giocatore')}</h1><p class="piano">Carico…</p>`);
+    const v = vista, r = await chiama(suo({ azione: 'staffScheda', id })); if (v !== vista) return; if (!r.ok) return noSt(r, () => apri(id)); tutti = {}; scheda(r, dove, msg);
+  }
+  const SEZIONI = [
+    ['Sedute', 'Allenamenti e partite', 'Nessuna seduta inserita.', x => [gm(x.data), `${e(x.tipo)}, ${x.minuti} min, RPE ${rpeT(x.rpe)}`]],
+    ['Wellness', 'Come sta', 'Nessun check inserito.', x => [gm(x.data), `Sonno ${x.sonno}, dolori ${x.dolori}, umore ${x.umore}`]],
+    ['CMJ', 'Salti', 'Nessun salto inserito.', x => [gm(x.data), x.salti.map(it).join(', ') + ' cm']],
+    ['Infortuni', 'Infortuni', 'Nessun infortunio segnalato.', x => [x.passato ? e(x.data) || 'passato' : gm(x.data), `${e(x.nome)}: ${e(x.detto)}${x.passato ? '' : x.stato === 'pieno' ? ', rientrato il ' + gm(x.rientro).slice(4) : x.stato === 'ridotto' ? ', si allena in modo ridotto' : ', fermo'}`]]
+  ];
+  function scheda(r, dove, msg) {
+    S = r; const g = r.giocatore, voce = (n, v) => `<div><dt>${n}</dt><dd>${e(v)}</dd></div>`;
+    mostra(testaSt() + `${indietro('staff', 'Tutti i giocatori')}<h1>${e(pieno(g))}</h1><p class="piano">${squadraDi(g.squadra)}, nato nel ${g.anno}. Tocca un dato per correggerlo o eliminarlo.</p>` +
+      SEZIONI.map(([k, t, vuoto, riga]) => {
+        const v = r[k], n = tutti[k] ? v.length : 5;
+        return `<section class="blocco" id="z${k}"><h2>${t}</h2>${dove === k ? nota(msg) : ''}${k === 'Wellness' && v.length ? '<p class="piano">Voti da 1 a 5, 5 è sempre il meglio.</p>' : ''}${v.length ? `<ul class="elenco nudo">${v.slice(0, n).map((x, i) => { const [a, b] = riga(x); return `<li><button type="button" class="tasto" data-f="${k}" data-i="${i}"><span class="data">${a}</span><span class="chiaro">${b}</span></button></li>`; }).join('')}</ul>${v.length > n ? `<button type="button" class="testo" data-tutti="${k}">Mostra tutti, ${v.length}</button>` : ''}` : `<p class="piano">${vuoto}</p>`}</section>`;
+      }).join('') +
+      `<section class="blocco" id="zScheda"><h2>Scheda</h2>${dove === 'Scheda' ? nota(msg) : ''}<dl>${voce('Altezza e peso', it(g.altezza) + ' cm, ' + it(g.peso) + ' kg')}${voce('Sonno abituale', `a letto alle ${g.ora}, ${it(g.ore)} ore, dorme ${g.qualita}`)}${voce('Patologie', g.patologie)}${g.minore ? voce('Modulo del genitore', g.modulo ? 'ricevuto' : 'manca') : ''}</dl><button type="button" class="b due" id="modScheda">Modifica la scheda</button></section>
+      <section class="blocco"><h2>Accesso</h2><button type="button" class="b due" id="pinNuovo">Dai un PIN nuovo</button><button type="button" class="b due" id="viaTutto">Elimina il giocatore</button></section>`, () => {
+      $$('[data-f]').forEach(b => b.addEventListener('click', () => correggi(b.dataset.f, S[b.dataset.f][+b.dataset.i])));
+      $$('[data-tutti]').forEach(b => b.addEventListener('click', () => { tutti[b.dataset.tutti] = true; scheda(S, b.dataset.tutti); }));
+      $('#modScheda').addEventListener('click', modificaScheda); $('#pinNuovo').addEventListener('click', pinNuovo); $('#viaTutto').addEventListener('click', eliminaTutto);
+      const z = dove && $('#z' + dove); if (z) z.scrollIntoView();
+    });
+  }
+  /* esito di una correzione: in f la sezione da mostrare */
+  function esito(r, f, msg) {
+    if (r.ok) return scheda(r, f, msg);
+    if (r.err === 'cambiato') return apri(S.giocatore.id, f, 'Il dato nel frattempo era cambiato: questi sono quelli aggiornati.');
+    if (r.err === 'staff' || r.err === 'giocatore') return noSt(r);
+    return errore(r.err, r.msg);
+  }
+  /* la conferma prende il posto dei pulsanti */
+  function sicuro(testo, tasto, fai) {
+    const a = $('.azioni'), prima = [...a.childNodes]; pulisci();
+    a.innerHTML = `<div class="avviso" role="alert"><p><b>${testo}</b></p></div><button type="button" class="b via" id="si">${tasto}</button><button type="button" class="b due" id="no">Annulla</button>`;
+    $('#no').addEventListener('click', () => a.replaceChildren(...prima)); $('#si').addEventListener('click', ev => fai(ev.target)); a.scrollIntoView({ block: 'center' }); $('#no').focus({ preventScroll: true });
+  }
+  const giorno = x => campo('data', 'Giorno', `<input type="date" id="data" max="${oggi()}" value="${e(x.data)}">`), opzioni = (v, s) => v.map(([k, t]) => `<option value="${e(k)}"${String(s) === String(k) ? ' selected' : ''}>${e(t)}</option>`).join('');
+  /* t: titolo; h: campi; leggi: valori da mandare; su: cosa fare quando la pagina c'è; ok: controllo prima di mandare */
+  const MODULI = {
+    Sedute: { t: x => x.tipo + ' di ' + gm(x.data),
+      h: x => giorno(x) + gruppo('tipo', 'Che cos’era?', scelte('tipo', [['Allenamento', 'Allenamento'], ['Partita', 'Partita']], x.tipo, 1)) + campo('minuti', 'Minuti', `<div class="unita"><input id="minuti" inputmode="numeric" maxlength="3" value="${x.minuti}"><span>minuti</span></div>`) + campo('rpe', 'Sforzo, RPE', `<select id="rpe">${opzioni(CR10.map(([v, w]) => [v, rpeT(v) + (w ? ', ' + w.toLowerCase() : '')]), x.rpe)}</select>`),
+      leggi: () => ({ data: $('#data').value, tipo: val('tipo'), minuti: num($('#minuti').value), rpe: num($('#rpe').value) }) },
+    CMJ: { t: x => 'Salti di ' + gm(x.data),
+      h: x => giorno(x) + `<fieldset data-campo="salti"><legend>Altezza in cm</legend><div class="salti">${x.salti.map((v, i) => `<div><input id="s${i}" inputmode="decimal" maxlength="5" aria-label="Salto ${i + 1}, in centimetri" value="${it(v)}"></div>`).join('')}</div></fieldset>`,
+      leggi: () => ({ data: $('#data').value, salti: [0, 1, 2].map(i => num($('#s' + i).value)) }) },
+    Wellness: { t: x => 'Come stava ' + gm(x.data), h: x => giorno(x) + votiHtml(x), leggi: () => ({ data: $('#data').value, sonno: +val('sonno'), dolori: +val('dolori'), umore: +val('umore') }) },
+    Infortuni: { t: x => x.passato ? 'Infortunio passato' : 'Infortunio di ' + gm(x.data),
+      h: x => luogoHtml(x, 'sua') + campo('tipo', 'Che cos’è?', `<select id="tipo"><option value="">Scegli</option>${opzioni(TIPI, x.tipo)}</select>`) + (x.passato
+        ? campo('data', 'Anno', `<input id="data" inputmode="numeric" maxlength="4" value="${e(x.data)}">`) + campo('stop', 'Quanto è stato fermo', `<select id="stop"><option value="">Non si sa</option>${opzioni(FASCE.map((t, i) => [i, t]), x.stop)}</select>`)
+        : campo('data', 'Quando si è fatto male', `<input type="date" id="data" max="${oggi()}" value="${e(x.data)}">`) + gruppo('diagnosi', 'Detto da un medico o da un fisioterapista?', scelte('diagnosi', [['si', 'Sì'], ['no', 'No']], x.diagnosi ? 'si' : 'no', 1)) + gruppo('stato', 'Adesso', scelte('stato', [['fermo', 'È fermo'], ['ridotto', 'Si allena in modo ridotto'], ['pieno', 'Si allena al completo']], x.stato)) + `<div id="torna" hidden>${campo('rientro', 'Da quando si allena al completo', `<input type="date" id="rientro" max="${oggi()}" value="${e(x.rientro || oggi())}">`)}</div>`) + campo('nota', 'Nota', `<textarea id="nota" maxlength="${x.passato ? 160 : 300}">${e(x.nota)}</textarea>`),
+      su: x => { lega(x); const f = () => { if (!x.passato) $('#torna').hidden = val('stato') !== 'pieno'; }; $$('input[name=stato]').forEach(i => i.addEventListener('change', f)); f(); }, ok: luogoOk,
+      leggi: x => ({ area: x.area, lato: x.lato, vista: x.vista, tipo: $('#tipo').value, data: $('#data').value, nota: $('#nota').value, ...(x.passato ? { stop: $('#stop').value } : { diagnosi: val('diagnosi') === 'si', stato: val('stato'), rientro: $('#rientro').value }) }) }
+  };
+  function correggi(f, orig) {
+    const m = MODULI[f], x = { ...orig }, id = S.giocatore.id, manda = (azione, q) => chiama(suo({ azione, id, foglio: f, k: x.k, ...q }));
+    mostra(testaSt() + `<form novalidate><button type="button" class="testo indietro" id="dietro">Indietro</button><h1>${e(m.t(x))}</h1><p class="piano">${e(pieno(S.giocatore))}</p>${m.h(x)}<div class="azioni"><button class="b">Salva la correzione</button><button type="button" class="b due" id="via">Elimina</button></div></form>`, () => {
+      if (m.su) m.su(x); $('#dietro').addEventListener('click', () => scheda(S, f));
+      $('form').addEventListener('submit', async ev => { ev.preventDefault(); if ($('#si')) return; pulisci(); if (m.ok && !m.ok(x)) return; const v = m.leggi(x); esito(await occupato($('.azioni .b'), 'Salvo…', () => manda('staffSalva', { v })), f, 'Corretto.'); });
+      $('#via').addEventListener('click', () => sicuro('Vuoi eliminare questo dato? Non si può annullare.', 'Elimina', async b => esito(await occupato(b, 'Elimino…', () => manda('staffElimina')), f, 'Eliminato.')));
+    });
+  }
+  function modificaScheda() {
+    const g = S.giocatore, testo = (id, et, v, x = '') => campo(id, et, `<input id="${id}" maxlength="40" value="${e(v)}" ${x}>`), unita = (id, et, v, u) => campo(id, et, `<div class="unita"><input id="${id}" inputmode="decimal" maxlength="5" value="${e(it(v))}"><span>${u}</span></div>`);
+    mostra(testaSt() + `<form novalidate><button type="button" class="testo indietro" id="dietro">Indietro</button><h1>Scheda</h1><p class="piano">${e(pieno(g))}</p>${testo('nome', 'Nome', g.nome)}${testo('cognome', 'Cognome', g.cognome)}${gruppo('squadra', 'Squadra', scelte('squadra', SQUADRE, g.squadra))}${testo('anno', 'Anno di nascita', g.anno, 'inputmode="numeric"')}
+      <div class="coppia">${unita('altezza', 'Altezza', g.altezza, 'cm')}${unita('peso', 'Peso', g.peso, 'kg')}</div>
+      ${campo('ora', 'A che ora va a dormire', `<input id="ora" type="time" value="${e(g.ora)}">`)}${unita('ore', 'Ore di sonno', g.ore, 'ore')}${gruppo('qualita', 'Di solito dorme', scelte('qualita', [['bene', 'Bene'], ['male', 'Male']], g.qualita, 1))}
+      ${campo('patologie', 'Patologie', `<textarea id="patologie" maxlength="500">${e(g.patologie)}</textarea>`)}
+      ${g.minore ? `<div data-campo="modulo"><label class="spunta"><input type="checkbox" id="modulo"${g.modulo ? ' checked' : ''}><span>Ho ricevuto il modulo firmato dal genitore.</span></label></div>` : ''}<div class="azioni"><button class="b">Salva la scheda</button></div></form>`, () => {
+      $('#dietro').addEventListener('click', () => scheda(S, 'Scheda'));
+      $('form').addEventListener('submit', async ev => {
+        ev.preventDefault(); pulisci(); const v = { squadra: val('squadra'), qualita: val('qualita'), modulo: !!($('#modulo') && $('#modulo').checked) }; ['nome', 'cognome', 'anno', 'altezza', 'peso', 'ora', 'ore', 'patologie'].forEach(k => { v[k] = $('#' + k).value.trim(); });
+        const r = await occupato($('.azioni .b'), 'Salvo…', () => chiama(suo({ azione: 'staffSalva', id: g.id, foglio: 'Scheda', v }))); if (r.ok) elenco = null; esito(r, 'Scheda', 'Scheda salvata.');
+      });
+    });
+  }
+  function pinNuovo() {
+    const g = S.giocatore, torna = () => scheda(S);
+    mostra(testaSt() + `<h1>PIN nuovo per ${e(g.nome)}?</h1><p>Quello di adesso smette di funzionare e ${e(g.nome)} deve rientrare su ogni telefono con il nuovo.</p><div class="azioni"><button type="button" class="b" id="crea">Crea il PIN</button><button type="button" class="b due" id="dietro">Annulla</button></div>`, () => {
+      $('#dietro').addEventListener('click', torna);
+      $('#crea').addEventListener('click', async ev => {
+        pulisci(); const r = await occupato(ev.target, 'Creo…', () => chiama(suo({ azione: 'staffPin', id: g.id }))); if (!r.ok) return esito(r);
+        mostra(testaSt() + `<h1>PIN di ${e(pieno(g))}</h1><p class="num codice">${e(r.pin)}</p><p>Diglielo a voce: dopo questa pagina non si può più rivedere. Entra da «Sono già registrato» con nome, cognome e PIN.</p><div class="azioni"><button type="button" class="b" id="dietro">Fatto</button></div>`, () => $('#dietro').addEventListener('click', torna));
+      });
+    });
+  }
+  function eliminaTutto() {
+    const g = S.giocatore;
+    mostra(testaSt() + `<h1>Elimina ${e(pieno(g))}?</h1><p>Nome, scheda, sedute, salti, check e infortuni vengono cancellati per sempre dal foglio dei dati. Restano solo i PDF già arrivati per email.</p><div class="azioni"><button type="button" class="b via" id="si">Elimina per sempre</button><button type="button" class="b due" id="dietro">Annulla</button></div>`, () => {
+      $('#dietro').addEventListener('click', () => scheda(S));
+      $('#si').addEventListener('click', async ev => { pulisci(); const r = await occupato(ev.target, 'Elimino…', () => chiama(suo({ azione: 'staffElimina', id: g.id, foglio: 'Giocatore' }))); if (!r.ok) return esito(r); elenco = r.giocatori; S = null; lista(pieno(g) + ' eliminato.'); });
+    });
+  }
+  if (!daLink()) st && !io ? VAI.staff() : VAI.inizio();
 })();
