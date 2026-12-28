@@ -47,14 +47,25 @@ void main(){ highp float x=vA.x, s=vA.y, w=vA.z, ax=abs(x), aa=max(fwidth(x),.00
  else if(k==3){ c=vec3(.735,.655,.505)*((.82+.30*g.g)*(1.+d*.5)); c=mix(c,vec3(.52,.58,.32),band(x,.34,.4)*.55*step(1.2,w)); c*=1.+.07*track; }
  else if(k==4){ highp vec2 q=vec2(x,s)/.13; q.x+=.5*mod(floor(q.y),2.); vec2 f=abs(fract(q)-.5); float e=max(fwidth(q.x),fwidth(q.y)); float j=smoothstep(.36,.5,max(f.x,f.y)); c=vec3(.50,.475,.455)*(.86+.28*g.g); highp float h=fract(sin(dot(floor(q),vec2(12.98,78.23)))*4375.85); c*=mix(1.,(.84+.32*h)*(1.-.42*j),clamp(1.4-e*1.6,0.,1.)); }
  else if(k==6){ if(tun) c=vec3(.90,.90,.87)*(.84+.2*n); else { highp float j=abs(fract(s)-.5), e=fwidth(s); c=vec3(.735,.725,.700)*((.88+.24*g.g)*(1.+d*.4)); c*=1.-.30*smoothstep(.485-e,.5,j)*clamp(1.2-e*5.,0.,1.); } }
- else if(k==7){ highp vec2 q=vec2(x/.60,s/.90); q.y+=.5*mod(floor(q.x),2.); vec2 f=abs(fract(q)-.5); float e=max(fwidth(q.x),fwidth(q.y)); highp float h=fract(sin(dot(floor(q),vec2(12.98,78.23)))*4375.85); float v=clamp(1.3-e*2.2,0.,1.); c=vec3(.665,.650,.625)*((.88+.24*g.g)*(1.+d*.45))*mix(1.,.93+.14*h,v); c*=1.-.24*smoothstep(.475-e,.5,max(f.x,f.y))*v; }
- else { c=vec3(.60,.355,.300)*((.90+.18*g.g)*(1.+d*.3)); if(mk) p=band(ax-(w-.14),.05,aa); }
+ else if(k==7){ highp vec2 q=vec2(x/.60,s/.90); q.y+=.5*mod(floor(q.x),2.); vec2 f=abs(fract(q)-.5); float e=max(fwidth(q.x),fwidth(q.y)); highp float h=fract(sin(dot(floor(q),vec2(12.98,78.23)))*4375.85); float v=clamp(1.3-e*2.2,0.,1.); c=((vLook&32)!=0?vec3(.790,.765,.715):vec3(.665,.650,.625))*((.88+.24*g.g)*(1.+d*.45))*mix(1.,.93+.14*h,v); c*=1.-.24*smoothstep(.475-e,.5,max(f.x,f.y))*v; }
+ else { c=((vLook&32)!=0?vec3(.165,.330,.640):vec3(.60,.355,.300))*((.90+.18*g.g)*(1.+d*.3)); if(mk) p=band(ax-(w-.14),.05,aa); }
  if(p>0.) c=mix(c,vec3(.93,.93,.90)*(.86+.18*n),p*(.80+.2*n)); c*=tun&&k!=6?vec3(.62,.60,.55):vL*texture(uMap,vUv).a; o=vec4(c*vFog.a+vFog.rgb,1.); }`;
 
-export const farVert = `in vec4 aTint; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec3 vC; out vec4 vW; out float vN; uniform vec2 uOff;
-void main(){ vec2 w=position.xz+uOff; vW=vec4(w/900.,w/160.); vec4 mv=modelViewMatrix*vec4(position,1.); vN=.14*exp(-fog(mv.xyz)*.0004); vC=aTint.rgb*light(normalize(normal))*(.97*vFog.a); gl_Position=projectionMatrix*mv; }`;
-export const farFrag = HEAD + `in vec3 vC; in highp vec4 vW; in float vN; uniform sampler2D uNoise;
-void main(){ o=vec4(vC*(.82+.24*texture(uNoise,vW.xy).g+vN*texture(uNoise,vW.zw).r)+vFog.rgb,1.); }`;
+// Il fiume: due trame di increspature che scorrono, riflesso del cielo più forte di striscio, rive scure riflesse e luccichio del sole.
+export const acquaVert = `uniform highp float uT; ${GLSL.lightDecl} ${GLSL.fogDecl} out highp vec3 vP; out highp vec4 vU; out float vD, vS;
+void main(){ highp vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz-cameraPosition; vU=vec4(w.xz/19.+uT*vec2(.011,-.016),w.zx/7.3+uT*vec2(-.021,.017)); vec4 mv=viewMatrix*w; vD=fog(mv.xyz); vS=exp(-vD*.006); gl_Position=projectionMatrix*mv; }`;
+export const acquaFrag = HEAD + `uniform highp float uVicino; in highp vec3 vP; in highp vec4 vU; in float vD, vS; uniform mediump vec3 uSun, uSunCol, uSky; uniform vec3 uHor, uTop, uDisc; uniform sampler2D uNoise;
+void main(){ if(uVicino>0.&&length(vP.xz)<uVicino) discard; vec4 a=texture(uNoise,vU.xy), b=texture(uNoise,vU.zw); vec2 k=(vec2(a.r+b.g,a.g+b.r)-1.)*(.05+.34*vS); highp vec3 v=normalize(vP), n=normalize(vec3(k.x,1.,k.y)), r=reflect(v,n); float f=.03+.97*pow(1.-clamp(-dot(v,n),0.,1.),4.2), h=clamp(r.y,0.,1.);
+ vec3 cielo=mix(mix(uHor*vec3(.52,.60,.50),uHor,smoothstep(.02,.20,h+(a.b-.5)*.16)),uTop,smoothstep(.12,.75,h)), fondo=vec3(.235,.335,.270)*(uSky*.95+uSunCol*.30)*(.86+.28*a.b);
+ vec3 c=mix(fondo,cielo,clamp(f*.92,0.,.9)); highp float s=max(dot(r,uSun),0.); s*=s; s*=s; s*=s; c+=uDisc*(s*s*s*s*.55+s*s*s*s*s*s*s*s*1.3); o=vec4(c*vFog.a+vFog.rgb,1.); }`;
+
+// uCitta: seno e coseno dell'orientamento degli isolati, e quanto l'aria è limpida oltre i 14 km (solo dove si vedono le Alpi).
+export const farVert = `in vec4 aTint; ${GLSL.lightDecl} ${GLSL.fogDecl} out vec3 vC, vL; out highp vec4 vW; out highp vec2 vK; out float vN, vU; uniform vec2 uOff; uniform vec3 uCitta;
+void main(){ vec2 w=position.xz+uOff; vW=vec4(w/900.,w/160.); vK=vec2(w.x*uCitta.y-w.y*uCitta.x,w.x*uCitta.x+w.y*uCitta.y)/88.; vec4 mv=modelViewMatrix*vec4(position,1.); highp float d=length(mv.xyz), l=max(0.,d-9000.)*uCitta.z; vN=.14*exp(-fog(mv.xyz*((d-l)/d))*.0004); vU=1.-aTint.a; vL=light(normalize(normal))*(.97*vFog.a); vC=aTint.rgb*vL; gl_Position=projectionMatrix*mv; }`;
+// La città: isolati con i tetti, le strade tra uno e l'altro e i cortili; da molto lontano si fondono in una tinta sola.
+export const farFrag = HEAD + `in vec3 vC, vL; in highp vec4 vW; in highp vec2 vK; in float vN, vU; uniform sampler2D uNoise;
+void main(){ vec3 c=vC; if(vU>.02){ highp vec2 g=floor(vK), f=abs(fract(vK)-.5); highp float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453), a=fwidth(vK.x)+fwidth(vK.y); float m=max(f.x,f.y), z=clamp(a*.75-.35,0.,1.); vec3 t=mix(vec3(.635,.405,.325),vec3(.655,.640,.610),step(.58,h))*(.80+.42*fract(h*7.31)); t=mix(t,vec3(.47,.475,.48),smoothstep(.385-a*.2,.42+a*.2,m)); t=mix(t,vec3(.40,.47,.32),(1.-smoothstep(.12,.18,m))*.75*step(.3,fract(h*3.7))); vec2 n=texture(uNoise,vW.zw*.37).rg; t=mix(t,mix(vec3(.60,.50,.44),vec3(.72,.70,.67),smoothstep(.35,.68,n.g))*(.86+.28*n.r),z); c=mix(c,t*vL,vU*(.55+.45*smoothstep(.2,.6,vU))); }
+ o=vec4(c*(.82+.24*texture(uNoise,vW.xy).g+vN*texture(uNoise,vW.zw).r)+vFog.rgb,1.); }`;
 
 // Cielo: la sfumatura sta nei vertici di una cupola fitta all'orizzonte; nei pixel restano nuvole e disco del sole.
 export const skyVert = `uniform vec3 uTop, uHor, uFog, uFogSun, uSun; uniform mediump vec3 uDisc; uniform float uT; out vec3 vD, vC, vK; out vec4 vU; out float vA;

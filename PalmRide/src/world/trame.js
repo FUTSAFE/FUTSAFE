@@ -28,6 +28,7 @@ const PELLE = ['#e6b796', '#d6a17d', '#c69170', '#8f6244', '#ecc6a8', '#dba888']
 const TIFO = {
   granata: { maglie: ['#7f1a2b', '#7f1a2b', '#8f2033', '#6a1523', '#9a2a3c', '#23262c', '#2c3340', '#e9e4da', '#6f7682', '#3b4a63', '#a39482'], sciarpe: [['#7f1a2b', '#efe8dc'], ['#8f2033', '#d9b13c']] },
   chiaro: { maglie: ['righe', 'righe', 'righe', 'righe', '#1b1d20', '#26292e', '#f3f4f5', '#f3f4f5', '#dfe2e5', '#3c424b', '#5a6270'], sciarpe: [['#17181b', '#f4f5f6'], ['#f4f5f6', '#17181b']] },
+  roma: { maglie: ['#8c1b2b', '#8c1b2b', '#9b2434', '#791624', '#e9a51f', '#f0b32c', '#23262c', '#2c3340', '#e9e4da', '#6f7682', '#8c1b2b'], sciarpe: [['#8c1b2b', '#f0ae25'], ['#f0ae25', '#8c1b2b']] },
   misto: { maglie: ['#d62828', '#c8202a', '#e03131', '#f28c28', '#ff9f1c', '#1f6fb2', '#2a4d8f', '#ffffff', '#f4f4f0', '#ffd23f', '#1c1f24', '#3b4048', '#2f8f5b', '#e7d8c0'], sciarpe: [['#d2222a', '#ffffff'], ['#17181b', '#ffd23f']] }, // gran premio: colori di tutti
 };
 const scuro = (h, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
@@ -49,7 +50,7 @@ function spettatore(g, x, y, s, t, r) {
 const dado = k => () => (k = (k * 16807) % 2147483647) / 2147483647;
 // Otto strisce da 10 metri per 1,25: le prime quattro chiare, le altre granata. Una striscia, una fila.
 export function folla(tipo) {
-  const c = new OffscreenCanvas(1024, 1024), g = c.getContext('2d'), s = 102.4, r = dado(11); for (let f = 0; f < 8; f++) { const t = tipo === 'misto' ? TIFO.misto : f < 4 ? TIFO.chiaro : TIFO.granata, y = (f + 1) * 128; g.save(); g.beginPath(); g.rect(0, y - 127, 1024, 126); g.clip(); const posti = Array.from({ length: 20 }, (_, i) => i).filter(() => r() < 0.93); for (const i of posti.sort(() => r() - 0.5)) { const x = (i + 0.5 + (r() - 0.5) * 0.24) * 51.2, k = Math.floor(r() * 2e9); spettatore(g, x, y, s, t, dado(k + 1)); if (x < 40) spettatore(g, x + 1024, y, s, t, dado(k + 1)); if (x > 984) spettatore(g, x - 1024, y, s, t, dado(k + 1)); } g.restore(); }
+  const c = new OffscreenCanvas(1024, 1024), g = c.getContext('2d'), s = 102.4, r = dado(11); for (let f = 0; f < 8; f++) { const t = TIFO[tipo] ? TIFO[tipo] : f < 4 ? TIFO.chiaro : TIFO.granata, y = (f + 1) * 128; g.save(); g.beginPath(); g.rect(0, y - 127, 1024, 126); g.clip(); const posti = Array.from({ length: 20 }, (_, i) => i).filter(() => r() < 0.93); for (const i of posti.sort(() => r() - 0.5)) { const x = (i + 0.5 + (r() - 0.5) * 0.24) * 51.2, k = Math.floor(r() * 2e9); spettatore(g, x, y, s, t, dado(k + 1)); if (x < 40) spettatore(g, x + 1024, y, s, t, dado(k + 1)); if (x > 984) spettatore(g, x - 1024, y, s, t, dado(k + 1)); } g.restore(); }
   return c.transferToImageBitmap();
 }
 // Le stesse persone viste da lontano: otto file da sedici posti in un modulo che si ripete.
@@ -58,7 +59,7 @@ function sedili(g, tinte) { // otto file di sedici seggiolini, ognuna sul suo gr
   const r = dado(5), forma = (c, q, ...p) => { g.fillStyle = c; g.beginPath(); g.roundRect(...p, q); g.fill(); }; g.fillStyle = '#a9abad'; g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 8; y++) { const b = y * 16; g.fillStyle = '#c2c3c4'; g.fillRect(0, b, 128, 3.4); g.fillStyle = 'rgba(28,30,34,.55)'; g.fillRect(0, b + 13, 128, 3); for (let x = 0; x < 16; x++) { const c = tinte[Math.floor(r() * tinte.length)], a = x * 8; forma('rgba(20,22,26,.35)', 1.2, a + 0.6, b + 4.4, 7, 9.6); forma(c, 1.4, a + 0.9, b + 3, 6.2, 7.6); g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(a + 1.6, b + 3.3, 4.8, 0.9); forma(scuro(c, 0.80), 1, a + 0.7, b + 9.8, 6.6, 3.4); } }
 }
-export const STRATI = 27, TELI = 22; // teli delle transenne: 22 e 23; monumenti: 24 arcata, 25 colonnato, 26 facciata a lesene, 27 mattoni antichi
+export const STRATI = 30, TELI = 22; // teli delle transenne: 22 e 23; monumenti: 24 arcata, 25 colonnato, 26 facciata a lesene, 27 mattoni antichi; Olimpico di Roma: 28 pubblico da lontano, 29 seggiolini; 30 palazzi del Foro Italico
 export function facciate() {
   const S = 128, L = STRATI, Q = 2, D = S * Q, all = new Uint8Array(D * D * 4 * L), c = new OffscreenCanvas(D, D), g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); // disegno a 128, pixel doppi
   const glass = [];
@@ -159,6 +160,12 @@ export function facciate() {
     () => { // 27: muro di mattoni antichi, un modulo di quattro metri: corsi sottili, rappezzi, buche pontaie. Si ripete senza giunte
       const r = dado(57); g.fillStyle = '#d8cfc2'; g.fillRect(0, 0, S, S); for (let y = 0; y < 40; y++) for (let x = -7 * r(); x < S;) { const w = 5 + 6 * r(), t = 0.80 + 0.2 * r(); g.fillStyle = `rgb(${255 * t | 0},${247 * t | 0},${238 * t | 0})`; g.fillRect(x, y * 3.2 + 0.4, w - 0.6, 2.6); x += w; }
       const macchia = (x, y, a, b, c) => { g.fillStyle = c; for (const u of [-S, 0, S]) for (const v of [-S, 0, S]) { g.beginPath(); g.ellipse(x + u, y + v, a, b, 0.2, 0, 7); g.fill(); } }; for (let i = 0; i < 16; i++) macchia(S * r(), S * r(), 8 + 20 * r(), 5 + 12 * r(), i % 3 ? 'rgba(92,58,36,.10)' : 'rgba(255,248,232,.20)'); for (const [x, y] of [[22, 30], [86, 30], [54, 94], [118, 94]]) { g.fillStyle = '#5d4a3c'; g.fillRect(x, y, 3.4, 3.4); }
+    },
+    () => spalti(g, TIFO.roma, ['#8fb0d6', '#86a8d0', '#9bbadc']), () => sedili(g, ['#8fb0d6', '#86a8d0', '#9bbadc', '#8fb0d6', '#c9d6e4']),
+    () => { // 30: palazzo del Foro Italico: intonaco rosso, finestra alta con la cornice di marmo, marcapiano bianco. Un modulo di 4,2 metri per 5,4
+      const r = dado(71); g.fillStyle = '#a9563f'; g.fillRect(0, 0, S, S); for (let i = 0; i < 220; i++) { g.fillStyle = r() < 0.5 ? 'rgba(96,36,24,.07)' : 'rgba(255,214,190,.07)'; const a = 5 + 24 * r(); g.fillRect(r() * S, r() * S, a, a * (0.4 + r())); }
+      g.fillStyle = '#f2ece0'; g.fillRect(35, 22, 58, 90); g.fillStyle = 'rgba(70,40,26,.36)'; g.fillRect(35, 112, 58, 3); g.fillRect(93, 24, 2, 88); g.fillStyle = '#fbf7ee'; g.fillRect(31, 17, 66, 6); g.fillStyle = 'rgba(70,40,26,.30)'; g.fillRect(31, 23, 66, 1.6); pane(42, 28, 44, 78, '#4d5963', 29); g.fillStyle = '#e9e2d4'; g.fillRect(62.6, 28, 2.8, 78); for (const y of [46, 74]) g.fillRect(42, y, 44, 2.4);
+      g.fillStyle = '#efe8db'; g.fillRect(0, 0, S, 7); g.fillStyle = 'rgba(70,40,26,.34)'; g.fillRect(0, 7, S, 2);
     },
   ];
   draw.forEach((f, l) => {

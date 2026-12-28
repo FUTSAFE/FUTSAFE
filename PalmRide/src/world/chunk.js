@@ -12,6 +12,9 @@ import { arredo, corso, luoghi, persone, strisce } from './viale.js';
 import { VIALI } from '../torino.js';
 import { FILARI, GUARDIE, PIAZZE, PONTE, ROVINE } from '../roma.js';
 import { argini, filari as alberate, monumenti, mura, suolo, TEVERE } from './roma.js';
+import { FILARI_TO } from '../torino-giri.js';
+import { fiume, quotaRampa, specchio, sponde } from './torino.js';
+import { alza, avvicina, bordi, chioma, margine, passeggio, rive } from './bosco.js';
 import { hash2, rng, vnoise, clamp, smooth, mix, hex } from './noise.js';
 
 export const SUB = 8;
@@ -25,8 +28,9 @@ const INK = {
   prato: '#8fb35a', erba: '#86b254', parco: '#7cb052', bosco: '#5c7f3d', arbusti: '#8aa257', roccia: '#a59d92', ghiaccio: '#eef4f8', sabbia: '#e2d2a0', palude: '#7f9f68',
   campi: ['#c9bd74', '#a8bd66', '#b9b069', '#94b158', '#d3c583', '#9fb060'], frutteto: '#93b35c', vigna: '#a3a85e',
   abitato: '#a8b283', giardini: '#96b065', centro: '#b6b4a7', commercio: '#b7b1a5', industria: '#aca79d', scuola: '#c3b79f', ospedale: '#cbbdaf', cimitero: '#a7b58d', ferrovia: '#968d80', campo: '#62a851', gioco: '#d0b98a', stadio: '#9dbb84',
-  acqua: '#4d90b8', tevere: '#71866d', selciato: '#a8a294', asfalto: '#73757a', asfaltoGrande: '#6c6e74', marciapiede: '#aeaba3', ciglio: '#a39e7c', sterrato: '#c2ad86', sentiero: '#c9b48c', piazza: '#c8bfae',
+  acqua: '#4d90b8', tevere: '#71866d', po: '#6f8a78', riva: '#a39a80', banchina: '#b3aa98', lungopo: '#8a8b8c', selciato: '#a8a294', asfalto: '#73757a', asfaltoGrande: '#6c6e74', marciapiede: '#aeaba3', ciglio: '#a39e7c', sterrato: '#c2ad86', sentiero: '#c9b48c', piazza: '#c8bfae',
 };
+const VERDI_TO = { prato: '#93a765', erba: '#8aa35d', parco: '#84a05a', bosco: '#59693f', arbusti: '#859758', giardini: '#8fa268', abitato: '#a9ab96' }; // attorno a Torino
 const WALLS = ['#ecdcb8', '#e9cba0', '#dcab7d', '#efe6d3', '#dcc8a8', '#e6bfa4', '#f3ebda', '#cfbd9f', '#e3ddcf', '#e7d08f', '#d9b7a0'].map(hex);
 const ROMANE = ['#e6ad68', '#dfa062', '#ebc297', '#eccb9c', '#f0dcb8', '#e4b783', '#dc9a6e', '#f1e2c6', '#e8caa2', '#dcab87', '#e9b27a', '#d9906a'].map(hex), BLOCKS = ['#f0dfba', '#e9c98f', '#e6c096', '#efe2cc', '#e2d3b8', '#dcdcd2', '#ece6d9', '#e2c0a4', '#f1ebdf', '#dcc7a4', '#d9b48e', '#e6d2ae'].map(hex); // intonaci: giallo Torino, ocra, crema, rosa, grigio chiaro
 const SHEDS = ['#c9ccca', '#b9bfc1', '#d6d2c6', '#a9b4b8'].map(hex);
@@ -53,7 +57,7 @@ export function indexTile(layers) {
   each('landcover', f => { if (f.type === 3) for (const p of polygons(f.geom)) areas.push({ p, kind: f.props.class, sub: f.props.subclass || '', use: 0, b: bbox(p[0]) }); });
   for (const a of areas) { a.size = (a.b[2] - a.b[0]) * (a.b[3] - a.b[1]); a.seed = hash2(a.b[0] + a.b[2], a.b[1] + a.b[3], 7); }
   areas.sort((a, b) => b.size - a.size);
-  for (const a of areas) spread(a.b, 2, c => c.area.push(a));
+  for (const a of areas) spread(a.b, a.kind === 'wood' ? 110 : 2, c => c.area.push(a));
   each('water', f => { if (f.type === 3 && f.props.class !== 'swimming_pool') poly(f, 64, p => c => c.water.push(p)); });
   each('waterway', f => { if (f.type === 2) line(f, 8, g => c => c.stream.push({ g, kind: f.props.class, tunnel: f.props.brunnel === 'tunnel' })); });
   each('transportation', f => {
@@ -87,6 +91,10 @@ export function indexTile(layers) {
   }
   return cells;
 }
+// Distanza di un punto da una spezzata, in unità di tile.
+function vicinoA(g, x, y) { let b = 1e18; for (let i = 0; i + 3 < g.length; i += 2) { const dx = g[i + 2] - g[i], dy = g[i + 3] - g[i + 1], t = clamp(((x - g[i]) * dx + (y - g[i + 1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); b = Math.min(b, (g[i] + dx * t - x) ** 2 + (g[i + 1] + dy * t - y) ** 2); } return Math.sqrt(b); }
+// Davanti ai Murazzi l'acqua arriva fino alla banchina, dovunque la mappa metta la riva.
+function specchioDavanti(PO, d, ox, oz, C) { const F = PO.fondale; if (!F.some(([x, z]) => x > ox - 40 && x < ox + C + 40 && z > oz - 40 && z < oz + C + 40)) return d; return (x, z) => (inside(F, x + ox, z + oz) ? 0 : d ? d(x, z) : 1e3); }
 function insideRing(p, x, y) { let r = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) r = !r; return r; }
 function bbox(r) {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
@@ -127,33 +135,35 @@ export function buildChunk(W, cx, cy, tile, demWin) {
 
   // Roma: le zone archeologiche tra i Fori e il Palatino, e il Tevere (non le fontane, che la mappa segna come acqua).
   const RM = !!R.roma; if (W.monumenti.length && cell) { W.rovine ||= ROVINE.map(p => p.map(([lon, lat]) => [frame.x(lon), frame.z(lat)])); for (const h of cell.house) if (h.rudere === undefined) { const cx = X((h.b[0] + h.b[2]) / 2) + ox, cz = Zt((h.b[1] + h.b[3]) / 2) + oz; h.rudere = h.h < 9 && W.rovine.some(p => inside(p, cx, cz)); } }
-  const fiumi = RM && cell ? cell.water.filter(p => Math.abs(ringArea(p[0])) * k * k > 4000 || p[0].some(v => v < 0 || v > EXT)) : [];
+  const PO = W.po, fiumi = RM && cell ? cell.water.filter(p => Math.abs(ringArea(p[0])) * k * k > 4000 || p[0].some(v => v < 0 || v > EXT)) : PO && cell ? fiume(PO, cell, X, Zt, ox, oz) : [], PI = PO ? PO.piane.filter(q => q.b[0] < ox + C + 12 && q.b[2] > ox - 12 && q.b[1] < oz + C + 12 && q.b[3] > oz - 12) : []; // Torino: il Po ai suoi livelli veri, i Murazzi piatti
 
+  const collina = R.torino === 'superga' || R.torino === 'maddalena', scarto = collina ? alza(W, ox, oz, C) : null;
   // --- Terreno ---
-  const n = fiumi.length && dist < 330 ? (dist < 100 ? 44 : 32) : dist < 26 ? (detail > 1 ? 48 : 40) : dist < 90 ? 24 : dist < 300 ? 14 : 9;
+  const n = fiumi.length && dist < 330 ? (dist < 100 ? 44 : 32) : PI.length ? 40 : collina && dist < 26 ? 46 : dist < 26 ? (detail > 1 ? 48 : 40) : dist < 90 ? 24 : dist < 300 ? 14 : 9;
   const st = C / n, m = n + 3, HG = new Float32Array(m * m), nc = near.length;
   const nx = new Float32Array(nc), nz = new Float32Array(nc);
   for (let i = 0; i < nc; i++) { nx[i] = R.X[near[i]] - ox; nz[i] = R.Z[near[i]] - oz; }
   // Nel giro dei tre stadi la città attorno alla strada è piatta davvero: il rilievo, che risente ancora dei palazzi, torna piano e lontano dalla strada.
   const piatta = R.V || RM, largo = piatta ? 140 : 60, vic = piatta ? W.nearby(ox - largo, oz - largo, ox + C + largo, oz + C + largo) : near, vx = piatta ? Float32Array.from(vic, i => R.X[i] - ox) : nx, vz = piatta ? Float32Array.from(vic, i => R.Z[i] - oz) : nz, vn = vic.length;
   const MN = W.monumenti.flatMap(o => o.spiana).filter(q => q[0] > ox - q[2] - 40 && q[0] < ox + C + q[2] + 40 && q[1] > oz - q[2] - 40 && q[1] < oz + C + q[2] + 40);
-  const cut = new Uint8Array(m * m), bagnato = RM ? (fiumi.length ? acque({ water: fiumi }, C / k, u0, v0, C) : null) : cell?.water.length && demWin?.acqua ? acque(cell, C / k, u0, v0, C) : null; // dove c'è acqua il terreno è piatto e basso, non segue le rive
+  const rampa = PI.length ? quotaRampa(R, near) : null, cut = new Uint8Array(m * m), bagnato = PO ? specchioDavanti(PO, fiumi.length ? acque({ water: fiumi }, C / k, u0, v0, C) : null, ox, oz, C) : RM ? (fiumi.length ? acque({ water: fiumi }, C / k, u0, v0, C) : null) : cell?.water.length && demWin?.acqua ? acque(cell, C / k, u0, v0, C) : null; // dove c'è acqua il terreno è piatto e basso, non segue le rive
   const ground = (x, z, mark) => {
-    let base = demWin ? demWin(x + ox, z + oz) : null, acqua = false, riva = 1; if (RM) { if (bagnato && bagnato(x, z) < 4) { base = TEVERE; acqua = true; riva = 0; } } else if (base != null && bagnato) { const r = bagnato(x, z); riva = smooth(8, 26, r); if (r < 26) { const a = demWin.acqua(x + ox, z + oz); if (!r) { base = Math.min(base, a); acqua = true; } else if (a < 2.5) base = Math.min(base, a + 1.2 + r * 0.2); } } // moli e spiagge stanno bassi sul mare; oltre, la scogliera
+    let base = demWin ? demWin(x + ox, z + oz) + (scarto ? scarto(x, z) : 0) : null, acqua = false, riva = 1, rigida = false; if (PO) { const r = bagnato ? bagnato(x, z) : 1e3; if (r < 60) { const L = PO.livello(x + ox, z + oz)[0]; if (r < 3) { base = L - 1.5; acqua = true; riva = 0; } else { base = clamp(base ?? L + 3, L + 0.5 + r * 0.05, L + 2 + r * 0.5); riva = smooth(4, 20, r); } } } else if (RM) { if (bagnato && bagnato(x, z) < 4) { base = TEVERE; acqua = true; riva = 0; } } else if (base != null && bagnato) { const r = bagnato(x, z); riva = smooth(8, 26, r); if (r < 26) { const a = demWin.acqua(x + ox, z + oz); if (!r) { base = Math.min(base, a); acqua = true; } else if (a < 2.5) base = Math.min(base, a + 1.2 + r * 0.2); } } // moli e spiagge stanno bassi sul mare; oltre, la scogliera
     if (!acqua) for (const [a, b, r, y] of MN) { const f = smooth(38, 0, Math.hypot(x + ox - a, z + oz - b) - r); if (f > 0) base = base == null ? y : base + (y - base) * f; }
     for (const q of ZN) if (inside(q.p, x + ox, z + oz)) { base = q.y; acqua = false; riva = 1; }
+    if (!acqua) for (const q of PI) if (inside(q.p, x + ox, z + oz)) { base = q.c === 'banchina' ? rampa(x + ox, z + oz) - 0.13 : q.y; riva = 1; rigida = true; }
     for (const S of SD) { const f = smooth(48, 0, S.bordo(x + ox, z + oz)); if (f > 0) base = base == null ? S.y - 0.13 : base + (S.y - 0.13 - base) * f; }
     let bd = largo * largo, bi = -1;
     for (let i = 0; i < vn; i++) { const dx = vx[i] - x, dz = vz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     if (bi < 0) return base ?? W.fallbackHeight(x + ox, z + oz);
     const i = vic[bi], [hr, d] = projectOn(R, i, x + ox, z + oz), f = R.F[i]; let half = (R.W[i] || 6) / 2 + (f & F_BOX ? 14 : f & F_PIANO ? 11 : f & F_PISTA ? 3.5 : 2);
     if (R.E) { const a = Math.max(0, i - 1), b = Math.min(R.n - 1, i + 1); half = ((R.X[b] - R.X[a]) * (z + oz - R.Z[i]) - (R.Z[b] - R.Z[a]) * (x + ox - R.X[i]) > 0 ? R.dx : R.sx)[i]; }
-    if (base == null) base = hr;
+    if (base == null) base = hr; if (PO && acqua) half = Math.min(half, (R.W[i] || 6) / 2 + 0.6); else if (collina) half = (R.W[i] || 6) / 2 + 2; // in collina la strada è tagliata nel pendio
     if (f & F_TUNNEL) { if (mark !== undefined && d < half + 1.5) cut[mark] = 2; return d < 14 ? Math.max(base, hr + 7.4) : base; }
     if (f & F_BRIDGE) return d < half + 3 ? Math.min(base, hr - 1.5) : base;
     if (mark !== undefined && d < half + 1.5) cut[mark] = 1;
-    const y = hr - 0.13; if (d <= half) return y;
-    const salto = acqua ? 3 : clamp(Math.abs(base - y) * 1.7 + 7, 9, 52); if (piatta) return y + (base - y) * smooth(0, 1, (d - half - 26 * riva) / (salto + (clamp(largo - half - 32, 9, 70) - salto) * riva));
+    const y = hr - (collina ? 0.17 : 0.13); if (d <= half) return y; if (rigida) return y + (base - y) * smooth(0, 2.2, d - half);
+    const salto = acqua ? (PO ? 1.6 : 3) : PO && !collina ? clamp(Math.abs(base - y) * 2.6 + 8, 10, 56) : collina ? clamp(Math.abs(base - y) * 1.1 + 4.5, 6, 38) : clamp(Math.abs(base - y) * 1.7 + 7, 9, 52); if (piatta) return y + (base - y) * smooth(0, 1, (d - half - 26 * riva) / (salto + (clamp(largo - half - 32, 9, 70) - salto) * riva));
     return y + (base - y) * smooth(0, 1, (d - half) / salto); // il fiume accanto alla strada resta in basso, come sotto i Murazzi
   };
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) HG[j * m + i] = ground((i - 1) * st, (j - 1) * st, j * m + i);
@@ -168,7 +178,7 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const p = (j + 1) * m + i + 1, y = HG[p];
     const a = (HG[p - 1] - HG[p + 1]) / (2 * st), c = (HG[p - m] - HG[p + m]) / (2 * st), l = Math.hypot(a, 1, c);
-    let [col, t] = surfaceTint(y, 1 / l, i * st + ox, j * st + oz, snowline); if (CI && y > 1) { const v = smooth(0.988, 0.94, 1 / l) * 0.9; if (v > t) { const g = 0.86 + 0.26 * vnoise((i * st + ox) / 7, (j * st + oz) / 7, 9); col = [104 * g, 128 * g, 76 * g]; t = v; } } // i pendii attorno alla città sono macchia, non selciato
+    let [col, t] = surfaceTint(y, 1 / l, i * st + ox, j * st + oz, snowline); if ((CI || RM) && y > 1) { const v = smooth(0.988, 0.94, 1 / l) * 0.9; if (v > t) { const g = 0.86 + 0.26 * vnoise((i * st + ox) / 7, (j * st + oz) / 7, 9); col = [104 * g, 128 * g, 76 * g]; t = v; } } // i pendii attorno alla città sono macchia, non selciato
     put(i * st, y, j * st, a / l, 1 / l, c / l, col, t);
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -182,28 +192,34 @@ export function buildChunk(W, cx, cy, tile, demWin) {
   rim(seq, false); rim(seq.map(i => n * (n + 1) + i), true); rim(seq.map(i => i * (n + 1)), true); rim(seq.map(i => i * (n + 1) + n), false);
 
   // --- Maschera di ciò che cresce e ciò che è occupato ---
-  const M = 96, mask = cell ? paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) : null;
-  const maskAt = (x, z) => { if (!mask) return [0, 0, 0]; const i = clamp(Math.floor(x / C * M), 0, M - 1), j = clamp(Math.floor(z / C * M), 0, M - 1), p = (j * M + i) * 4; return [mask[p], mask[p + 1], mask[p + 2]]; };
+  const oltre = R.torino ? 48 : 0, M = oltre ? 138 : 96, mask = cell ? paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz, oltre) : null, ciglio = R.torino && mask && nc ? avvicina(mask, M, C, R, near, ox, oz, oltre) : []; // a Torino la maschera va un po' oltre la cella: boschi e ombre continuano da una all'altra
+  const maskAt = (x, z) => { if (!mask) return [0, 0, 0]; const i = clamp(Math.floor((x + oltre) / (C + 2 * oltre) * M), 0, M - 1), j = clamp(Math.floor((z + oltre) / (C + 2 * oltre) * M), 0, M - 1), p = (j * M + i) * 4; return [mask[p], mask[p + 1], mask[p + 2]]; };
   const roadDist = (x, z) => { let b = 1e9, bi = -1; for (let i = 0; i < nc; i++) { const d = (nx[i] - x) ** 2 + (nz[i] - z) ** 2; if (d < b) { b = d; bi = i; } } return bi < 0 ? 999 : Math.sqrt(b) - (R.W[near[bi]] || 6) / 2; };
 
   const mesh = new Mesher(dist < 60 ? 9000 : 3000), shade = [], via = mine.length ? strada(R, mine, cell, X, Zt, ox, oz, Math.max(cell ? cell.house.length : 0, RM ? 30 : 0)) : null, tifo = cell && W.tifo.size ? piazza(W, R, mine, near, cell, X, Zt, surf, ox, oz) : null;
   const town = Math.max(cell ? cell.house.length : 0, RM ? 30 : 0); let cover = 0; if (cell) for (const h of cell.house) if (h.home === sy * SUB + sx) cover += Math.abs(ringArea(h.p[0])) / (CELL * CELL); // quota di suolo edificato
   if (cell && SD.length) for (const h of cell.house) { const hx = X((h.b[0] + h.b[2]) / 2) + ox, hz = Zt((h.b[1] + h.b[3]) / 2) + oz; if (SD.some(S => S.bordo(hx, hz) < 4)) h.gone = true; }
-  if (R.E) luoghi(mesh, W, ox, oz, C, surf, cell, X, Zt); if (W.monumenti.length) monumenti(mesh, W, ox, oz, C, cell, X, Zt, surf); if (RM) { mura(mesh, W, R, ox, oz, C, W.nearby(ox - 170, oz - 170, ox + C + 170, oz + C + 170)); if (bagnato && dist < 420) argini(mesh, W, R, fiumi, cell.road, X, Zt, ox, oz, C, surf, near, bagnato, EXT); }
-  if (R.roma && mine.length) { const muri = cell ? cell.house.filter(h => !h.gone).map(h => h.p[0]) : []; alberate(mesh, W, R, mine, ox, oz, surf, (x, z) => { const u = x / k + u0, v = z / k + v0; return !(cell?.water || []).some(p => insideRing(p[0], u, v)) && !muri.some(r => insideRing(r, u, v)); }, shade, { FILARI, GUARDIE, PONTE }); }
+  if (R.E) luoghi(mesh, W, ox, oz, C, surf, cell, X, Zt); if (W.monumenti.length) monumenti(mesh, W, ox, oz, C, cell, X, Zt, surf); if (RM) { mura(mesh, W, R, ox, oz, C, W.nearby(ox - 170, oz - 170, ox + C + 170, oz + C + 170)); if (RM && bagnato && dist < 420) argini(mesh, W, R, fiumi, cell.road, X, Zt, ox, oz, C, surf, near, bagnato, EXT); }
+  const ponti_ = PO ? PO.ponti.flatMap(p => { const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), r = p.w / 2 + 6.5, n = Math.max(1, Math.round(L / (r * 0.7))); return Array.from({ length: n + 1 }, (_, i) => [p.a[0] + (p.b[0] - p.a[0]) * i / n - ox, p.a[1] + (p.b[1] - p.a[1]) * i / n - oz, r * r]); }).filter(q => q[0] > -40 && q[1] > -40 && q[0] < C + 40 && q[1] < C + 40) : [], sottoPonte = (x, z) => ponti_.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]); // sotto i ponti niente alberi né lampioni
+  const radure = [...ponti_, ...(PO ? [-90, 0, 90].map(u => [...PO.piazza.M(u, 0), 68]).map(([a, b, r]) => [a - ox, b - oz, r * r]) : []), ...(tifo?.evita || []), ...W.monumenti.flatMap(o => [...o.via, ...o.spiana.map(q => [q[0], q[1], q[2] * 0.9])]).map(([a, b, r]) => [a - ox, b - oz, r * r])];
+  const dentroC = i => { const x = R.X[i] - ox, z = R.Z[i] - oz; return x >= 0 && z >= 0 && x < C && z < C; }; if (R.roma && mine.length) { const muri = cell ? cell.house.filter(h => !h.gone).map(h => h.p[0]) : []; alberate(mesh, W, R, mine, ox, oz, surf, (x, z) => { const u = x / k + u0, v = z / k + v0; return !(cell?.water || []).some(p => insideRing(p[0], u, v)) && !muri.some(r => insideRing(r, u, v)); }, shade, { FILARI, GUARDIE, PONTE, CANCELLO: true, dist, ombre: near.filter(i => !dentroC(i)) }); }
+  if (PO) { mesh.suolo = surf; sponde(mesh, W, R, ox, oz, C, near, dist); }
+  if (R.torino && mine.length) { const muri = cell ? cell.house.filter(h => !h.gone).map(h => h.p[0]) : [], altre = cell ? cell.road.filter(o => o.r.rank > 1 && !o.r.tunnel) : []; alberate(mesh, W, R, mine, ox, oz, surf, (x, z) => { const u = x / k + u0, v = z / k + v0; return !sottoPonte(x, z) && !(bagnato && bagnato(x, z) < 2.5) && !muri.some(r => insideRing(r, u, v)) && !altre.some(o => vicinoA(o.g, u, v) * k < o.r.w / 2 + 0.6) && !near.some(i => Math.hypot(R.X[i] - ox - x, R.Z[i] - oz - z) < (R.W[i] || 6) / 2 + 0.9); }, shade, { FILARI: FILARI_TO[R.torino], ombre: near.filter(i => !dentroC(i)) }); }
   const gente = SD.length && dist < 60 ? new Mesher(6000) : null; for (const S of SD) stadio(mesh, gente, S, ox, oz, C, R, near, dist, sun);
   if (cell) for (const h of cell.house) if (!h.gone && h.inside && h.home === sy * SUB + sx) { const s = h.rudere && W.monumenti.length ? rudere(mesh, h, X, Zt, surf, ox, oz, dist, R, near) : house(mesh, h, X, Zt, surf, ox, oz, dist, R, near, W, town); if (s) h.top = s; }
-  trees(mesh, W, { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita: [...(tifo?.evita || []), ...W.monumenti.flatMap(o => [...o.via, ...o.spiana.map(q => [q[0], q[1], q[2] * 0.9])]).map(([a, b, r]) => [a - ox, b - oz, r * r])], dentro: viale?.dentro });
+  if (R.torino && mask && dist < 900) { chioma(mesh, { C, ox, oz, dist, surf, maskAt, roadDist, evita: radure, collina }); if (dist < 40) margine(mesh, W, { C, ox, oz, cx, cy, surf, maskAt, roadDist, evita: radure, shade, libero: (x, z) => !(bagnato && bagnato(x, z) < 2) }); if (bagnato && dist < 420) rive(mesh, { C, ox, oz, cx, cy, dist, surf, maskAt, roadDist, evita: radure, shade, bagnato, vuoto: (x, z) => PI.some(q => inside(q.p, x + ox, z + oz)) || PO.ponti.some(p => { const dx = p.b[0] - p.a[0], dz = p.b[1] - p.a[1], t = clamp(((x + ox - p.a[0]) * dx + (z + oz - p.a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.a[0] + dx * t - x - ox, p.a[1] + dz * t - z - oz) < p.w / 2 + 3; }) }); if (mine.length && !collina) passeggio(mesh, R, mine, ox, oz, surf, (x, z) => !sottoPonte(x, z) && !(bagnato && bagnato(x, z) < 1.5) && !near.some(i => Math.hypot(R.X[i] - ox - x, R.Z[i] - oz - z) < (R.W[i] || 6) / 2 + 0.6), R.torino === 'po-sud' ? [[890, 1220], [1250, 2330], [2490, 3170], [3950, 5900]] : [[275, 1000], [1230, 3030]]); if (mine.length && via) bordi(mesh, W, R, mine, ox, oz, surf, via, bagnato, collina, maskAt, C, radure); }
+  trees(mesh, W, { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita: radure, dentro: viale?.dentro, collina, sun });
   const vuoti = (tifo?.evita || []).filter(e => e[2] > 9); if (viale) arredo(viale, mesh, shade, vuoti); // sotto le chiome alte i cartelloni si vedono: basta liberare il posto
-  if (via && !RM) filari(mesh, R, mine, via, cell, X, Zt, ox, oz, surf, shade, tifo?.evita || []);
+  if (via && !RM && !R.torino) filari(mesh, R, mine, via, cell, X, Zt, ox, oz, surf, shade, tifo?.evita || []);
   const T = dist < 26 ? (SD.some(S => S.bordo(ox + C / 2, oz + C / 2) < C * 0.7) && near.some(i => R.F[i] & F_STADIO) ? 1024 : 512) : dist < 260 ? 256 : 128;
-  const bitmap = paintGround(W, cell, T, k, u0, v0, C, { town, cover, shade, teli: tifo?.ombre || [], alt: surf(C / 2, C / 2), sun, R, near, ox, oz, stadi: SD, C, viale, zone: CI && ZN, fiumi });
+  const bitmap = paintGround(W, cell, T, k, u0, v0, C, { town, cover, shade, teli: tifo?.ombre || [], alt: surf(C / 2, C / 2), sun, R, near, ox, oz, stadi: SD, C, viale, zone: CI && ZN, piane: PI, fiumi, ciglio, lontana: dist >= 900 });
+  const acqua = PO && bagnato && dist < 900 ? specchio(PO, ox, oz, C, bagnato) : null;
   const road = mine.length || viale ? ribbon(W, R, mine, ox, oz, via, mesh, surf, town, C, viale) : null;
   const names = cell && mine.length ? streetNames(R, mine, cell, X, Zt, ox, oz) : null;
 
   return {
     ox, oz, C, dist, tris: GI.length / 3 + mesh.ni / 3,
-    ground: { P: GP, N: GN, C: GC, I: nv < 65536 ? Uint16Array.from(GI) : Uint32Array.from(GI) }, bitmap, objects: mesh.done(), folla: gente?.done(), road, names, posti: tifo?.posti, persone: viale && persone(viale, vuoti),
+    ground: { P: GP, N: GN, C: GC, I: nv < 65536 ? Uint16Array.from(GI) : Uint32Array.from(GI) }, bitmap, objects: mesh.done(), folla: gente?.done(), acqua, road, names, posti: tifo?.posti, persone: viale && persone(viale, vuoti),
   };
 }
 
@@ -265,11 +281,13 @@ function acque(cell, E, u0, v0, C) { // E: lato della cella in unità di tile
   for (let y = M - 1; y >= 0; y--) for (let x = M - 1; x >= 0; x--) { const i = y * M + x; if (x < M - 1) giu(i, i + 1, p); if (y < M - 1) { giu(i, i + M, p); if (x < M - 1) giu(i, i + M + 1, q); if (x) giu(i, i + M - 1, q); } }
   return (x, z) => { const i = Math.floor((x / C + b) / (1 + 2 * b) * M), j = Math.floor((z / C + b) / (1 + 2 * b) * M); return i >= 0 && j >= 0 && i < M && j < M ? D[j * M + i] : 1e3; };
 }
-function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
-  const c = canvas('m', M), g = c.ctx, s = M / (C / k);
+function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz, oltre = 0) {
+  const c = canvas('m', M), g = c.ctx, s = M / ((C + 2 * oltre) / k); u0 -= oltre / k; v0 -= oltre / k;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, M, M); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
-  for (const a of cell.area) {
-    let f = null; const v = a.kind;
+  if (W.route.torino) { g.lineJoin = 'round'; g.strokeStyle = '#ff0000'; g.lineWidth = 17 / k; g.beginPath(); for (const a of cell.area) if (a.kind === 'wood') trace(g, a.p[0]); g.stroke(); } // il bosco arriva fino al ciglio: la mappa lascia un vuoto lungo le strade
+  let orto = !W.giardini; const case_ = v => v === 'residential' || v === 'suburb' || v === 'neighbourhood', giardini = () => { orto = true; g.fillStyle = '#005a00'; g.beginPath(); W.giardini.forEach(([x, z], n) => { const a = (x - ox) / k + u0 + oltre / k, b = (z - oz) / k + v0 + oltre / k; n ? g.lineTo(a, b) : g.moveTo(a, b); }); g.fill(); };
+  for (const a of W.giardini ? [...cell.area].sort((a, b) => case_(b.kind) - case_(a.kind)) : cell.area) {
+    let f = null; const v = a.kind; if (!orto && !case_(v)) giardini();
     if (v === 'wood') f = '#ff0000';
     else if (v === 'grass') f = a.sub === 'scrub' || a.sub === 'heath' ? '#8c0000' : a.sub === 'park' || a.sub === 'garden' ? '#005a00' : '#002800';
     else if (v === 'farmland') f = a.sub === 'orchard' || a.sub === 'plant_nursery' ? '#003c50' : a.sub === 'vineyard' ? '#003ca0' : '#001400';
@@ -279,6 +297,7 @@ function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
     else if (v === 'cemetery') f = '#004600';
     if (!f) continue; g.fillStyle = f; fillPoly(g, a.p);
   }
+  if (!orto) giardini(); if (W.route.torino) { g.lineJoin = 'round'; for (const h of cell.house) { const a = Math.abs(ringArea(h.p[0])) * k * k; g.strokeStyle = a > 420 ? '#000082' : '#0000ff'; g.lineWidth = (a > 420 ? 34 : 6) / k; g.beginPath(); trace(g, h.p[0]); g.stroke(); } }
   g.fillStyle = '#0000ff'; for (const p of cell.water) fillPoly(g, p); g.beginPath(); for (const h of cell.house) pianta(g, h); g.fill();
   g.strokeStyle = '#0000ff'; g.lineJoin = 'round'; g.lineCap = 'round';
   for (const [w, l] of fasci(cell.road.filter(o => !o.r.tunnel), ({ r }) => r.w + (r.rank < 2 ? 1.5 : 3.4))) { g.lineWidth = w / k; g.beginPath(); for (const o of l) trace(g, o.g); g.stroke(); }
@@ -291,23 +310,26 @@ function paintMask(W, cell, M, k, u0, v0, C, SD, ox, oz) {
 function paintGround(W, cell, T, k, u0, v0, C, o) {
   const c = canvas('g', T), g = c.ctx, s = T / (C / k), px = 1 / s; // px: un pixel in unità di tile
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  const centro = o.R.roma ? INK.selciato : INK.centro; g.fillStyle = o.zone || o.R.roma ? centro : INK.prato; g.fillRect(0, 0, T, T); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
+  const TO = !!o.R.torino, C_ = TO ? { ...INK, ...VERDI_TO } : INK, centro = o.R.roma ? INK.selciato : INK.centro; g.fillStyle = o.zone || o.R.roma ? centro : C_.prato; g.fillRect(0, 0, T, T); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s);
   g.lineJoin = 'round'; g.lineCap = 'round';
   if (cell) {
-    for (const a of cell.area) {
-      let f = null; const v = a.kind, u = a.sub;
-      if (v === 'wood') f = INK.bosco;
-      else if (v === 'grass') f = u === 'scrub' || u === 'heath' ? INK.arbusti : u === 'park' || u === 'garden' || u === 'village_green' ? INK.parco : u === 'meadow' || u === 'grassland' ? INK.prato : INK.erba;
+    const case_ = v => v === 'residential' || v === 'suburb' || v === 'neighbourhood', aloni = () => { const C2 = cell.house.map(h => [(h.b[0] + h.b[2]) / 2, (h.b[1] + h.b[3]) / 2]), fitto = h => { const x = (h.b[0] + h.b[2]) / 2, y = (h.b[1] + h.b[3]) / 2; let n = 0; for (const q of C2) if (Math.hypot(q[0] - x, q[1] - y) * k < 75) n++; return n > 4; }; for (const [r, l] of fasci(cell.house.filter(h => !h.gone), h => { const a = Math.abs(ringArea(h.p[0])) * k * k; return a > 420 && fitto(h) ? 19 : a > 160 ? 8.5 : 3.5; })) { g.strokeStyle = r > 8 ? centro : '#b1a98f'; g.lineWidth = 2 * r / k; g.beginPath(); for (const h of l) trace(g, h.p[0]); g.stroke(); } }; // a Torino la mappa non colora gli isolati: attorno ai palazzi c'è selciato, attorno alle ville ghiaia
+    let fatti = !TO, orto = !W.giardini; const giardini = () => { orto = true; g.fillStyle = '#92a964'; g.beginPath(); W.giardini.forEach(([x, z], n) => { const a = (x - o.ox) / k + u0, b = (z - o.oz) / k + v0; n ? g.lineTo(a, b) : g.moveTo(a, b); }); g.fill(); }; for (const a of TO || W.giardini ? [...cell.area].sort((a, b) => case_(b.kind) - case_(a.kind)) : cell.area) {
+      let f = null; const v = a.kind, u = a.sub; if (!fatti && !case_(v)) { fatti = true; aloni(); } if (!orto && !case_(v)) giardini();
+      if (v === 'wood') f = C_.bosco;
+      else if (v === 'grass') f = u === 'scrub' || u === 'heath' ? C_.arbusti : u === 'park' || u === 'garden' || u === 'village_green' ? C_.parco : u === 'meadow' || u === 'grassland' ? C_.prato : C_.erba;
       else if (v === 'farmland') f = u === 'orchard' ? INK.frutteto : u === 'vineyard' ? INK.vigna : INK.campi[Math.floor(a.seed * INK.campi.length)];
-      else if (v === 'residential') f = o.cover > 0.27 || o.zone || o.R.roma ? centro : o.cover > 0.17 ? INK.abitato : INK.giardini;
+      else if (v === 'residential') f = o.cover > 0.27 || o.zone || o.R.roma ? centro : o.cover > 0.17 ? C_.abitato : C_.giardini;
       else f = { rock: INK.roccia, ice: INK.ghiaccio, sand: INK.sabbia, wetland: INK.palude, commercial: INK.commercio, retail: INK.commercio, industrial: INK.industria, school: INK.scuola, university: INK.scuola, college: INK.scuola, kindergarten: INK.scuola, hospital: INK.ospedale, cemetery: INK.cimitero, railway: INK.ferrovia, pitch: INK.campo, playground: INK.gioco, stadium: INK.stadio, track: INK.gioco, piazza: INK.piazza, quarry: INK.roccia, military: INK.erba }[v];
       if (!f) continue;
       g.fillStyle = f; fillPoly(g, a.p);
       if (v === 'farmland' && T > 200) rows(g, a, k, u0, v0, u === 'vineyard' ? 2.6 : u === 'orchard' ? 5 : 3.4, u === 'vineyard' ? 0.30 : 0.10, u === 'vineyard' ? '#56702f' : '#5d5a2a');
       if (v === 'pitch' && T > 200) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(px, 0.25 / k); g.beginPath(); trace(g, a.p[0]); g.stroke(); }
     }
+    if (!fatti) aloni(); if (!orto) giardini(); if (W.po) { const V = W.po.piazza, q = (r, c) => { g.fillStyle = c; g.beginPath(); r.forEach(([u, w], n) => { const [x, z] = V.M(u, w), X = (x - o.ox) / k + u0, Z = (z - o.oz) / k + v0; n ? g.lineTo(X, Z) : g.moveTo(X, Z); }); g.fill(); }, R4 = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]]; if (Math.hypot(V.x - o.ox - C / 2, V.z - o.oz - C / 2) < 320) { q(R4(-V.a - 6, V.a + 10, -V.b - 8, V.b + 8), '#b2a894'); q(R4(V.a + 10, V.a + 42, -V.b - 60, V.b + 60), '#9b9890'); q(R4(V.a + 16, V.a + 30, -V.b - 90, V.b + 90), '#7d7e82'); for (const s of [-1, 1]) for (let a = -V.a; a < V.a; a += 18) q(R4(a, a + 0.9, s * 16, s * 44), '#c9c0ad'); for (const w of [-44, -16, 15.2, 43.2]) q(R4(-V.a, V.a, w, w + 0.8), '#c9c0ad'); } } // piazza Vittorio, lastricata
     g.fillStyle = o.R.roma ? INK.tevere : INK.acqua; for (const p of cell.water) fillPoly(g, p);
-    if (o.fiumi.length) { g.save(); g.beginPath(); for (const p of o.fiumi) for (const r of p) trace(g, r); g.clip('evenodd'); g.strokeStyle = '#a9a18c'; g.lineWidth = 9 / k; g.beginPath(); for (const p of o.fiumi) for (const r of p) trace(g, r); g.stroke(); g.restore(); } // la scarpata di pietra sotto i muraglioni
+    if (W.po && o.fiumi.length) { g.strokeStyle = INK.riva; g.lineWidth = 9 / k; g.beginPath(); for (const p of o.fiumi) for (const r of p) trace(g, r); g.stroke(); g.fillStyle = o.lontana ? INK.po : '#8d8770'; for (const p of o.fiumi) fillPoly(g, p); if (o.near.length) { g.strokeStyle = INK.riva; g.lineWidth = 11 / k; for (const i of o.near) { g.beginPath(); g.arc((o.R.X[i] - o.ox) / k + u0, (o.R.Z[i] - o.oz) / k + v0, 5.5 / k, 0, 7); g.fillStyle = INK.riva; g.fill(); } } }
+    if (o.R.roma && o.fiumi.length) { g.save(); g.beginPath(); for (const p of o.fiumi) for (const r of p) trace(g, r); g.clip('evenodd'); g.strokeStyle = '#a9a18c'; g.lineWidth = 9 / k; g.beginPath(); for (const p of o.fiumi) for (const r of p) trace(g, r); g.stroke(); g.restore(); } // la scarpata di pietra sotto i muraglioni
     g.strokeStyle = INK.acqua; for (const l of cell.stream) { if (l.tunnel) continue; g.lineWidth = (l.kind === 'river' ? 7 : l.kind === 'canal' ? 5 : 2.2) / k; g.beginPath(); trace(g, l.g); g.stroke(); }
     if (cell.rail.length) { // binari: massicciata e traversine (da lontano un filo unico)
       g.beginPath(); for (const l of cell.rail) trace(g, l); g.strokeStyle = '#8f8578'; g.lineWidth = 4.4 / k; g.stroke(); g.lineWidth = 1.9 / k; g.lineCap = 'butt'; if (T > 400) { g.strokeStyle = '#6a615a'; g.setLineDash([0.5 / k, 0.7 / k]); } else g.strokeStyle = '#80766b'; g.stroke(); g.setLineDash([]); g.lineCap = 'round';
@@ -315,10 +337,10 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     if (o.R.V) for (const i of o.near) if (o.R.V[i] && !o.R.E[i] && i % o.R.k4 === 0) { g.fillStyle = INK.marciapiede; g.beginPath(); g.arc((o.R.X[i] - o.ox) / k + u0, (o.R.Z[i] - o.oz) / k + v0, ((o.R.W[i] || 6) / 2 + 9) / k, 0, 7); g.fill(); } // agli angoli tra due corsi c'è selciato, non prato
     if (cell.tram.length) { g.strokeStyle = '#8f9480'; g.lineWidth = 3 / k; g.beginPath(); for (const l of cell.tram) trace(g, l); g.stroke(); } // la sede del tram, dove corre fuori dalle strade
     // Strade: prima i bordi, poi il fondo, dalla più piccola alla più grande.
-    const urban = o.town > 10 || !!o.R.V, roads = [...(o.viale ? o.viale.strade : cell.road)].filter(r => !r.r.tunnel && !(o.R.roma && r.r.pensile)).sort((a, b) => a.r.rank - b.r.rank);
+    const urban = o.town > 10 || !!o.R.V || !!W.po && Math.hypot(W.po.piazza.x - o.ox - C / 2, W.po.piazza.z - o.oz - C / 2) < 640, roads = [...(o.viale ? o.viale.strade : cell.road)].filter(r => !r.r.tunnel && !(o.R.roma && r.r.pensile)).sort((a, b) => a.r.rank - b.r.rank);
     for (const [k0, l] of fasci(roads.filter(o => o.r.rank > 1), ({ r }) => `${r.rough || !urban ? INK.ciglio : INK.marciapiede}|${r.w + (urban && r.rank > 2 ? 3.4 : 1.3)}`)) { const [col, w] = k0.split('|'); g.strokeStyle = col; g.lineWidth = w / k; g.beginPath(); for (const o of l) trace(g, o.g); g.stroke(); }
     if (o.viale) { g.fillStyle = INK.asfalto; for (const t of o.viale.tratti) { const v = VIALI[t.v], q = [...t.passi.map(i => o.viale.P(i, v.L)), ...t.passi.map(i => o.viale.P(i, v.D)).reverse()]; g.beginPath(); q.forEach(([x, z], n) => (n ? g.lineTo(x / k + u0, z / k + v0) : g.moveTo(x / k + u0, z / k + v0))); g.fill(); } } // il fondo dei corsi: le strisce in rilievo si posano sopra
-    const fondo = r => (r.rough ? INK.sterrato : r.kind === 'path' ? (r.sub === 'pedestrian' || r.sub === 'footway' ? INK.piazza : r.sub === 'cycleway' ? '#a8695a' : INK.sentiero) : r.rank > 5 ? INK.asfaltoGrande : INK.asfalto);
+    const fondo = r => (r.rough ? INK.sterrato : r.kind === 'path' ? (r.sub === 'pedestrian' || r.sub === 'footway' ? INK.piazza : r.sub === 'cycleway' ? (o.R.torino ? '#8d8a86' : '#a8695a') : INK.sentiero) : r.rank > 5 ? INK.asfaltoGrande : INK.asfalto);
     for (const [k0, l] of fasci(roads, ({ r }) => `${r.rank}|${fondo(r)}|${r.w}`)) {
       const [rank, col, w] = k0.split('|'); g.strokeStyle = col; g.lineWidth = Math.max(px, w / k); g.beginPath(); for (const o of l) trace(g, o.g); g.stroke();
       if (T > 400 && rank >= 5) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(px * 0.7, 0.14 / k); g.setLineDash([3 / k, 4.5 / k]); g.lineCap = 'butt'; g.stroke(); g.setLineDash([]); g.lineCap = 'round'; }
@@ -328,9 +350,10 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     }
     g.fillStyle = 'rgba(70,64,56,.55)'; g.beginPath(); for (const h of cell.house) if (!h.gone) pianta(g, h); g.fill();
   }
-  for (const S of o.stadi) dipingi(g, S, o.ox, o.oz, T / C); g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s); g.lineJoin = 'round'; g.lineCap = 'round';
-  if (W.monumenti.length) suolo(g, W, (x, z) => [(x - o.ox) / k + u0, (z - o.oz) / k + v0], k);
-  for (const q of o.zone || []) { g.fillStyle = INK[q.c]; g.beginPath(); q.p.forEach(([x, z], n) => (n ? g.lineTo((x - o.ox) / k + u0, (z - o.oz) / k + v0) : g.moveTo((x - o.ox) / k + u0, (z - o.oz) / k + v0))); g.fill(); }
+  const base = () => { g.setTransform(s, 0, 0, s, -u0 * s, -v0 * s); g.lineJoin = 'round'; g.lineCap = 'round'; }, poi = S => S.key === 'roma'; for (const S of o.stadi) if (!poi(S)) dipingi(g, S, o.ox, o.oz, T / C); base();
+  if (W.monumenti.length) suolo(g, W, (x, z) => [(x - o.ox) / k + u0, (z - o.oz) / k + v0], k); for (const S of o.stadi) if (poi(S)) { dipingi(g, S, o.ox, o.oz, T / C); base(); } // l'Olimpico di Roma sopra il piazzale del monumento
+  for (const q of [...(o.zone || []), ...o.piane]) { g.fillStyle = INK[q.c]; g.beginPath(); q.p.forEach(([x, z], n) => (n ? g.lineTo((x - o.ox) / k + u0, (z - o.oz) / k + v0) : g.moveTo((x - o.ox) / k + u0, (z - o.oz) / k + v0))); g.fill(); }
+  if (o.ciglio.length) { g.fillStyle = '#66754a'; g.beginPath(); for (let i = 0; i < o.ciglio.length; i += 2) { const x = o.ciglio[i] / k + u0, z = o.ciglio[i + 1] / k + v0; g.moveTo(x + 2.5 / k, z); g.arc(x, z, 2.5 / k, 0, 7); } g.fill(); } // terra del bosco fino al ciglio
   // Bordo e sottofondo della strada del percorso, sulla curva già arrotondata.
   if (o.near.length) {
     const R = o.R, seg = [];
@@ -338,7 +361,7 @@ function paintGround(W, cell, T, k, u0, v0, C, o) {
     const tx = i => (R.X[i] - o.ox) / k + u0, tz = i => (R.Z[i] - o.oz) / k + v0;
     for (const p of seg) if (p.length > 1) {
       if (R.F[p[0]] & (F_BRIDGE | F_TUNNEL | F_STADIO) || R.E?.[p[0]]) continue;
-      const w = R.W[p[p.length >> 1]] || 6, look = R.T[p[p.length >> 1]], citta = o.town >= 25 || !!R.V?.[p[0]], largo = R.roma && inPiazza(R.O[p[p.length >> 1]]);
+      const w = R.W[p[p.length >> 1]] || 6, look = R.T[p[p.length >> 1]], citta = o.town >= 25 || !!R.V?.[p[0]] || !!W.po && Math.hypot(W.po.piazza.x - o.ox - C / 2, W.po.piazza.z - o.oz - C / 2) < 640, largo = R.roma && inPiazza(R.O[p[p.length >> 1]]);
       for (const [extra, col] of largo ? [] : [[citta ? 3.2 : 1.8, citta && look !== ROAD.sterrato ? INK.marciapiede : INK.ciglio], [0.5, look === ROAD.sterrato ? INK.sterrato : INK.asfalto]]) {
         g.strokeStyle = col; g.lineWidth = (w + extra) / k; g.beginPath(); p.forEach((i, n) => (n ? g.lineTo(tx(i), tz(i)) : g.moveTo(tx(i), tz(i)))); g.stroke();
       }
@@ -394,7 +417,7 @@ function house(m, h, X, Zt, surf, ox, oz, dist, R, near, W, town) {
     if (x < bx[0] - pad || x > bx[2] + pad || z < bx[1] - pad || z > bx[3] + pad) continue;
     if (inside(pts, x, z) || edgeDist(pts, x, z) < pad * 0.72) { if (R.F[i] & F_TUNNEL) { sopra = Math.max(sopra, R.H[i] + 6.4); continue; } h.gone = true; return 0; } // sopra una galleria il palazzo resta, a partire dal tetto del tunnel
   }
-  const ht = statura(h, area, s1);
+  const foro = W.foro && area > 60 && inside(W.foro, wx, wz); if (foro && !h.tall && (h.h === 5 || h.h === 4)) h.tall = area > 700 ? 17 : area > 220 ? 12 : 6; const ht = statura(h, area, s1);
   let lo = 1e9, sum = 0; for (const p of pts) { const y = surf(p[0], p[1]); lo = Math.min(lo, y); sum += y; } const mid = sum / pts.length, g0 = Math.min(mid, lo + 2.5);
   const y0 = h.passo ? h.passo : Math.max(sopra, h.h0 > 1.5 ? g0 + h.h0 : lo - 0.8), y1 = sopra > -1e8 ? Math.max(g0 + ht, y0 + 9) : g0 + ht;
   const grande = area > 1100 && ht < 14, shed = grande && capannone(h, town), block = ht > 15.5 || grande && !shed, glass = ht > 52 && s2 > 0.72; // le torri di vetro sono poche: quasi tutte sono condomini con i balconi
@@ -402,17 +425,21 @@ function house(m, h, X, Zt, surf, ox, oz, dist, R, near, W, town) {
   const layer = area < 45 ? 0 : glass ? 4 : shed ? 3 : block && R.roma && ht < 30 ? (s3 > 0.6 ? 5 : s3 > 0.22 ? 1 : 17) : block ? (ht > 30 ? (s3 > 0.45 ? 18 : 2) : s3 > 0.62 ? 18 : s3 > 0.22 ? 17 : 2) : s3 > 0.62 ? 5 : 1, fl = Math.max(1, Math.round(ht / 3.1)), jit = 0.94 + s2 * 0.1, col = [Math.min(255, wall[0] * jit), Math.min(255, wall[1] * jit), Math.min(255, wall[2] * jit)];
   const vb = (y0 - g0) / ht * fl;
   // Lungo la strada del percorso i muri hanno un piano terra con negozi o bugnato e un cornicione sotto il tetto.
-  const lungo = dist < 60 && area > 70 && ht > 7 && !shed && !h.passo && sopra < -1e8, sul = lungo ? near.filter((i, k) => k % (2 * R.k4) === 0 && !(R.F[i] & F_STADIO)).map(i => [R.X[i] - ox, R.Z[i] - oz]) : [], bassa = ht > 11 ? 4.2 : 3.3, citta = town > 30;
+  const lungo = (dist < 60 || W.po && Math.hypot(W.po.piazza.x - wx, W.po.piazza.z - wz) < 210) && area > 70 && ht > 7 && !shed && !h.passo && sopra < -1e8, sul = lungo ? near.filter((i, k) => k % (2 * R.k4) === 0 && !(R.F[i] & F_STADIO)).map(i => [R.X[i] - ox, R.Z[i] - oz]) : [], bassa = ht > 11 ? 4.2 : 3.3, citta = town > 30;
   for (const ring of h.p) for (let i = 0; i + 3 < ring.length; i += 2) {
     const ax = X(ring[i]), az = Zt(ring[i + 1]), bx2 = X(ring[i + 2]), bz = Zt(ring[i + 3]), dx = bx2 - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 0.25) continue;
     const n = [dz / L, 0, -dx / L], c = L < 2 ? 0 : Math.max(1, Math.round(L / 3)); let da = y0, v0 = vb, v1 = fl;
+    if (foro) { // Foro Italico: muri rossi, zoccolo e cornicione di marmo
+      const kk = Math.max(1, Math.round(L / 4.2)), pn = Math.max(1, Math.round(ht / 5.4)), f = (a, b, e, t) => { const tx = dx / L * e, tz = dz / L * e, A = [ax - tx + n[0] * e, az - tz + n[2] * e], B = [bx2 + tx + n[0] * e, bz + tz + n[2] * e]; m.quad([B[0], a, B[1]], [A[0], a, A[1]], [A[0], b, A[1]], [B[0], b, B[1]], n, t); m.quad([B[0], b, B[1]], [A[0], b, A[1]], [ax, b, az], [bx2, b, bz], [0, 1, 0], t); if (a > g0 + 2) m.quad([bx2, a, bz], [ax, a, az], [A[0], a, A[1]], [B[0], a, B[1]], [0, -1, 0], t); };
+      m.quad([bx2, y0, bz], [ax, y0, az], [ax, y1, az], [bx2, y1, bz], n, L > 2.6 ? [255, 252, 248] : [168, 86, 64], L > 2.6 ? 30 : 0, [kk, (y0 - g0) / ht * pn, 0, (y0 - g0) / ht * pn, 0, pn, kk, pn]); if (dist < 420) { f(y0, g0 + 1.3, 0.12, [226, 219, 205]); f(y1 - 0.9, y1 + 0.25, 0.42, [238, 232, 220]); } continue;
+    }
     if (lungo && L > 2.4) {
-      const mx = (ax + bx2) / 2, mz = (az + bz) / 2; let q = 1e9; for (const p of sul) { const X = p[0] - mx, Z = p[1] - mz; if (X * n[0] + Z * n[2] > 0) q = Math.min(q, X * X + Z * Z); } // solo i muri rivolti verso la strada
+      const mx = (ax + bx2) / 2, mz = (az + bz) / 2; let q = 1e9; for (const p of sul) { const X = p[0] - mx, Z = p[1] - mz; if (X * n[0] + Z * n[2] > 0) q = Math.min(q, X * X + Z * Z); } const portici = W.po && ht > 9 && W.po.portici(mx + ox, mz + oz, n[0], n[2]); if (portici) q = 0; // solo i muri rivolti verso la strada
       if (q < 34 * 34) {
-        const h = g0 + bassa, negozi = citta && (layer !== 1 || block && R.roma) && hash2(mx + ox, mz + oz, 8) < 0.62, Q = f => surf(ax + dx * f + n[0] * 0.3, az + dz * f + n[2] * 0.3), pezzi = Math.abs(Q(0) - Q(1)) > 0.9 ? Math.max(1, Math.round(L / 12)) : 1; da = h; v0 = 0; v1 = Math.max(1, Math.round((ht - bassa) / 3.1));
+        const h = g0 + (portici ? 6.2 : bassa), negozi = !portici && citta && (layer !== 1 || block && R.roma) && hash2(mx + ox, mz + oz, 8) < 0.62, Q = f => surf(ax + dx * f + n[0] * 0.3, az + dz * f + n[2] * 0.3), pezzi = Math.abs(Q(0) - Q(1)) > 0.9 ? Math.max(1, Math.round(L / 12)) : 1; da = h; v0 = 0; v1 = Math.max(1, Math.round((ht - bassa) / 3.1));
         for (let e = 0; e < pezzi; e++) {
           const f0 = e / pezzi, f1 = (e + 1) / pezzi, giu = Math.min(Q(f0), Q(f1)), A = y => [ax + dx * f0, y, az + dz * f0], B = y => [ax + dx * f1, y, az + dz * f1], piede = Math.min(y0, giu - 0.5), alto = h - giu, z = clamp(giu + Math.max(0.06, alto - 5.2), piede, h - 2.4), kk = Math.max(1, Math.round(L / pezzi / 6)); // z: dove finisce lo zoccolo
-          m.quad(B(piede), A(piede), A(z), B(z), n, ZOCCOLO); m.quad(B(z), A(z), A(h), B(h), n, negozi ? [240, 236, 228] : col, negozi ? 19 : 20, [kk, 0, 0, 0, 0, 1, kk, 1]);
+          m.quad(B(piede), A(piede), A(z), B(z), n, ZOCCOLO); const ka = Math.max(1, Math.round(L / pezzi / 4.4)); m.quad(B(portici ? piede : z), A(portici ? piede : z), A(h), B(h), n, negozi ? [240, 236, 228] : portici ? [232, 214, 178] : col, portici ? 24 : negozi ? 19 : 20, portici ? [ka, 0, 0, 0, 0, 1, ka, 1] : [kk, 0, 0, 0, 0, 1, kk, 1]);
         }
         const e = 0.38, tx = dx / L * e, tz = dz / L * e, A = [ax - tx + n[0] * e, 0, az - tz + n[2] * e], B = [bx2 + tx + n[0] * e, 0, bz + tz + n[2] * e], P = (p, y) => [p[0], y, p[2]], cc = col.map(v => Math.min(255, v * 1.05)), u = y1 - 0.42, s = y1 + 0.06; m.quad(P(B, u), P(A, u), P(A, s), P(B, s), n, cc); m.quad([bx2, u, bz], [ax, u, az], P(A, u), P(B, u), [0, -1, 0], cc); if (block) m.quad(P(B, s), P(A, s), [ax, s, az], [bx2, s, bz], [0, 1, 0], cc);
       }
@@ -421,9 +448,9 @@ function house(m, h, X, Zt, surf, ox, oz, dist, R, near, W, town) {
   }
   if (h.passo) { const v = [], q = []; h.p.forEach((r, j) => { if (j) q.push(v.length / 2); for (let i = 0; i < r.length - 2; i += 2) v.push(X(r[i]), Zt(r[i + 1])); }); const T = earcut(v, q), b = m.nv; m.room(v.length / 2, T.length); for (let i = 0; i < v.length; i += 2) m.v(v[i], y0, v[i + 1], 0, -1, 0, [150, 138, 122]); for (let i = 0; i < T.length; i += 3) { const [d, e, f] = [T[i], T[i + 1], T[i + 2]], su = (v[e * 2 + 1] - v[d * 2 + 1]) * (v[f * 2] - v[d * 2]) - (v[e * 2] - v[d * 2]) * (v[f * 2 + 1] - v[d * 2 + 1]); su > 0 ? m.t(b + d, b + f, b + e) : m.t(b + d, b + e, b + f); } } // il soffitto del passaggio
   const small = !block && !shed && ht < 16, box = small && pts.length <= 12 && area < 620 ? obb(pts) : null;
-  if (box && area / (box.a * box.b) > 0.87 && dist < 420) { pitched(m, box, y1, TILES[Math.floor(s3 * TILES.length)], col, s2); return y1; }
+  if (box && !foro && area / (box.a * box.b) > 0.87 && dist < 420) { pitched(m, box, y1, TILES[Math.floor(s3 * TILES.length)], col, s2); return y1; }
   const verts = [], holes = []; h.p.forEach((r, j) => { if (j) holes.push(verts.length / 2); for (let i = 0; i < r.length - 2; i += 2) verts.push(X(r[i]), Zt(r[i + 1])); });
-  const tri = earcut(verts, holes), rc = small || R.roma && !shed && s2 < 0.7 ? TILES[Math.floor(s3 * TILES.length)] : FLATS[Math.floor(s3 * FLATS.length)], base = m.nv, N = verts.length / 2;
+  const tri = earcut(verts, holes), rc = foro ? [198, 192, 182] : small || R.roma && !shed && s2 < 0.7 ? TILES[Math.floor(s3 * TILES.length)] : FLATS[Math.floor(s3 * FLATS.length)], base = m.nv, N = verts.length / 2;
   m.room(N, tri.length); for (let i = 0; i < N; i++) m.v(verts[i * 2], y1, verts[i * 2 + 1], 0, 1, 0, rc);
   for (let i = 0; i < tri.length; i += 3) {
     const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]], up = (verts[b * 2 + 1] - verts[a * 2 + 1]) * (verts[c * 2] - verts[a * 2]) - (verts[b * 2] - verts[a * 2]) * (verts[c * 2 + 1] - verts[a * 2 + 1]);
@@ -483,22 +510,24 @@ function pitched(m, o, y, col, wall, s) {
 
 // ---- Alberi ----
 function trees(m, W, o) {
-  const { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita, dentro } = o, r = rng(cx * 73856093 ^ cy * 19349663), lat = Math.abs(W.frame.lat0);
+  const { C, ox, oz, dist, surf, maskAt, roadDist, town, cx, cy, shade, evita, dentro, collina, sun } = o, r = rng(cx * 73856093 ^ cy * 19349663), lat = Math.abs(W.frame.lat0);
   const treeline = lat < 50 ? 2150 - Math.max(0, lat - 44) * 25 : Math.max(500, 2000 - (lat - 50) * 90);
   const g = dist < 26 ? 7 : dist < 110 ? 9.5 : dist < 320 ? 14 : 22, n = Math.floor(C / g), cap = (dist < 26 ? 230 : dist < 110 ? 190 : dist < 320 ? 130 : 70) * W.detail / 2 + 20;
-  const list = [], pista = W.route.F[0] & F_PISTA;
+  const list = [], pista = W.route.F[0] & F_PISTA, TO = !!W.route.torino;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const a = r(), b = r(), p = r(), q = r(); let x = (i + a) * C / n, z = (j + b) * C / n;
-    const [wood, green, busy] = maskAt(x, z); if (busy > 170) continue;
+    const [wood, green, busy] = maskAt(x, z); if (busy > 170 || (TO && wood > 200)) continue;
     const orchard = busy > 60 && busy < 110; if (orchard) { x = (i + 0.5) * C / n; z = (j + 0.5) * C / n; }
     let prob = wood > 200 ? 0.93 : wood > 90 ? 0.4 : orchard ? 0.9 : busy > 120 ? 0 : green > 150 ? 0.17 : green > 100 ? 0.08 : green > 70 ? 0.24 : green > 30 ? 0.06 : green > 10 ? 0.012 : 0.05;
-    if (W.route.roma && wood < 90 && green < 10) prob *= 0.2; if (wood < 90 && !orchard) prob *= 0.45 + 1.4 * vnoise((x + ox) / 55, (z + oz) / 55, 11) ** 1.5 * (g / 9);
+    if (W.route.roma && wood < 90 && green < 10) prob *= 0.2; if (collina && wood < 90 && (green < 10 || green > 170) && busy < 20) { if (dist >= 40) continue; prob = 0.40; } if (wood < 90 && !orchard) prob *= 0.45 + 1.4 * vnoise((x + ox) / 55, (z + oz) / 55, 11) ** 1.5 * (g / 9); // in collina: i giardini delle ville
     if (p > prob) continue;
     const rd = dist < 26 ? roadDist(x, z) : 99; if (rd < (pista ? 19 : 2.4) || dentro?.(x, z, 2) || (W.route.V && rd < 9 && dist < 26)) continue;
     const y = surf(x, z); if (y > treeline - 40 || evita.some(e => (e[0] - x) ** 2 + (e[1] - z) ** 2 < e[2])) continue;
     list.push({ x, z, y, q, wood, orchard, green, rd, scrub: wood > 90 && wood < 200, w: r() });
   }
   const keep = Math.min(1, cap / Math.max(1, list.length)), med = lat < 44.5;
+  // Un'ombra che passa in un'altra cella si taglierebbe sul confine: se lì finisce sulla strada, la pianta non si mette.
+  const taglio = (x, z, h) => { const L = Math.min(38, h * sun.cot); for (let k = 1; k < 7; k++) { const X = x + sun.dx * L * k / 6, Z = z + sun.dz * L * k / 6; if ((X < 0 || Z < 0 || X >= C || Z >= C) && roadDist(X, Z) < h * 0.24 + 0.5) return true; } return false; };
   for (const t of list) {
     if (keep < 1 && t.w > keep * (t.rd < 40 ? 1.6 : 1)) continue;
     const near = t.rd < [0, 6, 10, 20][W.detail] ? 0 : t.rd < 85 ? 1 : 2, s = 0.75 + t.q * 0.6, edge = smooth(treeline - 40, treeline - 450, t.y);
@@ -508,8 +537,8 @@ function trees(m, W, o) {
     else if (t.orchard) { h = 4 * s; wide = 1.1; }
     else if (hash2(t.x * 9, t.z * 9, 4) < cold) { kind = 'conifera'; h = 16 * s; wide = 1; leaf = FIR[Math.floor(t.w * 977) % FIR.length]; }
     else if (med && t.y < 650) { const v = hash2(t.x * 9, t.z * 9, 5); if (v < 0.16) { kind = 'cipresso'; h = 13 * s; wide = 1; leaf = [54, 88, 52]; } else if (v < 0.30) { kind = 'pino'; h = 13 * s; wide = 1; leaf = [86, 128, 66]; } else if (v < 0.35 && t.y < 90) { kind = 'palma'; h = 9 * s; wide = 1; leaf = [98, 140, 62]; } }
-    h *= 0.45 + 0.55 * edge; if (dist >= 110) { h *= 1.06; wide *= dist < 320 ? 1.25 : 1.5; }
-    plant(m, TREES[kind][near], t.x, t.y - 0.15, t.z, h, wide, t.q * 6.283, leaf, BARK);
+    h *= 0.45 + 0.55 * edge; if (t.rd < 40 && sun && taglio(t.x, t.z, h * (TO ? 1.25 : 1))) continue; if (dist >= 110) { h *= 1.06; wide *= dist < 320 ? 1.25 : 1.5; }
+    if (TO && kind === 'latifoglia' && near < 2) plant(m, t.rd > 24 ? TREES.bosco[2] : TREES[t.q < 0.35 ? 'parco' : t.q < 0.7 ? 'ripa' : 'bosco'][t.rd < 7.5 ? 0 : 1], t.x, t.y - 0.15, t.z, h * 1.25, wide * 1.04, t.q * 6.283, [leaf[0] * 1.06, leaf[1] * 0.94, leaf[2] * 1.02], BARK); else plant(m, TREES[kind][TO && dist < 320 && kind === 'latifoglia' ? 1 : near], t.x, t.y - 0.15, t.z, h, wide, t.q * 6.283, leaf, BARK);
     if (dist < 260) shade.push({ x: t.x, z: t.z, h, r: h * wide * (kind === 'latifoglia' ? 0.29 : kind === 'pino' ? 0.32 : kind === 'conifera' ? 0.17 : kind === 'cespuglio' ? 0.5 : kind === 'palma' ? 0.26 : 0.09) });
   }
 }
@@ -588,7 +617,7 @@ function ribbon(W, R, mine, ox, oz, via, m, surf, town, C, viale) {
     let prev = -1;
     for (let i = a; i <= b; i++) {
       if (R.dup[i] && (i === a || R.dup[i - 1]) && (i === b || R.dup[i + 1])) { prev = -1; continue; }
-      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = (R.E?.[i] && VIALI[R.V[i]].corsie ? 64 : R.T[i]) + (mark(i) || R.F[i] & F_PISTA ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0) + (R.F[i] & F_PISTA ? 32 : 0); // 32: asfalto da gara, gommato al centro
+      const [tx, tz] = T(i), w = (R.W[i] || 6) / 2, x = R.X[i] - ox, y = R.H[i] + R.lift[i], z = R.Z[i] - oz, g = R.G[i], l = Math.hypot(1, g), look = (R.E?.[i] && VIALI[R.V[i]].corsie ? 64 : R.T[i]) + (mark(i) || R.F[i] & F_PISTA ? 8 : 0) + (R.F[i] & F_TUNNEL ? 16 : 0) + (R.F[i] & F_PISTA || R.F[i] & F_STADIO && R.roma || R.T[i] === ROAD.lastre && R.roma ? 32 : 0); // 32: asfalto da gara, gommato al centro; in uno stadio la pista azzurra di Roma
       for (const [o, d] of [[-w - 0.3, -0.35], [-w, 0], [w, 0], [w + 0.3, -0.35]]) { P.push(x - tz * o, y + d, z + tx * o); N.push(-tx * g / l * 127, 127 / l, -tz * g / l * 127, 0); A.push(o, i * R.ds - giro, w, look); }
       if (prev >= 0) for (let c = 0; c < 3; c++) { const p = prev + c, q = nv + c; I.push(p, p + 1, q, p + 1, q + 1, q); }
       prev = nv; nv += 4;
@@ -628,15 +657,16 @@ function furniture(W, R, a, b, T, ox, oz, m, surf, town, via) {
     if (R.dup[i] || f & F_STADIO || R.E?.[i]) continue;
     if (f & F_PISTA) continue; // galleria, barriere e arredo del circuito stanno in gp.js
     if (f & F_TUNNEL) { const prima = !(R.F[i - 1] & F_TUNNEL); if (prima || i % R.k4 === 0) { let j = i + 1; while (j % R.k4 && R.F[j] & F_TUNNEL) j++; tunnel(m, R, i, j, at, w, prima, !(R.F[j] & F_TUNNEL)); } continue; }
-    if (f & F_BRIDGE) {
+    if (f & F_BRIDGE && !R.torino) {
       for (const s of [-1, 1]) { strip(i, s * (w + 0.35), -1.1, 0.95, CONCRETE); }
       const u0 = at(i, -w - 0.35, R.H[i] - 1.1), u1 = at(i, w + 0.35, R.H[i] - 1.1), v0 = at(i + 1, -w - 0.35, R.H[i + 1] - 1.1), v1 = at(i + 1, w + 0.35, R.H[i + 1] - 1.1); m.quad(u0, u1, v1, v0, [0, -1, 0], CONCRETE.map(v => v * 0.7));
       if (!R.roma && i % (7 * R.k4) === 0) { const p = at(i, 0, 0), y = surf(p[0], p[2]), h = R.H[i] - 1 - y; if (h > 3) m.box(p[0], y - 1, p[2], tx, tz, w * 0.7, 0.7, h + 1, CONCRETE.map(v => v * 0.92)); }
       continue;
     }
+    if (f & F_BRIDGE) continue; // i ponti di Torino, in torino.js
     for (const s of [-1, 1]) {
       const p = at(i, s * (w + 7), 0), fall = R.H[i] - surf(p[0], p[2]);
-      const rail = fall > 1.7;
+      if (R.torino) break; const rail = fall > 1.7;
       if (rail && rural && mark(i)) {
         strip(i, s * (w + 0.75), 0.46, 0.78, STEEL);
         const c = at(i, s * (w + 0.82), 0); if (i % R.k4 === 0) m.box(c[0], R.H[i] - 0.5, c[2], tx, tz, 0.05, 0.07, 1.2, [150, 154, 158]);

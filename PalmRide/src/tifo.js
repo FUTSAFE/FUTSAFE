@@ -15,7 +15,7 @@ export function semina(r) {
   const k4 = Math.max(1, Math.round(4 / r.ds)), cart = [], scritte = [], L = r.length, corto = r.closed && L < 2500, i = s => Math.max(0, Math.min(r.n - 1, Math.round(s / r.ds))), sale = s => r.G[i(s)] > 0.035;
   if (r.circuito) { for (let s = 60, k = 0; s < L - 60; s += 270) { const q = i(s); if (!(r.F[q] & F_TUNNEL)) scritte.push({ s, v: k++ }); } return { cart, scritte }; } // sul circuito cartelli e annunci li mette gp.js
   if (corto) { for (const f of [0.1, 0.36, 0.62, 0.87]) scritte.push({ s: L * f, v: scritte.length }); return { cart, scritte }; }
-  for (let s = 45, k = 0; s < L - 60; k++) { const q = i(s); if (!(r.F[q] & F_TUNNEL) && r.T[q] !== ROAD.sterrato) scritte.push({ s, v: k }); s += r.F[q] & F_STADIO ? 130 : (sale(s) ? 190 : 330) + caso(k) * 90; }
+  for (let s = 45, k = 0; s < L - 60; k++) { const q = i(s); if (!(r.F[q] & F_TUNNEL) && r.T[q] !== ROAD.sterrato && !(r.roma === 'olimpico' && (r.F[q] & F_STADIO || r.T[q] === ROAD.lastre))) scritte.push({ s, v: k }); s += r.F[q] & F_STADIO ? 130 : (sale(s) ? 190 : 330) + caso(k) * 90; }
   for (let s = 115, k = 0; s < L - 70; k++) { // lontano da lampioni, paletti di margine e cartelli dei chilometri
     let q = Math.round(i(s) / k4); q += ((4 - q) % 8 + 8) % 8; if (q % 24 === 12) q += 8; q *= k4; const d = q * r.ds, m = d % 1000;
     if (q < r.n - 8 * k4 && m > 26 && m < 974 && !(r.F[q] & (F_TUNNEL | F_STADIO))) cart.push({ i: q, s: d, v: cart.length, lato: caso(k + 50) < 0.68 ? 1 : -1 }); s = d + (r.E ? 150 : sale(d) ? 210 : 340) + caso(k + 9) * (r.E ? 60 : 110);

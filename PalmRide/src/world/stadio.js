@@ -15,10 +15,13 @@ const SEZIONI = {
     [0, 0, 0, 1.3, [214, 208, 198], 13, 'i'], [0, 1.3, 0.52, 8.4, null, 9, 't'], [0.52, 8.4, 0.52, 10.6, [206, 201, 192], 13, 'i'], [0.5, 10.6, 0.93, 19.5, null, 9, 't'], [0.93, 19.5, 0.93, 24, [196, 210, 220], 4, 'i'],
     [0.1, 26.4, 1.02, 24, [226, 230, 233], 10, 'g'], [0.1, 26.4, 0.1, 27.5, BIANCO, 0, 'i'], [0.1, 27.5, 1.02, 25.1, [214, 219, 224], 12, 's'], [1, 0, 1, 11, [234, 223, 202], 15, 'e'], [1, 11, 1.02, 25.1, 'lamiera', 12, 'e'],
   ],
+  roma: [ // la copertura e la facciata stanno in roma.js
+    [0, 0, 0, 1.5, [226, 222, 214], 13, 'i'], [0, 1.5, 0.42, 10.4, null, 29, 't'], [0.42, 10.4, 0.42, 13, [214, 218, 222], 13, 'i'], [0.40, 13, 0.93, 27.6, null, 29, 't'], [0.93, 27.6, 0.93, 32.6, [150, 168, 182], 4, 'i'],
+  ],
   filadelfia: [[0, 0, 0, 1, [206, 196, 184], 13, 'i'], [0, 1, 0.8, 3.4, null, 9, 't'], [0.8, 3.4, 1, 3.4, CEMENTO, 0, 's'], [1, 3.4, 1, 0, [178, 96, 80], 13, 'e']],
   tribuna: [[0, 0, 0, 1.4, [206, 196, 184], 13, 'i'], [0, 1.4, 0.72, 8.8, null, 9, 't'], [0.72, 8.8, 0.72, 13.2, [196, 110, 92], 13, 'i'], [0, 14.8, 1, 13.2, [224, 224, 222], 10, 'g'], [0, 14.8, 0, 15.7, GRANATA, 0, 'i'], [0, 15.7, 1, 14.1, [208, 210, 212], 12, 's'], [1, 0, 1, 14.1, [188, 104, 86], 5, 'e']],
 };
-const TETTO = { allianz: [0.05, 37.4, 0.98, 35.2], olimpico: [0.1, 26.4, 1.02, 24], tribuna: [0, 14.8, 1, 13.2] }; // bordo sul campo e bordo esterno della copertura
+const TETTO = { allianz: [0.05, 37.4, 0.98, 35.2], olimpico: [0.1, 26.4, 1.02, 24], roma: [0.05, 31, 1.3, 35], tribuna: [0, 14.8, 1, 13.2] }; // bordo sul campo e bordo esterno della copertura
 const mix = (a, b, f) => a + (b - a) * f, lerp = (p, q, t) => p.map((v, i) => mix(v, q[i], t)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 const hash = n => { const x = Math.sin(n * 91.7 + 3.1) * 43758.5453; return x - Math.floor(x); };
 
@@ -73,7 +76,7 @@ export function stadio(m, gente, S, ox, oz, C, R, near, dist, sun) {
     // Gradinata: seggiolini a file, una scala a sinistra, un'uscita ogni tre settori, poi il pubblico in piedi, una striscia per fila.
     function gradinata(f0, h0, f1, h1, strato, seme, sopra) {
       const H = f => mix(h0, h1, (f - f0) / (f1 - f0)), run = (f1 - f0) * D, file = Math.max(1, Math.round(run / 0.82)), n0 = unit([dentro[0] * (h1 - h0), run, dentro[2] * (h1 - h0)]), nO = ombrata(n0), fs = fineSole(f0, h0, f1, h1), grigio = f => { const k = 1 - 0.30 * (f - f0) / (f1 - f0) - (sopra ? 0.03 : 0); return [255 * k, 255 * k, 255 * k]; }, u = (e, f) => (e - 0.5) * lung(f) / 8, V = f => (f - f0) / (f1 - f0) * file / 8;
-      const st = vicino ? strato : strato - 2, tappe = [f0, ...(fs > f0 + 0.004 && fs < f1 - 0.004 ? [fs] : []), f1], piano = (e0, e1, p, q, alza, str, uv, k = 1) => faccia(m, at(e0, p, H(p) + alza), at(e1, p, H(p) + alza), at(e1, q, H(q) + alza), at(e0, q, H(q) + alza), su, grigio((p + q) / 2).map(v => v * k * ((p + q) / 2 > fs ? 0.86 : 1)), str, uv, (p + q) / 2 > fs ? nO : n0);
+      const st = vicino ? strato : strato - (strato > 27 ? 1 : 2), tappe = [f0, ...(fs > f0 + 0.004 && fs < f1 - 0.004 ? [fs] : []), f1], piano = (e0, e1, p, q, alza, str, uv, k = 1) => faccia(m, at(e0, p, H(p) + alza), at(e1, p, H(p) + alza), at(e1, q, H(q) + alza), at(e0, q, H(q) + alza), su, grigio((p + q) / 2).map(v => v * k * ((p + q) / 2 > fs ? 0.86 : 1)), str, uv, (p + q) / 2 > fs ? nO : n0);
       for (let i = 0; i + 1 < tappe.length; i++) { const p = tappe[i], q = tappe[i + 1]; piano(0, 1, p, q, 0, st, [u(0, p), V(p), u(1, p), V(p), u(1, q), V(q), u(0, q), V(q)]); if (vicino) piano(0, 1.05 / lung((p + q) / 2), p, q, 0.05, 11, [0, V(p), 1, V(p), 1, V(q), 0, V(q)], 0.96); }
       if (!vicino) return;
       const porta = n % 3 === 1 && run > 11, fp = mix(f0, f1, sopra ? 0.24 : 0.34), alta = 2.35, fb = Math.min(f1, fp + alta / (h1 - h0) * (f1 - f0)), hp = H(fp), de = f => 1.35 / lung(f);
@@ -83,7 +86,7 @@ export function stadio(m, gente, S, ox, oz, C, R, near, dist, sun) {
         faccia(m, at(s0, fp, top), at(s1, fp, top), at(t1, fb, top), at(t0, fb, top), su, cem, 0, null, fp > fs ? ombrata(su) : su); for (const [e, g, z] of [[s0, t0, -1], [s1, t1, 1]]) { const A = at(e, fp, hp), B = at(e, fp, top), Z = at(g, fb, top); m.tri(A, B, Z, cem, 0, false, at(0.5, fp, hp).map((v, i) => v - lato[i] * z * 9)); }
       }
       for (let r = 0; r < file; r++) { // il pubblico
-        const f = mix(f0, f1, (r + 0.4) / file), h = H(f), L = lung(f), ombra = f > fs, nn = ombra ? ombrata(unit([dentro[0], 0.55, dentro[2]])) : unit([dentro[0], 0.55, dentro[2]]), k = (ombra ? 0.84 : 1) * (1 - 0.26 * r / file) * (0.88 + 0.12 * hash(seme * 31 + r)) * 255, tinta = [k, k, k], onda = Math.round((Math.atan2(cv, cu) / (2 * Math.PI) + 0.5) * 254), riga = Math.floor(hash(seme * 17 + r * 7) * 4) + (strato === 9 ? 4 : 0), v1 = riga / 8 + 0.002, v0 = (riga + 1) / 8 - 0.002, spo = Math.floor(hash(seme * 7 + r * 3) * 20) / 20;
+        const f = mix(f0, f1, (r + 0.4) / file), h = H(f), L = lung(f), ombra = f > fs, nn = ombra ? ombrata(unit([dentro[0], 0.55, dentro[2]])) : unit([dentro[0], 0.55, dentro[2]]), k = (ombra ? 0.84 : 1) * (1 - 0.26 * r / file) * (0.88 + 0.12 * hash(seme * 31 + r)) * 255, tinta = [k, k, k], onda = Math.round((Math.atan2(cv, cu) / (2 * Math.PI) + 0.5) * 254), riga = Math.floor(hash(seme * 17 + r * 7) * 4) + (strato === 9 || strato === 29 && r % 2 ? 4 : 0), v1 = riga / 8 + 0.002, v0 = (riga + 1) / 8 - 0.002, spo = Math.floor(hash(seme * 7 + r * 3) * 20) / 20;
         const tratto = (e0, e1) => { if ((e1 - e0) * L < 0.8) return; const u0 = e0 * L / 10 + spo, u1 = e1 * L / 10 + spo; faccia(gente, at(e0, f, h - 0.03), at(e1, f, h - 0.03), at(e1, f, h + 1.22), at(e0, f, h + 1.22), dentro, tinta, onda, [u0, v0, u1, v0, u1, v1, u0, v1], nn); };
         const i0 = 1.1 / L, i1 = 1 - 0.06 / L; if (porta && f > fp - 0.5 / D && h < hp + alta + 0.05) { tratto(i0, 0.5 - de(f) - 0.02); tratto(0.5 + de(f) + 0.02, i1); } else tratto(i0, i1);
       }
@@ -92,11 +95,12 @@ export function stadio(m, gente, S, ox, oz, C, R, near, dist, sun) {
     if (varco && f5 !== null) { // galleria sotto la tribuna: soffitto, pareti, luci
       const e = f6 ?? 1; faccia(m, at(0, f5, VARCO), at(1, f5, VARCO), at(1, e, VARCO), at(0, e, VARCO), giu, [120, 122, 126]);
       for (const k of [0, 1]) { faccia(m, at(k, 0, 0), at(k, f5, 0), at(k, f5, VARCO), at(k, 0, 1.2), k ? dentro.map((_, i) => -lato[i]) : lato, [170, 172, 174]); faccia(m, at(k, f5, 0), at(k, e, 0), at(k, e, VARCO), at(k, f5, VARCO), k ? lato.map(v => -v) : lato, [150, 152, 156]); }
+      if (S.key === 'roma') for (const k of [0, 1]) for (const [y0, y1, c] of [[1.15, 1.95, [140, 27, 43]], [1.95, 2.35, [240, 174, 37]]]) { const o = k ? 1 - 0.03 / w : 0.03 / w; faccia(m, at(o, f5 * 0.5, y0), at(o, e, y0), at(o, e, y1), at(o, f5 * 0.5, y1), k ? lato.map(v => -v) : lato, c); } // una fascia giallorossa sulle pareti
       for (let f = f5 + 0.08; f < e - 0.03; f += 0.16) faccia(m, at(0.42, f, VARCO - 0.03), at(0.58, f, VARCO - 0.03), at(0.58, f + 0.05, VARCO - 0.03), at(0.42, f + 0.05, VARCO - 0.03), giu, LUCE, 14, [0, 0, 1, 0, 1, 1, 0, 1], su); // sempre accese
     }
     for (const k of [1, 2]) if (chiudi & k) { const e = k - 1, l = e ? lato : lato.map(v => -v); for (const [f0, h0, f1, h1, , , v] of SEZIONI[sez]) if (v === 't') faccia(m, at(e, f0, 0), at(e, f1, 0), at(e, f1, h1), at(e, f0, h0), l, [198, 116, 98], 13, [0, 0, (f1 - f0) * D / 6, 0, (f1 - f0) * D / 6, h1 / 6, 0, h0 / 6]); }
-    if (T && dist < 150) { // travi, colonne e fari sotto la copertura
-      const [f0, h0, f1, h1] = T, H = f => mix(h0, h1, (f - f0) / (f1 - f0)), fc = { allianz: 0.9, olimpico: 0.93, tribuna: 0.72 }[sez], hc = { allianz: 31, olimpico: 19.5, tribuna: 8.8 }[sez], bianco = sez === 'tribuna' ? [150, 50, 60] : [216, 220, 224];
+    if (T && dist < 150 && S.key !== 'roma') { // travi, colonne e fari sotto la copertura. All'Olimpico di Roma li mette roma.js
+      const [f0, h0, f1, h1] = T, H = f => mix(h0, h1, (f - f0) / (f1 - f0)), fc = { allianz: 0.9, olimpico: 0.93, roma: 0.95, tribuna: 0.72 }[sez], hc = { allianz: 31, olimpico: 19.5, roma: 27.6, tribuna: 8.8 }[sez], bianco = sez === 'tribuna' ? [150, 50, 60] : [216, 220, 224];
       trave(m, at(0, f0 + 0.02, H(f0 + 0.02) - 0.25), at(0, fc, H(fc) - 0.9), 0.17, bianco); trave(m, at(0, f0 + 0.02, H(f0 + 0.02) - 0.25), at(0, mix(f0, fc, 0.5), H(mix(f0, fc, 0.5)) - 1.5), 0.10, bianco); trave(m, at(0, mix(f0, fc, 0.5), H(mix(f0, fc, 0.5)) - 1.5), at(0, fc, H(fc) - 0.9), 0.10, bianco); trave(m, at(0, fc, hc), at(0, fc, H(fc)), 0.24, bianco);
       const p = at(0, f0, h0 - 0.2), q = at(1, f0, h0 - 0.2), giuDentro = unit([-fuori[0] * 0.5, -0.8, -fuori[2] * 0.5]);
       for (const t of [0.14, 0.60]) { const A = lerp(p, q, t), B = lerp(p, q, t + 0.26), sp = v => v.map((x, i) => x + fuori[i] * 0.8 - (i === 1 ? 0.55 : 0)); faccia(m, A, B, sp(B), sp(A), giuDentro, LUCE, 14, [0, 0, 3, 0, 3, 1, 0, 1]); faccia(m, A, B, sp(B), sp(A), giuDentro.map(v => -v), SCURO); }
@@ -120,7 +124,7 @@ export function stadio(m, gente, S, ox, oz, C, R, near, dist, sun) {
     if (qui(85, 113)) { const c = P(85, 113, 0); m.box(c[0], c[1] - 1, c[2], S.ux, S.uz, 2.6, 2.6, 41, [214, 202, 180]); m.box(c[0], c[1] + 40, c[2], S.ux, S.uz, 3.3, 3.3, 1.2, [226, 216, 196]); for (const s of [-1, 1]) { const q = P(85, 113 + s * 2.62, 0); m.box(q[0], q[1] + 2, q[2], S.ux, S.uz, 0.1, 0.9, 35, SCURO); } } // Torre Maratona
   }
   if (dist > 150) return;
-  righe(m, S, P, qui);
+  righe(m, S, P, qui); if (S.key === 'roma') corsie(m, P, qui);
   // Porte, bandierine, panchine
   for (const s of [-1, 1]) if (qui(s * 52.5, 0)) {
     const g = s * 52.5, b = s * 54.6, r = 0.06, B = [250, 250, 250]; trave(m, P(g, -3.66, 0), P(g, -3.66, 2.44), r, B); trave(m, P(g, 3.66, 0), P(g, 3.66, 2.44), r, B); trave(m, P(g, -3.72, 2.44), P(g, 3.72, 2.44), r, B);
@@ -143,12 +147,17 @@ function righe(m, S, P, qui) {
   for (const e of [-1, 1]) { rett(e * 52.5, -20.16, e * 36, 20.16); rett(e * 52.5, -9.16, e * 47, 9.16); const a = Math.acos(5.5 / 9.15), c = e > 0 ? Math.PI : 0; arco(e * 41.5, 0, 9.15, c - a, c + a, 12); for (const t of [-1, 1]) { const b = e > 0 ? (t > 0 ? Math.PI : Math.PI / 2) : t > 0 ? -Math.PI / 2 : 0; arco(e * 52.5, t * 34, 1, b, b + Math.PI / 2, 4); } }
 }
 
+// Le nove righe della pista di Roma e il traguardo alla fine del rettilineo ovest.
+function corsie(m, P, qui) {
+  const B = [246, 248, 252], s = 0.045, h = -0.1, seg = (a, b) => { if (!qui((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) return; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = -(b[1] - a[1]) / l * s, v = (b[0] - a[0]) / l * s; faccia(m, P(a[0] + u, a[1] + v, h), P(a[0] - u, a[1] - v, h), P(b[0] - u, b[1] - v, h), P(b[0] + u, b[1] + v, h), [0, 1, 0], B); };
+  for (let k = 0; k < 9; k++) { const r = 36.5 + k * 1.22, c = [78.7 + k * 1.22, r, r]; for (let p = 1; p < 8; p++) { if (p === 4) continue; const n = p & 1 ? 16 : 9; for (let i = 0; i < n; i++) seg(contorno(c, p, i / n), contorno(c, p, (i + 1) / n)); } } for (const o of [0, 0.09, 0.18]) seg([-42.2 - o, -36.5], [-42.2 - o, -46.26]);
+}
 const tondo = (g, [A, B, r]) => g.roundRect(-A, -B, 2 * A, 2 * B, r);
 // Dipinge l'area dello stadio sul suolo della cella. q = pixel per metro del mondo.
 export function dipingi(g, S, ox, oz, q) {
   const k = S.k * q; g.setTransform(S.ux * k, S.uz * k, S.vx * k, S.vz * k, (S.x - ox) * q, (S.z - oz) * q); // x = u, y = v
   const px = 1 / k, F = (c, d) => { g.fillStyle = c; g.beginPath(); tondo(g, d); g.fill(); };
-  F('#b9b5ab', S.area); F(S.key === 'olimpico' ? '#6f9a4c' : '#5f8f45', S.dentro);
+  F('#b9b5ab', S.area); F(S.key === 'olimpico' ? '#6f9a4c' : S.key === 'roma' ? '#2f5fb4' : '#5f8f45', S.dentro); if (S.key === 'roma') { F('#2a56a8', [88.4, 46.2, 46.2]); g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = Math.max(px * 0.7, 0.1); for (let i = 0; i < 9; i++) { g.beginPath(); tondo(g, [78.7 + i * 1.22, 36.5 + i * 1.22, 36.5 + i * 1.22]); g.stroke(); } F('#4f8a3c', [78.4, 36.2, 36.2]); g.fillStyle = '#2f5fb4'; for (const s of [-1, 1]) { g.beginPath(); g.rect(s > 0 ? 58 : -78.4, -36.2, 20.4, 72.4); g.save(); g.clip(); g.beginPath(); tondo(g, [78.4, 36.2, 36.2]); g.fill(); g.restore(); } } // pista azzurra a otto corsie: le righe nitide sono in rilievo, vedi corsie
   if (S.key === 'filadelfia') { g.fillStyle = '#b9b5ab'; g.fillRect(-42, -60, 86, 17); }
   g.fillStyle = '#538a3e'; g.fillRect(-56, -37.5, 112, 75); // fascia d'erba oltre le linee
   const N = 20, L = 105 / N, scacchi = S.key === 'allianz' ? 13 : 1, A = 68 / scacchi; for (let i = 0; i < N; i++) for (let j = 0; j < scacchi; j++) { g.fillStyle = (i + j) % 2 ? '#5d9442' : '#4b8038'; g.fillRect(-52.5 + i * L, -34 + j * A, L + 0.03, A + 0.03); } // tagli del prato
@@ -159,6 +168,6 @@ export function dipingi(g, S, ox, oz, q) {
 }
 // Ombra di tribune e copertura sul suolo.
 export function ombra(q, S, ox, oz, s, sun) {
-  const k = S.k * s, H = { allianz: 37, olimpico: 26, filadelfia: 14 }[S.key], L = Math.min(44, H * sun.cot) * s;
+  const k = S.k * s, H = { allianz: 37, olimpico: 26, filadelfia: 14, roma: 33 }[S.key], L = Math.min(44, H * sun.cot) * s;
   for (let i = 0; i <= 10; i++) { const t = i / 10; q.setTransform(S.ux * k, S.uz * k, S.vx * k, S.vz * k, (S.x - ox) * s + sun.dx * L * t, (S.z - oz) * s + sun.dz * L * t); q.beginPath(); if (S.key === 'filadelfia') q.rect(-38.5, -58.2, 78.7, 15.6); else { tondo(q, S.fuori); tondo(q, S.dentro); } q.fill('evenodd'); }
 }

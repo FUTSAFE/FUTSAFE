@@ -1,4 +1,4 @@
-# PalmRide 1.10 – web app installabile
+# PalmRide 1.11 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -30,17 +30,17 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 
 ## Percorsi
 
-- **Torino**: Superga, Colle della Maddalena e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri e verso San Mauro.
+- **Torino**: Superga (4,9 km, 442 m di dislivello), Colle della Maddalena (7 km, 489 m) e le due ciclabili del Po da Piazza Vittorio, verso Moncalieri (8,5 km) e verso San Mauro (9 km).
 - **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce lungo i corsi veri (13,5 km).
 - **Circuiti**: **Monte Carlo F1**, il giro del Gran Premio (3,3 km, 39 m di dislivello).
-- **Roma**: **Vaticano, Olimpico e Fori** (18,8 km, 66 m di dislivello), oppure Fori e Appia Antica.
+- **Roma**: **Dal Vaticano all'Olimpico** (7,3 km, 51 m di dislivello), **Vaticano, Olimpico e Fori** (18,8 km, 66 m), oppure Fori e Appia Antica.
 - **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo.
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
 Le salite pronte seguono la strada vera, tornante per tornante: dove il calcolo sceglierebbe sentieri o scorciatoie ci sono punti di passaggio in più. Le quote vengono dai rilievi usati da BRouter, più puliti del modello del terreno; ponti e gallerie sono riconosciuti.
 
-Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi, circuiti e giro di Roma).
+Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi, circuiti e giri di Roma che partono dal Vaticano).
 
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
 
@@ -51,6 +51,18 @@ Salita di Beau Rivage, Casino, tornante, tunnel, porto, Piscina e Rascasse, con 
 Con te girano cinque **monoposto**. Aspettano in griglia alle tue spalle, partono quando si spegne il semaforo e poi ti doppiano ogni due minuti circa, sempre a sinistra. Quando arrivano compare **Bandiera blu** e i commissari la sventolano; sulla mappa piccola le vedi come puntini colorati. Per toglierle: menu di pausa → **Monoposto in pista**.
 
 La linea segue la mezzeria della pista, ripresa dalle strade di OpenStreetMap e misurata sulle foto aeree dell'IGN, come la larghezza (da 8 a 12 metri). Le quote vengono dal rilievo laser RGE ALTI dell'IGN: da 1 a 42 metri. È lungo 3308 m contro i 3337 ufficiali, che si misurano in un altro modo. Allestimento, squadre, vetture e pubblicità sono inventati, senza marchi del campionato.
+
+### Colline e Po di Torino
+
+I quattro percorsi seguono la strada vera, ricalcata dalla mappa e dalle foto aeree, e si calcolano anche senza rete. Sulle due salite il bosco arriva a filo strada, con muri di sostegno, guardrail, ville con siepi e cancelli; in cima trovi la basilica di Superga e il Faro della Vittoria. Lungo il Po ci sono piazza Vittorio con i portici, i Murazzi, i ponti veri con le loro campate, le traverse, i canottieri, il Castello del Valentino, il Borgo Medievale, Italia '61, il Castello di Moncalieri e il Motovelodromo.
+
+All'orizzonte vedi la città, la collina con Superga, la Mole, le torri e le Alpi, ognuna nella sua direzione. Vale anche per gli stadi e per il Giro dei tre stadi. Forme e misure sono semplificate; giardini, siepi, muri e cancelli delle ville sono inventati.
+
+### Dal Vaticano all'Olimpico
+
+Piazza San Pietro, Giardini Vaticani, mura, Musei, Porta Sant'Anna, via Ottaviano, viale Angelico, Ponte della Musica, lungotevere, obelisco, viale del Foro Italico, Fontana della Sfera e Stadio dei Marmi. Poi si entra sotto la **Curva Nord** e si fa un giro e un terzo della pista azzurra dello Stadio Olimpico: l'arrivo è davanti alla **Curva Sud**, con lo striscione «Speravo de morì prima». Sono 7,3 km e si calcola anche senza rete.
+
+Il tratto dal lungotevere allo stadio è ricalcato dalle foto aeree. I palazzi del Foro Italico hanno l'intonaco rosso e il marmo bianco; i disegni sul pavimento del viale sono motivi inventati, non i mosaici veri. Lo striscione è ridisegnato, non è una copia di quello originale. Dal vero nei giardini e sulla pista in bici non si entra.
 
 ### Vaticano, Olimpico e Fori
 
@@ -156,7 +168,7 @@ Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sost
 
 ## Cosa è stato provato
 
-Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova. Il circuito di Monte Carlo è stato percorso per intero sui dati veri di OpenStreetMap; il giro di Roma su una mappa di prova ricavata da OpenStreetMap, con un controllo automatico che nessun monumento invada la strada.
+Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova. Il circuito di Monte Carlo è stato percorso per intero sui dati veri di OpenStreetMap; il giro di Roma su una mappa di prova ricavata da OpenStreetMap, con un controllo automatico che nessun monumento invada la strada. I quattro percorsi di Torino e quello dal Vaticano all'Olimpico sono stati percorsi per intero su mappe di prova ricavate da OpenStreetMap e dalle foto aeree, con lo stesso controllo per ponti, muri, siepi e tribune. Con le mappe online i palazzi possono cambiare un po'.
 
 ## Riferimenti
 
@@ -166,7 +178,7 @@ Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stat
 
 ## Dati e licenze
 
-Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi e giro di Roma: OpenStreetMap; quote di Roma da Copernicus EU-DEM. Circuito di Monte Carlo: OpenStreetMap, BD ORTHO e RGE ALTI dell'[IGN](https://geoservices.ign.fr) (Licence Ouverte 2.0). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi, percorsi di Torino e di Roma: OpenStreetMap; posizioni dei luoghi controllate sulle foto aeree Esri World Imagery; quote di Roma da Copernicus EU-DEM. Circuito di Monte Carlo: OpenStreetMap, BD ORTHO e RGE ALTI dell'[IGN](https://geoservices.ign.fr) (Licence Ouverte 2.0). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
 
 ## Modificarla
 
@@ -181,3 +193,5 @@ npm run build
 Il risultato è in `dist/`, da copiare in `palmride/` sul ramo `gh-pages`.
 
 Strade, sezioni dei corsi, distanze misurate (`SCARTI`, `sposta`), punti dove la gente si accalca e archi del Giro dei tre stadi stanno in `src/torino.js`. Le linee si rigenerano con `node tools/tre-stadi.mjs`; se cambiano, alza `v` nelle tappe del percorso in `src/presets.js`, così i tablet ricalcolano il giro.
+
+Linee, quote, ponti e luoghi dei quattro percorsi di Torino stanno in `src/torino-giri.js`, le loro forme in `src/world/torino.js`, boschi, muri e siepi in `src/world/bosco.js`, l'orizzonte in `src/orizzonte.js`. Il percorso dal Vaticano all'Olimpico sta in `src/roma.js`, stadi e striscioni in `src/stadi.js`. Se cambi una linea alza `TORINO` o `ROMA` in `src/ui/percorso.js`.

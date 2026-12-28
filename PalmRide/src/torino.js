@@ -99,5 +99,5 @@ export const ARCHI = [
 ];
 // Edifici che si riconoscono: posizione, tipo, misure.
 export const LUOGHI = [
-  { tipo: 'arena', lon: 7.65223, lat: 45.04155, nome: 'Inalpi Arena' }, { tipo: 'palazzetto', lon: 7.63242, lat: 45.05768, r: 55, nome: 'Palazzetto Gianni Asti' }, { tipo: 'chiesa', lon: 7.64694, lat: 45.04600, nome: 'Santa Rita da Cascia' },
+  { tipo: 'palazzetto', lon: 7.63242, lat: 45.05768, r: 55, nome: 'Palazzetto Gianni Asti' }, { tipo: 'chiesa', lon: 7.64694, lat: 45.04600, nome: 'Santa Rita da Cascia' },
 ];

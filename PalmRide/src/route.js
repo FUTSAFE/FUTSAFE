@@ -8,8 +8,8 @@ import { lineare } from './torino.js';
 export const STEP = 4;
 
 // Tipi di fondo e di sezione stradale, usati da disegno e fisica.
-export const ROAD = { extra: 0, urbana: 1, stretta: 2, sterrato: 3, pave: 4, ciclabile: 5 };
-export const CRR = [0.0045, 0.0045, 0.0050, 0.0110, 0.0085, 0.0045];
+export const ROAD = { extra: 0, urbana: 1, stretta: 2, sterrato: 3, pave: 4, ciclabile: 5, lastre: 7 }; // 6 è il cordolo dei marciapiedi
+export const CRR = [0.0045, 0.0045, 0.0050, 0.0110, 0.0085, 0.0045, 0.0050, 0.0050];
 export const F_BRIDGE = 1, F_TUNNEL = 2; // 4 = dentro uno stadio (F_STADIO, in stadi.js)
 
 const WIDTH = {
@@ -20,7 +20,7 @@ export function roadLook(cls, surface = '', urban = false) {
   const base = cls.replace('_link', ''); if (base === 'stadio') return [3.6, ROAD.ciclabile]; if (base === 'pista') return [9.5, ROAD.extra];
   const w = WIDTH[base] || 6;
   if (/gravel|unpaved|ground|dirt|compacted|earth|grass|sand|mud|pebble/.test(surface)) return [Math.min(w, 5), ROAD.sterrato];
-  if (/sett|cobble|paving_stones|unhewn/.test(surface)) return [w, ROAD.pave];
+  if (surface === 'marble') return [w, ROAD.lastre]; if (/sett|cobble|paving_stones|unhewn/.test(surface)) return [w, ROAD.pave];
   if (base === 'cycleway' || base === 'footway' || base === 'path') return [w, ROAD.ciclabile];
   if (base === 'track' || base === 'service') return [w, ROAD.stretta];
   if (base === 'residential' || base === 'living_street' || base === 'pedestrian' || urban) return [w, ROAD.urbana];
@@ -98,13 +98,14 @@ export function buildRoute(src, quote = true) {
   const passo = src.ways?.some(w => w.cls === 'stadio' || w.cls === 'pista') && total < 30000 ? 1.5 : STEP; // le curve strette di un giro di campo vogliono punti più fitti
   const length = acc[nd], n = Math.max(4, Math.round(length / passo)) + 1, ds = length / (n - 1);
   const X = new Float64Array(n), Z = new Float64Array(n), H0 = new Float64Array(n), W = new Float32Array(n), T = new Uint8Array(n), F = new Uint8Array(n), corsi = !!src.ways?.some(w => w.viale), V = corsi ? new Uint8Array(n) : null, E = corsi ? new Uint8Array(n) : null, U = corsi ? new Float32Array(n * 3) : null; // U: di quanto si spostano le carreggiate parallele; V: sezione del corso (torino.js), E: 1 dove si disegna
-  const O = src.roma ? new Float32Array(n) : null; // a quale metro del tracciato di partenza corrisponde ogni campione: nomi, filari e statue sono segnati lì
+  const metri = o => { let v = o; for (const [a, b] of src.metri || []) if (o >= a) v = b + o - a; return v; }; // un percorso fatto di pezzi tiene le etichette dei metri di ciascuno
+  const O = src.roma || src.torino ? new Float32Array(n) : null; // a quale metro del tracciato di partenza corrisponde ogni campione: nomi, filari e statue sono segnati lì
   for (let i = 0, j = 0, w = 0; i < n; i++) {
     const d = i * ds;
     while (j < nd - 1 && acc[j + 1] < d) j++;
     const f = acc[j + 1] > acc[j] ? Math.min(1, (d - acc[j]) / (acc[j + 1] - acc[j])) : 0;
     X[i] = x[j] + (x[j + 1] - x[j]) * f; Z[i] = z[j] + (z[j + 1] - z[j]) * f; H0[i] = h[j] + (h[j + 1] - h[j]) * f;
-    const o = od[j] + (od[j + 1] - od[j]) * f; if (O) O[i] = o;
+    const o = od[j] + (od[j + 1] - od[j]) * f; if (O) O[i] = metri(src.inverso ? total - o : o);
     if (src.ways?.length) {
       while (w < src.ways.length - 1 && src.ways[w].to < o) w++;
       const y = src.ways[w], [wd, look] = roadLook(y.cls, y.surface);
@@ -119,7 +120,7 @@ export function buildRoute(src, quote = true) {
   const r = {
     name: src.name || 'Percorso', key: src.key || null, frame, n, ds, length, closed, X, Z, W, T, F, V, E, U, raw: H0,
     H: new Float64Array(n), G: new Float32Array(n), K: new Float32Array(n), known: !!src.ways?.length, eleFrom: hasEle ? (src.eleFrom || 'file') : null,
-    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null, roma: !!src.roma, O,
+    points: pts, ascent: 0, descent: 0, min: 0, max: 0, zone: [], circuito: src.circuito || null, roma: src.roma || false, torino: src.torino || null, O,
   };
   if (r.circuito) { const C = CIRCUITI[r.circuito], piano = ([a, b], f) => { for (let i = Math.max(0, Math.floor((a - 12) / ds)); i < Math.min(n, (b + 12) / ds); i++) F[i] |= f; }; for (const t of [...C.tribune, ...C.barche]) piano(t, F_PIANO); piano(C.box, F_BOX); }
   for (let i = 0; i < n; i++) if (F[i] & F_STADIO) { // tratti dentro gli stadi: quota unica, quella del campo
@@ -135,7 +136,7 @@ export function buildRoute(src, quote = true) {
 }
 
 // Il campione più vicino a un metro del tracciato di partenza (serve O).
-export function campione(r, s) { let a = 0, b = r.n - 1; while (a < b) { const m = (a + b) >> 1; if (r.O[m] < s) a = m + 1; else b = m; } return a; }
+export function campione(r, s) { const v = r.O[0] > r.O[r.n - 1] ? -1 : 1; let a = 0, b = r.n - 1; while (a < b) { const m = (a + b) >> 1; if (r.O[m] * v < s * v) a = m + 1; else b = m; } return a; } // al contrario i metri scendono
 
 function dropShort(F, bit, minLen) {
   for (let i = 0; i < F.length;) {
@@ -170,7 +171,7 @@ export const morbido = dem => { let a = Infinity, b = -Infinity; for (const h of
 // Quelle di BRouter vengono da rilievi molto più puliti e si tengono: si aggiunge solo lo scarto lento dal terreno disegnato, così la strada non galleggia e le pendenze non cambiano.
 export function quote(r, dem) {
   const lento = m => gaussian(Float64Array.from(dem, (v, i) => v - r.raw[i]), m / r.ds, r.closed), somma = d => Float64Array.from(r.raw, (v, i) => v + d[i]);
-  if (r.eleFrom === 'fisso') return setElevation(r, r.raw, 16); // circuito: quote già pulite
+  if (r.eleFrom === 'fisso') { r.dem = dem; return setElevation(r, r.raw, 16); } // circuito: quote già pulite
   if (r.eleFrom === 'router') return setElevation(r, somma(lento(1400)), morbido(r.raw) > 55 ? 80 : 55);
   if (r.eleFrom === 'file') return setElevation(r, somma(lento(900)), 18); // la traccia di un file, riallineata al terreno
   return setElevation(r, dem, morbido(dem));

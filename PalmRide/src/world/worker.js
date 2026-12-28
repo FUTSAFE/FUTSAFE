@@ -1,4 +1,6 @@
 // Tutto il lavoro pesante sulle mappe sta qui, fuori dal filo dell'interfaccia.
+import { gaussian } from '../route.js';
+import { abitato, zona } from '../orizzonte.js';
 import { STADI, colloca } from '../stadi.js';
 import { decodeTile } from '../mvt.js';
 import { makeFrame, tileRect } from '../geo.js';
@@ -8,7 +10,9 @@ import { buildFar } from './far.js';
 import { facciate, folla, grana, rumore, STRATI } from './trame.js';
 import { corpo } from './corpo.js';
 import { prepara } from './viale.js';
-import { vicini } from './roma.js';
+import { panorama, vicini } from './roma.js';
+import { FORO, GIARDINI } from '../roma.js';
+import { prepara as fiumi } from './torino.js';
 
 const SRC = {
   tilejson: 'https://tiles.openfreemap.org/planet',
@@ -64,7 +68,7 @@ async function terrarium(z, x, y) {
   cx2.drawImage(bmp, 0, 0, 256, 256); bmp.close();
   return decodeTerrarium(cx2.getImageData(0, 0, 256, 256).data);
 }
-const dem = new Dem(12, terrarium, 20, true), dem11 = new Dem(11, terrarium, 12), dem10 = new Dem(10, terrarium, 18);
+const dem = new Dem(12, terrarium, 20, true), dem11 = new Dem(11, terrarium, 12), dem10 = new Dem(10, terrarium, 18), dem8 = new Dem(8, terrarium, 9); // l'ultimo solo per le Alpi viste da Torino
 
 // ---- Mondo attuale ----
 let W = null, epoch = 0, GRANA = null;
@@ -86,10 +90,10 @@ function setWorld(m) {
   const distance = (x, z) => { let b = 1e18; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
   const fallbackHeight = (x, z) => { let b = 1e18, h = 0; for (let i = 0; i < R.n; i += 6) { const d = (R.X[i] - x) ** 2 + (R.Z[i] - z) ** 2; if (d < b) { b = d; h = R.H[i]; } } return h; };
   W = { frame: makeFrame(m.lon0, m.lat0), route: R, sun: m.sun, detail: m.detail, nearby, distance, fallbackHeight, grana: GRANA ||= grana(rumore()), tifo: new Map((m.tifo || []).map(t => [t.i, t])) };
-  W.stadi = Object.keys(STADI).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
-  W.monumenti = vicini(R, W.frame); // Colosseo, San Pietro e gli altri: su ogni percorso che ci passa accanto
+  W.stadi = Object.keys(STADI).filter(k => k !== 'roma' || m.quote?.roma !== undefined).map(k => colloca(k, W.frame, m.quote?.[k] ?? null)).filter(S => distance(S.x, S.z) < 1600);
+  W.po = R.torino ? fiumi(W) : null; W.scarto = R.D && /superga|maddalena/.test(R.torino) ? gaussian(Float32Array.from(R.D, (v, i) => R.H[i] - v), 45 / R.ds) : null; W.foro = R.roma ? FORO.map(([a, b]) => [W.frame.x(a), W.frame.z(b)]) : null; W.giardini = R.roma ? GIARDINI.map(([a, b]) => [W.frame.x(a), W.frame.z(b)]) : null; W.monumenti = vicini(R, W.frame); for (const o of W.monumenti) if (o.tipo === 'olimpico') o.aperto = W.stadi.some(S => S.key === 'roma'); // Colosseo, San Pietro e gli altri: su ogni percorso che ci passa accanto
   if (R.E?.some(v => v)) prepara(R, W.frame); else R.E = null; // i corsi di Torino
-  dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame);
+  dem.setFrame(W.frame); dem11.setFrame(W.frame); dem10.setFrame(W.frame); dem8.setFrame(W.frame); W.zona = zona(m.lon0, m.lat0); W.citta = abitato(W.zona, W.frame);
 }
 
 const jobs = {
@@ -123,16 +127,20 @@ const jobs = {
     r.ms = performance.now() - t0; r.bare = !tile;
     const tf = [r.ground.P.buffer, r.ground.N.buffer, r.ground.C.buffer, r.ground.I.buffer, r.bitmap];
     for (const o of [r.objects, r.folla]) if (o) tf.push(o.P.buffer, o.N.buffer, o.C.buffer, o.U.buffer, o.I.buffer);
-    if (r.persone) tf.push(r.persone.buffer);
+    if (r.persone) tf.push(r.persone.buffer); if (r.acqua) tf.push(r.acqua.P.buffer, r.acqua.I.buffer);
     if (r.road) tf.push(r.road.P.buffer, r.road.N.buffer, r.road.A.buffer, r.road.I.buffer);
     r.transfer = tf; return r;
   },
   async far({ x, z, epoch: e }) {
     const w = W; if (!w || e !== epoch) return { stale: true };
-    await Promise.all([dem10.load(x - 32500, z - 32500, x + 32500, z + 32500), dem11.load(x - 9900, z - 9900, x + 9900, z + 9900), dem.load(x - 2700, z - 2700, x + 2700, z + 2700)]);
+    const alpi = w.zona === 'torino' ? dem8.load(x - 94000, z - 94000, x + 94000, z + 94000).catch(() => {}) : null; await Promise.all([alpi, dem10.load(x - 32500, z - 32500, x + 32500, z + 32500), dem11.load(x - 9900, z - 9900, x + 9900, z + 9900), dem.load(x - 2700, z - 2700, x + 2700, z + 2700)]);
     if (w !== W) return { stale: true };
     const f = dem10.window(x - 32900, z - 32900, x + 32900, z + 32900), m = dem11.window(x - 10000, z - 10000, x + 10000, z + 10000), n = dem.window(x - 2750, z - 2750, x + 2750, z + 2750); if (!f) return { fail: true };
-    const r = buildFar(w.frame, x, z, n, m, f); r.transfer = [r.P.buffer, r.N.buffer, r.C.buffer, r.I.buffer]; return r;
+    const r = buildFar(w.frame, x, z, n, m, f, { citta: w.citta, collina: w.zona === 'torino', alpi: alpi && dem8.window(x - 94500, z - 94500, x + 94500, z + 94500) }); r.transfer = [r.P.buffer, r.N.buffer, r.C.buffer, r.I.buffer]; return r;
+  },
+  // Ciò che si riconosce da lontano: basiliche, torri, il fiume. Un pezzo per luogo, da nascondere quando arriva la sua cella.
+  async panorama({ epoch: e }) {
+    const w = W; if (!w || e !== epoch) return { stale: true }; const r = panorama(w), transfer = []; for (const o of [...r.luoghi, r.fiume]) if (o) for (const k of ['P', 'N', 'C', 'U', 'I']) if (o[k]) transfer.push(o[k].buffer); return { ...r, giro: w.citta?.giro || 0, transfer };
   },
   // Scarica in anticipo le mappe del percorso, per pedalare senza rete.
   async offline({ lon0, lat0, X, Z }) {

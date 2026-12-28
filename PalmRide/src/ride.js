@@ -1,9 +1,11 @@
 // La corsa: potenza → velocità, compagni, telecamera, allenamento, registrazione.
 import { NOMI } from './roma.js';
+import { NOMI_TO } from './torino-giri.js';
 import * as THREE from 'three';
 import { conNome, Rider } from './rider.js';
 import { Bike, HrPower, airDensity, cdaFor, cornerLimit, draftAt, TRAINERS } from './physics.js';
 import { at, campione, findClimbs } from './route.js';
+import { F_STADIO } from './stadi.js';
 import { arch, campioni, dispose, kmSign, tag, tempo } from './props.js';
 import { Tifo } from './tifo.js';
 import { Pubblico } from './pubblico.js';
@@ -48,14 +50,15 @@ export class Ride {
     this.me = new Rider(w.shared, this.look); sc.add(this.me.group); this.others = []; const L = this.route.length;
     for (let i = 0; i < (this.opts.compagni | 0); i++) this.others.push(this.mate(i, Math.min(L * 0.4, 14 + i * 30 + Math.random() * 18) * (this.route.closed && i % 3 === 2 ? -0.5 : 1)));
     this.props = []; const add = m => { sc.add(m); this.props.push(m); return m; };
-    if (!this.route.circuito) add(arch(w.light, this.route, Math.min(14, L * 0.1), this.route.closed ? 'PARTENZA E ARRIVO' : 'PARTENZA', this.route.name)); if (!this.route.closed) add(arch(w.light, this.route, L - 3, 'ARRIVO', this.route.name));
+    if (!this.route.circuito) add(arch(w.light, this.route, Math.min(14, L * 0.1), this.route.closed ? 'PARTENZA E ARRIVO' : 'PARTENZA', this.route.name)); if (!this.route.closed) { const a = add(arch(w.light, this.route, L - (this.route.torino ? 24 : this.route.roma === 'olimpico' ? 30 : 3), 'ARRIVO', this.route.name)); if (this.route.roma) this.traguardo = a; } // dentro l'Olimpico l'arco compare solo nell'ultimo mezzo giro
+    // a Torino un po' prima: davanti alla basilica e al faro la vista resta libera
     this.festa = new Coriandoli(w); if (this.opts.tifo !== false) this.tifa(true); this.arene = arene(w, this.route, this.athlete.nome); if (this.route.circuito) this.arene.push(this.gp = new Gp(w, this.route, this.athlete.nome, this.opts.monoposto !== false));
     this.locate(0, this.p = {}); const p = this.p, t0 = performance.now(); let need = 0;
     for (;;) { // si parte quando ciò che si vede da vicino è pronto
       w.stream(p.x, p.z, p.tx, p.tz); w.integrate(4); const near = [...w.cells.keys()].length; need = Math.max(need, near + (w.missing || 0)); const enough = need > 0 && near >= Math.min(need, 26) && (w.orizzonte || performance.now() - t0 > 8000); progress?.(Math.min(1, near / Math.min(need || 1, 26) * 0.92 + (w.orizzonte ? 0.08 : 0)));
       if (enough || (performance.now() - t0 > 45000 && near > 6)) break; if (performance.now() - t0 > 90000) throw new Error('Le mappe di questa zona non arrivano. Controlla la rete e riprova.'); if (this.dead) return; await new Promise(r => setTimeout(r, 30));
     }
-    if (this.route.roma) for (const [a, b, name] of NOMI) w.names.push({ name, from: campione(this.route, a), to: campione(this.route, b) });
+    const luoghi = this.route.roma ? NOMI : this.route.torino ? NOMI_TO[this.route.torino] : []; for (const [a, b, name] of luoghi) { const O = this.route.O, lo = Math.min(O[0], O[O.length - 1]), hi = Math.max(O[0], O[O.length - 1]), p = campione(this.route, a), q = campione(this.route, b); if (b < lo || a > hi || (O[Math.min(p, q)] > b + 60 && O[Math.max(p, q)] > b + 60)) continue; w.names.push({ name, from: Math.min(p, q), to: Math.max(p, q) }); }
     for (const o of this.route.zone) w.names.push({ name: o.name, from: o.a + 4, to: o.b - 4 }); if (this.route.circuito) { const d = this.route.ds; for (const [s, name] of CIRCUITI[this.route.circuito].curve) { const l = name === 'Tunnel' ? 190 : 42; w.names.push({ name, from: Math.round((s - l) / d), to: Math.round((s + l * 0.7) / d), curva: true }); } } w.names.sort((a, b) => a.from - b.from); this.state = 'fermo'; this.last = performance.now(); this.place(0); this.camera(1, true);
   }
   mate(i, ahead) {
@@ -86,7 +89,7 @@ export class Ride {
     let vmax = cornerLimit(r, p.s, b.v, p.dir); if (!r.closed) { const left = p.dir > 0 ? r.length - p.s : p.s; vmax = Math.min(vmax, Math.sqrt(6 + 2 * 2.2 * Math.max(0, left - 4))); }
     const v0 = b.v; b.step(dt, this.watts, { grade: p.grade, rho: airDensity(p.y), type: p.type, draft: this.draft, vmax }); this.S += (v0 + b.v) / 2 * dt; this.gradeNow = p.grade; this.braking = b.v > vmax + 0.3;
     for (const o of this.others) this.moveMate(o, dt);
-    this.place(dt); this.camera(dt); this.scenery(); for (const a of this.arene) a.aggiorna(this, now); this.festa.aggiorna(now);
+    this.place(dt); this.camera(dt); this.scenery(); if (this.traguardo) this.traguardo.visible = this.p.s > this.route.length - 300; for (const a of this.arene) a.aggiorna(this, now); this.festa.aggiorna(now);
     // un campione al secondo, solo mentre si pedala o si scorre
     const moving = b.v > 0.35; if (this.state === 'corsa' && !moving && this.watts < 5) this.state = 'fermo'; if (this.state === 'corsa') { this.acc += dt; while (this.acc >= 1) { this.acc -= 1; this.second(); } }
     if (now - (this.sent || 0) > 1000) { this.sent = now; const ah = this.along(Math.max(4, b.v * 1.5), {}), g = p.dir * ah.grade, tg = this.goal(); if (this.cfg().erg && tg && tg.watts !== null) { const lento = this.cadReal !== null && this.cadReal < Math.min(50, (tg.cad || 90) - 12); this.molla = Math.max(0, Math.min(1, (this.molla || 0) + (lento ? 0.34 : -0.25))); this.sensors.drive({ watts: tg.watts * this.bias * (1 - 0.45 * this.molla) }); } // cadenza crollata: il rullo si alleggerisce finché non riprendi a girare
@@ -152,7 +155,8 @@ export class Ride {
   tifa(si) { this.tifo?.dispose(); this.gente?.dispose(); this.tifo = si ? new Tifo(this.world, this.route, this.athlete.nome) : null; this.gente = si && this.route.E ? new Pubblico(this.world, this.athlete.nome) : null; if (si && this.p) { this.tifo.aggiorna(this.p.s, this.p.dir); this.gente?.aggiorna(this.p); } }
   scenery() { // cartelloni, scritte e cartelli dei chilometri: si creano quando servono
     this.tifo?.aggiorna(this.p.s, this.p.dir); this.gente?.aggiorna(this.p, Math.abs(this.orbit.a) > 0.6 || this.cam === 4 ? 70 : 14); const L = this.route.length, sc = this.world.scene, s = this.p.s, now = Math.floor(this.S / 40) * this.p.dir; if (now === this.sceneAt) return; this.sceneAt = now;
-    for (let k = 1; k * 1000 < L - 80; k++) { const d = Math.abs(k * 1000 - s), has = this.signs.get(k); if (d < 330 && !has) { const h0 = at(this.route, k * 1000).y, e = Math.max(0, Math.min(L, k * 1000 + this.p.dir * 1000)), g = (at(this.route, e).y - h0) / Math.max(1, Math.abs(e - k * 1000)), m = kmSign(this.world.light, this.route, k * 1000, this.p.dir > 0 ? k : Math.round(L / 1000 - k), g, this.p.dir); m.dir = this.p.dir; sc.add(m); this.signs.set(k, m); } else if (has && (d > 420 || has.dir !== this.p.dir)) { sc.remove(has); dispose(has); this.signs.delete(k); } }
+    for (let k = 1; k * 1000 < L - 80; k++) { const d = Math.abs(k * 1000 - s), has = this.signs.get(k); if (d < 330 && !has && !(this.route.F[Math.round(k * 1000 / this.route.ds)] & F_STADIO)) { // niente cartelli dentro gli stadi
+      const h0 = at(this.route, k * 1000).y, e = Math.max(0, Math.min(L, k * 1000 + this.p.dir * 1000)), g = (at(this.route, e).y - h0) / Math.max(1, Math.abs(e - k * 1000)), m = kmSign(this.world.light, this.route, k * 1000, this.p.dir > 0 ? k : Math.round(L / 1000 - k), g, this.p.dir); m.dir = this.p.dir; sc.add(m); this.signs.set(k, m); } else if (has && (d > 420 || has.dir !== this.p.dir)) { sc.remove(has); dispose(has); this.signs.delete(k); } }
   }
   street() { const i = this.p.i, k = Math.max(1, Math.round(4 / this.route.ds)); for (const n of this.names) { if (n.from > i + 4 * k) break; if (i >= n.from - 6 * k && i <= n.to + 10 * k) this.lastStreet = n; } const n = this.lastStreet; return n && i <= n.to + 40 * k && i >= n.from - 40 * k ? n : null; }
   pause() { if (this.state !== 'pausa') { this.back = this.state; this.state = 'pausa'; this.molla = 1; this.sensors.libera(); } }

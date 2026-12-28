@@ -197,14 +197,9 @@ export function persone(V, evita) {
 // ---- Luoghi ----
 export function luoghi(m, W, ox, oz, C, surf, cell, X, Zt) {
   for (const o of LUOGHI) {
-    const x = W.frame.x(o.lon) - ox, z = W.frame.z(o.lat) - oz; if (x < -140 || z < -140 || x > C + 140 || z > C + 140) continue; const raggio = o.tipo === 'chiesa' ? 26 : o.tipo === 'arena' ? 60 : o.r;
-    if (cell) for (const h of cell.house) if (Math.hypot(X((h.b[0] + h.b[2]) / 2) - x, Zt((h.b[1] + h.b[3]) / 2) - z) < raggio) h.gone = true; if (x < 0 || z < 0 || x >= C || z >= C) continue; const y = surf(x, z); (o.tipo === 'arena' ? arena : o.tipo === 'chiesa' ? chiesa : palazzetto)(m, x, y, z, o);
+    const x = W.frame.x(o.lon) - ox, z = W.frame.z(o.lat) - oz; if (x < -140 || z < -140 || x > C + 140 || z > C + 140) continue; const raggio = o.tipo === 'chiesa' ? 26 : o.r;
+    if (cell) for (const h of cell.house) if (Math.hypot(X((h.b[0] + h.b[2]) / 2) - x, Zt((h.b[1] + h.b[3]) / 2) - z) < raggio) h.gone = true; if (x < 0 || z < 0 || x >= C || z >= C) continue; const y = surf(x, z); (o.tipo === 'chiesa' ? chiesa : palazzetto)(m, x, y, z, o);
   }
-}
-function arena(m, x, y, z) { // un parallelepipedo d'acciaio, 185 per 100 metri
-  const a = 37.6 * Math.PI / 180, ux = Math.sin(a), uz = -Math.cos(a), P = (u, v, h) => [x + ux * u - uz * v, y + h, z + uz * u + ux * v], A = 94, B = 50, H = 15, S = 12;
-  for (const [u0, v0, u1, v1] of [[-A, -B, A, -B], [A, -B, A, B], [A, B, -A, B], [-A, B, -A, -B]]) { const p = P(u0, v0, 0), q = P(u1, v1, 0), l = Math.hypot(q[0] - p[0], q[2] - p[2]), n = [(q[2] - p[2]) / l, 0, -(q[0] - p[0]) / l], f = n[0] * ((p[0] + q[0]) / 2 - x) + n[2] * ((p[2] + q[2]) / 2 - z) > 0 ? n : n.map(w => -w), k = Math.round(l / 6), T = (e, h) => [p[0] + (q[0] - p[0]) * e, y + h, p[2] + (q[2] - p[2]) * e], g = f === n; for (const [h0, h1, c, st] of [[-2, 3.4, [62, 74, 84], 4], [3.4, H, [206, 212, 216], S]]) { const r = [T(0, h0), T(1, h0), T(1, h1), T(0, h1)]; g ? m.quad(r[1], r[0], r[3], r[2], f, c, st, [k, 0, 0, 0, 0, 2, k, 2]) : m.quad(...r, f, c, st, [0, 0, k, 0, k, 2, 0, 2]); } }
-  faccia(m, P(-A, -B, H), P(A, -B, H), P(A, B, H), P(-A, B, H), [0, 1, 0], [176, 182, 186]);
 }
 function palazzetto(m, x, y, z, o) { // cupola bassa a spicchi chiari e scuri
   const n = 32, r = o.r, sez = [[r, 0], [r, 7], [r * 1.02, 8.6], [r * 0.72, 14.5], [r * 0.38, 18], [0.5, 19.4]]; for (let j = 0; j < n; j++) for (let i = 0; i + 1 < sez.length; i++) { const Q = (t, [q, h]) => [x + Math.cos(t) * q, y + h, z + Math.sin(t) * q], t0 = j / n * 2 * Math.PI, t1 = (j + 1) / n * 2 * Math.PI, c = i === 0 ? [96, 112, 124] : i === 1 ? [214, 212, 204] : j % 2 ? [232, 231, 226] : [196, 198, 198], tm = (t0 + t1) / 2; faccia(m, Q(t0, sez[i]), Q(t1, sez[i]), Q(t1, sez[i + 1]), Q(t0, sez[i + 1]), [Math.cos(tm), i ? 0.8 : 0, Math.sin(tm)], c); }
