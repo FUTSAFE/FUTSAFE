@@ -2,12 +2,13 @@
 import { surfaceTint } from './chunk.js';
 import { vnoise, smooth, clamp, hex, mix } from './noise.js';
 
-const GRASS = hex('#8aad5a'), FIELD = [hex('#c2b873'), hex('#9fb863'), hex('#b3ad6b')], WOOD = hex('#4f7440'), FIRS = hex('#3f6343'), WATER = hex('#5b9abf'), TOWN = hex('#b3ada0'), ROCCIA = hex('#8b8478'), NEVE = hex('#f2f6fa');
+const PRATO = hex('#8aad5a'), FIELD = [hex('#c2b873'), hex('#9fb863'), hex('#b3ad6b')], BOSCO = hex('#4f7440'), FIRS = hex('#3f6343'), WATER = hex('#5b9abf'), TOWN = hex('#b3ada0'), ROCCIA = hex('#8b8478'), NEVE = hex('#f2f6fa');
 export const RIN = 330, ROUT = 32000, SECT = 224;
 
 const CORONA = [30500, 33000, 36000, 39500, 43500, 48000, 53000, 59000, 66000, 74000, 83000, 93000], SETTORI = 540;
 // citta(x, z, rumore): quanto è abitato un punto. alpi: quote lontanissime, per la corona di montagne oltre i 30 km. fiume(x, z): metri dalla mezzeria del Po.
-export function buildFar(frame, cx, cz, near, mid, far, { citta = null, alpi = null, collina = false } = {}) {
+export function buildFar(frame, cx, cz, near, mid, far, { citta = null, alpi = null, collina = false, macchia = false } = {}) {
+  const GRASS = macchia ? hex('#9da066') : PRATO, WOOD = macchia ? hex('#5d6e45') : BOSCO; // sulla Riviera ulivi e macchia, non prati
   const radii = [RIN]; while (radii[radii.length - 1] < ROUT) radii.push(radii[radii.length - 1] * 1.105 + 6);
   const nr = radii.length, nc = alpi ? CORONA.length : 0, nv = nr * (SECT + 1) + nc * (SETTORI + 1), P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), I = new Uint16Array((nr - 1) * SECT * 6 + Math.max(0, nc - 1) * SETTORI * 6);
   const snow = 2950 - Math.max(0, Math.abs(frame.lat0) - 46) * 90, treeline = 2150 - Math.max(0, Math.abs(frame.lat0) - 44) * 25;

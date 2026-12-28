@@ -1,4 +1,4 @@
-# PalmRide 1.11 – web app installabile
+# PalmRide 1.12 – web app installabile
 
 In bici da casa sulle strade vere: scegli un percorso, e PalmRide costruisce in 3D la strada, le case, i boschi e le montagne dalle mappe aperte di OpenStreetMap. Il ciclista va alla velocità che risulta dai tuoi watt, dalla pendenza, dal tuo peso e dalla scia.
 
@@ -34,13 +34,14 @@ Lo schermo resta il limite: su uno schermo a 60 Hz, come quello del Tab S5e, 144
 - **Stadi di Torino**: giro di campo dentro lo Stadio Olimpico Grande Torino, l'Allianz Stadium e lo Stadio Filadelfia, con il tempo di ogni giro, oppure il **Giro dei tre stadi** che li unisce lungo i corsi veri (13,5 km).
 - **Circuiti**: **Monte Carlo F1**, il giro del Gran Premio (3,3 km, 39 m di dislivello).
 - **Roma**: **Dal Vaticano all'Olimpico** (7,3 km, 51 m di dislivello), **Vaticano, Olimpico e Fori** (18,8 km, 66 m), oppure Fori e Appia Antica.
-- **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo.
+- **Giri da corsa**: **Da Alassio a Sanremo** (57,7 km, 672 m di dislivello), i tre Capi, la Cipressa, il Poggio e l'arrivo in via Roma.
+- **Altri percorsi pronti**: Finestre, Stelvio, Mortirolo, Ghisallo, Alpe d'Huez, Ventoux, Sellaronda, finale della Sanremo (solo Cipressa e Poggio).
 - **Disegnati da te**: tocca la mappa per mettere i punti di passaggio, oppure chiedi un anello di una lunghezza a scelta.
 - **GPX** oppure le tue **uscite Strava** con traccia GPS.
 
 Le salite pronte seguono la strada vera, tornante per tornante: dove il calcolo sceglierebbe sentieri o scorciatoie ci sono punti di passaggio in più. Le quote vengono dai rilievi usati da BRouter, più puliti del modello del terreno; ponti e gallerie sono riconosciuti.
 
-Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi, circuiti e giri di Roma che partono dal Vaticano).
+Con **Inverti il senso** un percorso si fa al contrario (non vale per stadi, circuiti, giri di Roma che partono dal Vaticano e Da Alassio a Sanremo).
 
 I percorsi già usati restano sul tablet. Per calcolarne di nuovi e per caricare un paesaggio mai visto serve la rete.
 
@@ -57,6 +58,14 @@ La linea segue la mezzeria della pista, ripresa dalle strade di OpenStreetMap e 
 I quattro percorsi seguono la strada vera, ricalcata dalla mappa e dalle foto aeree, e si calcolano anche senza rete. Sulle due salite il bosco arriva a filo strada, con muri di sostegno, guardrail, ville con siepi e cancelli; in cima trovi la basilica di Superga e il Faro della Vittoria. Lungo il Po ci sono piazza Vittorio con i portici, i Murazzi, i ponti veri con le loro campate, le traverse, i canottieri, il Castello del Valentino, il Borgo Medievale, Italia '61, il Castello di Moncalieri e il Motovelodromo.
 
 All'orizzonte vedi la città, la collina con Superga, la Mole, le torri e le Alpi, ognuna nella sua direzione. Vale anche per gli stadi e per il Giro dei tre stadi. Forme e misure sono semplificate; giardini, siepi, muri e cancelli delle ville sono inventati.
+
+### Da Alassio a Sanremo
+
+La strada del finale della Milano-Sanremo, sempre con il mare a sinistra: Alassio, Laigueglia, **Capo Mele** con le gallerie paramassi e il faro, Andora, **Capo Cervo**, Cervo, San Bartolomeo, Diano Marina, **Capo Berta**, Imperia, San Lorenzo, la **Cipressa** (5,5 km al 4,1%), Santo Stefano, Riva Ligure, Arma di Taggia, il **Poggio** (3,7 km al 3,6%) e l'ultima curva su **via Roma**. Sono 57,7 km e 672 m di dislivello. Si calcola anche senza rete.
+
+La linea è quella di OpenStreetMap, controllata sulle foto aeree. Le quote vengono dal modello del terreno, ripulite salita per salita: lunghezza e pendenza di Cipressa e Poggio tornano con quelle ufficiali. In due punti la strada è addolcita per non fermarsi alle rotonde, a Oneglia e a Sanremo.
+
+Riconosci, in forme semplificate, il torrione e la chiesa di Laigueglia con i due campanili girati, il faro di Capo Mele, San Giovanni Battista a Cervo, la basilica di Porto Maurizio, le chiese di Cipressa e di Bussana, Villa Ormond e i porti con le barche. Le case della mappa hanno gli intonaci e le persiane della Riviera. Fasce, muretti, ulivi, palme, bosco dei Capi, colori delle case, cabina in cima al Poggio e pubblico sono inventati o disposti a mano. La gente è più fitta su Capo Berta, in cima alla Cipressa, sul Poggio e in via Roma, dietro le transenne.
 
 ### Dal Vaticano all'Olimpico
 
@@ -168,7 +177,7 @@ Le stime servono per il gioco e per confrontare le tue uscite tra loro. Non sost
 
 ## Cosa è stato provato
 
-Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova. Il circuito di Monte Carlo è stato percorso per intero sui dati veri di OpenStreetMap; il giro di Roma su una mappa di prova ricavata da OpenStreetMap, con un controllo automatico che nessun monumento invada la strada. I quattro percorsi di Torino e quello dal Vaticano all'Olimpico sono stati percorsi per intero su mappe di prova ricavate da OpenStreetMap e dalle foto aeree, con lo stesso controllo per ponti, muri, siepi e tribune. Con le mappe online i palazzi possono cambiare un po'.
+Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stati riletti con altri programmi e confrontati punto per punto con l'uscita; il caricamento non è stato provato con un vero account Strava. I sensori sono stati provati **simulandone i dati Bluetooth**, non con apparecchi veri; la grafica non è stata misurata su un Tab S5e. Il Giro dei tre stadi è stato controllato sulle mappe vere con immagini fisse, da terra e dall'alto, in un'ottantina di punti, e percorso per intero su una mappa di prova. Il circuito di Monte Carlo è stato percorso per intero sui dati veri di OpenStreetMap; il giro di Roma su una mappa di prova ricavata da OpenStreetMap, con un controllo automatico che nessun monumento invada la strada. I quattro percorsi di Torino e quello dal Vaticano all'Olimpico sono stati percorsi per intero su mappe di prova ricavate da OpenStreetMap e dalle foto aeree, con lo stesso controllo per ponti, muri, siepi e tribune. Con le mappe online i palazzi possono cambiare un po'. Da Alassio a Sanremo è stato percorso per intero su una mappa di prova ricavata da OpenStreetMap, con le quote vere, ma non ancora sulle mappe in linea né su un tablet.
 
 ## Riferimenti
 
@@ -178,7 +187,7 @@ Calcoli, percorsi e mappe sono stati verificati. I file FIT, TCX e GPX sono stat
 
 ## Dati e licenze
 
-Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi, percorsi di Torino e di Roma: OpenStreetMap; posizioni dei luoghi controllate sulle foto aeree Esri World Imagery; quote di Roma da Copernicus EU-DEM. Circuito di Monte Carlo: OpenStreetMap, BD ORTHO e RGE ALTI dell'[IGN](https://geoservices.ign.fr) (Licence Ouverte 2.0). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
+Mappe © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), tessere [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org). Quote: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Percorsi: [BRouter](https://brouter.de), con riserva sul servizio OSRM di FOSSGIS. Giro dei tre stadi, percorsi di Torino, di Roma e della Riviera: OpenStreetMap; posizioni dei luoghi controllate sulle foto aeree Esri World Imagery; quote di Roma da Copernicus EU-DEM. Circuito di Monte Carlo: OpenStreetMap, BD ORTHO e RGE ALTI dell'[IGN](https://geoservices.ign.fr) (Licence Ouverte 2.0). Ricerca luoghi: Photon e Nominatim. Programmi: three.js e Leaflet, earcut. Carattere: Barlow (OFL).
 
 ## Modificarla
 
@@ -194,4 +203,4 @@ Il risultato è in `dist/`, da copiare in `palmride/` sul ramo `gh-pages`.
 
 Strade, sezioni dei corsi, distanze misurate (`SCARTI`, `sposta`), punti dove la gente si accalca e archi del Giro dei tre stadi stanno in `src/torino.js`. Le linee si rigenerano con `node tools/tre-stadi.mjs`; se cambiano, alza `v` nelle tappe del percorso in `src/presets.js`, così i tablet ricalcolano il giro.
 
-Linee, quote, ponti e luoghi dei quattro percorsi di Torino stanno in `src/torino-giri.js`, le loro forme in `src/world/torino.js`, boschi, muri e siepi in `src/world/bosco.js`, l'orizzonte in `src/orizzonte.js`. Il percorso dal Vaticano all'Olimpico sta in `src/roma.js`, stadi e striscioni in `src/stadi.js`. Se cambi una linea alza `TORINO` o `ROMA` in `src/ui/percorso.js`.
+Linee, quote, ponti e luoghi dei quattro percorsi di Torino stanno in `src/torino-giri.js`, le loro forme in `src/world/torino.js`, boschi, muri e siepi in `src/world/bosco.js`, l'orizzonte in `src/orizzonte.js`. Il percorso dal Vaticano all'Olimpico sta in `src/roma.js`, stadi e striscioni in `src/stadi.js`. Da Alassio a Sanremo sta in `src/sanremo.js` (linea, quote, gallerie, filari, luoghi, porti, pubblico) e le sue forme in `src/world/sanremo.js`. Se cambi una linea alza `TORINO`, `ROMA` o `COSTA` in `src/ui/percorso.js`.

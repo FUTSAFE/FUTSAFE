@@ -1,4 +1,4 @@
-// Percorsi pronti: punti di passaggio [lon, lat]. La strada la calcola BRouter sulle mappe OpenStreetMap; stadi, circuiti, salite e ciclabili di Torino, giro dei tre stadi e giri di Roma hanno la loro.
+// Percorsi pronti: punti di passaggio [lon, lat]. La strada la calcola BRouter sulle mappe OpenStreetMap; stadi, circuiti, salite e ciclabili di Torino, giro dei tre stadi, giri di Roma e Alassio-Sanremo hanno la loro.
 // Dove il calcolo sceglierebbe sentieri o scorciatoie, i punti in più stanno sui tornanti della strada vera e il profilo 'car-eco' resta sull'asfalto.
 export const PRESETS = [
   { gruppo: 'Torino' },
@@ -26,6 +26,7 @@ export const PRESETS = [
   { key: 'alpe', name: 'Alpe d\'Huez', da: 'da Bourg-d\'Oisans', km: 14, celebre: true, pts: [[6.0385, 45.0625], [6.0685, 45.0920]] },
   { key: 'ventoux', name: 'Mont Ventoux', da: 'da Bédoin', km: 21, celebre: true, pts: [[5.1802, 44.1245], [5.2785, 44.1738]], profile: 'car-eco' },
   { gruppo: 'Giri da corsa' },
+  { key: 'alassio-sanremo', name: 'Da Alassio a Sanremo', da: 'i tre Capi, Cipressa, Poggio e via Roma', km: 57.7, costa: 'sanremo' }, // la strada e i luoghi sono in sanremo.js
   { key: 'sella', name: 'Sellaronda', da: 'quattro passi da Corvara', km: 52, pts: [[11.8735, 46.5497], [11.8080, 46.5497], [11.7573, 46.5088], [11.8143, 46.4878]], loop: true },
   { key: 'poggio', name: 'Finale della Sanremo', da: 'Cipressa e Poggio', km: 28, profile: 'car-eco', pts: [[7.9667, 43.8576], [7.9568, 43.85725], [7.9500, 43.85777], [7.95475, 43.85279], [7.95034, 43.85234], [7.94419, 43.85663], [7.94133, 43.85656], [7.92762, 43.8500], [7.93517, 43.84938], [7.92968, 43.84737], [7.8311, 43.81664], [7.82346, 43.82051], [7.82957, 43.8180], [7.83043, 43.82043], [7.80955, 43.82871], [7.7769, 43.81632]] },
 ];

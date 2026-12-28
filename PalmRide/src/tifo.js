@@ -6,26 +6,27 @@ import { at, F_TUNNEL, ROAD } from './route.js';
 import { canvasTex, F, face, Kit } from './props.js';
 import { disegnaAnnunci, uvAnnuncio } from './pubblicita.js';
 import { ARCHI } from './torino.js';
+import { CALDI, GALLERIE } from './sanremo.js';
 
 const caso = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 export const nomeTifo = n => { const s = (n || '').trim().toUpperCase().replace(/\s+/g, ' '); return s.length > 12 ? s.split(' ')[0].slice(0, 14) : s; };
 
 // ---- Dove: sempre negli stessi punti per lo stesso percorso, più fitto in salita ----
 export function semina(r) {
-  const k4 = Math.max(1, Math.round(4 / r.ds)), cart = [], scritte = [], L = r.length, corto = r.closed && L < 2500, i = s => Math.max(0, Math.min(r.n - 1, Math.round(s / r.ds))), sale = s => r.G[i(s)] > 0.035;
+  const k4 = Math.max(1, Math.round(4 / r.ds)), cart = [], scritte = [], L = r.length, corto = r.closed && L < 2500, i = s => Math.max(0, Math.min(r.n - 1, Math.round(s / r.ds))), sale = s => r.G[i(s)] > 0.035, caldo = s => !!r.costa && CALDI.some(([a, b]) => r.O[i(s)] > a && r.O[i(s)] < b), coperto = q => !!r.costa && GALLERIE.some(([a, b]) => r.O[q] > a - 24 && r.O[q] < b + 24); // coperto: sotto le gallerie paramassi niente striscioni
   if (r.circuito) { for (let s = 60, k = 0; s < L - 60; s += 270) { const q = i(s); if (!(r.F[q] & F_TUNNEL)) scritte.push({ s, v: k++ }); } return { cart, scritte }; } // sul circuito cartelli e annunci li mette gp.js
   if (corto) { for (const f of [0.1, 0.36, 0.62, 0.87]) scritte.push({ s: L * f, v: scritte.length }); return { cart, scritte }; }
-  for (let s = 45, k = 0; s < L - 60; k++) { const q = i(s); if (!(r.F[q] & F_TUNNEL) && r.T[q] !== ROAD.sterrato && !(r.roma === 'olimpico' && (r.F[q] & F_STADIO || r.T[q] === ROAD.lastre))) scritte.push({ s, v: k }); s += r.F[q] & F_STADIO ? 130 : (sale(s) ? 190 : 330) + caso(k) * 90; }
+  for (let s = 45, k = 0; s < L - 60; k++) { const q = i(s); if (!(r.F[q] & F_TUNNEL) && !coperto(q) && r.T[q] !== ROAD.sterrato && !(r.roma === 'olimpico' && (r.F[q] & F_STADIO || r.T[q] === ROAD.lastre))) scritte.push({ s, v: k }); s += r.F[q] & F_STADIO ? 130 : (caldo(s) ? 120 : sale(s) ? 190 : 330) + caso(k) * 90; }
   for (let s = 115, k = 0; s < L - 70; k++) { // lontano da lampioni, paletti di margine e cartelli dei chilometri
     let q = Math.round(i(s) / k4); q += ((4 - q) % 8 + 8) % 8; if (q % 24 === 12) q += 8; q *= k4; const d = q * r.ds, m = d % 1000;
-    if (q < r.n - 8 * k4 && m > 26 && m < 974 && !(r.F[q] & (F_TUNNEL | F_STADIO))) cart.push({ i: q, s: d, v: cart.length, lato: caso(k + 50) < 0.68 ? 1 : -1 }); s = d + (r.E ? 150 : sale(d) ? 210 : 340) + caso(k + 9) * (r.E ? 60 : 110);
+    if (q < r.n - 8 * k4 && m > 26 && m < 974 && !coperto(q) && !(r.F[q] & (F_TUNNEL | F_STADIO))) cart.push({ i: q, s: d, v: cart.length, lato: caso(k + 50) < 0.68 ? 1 : -1 }); s = d + (r.E ? 150 : caldo(d) ? 64 : sale(d) ? 210 : 340) + caso(k + 9) * (r.E ? 60 : caldo(d) ? 30 : 110);
   }
   if (r.E) { // giro dei tre stadi: cartelloni più fitti, un annuncio ogni quattro, e gli archi di tela dei quartieri
     const liberi = cart.filter((c, j) => j % 4 !== 2), ann = cart.filter((c, j) => j % 4 === 2).map((c, j) => ({ ...c, v: 1000 + j, pub: j % 4 })), archi = []; ARCHI.forEach(([lon, lat], a) => { let b = 1e9, q = -1; const x = r.frame.x(lon), z = r.frame.z(lat); for (let i = 4; i < r.n - 4; i++) if (r.E[i]) { const d = Math.hypot(r.X[i] - x, r.Z[i] - z); if (d < b) { b = d; q = i; } } if (q >= 0 && b < 60) archi.push({ i: q, s: q * r.ds, v: 2000 + a, arco: a, lato: 1 }); });
     const lontani = c => archi.every(a => Math.abs(a.s - c.s) > 34); return { cart: [...liberi.filter(lontani).map((c, j) => ({ ...c, v: j })), ...ann.filter(lontani), ...archi], scritte };
   }
   // Un cartellone pubblicitario a metà strada tra due di tifo.
-  const libero = q => { const m = (q * r.ds) % 1000; return q > 0 && q < r.n - 8 * k4 && m > 26 && m < 974 && !(r.F[q] & (F_TUNNEL | F_STADIO)); }, tifo = cart.slice(); let n = 0;
+  const libero = q => { const m = (q * r.ds) % 1000; return q > 0 && q < r.n - 8 * k4 && m > 26 && m < 974 && !coperto(q) && !(r.F[q] & (F_TUNNEL | F_STADIO)); }, tifo = cart.slice(); let n = 0;
   for (let j = 0; j + 1 < tifo.length; j++) { const a = tifo[j].i, b = tifo[j + 1].i; if ((b - a) * r.ds < 120) continue; let q = Math.round((a + b) / 2 / k4); q += ((4 - q) % 8 + 8) % 8; if (q % 24 === 12) q += 8; q *= k4; if (libero(q)) { cart.push({ i: q, s: q * r.ds, v: 1000 + n, pub: n % 4, lato: caso(n + 90) < 0.6 ? 1 : -1 }); n++; } }
   return { cart, scritte };
 }

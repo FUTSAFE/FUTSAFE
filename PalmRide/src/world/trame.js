@@ -59,7 +59,7 @@ function sedili(g, tinte) { // otto file di sedici seggiolini, ognuna sul suo gr
   const r = dado(5), forma = (c, q, ...p) => { g.fillStyle = c; g.beginPath(); g.roundRect(...p, q); g.fill(); }; g.fillStyle = '#a9abad'; g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 8; y++) { const b = y * 16; g.fillStyle = '#c2c3c4'; g.fillRect(0, b, 128, 3.4); g.fillStyle = 'rgba(28,30,34,.55)'; g.fillRect(0, b + 13, 128, 3); for (let x = 0; x < 16; x++) { const c = tinte[Math.floor(r() * tinte.length)], a = x * 8; forma('rgba(20,22,26,.35)', 1.2, a + 0.6, b + 4.4, 7, 9.6); forma(c, 1.4, a + 0.9, b + 3, 6.2, 7.6); g.fillStyle = 'rgba(255,255,255,.30)'; g.fillRect(a + 1.6, b + 3.3, 4.8, 0.9); forma(scuro(c, 0.80), 1, a + 0.7, b + 9.8, 6.6, 3.4); } }
 }
-export const STRATI = 30, TELI = 22; // teli delle transenne: 22 e 23; monumenti: 24 arcata, 25 colonnato, 26 facciata a lesene, 27 mattoni antichi; Olimpico di Roma: 28 pubblico da lontano, 29 seggiolini; 30 palazzi del Foro Italico
+export const STRATI = 31, TELI = 22; // teli delle transenne: 22 e 23; monumenti: 24 arcata, 25 colonnato, 26 facciata a lesene, 27 mattoni antichi; Olimpico di Roma: 28 pubblico da lontano, 29 seggiolini; 30 palazzi del Foro Italico; 31 case della Riviera
 export function facciate() {
   const S = 128, L = STRATI, Q = 2, D = S * Q, all = new Uint8Array(D * D * 4 * L), c = new OffscreenCanvas(D, D), g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); // disegno a 128, pixel doppi
   const glass = [];
@@ -166,6 +166,11 @@ export function facciate() {
       const r = dado(71); g.fillStyle = '#a9563f'; g.fillRect(0, 0, S, S); for (let i = 0; i < 220; i++) { g.fillStyle = r() < 0.5 ? 'rgba(96,36,24,.07)' : 'rgba(255,214,190,.07)'; const a = 5 + 24 * r(); g.fillRect(r() * S, r() * S, a, a * (0.4 + r())); }
       g.fillStyle = '#f2ece0'; g.fillRect(35, 22, 58, 90); g.fillStyle = 'rgba(70,40,26,.36)'; g.fillRect(35, 112, 58, 3); g.fillRect(93, 24, 2, 88); g.fillStyle = '#fbf7ee'; g.fillRect(31, 17, 66, 6); g.fillStyle = 'rgba(70,40,26,.30)'; g.fillRect(31, 23, 66, 1.6); pane(42, 28, 44, 78, '#4d5963', 29); g.fillStyle = '#e9e2d4'; g.fillRect(62.6, 28, 2.8, 78); for (const y of [46, 74]) g.fillRect(42, y, 44, 2.4);
       g.fillStyle = '#efe8db'; g.fillRect(0, 0, S, 7); g.fillStyle = 'rgba(70,40,26,.34)'; g.fillRect(0, 7, S, 2);
+    },
+    () => { // 31: casa della Riviera: cornice bianca dipinta, persiane verdi, una aperta e una con la gelosia alzata
+      g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(120,84,60,.10)'; g.fillRect(0, S - 4, S, 4); g.fillStyle = '#fffaf0'; g.fillRect(34, 20, 60, 82); g.beginPath(); g.moveTo(30, 21); g.lineTo(64, 9); g.lineTo(98, 21); g.fill(); g.fillStyle = 'rgba(110,80,56,.30)'; g.fillRect(30, 21, 68, 1.6); g.fillRect(34, 102, 60, 3);
+      pane(42, 28, 44, 68, '#525e67', 30); g.fillStyle = '#efe9dc'; g.fillRect(62.4, 28, 3.2, 68); g.fillRect(42, 50, 44, 2.6); for (const [x, w] of [[17, 23], [88, 23]]) { g.fillStyle = '#3f7355'; g.fillRect(x, 26, w, 72); g.fillStyle = '#2c5a41'; for (let y = 30; y < 95; y += 4.4) g.fillRect(x + 2.4, y, w - 4.8, 2); g.fillStyle = '#4d8464'; g.fillRect(x, 60, w, 2.4); g.fillStyle = 'rgba(70,46,30,.30)'; g.fillRect(x + w, 28, 1.6, 70); g.fillRect(x, 98, w, 2); }
+      g.fillStyle = '#d9d0be'; g.fillRect(32, 97, 64, 5);
     },
   ];
   draw.forEach((f, l) => {

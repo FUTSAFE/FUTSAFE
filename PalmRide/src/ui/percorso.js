@@ -5,6 +5,7 @@ import { giro } from '../stadi.js';
 import { circuito } from '../circuiti.js';
 import { giroRoma } from '../roma.js';
 import { giroTorino } from '../torino-giri.js';
+import { giroSanremo } from '../sanremo.js';
 import { planRoute, planTour, unisci, planLoop, searchPlace, placeName, parseGpx } from '../routing.js';
 import { buildRoute, quote, at, findClimbs } from '../route.js';
 import { settings, data } from '../store.js';
@@ -52,12 +53,12 @@ export function options() {
 }
 
 const EDIZIONE = 2; // cambia quando cambia il modo di calcolare strade e quote: i percorsi salvati si aggiornano da soli appena c'è rete
-const firma = p => JSON.stringify([EDIZIONE, p.pts, p.profile, p.stadio, p.tappe, p.circuito && [p.circuito, CIRCUITO], ...(p.roma ? [ROMA] : []), ...(p.torino ? [p.torino, TORINO] : [])]), CIRCUITO = 2, ROMA = 1, TORINO = 1; // CIRCUITO cambia quando cambia la linea o l'altimetria di un circuito
-const calcola = async p => (p.circuito ? circuito(p.circuito) : p.roma ? giroRoma(p.roma) : p.torino ? giroTorino(p.torino) : p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? planTour(p.tappe) : planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }));
+const firma = p => JSON.stringify([EDIZIONE, p.pts, p.profile, p.stadio, p.tappe, p.circuito && [p.circuito, CIRCUITO], ...(p.roma ? [ROMA] : []), ...(p.torino ? [p.torino, TORINO] : []), ...(p.costa ? [p.costa, COSTA] : [])]), CIRCUITO = 2, ROMA = 1, TORINO = 1, COSTA = 1; // CIRCUITO cambia quando cambia la linea o l'altimetria di un circuito
+const calcola = async p => (p.circuito ? circuito(p.circuito) : p.roma ? giroRoma(p.roma) : p.torino ? giroTorino(p.torino) : p.costa ? giroSanremo() : p.stadio ? unisci([{ points: giro(p.stadio), cls: 'stadio' }]) : p.tappe ? planTour(p.tappe) : planRoute(p.pts, { loop: p.loop, profile: p.profile, expect: p.km }));
 async function choose(p, first = false) {
   const n = ++job; custom = null; tools(); clearMarks(); busy(p.name);
   try {
-    const via = firma(p), mio = p.inverso || !p.pts && !p.stadio && !p.tappe && !p.circuito && !p.roma && !p.torino; let src = await data.get('percorsi', p.key).catch(() => null), vecchio = null; if (n !== job) return; if (src && !mio && src.via !== via) { vecchio = src; src = null; } if (!src) try { // un percorso già usato ha la sua traccia sul tablet
+    const via = firma(p), mio = p.inverso || !p.pts && !p.stadio && !p.tappe && !p.circuito && !p.roma && !p.torino && !p.costa; let src = await data.get('percorsi', p.key).catch(() => null), vecchio = null; if (n !== job) return; if (src && !mio && src.via !== via) { vecchio = src; src = null; } if (!src) try { // un percorso già usato ha la sua traccia sul tablet
       src = { ...await calcola(p), key: p.key, name: p.name, via }; } catch (e) { if (!vecchio) throw e; src = vecchio; } if (n !== job) return; await use({ ...src, name: p.name, da: p.da }, n, !!src.dem);
   } catch (e) { if (n !== job) return; if (!first || navigator.onLine) toast(e.message, true); $('#scheda').innerHTML = `<h2>${esc(p.name)}</h2><p>Percorso non caricato. Tocca di nuovo il cartello per riprovare.</p>`; }
 }
@@ -75,7 +76,7 @@ export async function use(src, n = ++job, salvato = false) { // salvato: viene d
   const rec = scheda(src, r, dem);
   try { await data.put('percorsi', rec); await elenco(); for (const s of saved.filter(s => !PRESETS.some(p => p.key === s.key)).slice(24)) await data.del('percorsi', s.key); signs(); } catch { /* memoria piena: il percorso resta usabile */ }
 }
-const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null, metri: src.metri || null, circuito: src.circuito || null, roma: src.roma || false, torino: src.torino || null, inverso: !!src.inverso, edizione: EDIZIONE });
+const scheda = (src, r, dem) => ({ key: src.key, name: src.name, da: src.da || '', points: src.points, ways: src.ways, eleFrom: src.eleFrom, dem, km: r.length / 1000, when: saved.find(s => s.key === src.key)?.when || Date.now(), waypoints: src.waypoints || null, loop: src.loop || false, via: src.via || null, metri: src.metri || null, circuito: src.circuito || null, roma: src.roma || false, torino: src.torino || null, costa: src.costa || null, inverso: !!src.inverso, edizione: EDIZIONE });
 // Ad app ferma mette sul tablet, uno alla volta e con calma, i percorsi pronti non ancora aperti: poi si aprono subito, anche senza rete.
 export async function scorta(libero) {
   for (const p of PRESETS) {
@@ -94,7 +95,7 @@ function clearMarks() { marks.forEach(m => m.remove()); marks = []; }
 function addPoint(p) { if (!$('#trovati').hidden) { $('#trovati').hidden = true; return; } if (!custom) { custom = { pts: [], loop: false }; job++; line.setLatLngs([]); line2.setLatLngs([]); $('#vai').disabled = true; $('#scheda').innerHTML = '<h2>Il tuo percorso</h2><p>Tocca la mappa per aggiungere i punti di passaggio, oppure scegli un anello da qui.</p>'; } if (custom.pts.length >= 25) return toast('Massimo 25 punti di passaggio.', true); custom.pts.push(p); drawMarks(); tools(); if (custom.pts.length > 1) compute(); }
 function drawMarks() { clearMarks(); custom.pts.forEach((p, i) => { const last = i === custom.pts.length - 1 && i > 0 && !custom.loop, m = L.marker([p[1], p[0]], { draggable: true, icon: L.divIcon({ className: '', html: `<div class="tappa ${i ? (last ? 'fine' : '') : 'via0'}">${i ? i : ''}</div>`, iconSize: [0, 0] }) }).addTo(map); m.on('dragend', () => { const q = m.getLatLng(); custom.pts[i] = [q.lng, q.lat]; if (custom.pts.length > 1) compute(); }); marks.push(m); }); }
 function tools() {
-  const box = $('#arnesi'), b = (t, fn, c = '') => { const x = el(`<button type="button" class="piatto ${c}">${t}</button>`); x.onclick = fn; box.append(x); }; box.innerHTML = ''; if (!custom) { box.append(el('<span class="guida">Tocca la mappa per disegnare un percorso tuo</span>')); if (cur && !cur.route.zone.length && !cur.route.circuito && !cur.route.roma) b('Inverti il senso', inverti, 'scuro'); return; }
+  const box = $('#arnesi'), b = (t, fn, c = '') => { const x = el(`<button type="button" class="piatto ${c}">${t}</button>`); x.onclick = fn; box.append(x); }; box.innerHTML = ''; if (!custom) { box.append(el('<span class="guida">Tocca la mappa per disegnare un percorso tuo</span>')); if (cur && !cur.route.zone.length && !cur.route.circuito && !cur.route.roma && !cur.route.costa) b('Inverti il senso', inverti, 'scuro'); return; }
   if (custom.pts.length === 1) for (const d of [10, 20, 40, 60]) b(`Anello di ${d} km`, () => ring(d)); b('Togli l\'ultimo punto', () => { custom.pts.pop(); if (!custom.pts.length) { custom = null; clearMarks(); tools(); if (cur) use(cur.src); return; } drawMarks(); tools(); if (custom.pts.length > 1) compute(); else { line.setLatLngs([]); line2.setLatLngs([]); $('#vai').disabled = true; } }, 'scuro');
   if (custom.pts.length > 1) { b(custom.loop ? 'Riapri l\'anello' : 'Chiudi ad anello', () => { custom.loop = !custom.loop; drawMarks(); tools(); compute(); }); b('Inverti il senso', () => { custom.pts.reverse(); drawMarks(); compute(); }); }
 }

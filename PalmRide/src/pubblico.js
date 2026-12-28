@@ -43,10 +43,10 @@ export const SCRITTE = N => N ? [
   ['FORZA!', null], ['VAI', 'COSÌ!'], ['DAI DAI', 'DAI!'], ['SEI', 'FORTE'], ['NON', 'MOLLARE'], ['SPINGI!', null], ['GRANDE!', null], ['SU SU', 'SU!'], ['PIÙ', 'WATT!'], ['CHE', 'GAMBE!'],
   ['TORINO', 'È CON TE'], ['TUTTI', 'CON TE'], ['SEI', 'UN TRENO'], ['ANCORA!', 'ANCORA!'], ['HAI GIÀ', 'VINTO'], ['DOPO', 'SI MANGIA!'], ['VO2 MAX', '!!!'], ['FACCI', 'SOGNARE'], ['ALÉ', 'ALÉ ALÉ'], ['N° 1', null],
 ];
-export function disegnaCartelli(N) {
+export function disegnaCartelli(N, riviera = false) {
   return canvasTex(1024, 1024, g => {
     g.fillStyle = '#8d929a'; g.fillRect(0, 0, 1024, 1024);
-    SCRITTE(N).forEach(([a, b], i) => {
+    SCRITTE(N).map(r => (riviera && r[0] === 'TORINO' ? ['LA RIVIERA', r[1]] : r)).forEach(([a, b], i) => {
       const x = (i % 4) * 256, y = Math.floor(i / 4) * 160, [fondo, col] = TINTE[(i * 3 + (i >> 2)) % TINTE.length]; g.save(); g.beginPath(); g.rect(x, y, 256, 160); g.clip(); g.translate(x, y); g.fillStyle = fondo; g.fillRect(0, 0, 256, 160); if (i % 3 === 1) { g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(9, 9, 238, 142); }
       if (b === '♥') { pennello(g, a, 128, 54, 226, 82, col, i + 3); g.fillStyle = '#d3122e'; for (const d of [-46, 0, 46]) cuore(g, 128 + d, 121, 19); } else if (b) { pennello(g, a, 128, 46, 222, 68, col, i + 3); pennello(g, b, 128, 114, 228, 78, col, i + 23); } else pennello(g, a, 128, 84, 226, 112, col, i + 3); g.restore();
     });
@@ -71,15 +71,15 @@ const FCART = `precision mediump float; in highp vec2 vU; in vec3 vL; flat in fl
 
 let fine = null, semplice = null, cart = null, pronta = null;
 // Il disegno dei cartelli dipende solo dal nome: si prepara nel menu e resta buono per tutte le uscite.
-export function cartelli(world, nome) { const N = nomeTifo(nome); if (pronta?.N === N) return pronta.t; pronta?.t.dispose(); pronta = { N, t: disegnaCartelli(N) }; world.renderer.initTexture(pronta.t); return pronta.t; }
+export function cartelli(world, nome, riviera = false) { const N = nomeTifo(nome); if (pronta?.N === N && pronta.riviera === riviera) return pronta.t; pronta?.t.dispose(); pronta = { N, riviera, t: disegnaCartelli(N, riviera) }; world.renderer.initTexture(pronta.t); return pronta.t; }
 // Tutto quello che incita per nome lungo un percorso, pronto prima di partire.
-export function preparaTifo(world, route, nome) { const { N } = disegniTifo(world, nome); if (route.E) { cartelli(world, nome); telaArchi(world, N); } }
+export function preparaTifo(world, route, nome) { const { N } = disegniTifo(world, nome); if (route.E) { cartelli(world, nome); telaArchi(world, N); } if (route.costa) cartelli(world, nome, true); }
 const VICINI = 100, LONTANI = 240, CARTELLI = 90, AVANTI = 185;
 export class Pubblico {
-  constructor(world, nome, vuoto = false) { // vuoto: solo per preparare i programmi grafici
+  constructor(world, nome, vuoto = false, riviera = false) { // vuoto: solo per preparare i programmi grafici
     this.w = world; this.gruppo = new THREE.Group(); this.gruppo.matrixAutoUpdate = false; this.me = { value: new THREE.Vector3() }; this.vicini = 0; fine ||= figura(); semplice ||= figura(true); cart ||= forma(); const u = { ...world.light, uTempo: tempo, uMe: this.me }, mk = (v, f, x = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...u, ...x } });
     const corpo = mk(VERT, FRAG), ombra = nera(world, POSA + SCHIACCIA); ombra.uniforms.uTempo = tempo; ombra.uniforms.uMe = this.me; const f = (g, n, mat, att, A) => this.parte(g, n, mat, att, A), S = q => [['position', q.P, 3], ['normal', q.N, 4, true], ['aP', q.S, 4]];
-    this.a = f(fine, VICINI, corpo, S(fine)); this.o = f(semplice, VICINI, ombra, S(semplice), this.a); this.o.m.renderOrder = 5; this.b = f(semplice, LONTANI, corpo, S(semplice)); this.c = f(cart, CARTELLI, mk(VCART, FCART, { uMap: { value: vuoto ? canvasTex(4, 4, () => {}) : cartelli(world, nome) } }), [['position', cart.P, 3], ['aU', cart.U, 2], ['aK', cart.K, 1]]);
+    this.a = f(fine, VICINI, corpo, S(fine)); this.o = f(semplice, VICINI, ombra, S(semplice), this.a); this.o.m.renderOrder = 5; this.b = f(semplice, LONTANI, corpo, S(semplice)); this.c = f(cart, CARTELLI, mk(VCART, FCART, { uMap: { value: vuoto ? canvasTex(4, 4, () => {}) : cartelli(world, nome, riviera) } }), [['position', cart.P, 3], ['aU', cart.U, 2], ['aK', cart.K, 1]]);
     if (!vuoto) world.scene.add(this.gruppo);
   }
   parte(forma, n, mat, attributi, stessi) {
