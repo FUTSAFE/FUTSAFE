@@ -24,6 +24,8 @@ I dati sono quindi pseudonimi, non anonimi: chi ha il foglio Chiave può risalir
 5. **Distribuisci › Nuova distribuzione › App web**, esegui come **Io**, accesso **Chiunque**. Copia l'indirizzo che finisce con `/exec`.
 6. Mettilo in `config.js`, alla voce `servizio`, insieme a `titolare` e `conservazione` per l'informativa.
 
+Nell'account è installato `servizio/Avvio.gs` al posto del codice intero: scarica una volta `Codice.gs` da questo archivio in una versione fissata, controlla l'impronta SHA-256 e lo conserva nel progetto. Per aggiornare il servizio si cambiano `VERSIONE_GIT` e `IMPRONTA`. In questo caso i permessi vanno dichiarati in `appsscript.json`: fogli, invio email, esecuzione automatica, connessione esterna, finestre nel foglio, indirizzo email.
+
 Se cambi il codice: **Distribuisci › Gestisci distribuzioni › Modifica › Nuova versione**, così l'indirizzo resta lo stesso.
 
 ## Uso
