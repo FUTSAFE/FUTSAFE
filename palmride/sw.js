@@ -1,6 +1,6 @@
 // PalmRide: l'app si apre dalla copia locale, subito e anche senza rete. La versione nuova si scarica dietro le quinte (vedi aggiorna.js).
 // Le mappe stanno in una cache a parte (palmride-mappe-…) gestita dall'app; qui si toccano solo i file di PalmRide.
-const VERSIONE = '1.10.0', CACHE = 'palmride-app-' + VERSIONE, FILES = ["index.html","app-1.10.0.js","mondo-DV473Q75.js","chunk-BIMSAPHZ.js","manifest.webmanifest","palmride-192.png","palmride-512.png","palmride-maskable-512.png","palmride-180.png"];
+const VERSIONE = '1.11.0', CACHE = 'palmride-app-' + VERSIONE, FILES = ["index.html","app-1.11.0.js","mondo-7MUUSLHT.js","chunk-MJBBLAHZ.js","manifest.webmanifest","palmride-192.png","palmride-512.png","palmride-maskable-512.png","palmride-180.png"];
 const salva = async () => {
   const c = await caches.open(CACHE);
   await Promise.all(FILES.map(async f => { // il numero di versione nell'indirizzo evita le copie vecchie dei server intermedi
