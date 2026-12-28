@@ -4,7 +4,7 @@
   const PL = window.PL, U = PL.U, S = PL.S, J = PL.J, C = PL.C, LS = PL.LS, DB = PL.DB;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
-  const A = PL.App = { VERSION: '3.3', BUILD: '@BUILD@' };
+  const A = PL.App = { VERSION: '3.4', BUILD: '@BUILD@' };
 
   /* ---------- impostazioni predefinite ---------- */
   A.DEF_EX = [
@@ -40,6 +40,7 @@
     calcio: { name: 'Calcio', start: 'fischio d’inizio', end: 'triplice fischio', again: 'il fischio' },
     boxe: { name: 'Boxe', start: '«It’s time!»', end: 'tre rintocchi di campana', again: 'l’annuncio' },
     palestra: { name: 'Palestra', start: '«Lightweight, baby!»', end: '«Yeah, buddy!»', again: 'il grido' },
+    campioni: { name: 'Campioni', start: '«Ne dovete mangiare ancora di pastasciutta!»', end: '«Siuuu!» di tutta la curva', again: 'la frase' },
     off: { name: 'Spenti' }
   };
   A.mySound = kind => PL.MySound.of[A.set.call + ':' + kind];
@@ -260,7 +261,7 @@
   const cook = (id, ms = 1 / 0) => {
     if (ready[id]) return ready[id];
     if (mine(id)) { const s = mine(id), n = s.pcm.length, b = ac.createBuffer(1, n, s.rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = s.pcm[i] / 32768; return ready[id] = b; }
-    if (PL.Calls.isVoice(id)) { half[id] = half[id] || ac.decodeAudioData(PL.Calls.voice(id)).then(b => ready[id] = b, () => ready[id] = cook(id === 'yeah' ? 'three' : 'one')); return null; }
+    if (PL.Calls.isVoice(id)) { half[id] = half[id] || ac.decodeAudioData(PL.Calls.voice(id)).then(b => ready[id] = b, () => ready[id] = cook(id === PL.Calls.THEMES.palestra.end || id === PL.Calls.THEMES.campioni.end ? 'three' : 'one')); return null; }
     const it = half[id] = half[id] || PL.Calls.steps(id), t0 = performance.now();
     for (;;) { const r = it.next(); if (r.done) { const b = ac.createBuffer(1, r.value.length, PL.Calls.RATE); b.copyToChannel(r.value, 0); return ready[id] = b; } if (performance.now() - t0 > ms) return null; }
   };

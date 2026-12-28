@@ -1,19 +1,19 @@
-/* PalmLab · segnali di inizio e fine serie, da scegliere: calcio (fischietto da arbitro), boxe (annunciatore e campana) o palestra (due incitamenti gridati).
+/* PalmLab · segnali di inizio e fine serie, da scegliere: calcio (fischietto da arbitro), boxe (annunciatore e campana), palestra (due incitamenti gridati) o campioni (la pastasciutta e il «Siuuu» della curva).
    Fischietto e campana si calcolano campione per campione: nessuna registrazione. I valori sono stati scelti facendoli ascoltare a un riconoscitore
    di suoni (YAMNet), da vicino e con l'eco e il rumore di una palestra.
-   Le voci sono sintetiche e generiche (CMU Flite, rilavorate da tools/voci.py): una decina di kilobyte l'una, dentro lo script, così ci sono anche senza rete. */
+   Le voci sono sintetiche e generiche (CMU Flite e Piper, rilavorate da tools/voci.py): una decina di kilobyte l'una, dentro lo script, così ci sono anche senza rete. */
 (function (G) {
   'use strict';
   const PL = G.PL, TAU = 2 * Math.PI, C = PL.Calls = {};
   /* bastano 24.000 campioni al secondo: il telefono li porta da solo alla sua frequenza */
   C.RATE = 24000;
-  C.THEMES = { calcio: { start: 'one', end: 'three' }, boxe: { start: 'time', end: 'bell' }, palestra: { start: 'light', end: 'yeah' } };
+  C.THEMES = { calcio: { start: 'one', end: 'three' }, boxe: { start: 'time', end: 'bell' }, palestra: { start: 'light', end: 'yeah' }, campioni: { start: 'pasta', end: 'siu' } };
   /* le voci, come file da decodificare: ce le mette build.py */
-  const VOICES = { time: '@its-time@', light: '@lightweight-baby@', yeah: '@yeah-buddy@' };
+  const VOICES = { time: '@its-time@', light: '@lightweight-baby@', yeah: '@yeah-buddy@', pasta: '@pastasciutta@', siu: '@siuuu@' };
   C.voice = id => { const s = atob(VOICES[id]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
   C.isVoice = id => id in VOICES;
   /* durata del segnale, e secondi dopo cui la voce può dire la velocità senza coprirsi con lui */
-  C.LEN = { one: 0.95, three: 2.19, bell: 2.6, time: 2.01, light: 2.19, yeah: 1.63 }; C.FREE = { one: 0.8, three: 2.04, bell: 1.5, time: 1.45, light: 1.8, yeah: 1.2 };
+  C.LEN = { one: 0.95, three: 2.19, bell: 2.6, time: 2.01, light: 2.19, yeah: 1.63, pasta: 2.69, siu: 2.51 }; C.FREE = { one: 0.8, three: 2.04, bell: 1.5, time: 1.45, light: 1.8, yeah: 1.2, pasta: 2.3, siu: 1.8 };
 
   /* ---------- fischietto ----------
      Come quelli senza pallina usati nel calcio: tre camere, tre note vicine tra 3,4 e 4,1 kHz, dove il telefono suona più forte e l'orecchio sente meglio.

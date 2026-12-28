@@ -76,6 +76,6 @@ for (const [k, want] of [['one', 1], ['three', 3], ['bell', 3]]) {
   const dur = blasts.map(b => (b[1] - b[0] + 1) / 100); ok(blasts.length === want, k + ': ' + blasts.length + ' fischi'); ok(k === 'one' ? dur[0] > 0.6 && dur[0] < 0.95 : dur[0] < 0.45 && dur[1] < 0.45 && dur[2] > 1, k + ': durate ' + dur.join(' '));
 }
 for (const [n, q] of Object.entries(PL.Calls.THEMES)) ok(PL.Calls.LEN[q.start] > 0 && PL.Calls.LEN[q.end] > 0, n + ': due segnali');
-{ const fs = require('fs'), dir = require('path').join(__dirname, '..', 'src', 'suoni'), names = fs.readdirSync(dir).sort(); ok(names.join() === 'its-time.mp3,lightweight-baby.mp3,yeah-buddy.mp3', 'voci: ' + names); for (const n of names) { const f = fs.readFileSync(dir + '/' + n); ok(f.length > 5000 && f.length < 20000 && f[0] === 0xff, n + ': ' + f.length + ' byte'); } ok(['time', 'light', 'yeah'].every(PL.Calls.isVoice) && !PL.Calls.isVoice('bell'), 'quali sono voci'); }
+{ const fs = require('fs'), dir = require('path').join(__dirname, '..', 'src', 'suoni'), names = fs.readdirSync(dir).sort(); ok(names.join() === 'its-time.mp3,lightweight-baby.mp3,pastasciutta.mp3,siuuu.mp3,yeah-buddy.mp3', 'voci: ' + names); for (const n of names) { const f = fs.readFileSync(dir + '/' + n); ok(f.length > 5000 && f.length < 20000 && f[0] === 0xff, n + ': ' + f.length + ' byte'); } ok(['time', 'light', 'yeah', 'pasta', 'siu'].every(PL.Calls.isVoice) && !PL.Calls.isVoice('bell'), 'quali sono voci'); }
 console.log(bad ? bad + ' ERRORI su ' + n : 'TUTTI I ' + n + ' TEST SUPERATI');
 process.exit(bad ? 1 : 0);

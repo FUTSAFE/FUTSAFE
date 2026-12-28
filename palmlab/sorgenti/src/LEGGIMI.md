@@ -56,6 +56,7 @@ Contano le ripetizioni complete. Il bilanciere staccato dal rack, o rimesso a po
 - **Calcio**: un fischio all'inizio, triplice fischio alla fine.
 - **Boxe**: «It's time!» all'inizio, tre rintocchi di campana alla fine.
 - **Palestra**: «Lightweight, baby!» all'inizio, «Yeah, buddy!» alla fine.
+- **Campioni**: «Ne dovete mangiare ancora di pastasciutta!» all'inizio, il «Siuuu!» di tutta la curva alla fine.
 - **Spenti**: nessun suono all'inizio; alla fine restano il segnale acustico, la vibrazione e la voce, se accesi in Altro › Avvisi e voce.
 - **Carica audio**: un audio tuo prende il posto del suono d'inizio, o di quello di fine, nella scelta aperta; le altre restano come sono. Va bene un file audio, una nota vocale o un video, lungo al massimo 4 minuti. Se ne sentono i primi 8 secondi, e si spegne da solo se arriva la ripetizione dopo. Alla fine della serie parte dopo che la voce ha detto la velocità. Resta solo su quel dispositivo: non finisce nel sito né nel backup.
 
@@ -498,4 +499,4 @@ Il protocollo è stato ricavato dalla comunità da un registro Bluetooth dell'ap
 
 Carattere di serie: Teko, SIL Open Font License 1.1 (vedi `OFL-Teko.txt`).
 
-Voci dei suoni di inizio e fine serie: generate con [CMU Flite](http://www.festvox.org/flite/), voce «rms» (Language Technologies Institute, Carnegie Mellon University, licenza libera di tipo BSD), e rilavorate con `sorgenti/tools/voci.py`.
+Voci dei suoni di inizio e fine serie, in inglese: generate con [CMU Flite](http://www.festvox.org/flite/), voce «rms» (Language Technologies Institute, Carnegie Mellon University, licenza libera di tipo BSD), e rilavorate con `sorgenti/tools/voci.py`. Quella della pastasciutta: generata con [Piper](https://github.com/rhasspy/piper) (licenza MIT), voce italiana addestrata sul [M-AILABS Speech Dataset](https://github.com/i-celeste-aurora/m-ailabs-dataset) (letture LibriVox, di pubblico dominio), e rilavorata con `sorgenti/tools/voci_it.py`. Il «Siuuu!» è calcolato dallo stesso script, senza registrazioni: una ventina di voci diverse e il boato attorno.

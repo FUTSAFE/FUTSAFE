@@ -1,4 +1,4 @@
-"""Rifà le voci dei suoni di inizio e fine serie (src/suoni/*.mp3). Serve solo per cambiarle: l'app usa i file già pronti.
+"""Rifà le voci in inglese dei suoni di inizio e fine serie (src/suoni/*.mp3; pastasciutta e siuuu: voci_it.py). Serve solo per cambiarle: l'app usa i file già pronti.
 Uso: voci.py [nome…]   Servono flite (nel PATH o in $FLITE), ffmpeg, numpy, scipy, pyworld.
 Flite legge la frase con voce neutra; qui diventa un grido: vocali allungate, nota più alta che sale e scende, bocca più aperta (prima formante più alta),
 più energia tra 1 e 5 kHz, un po' di ruvidezza e saturazione, la stanza attorno. Sono voci generiche: non partono da registrazioni e non imitano nessuno.
@@ -36,7 +36,7 @@ def neutral(voice, text):
     f, t = pw.harvest(x, SR, f0_floor=65, f0_ceil=300, frame_period=STEP); return phones[1:-1], pw.cheaptrick(x, f, t, SR), pw.d4c(x, f, t, SR), f
 
 def shout(o):
-    phones, spec, noise, f = neutral(o['voice'], o['text']); src, mark = [], []
+    phones, spec, noise, f = o['read']() if 'read' in o else neutral(o['voice'], o['text']); src, mark = [], []
     for k, (p, a, b) in enumerate(phones):
         L = b - a; D = o['dur'][k] * (.1 if p == 'pau' else L); e = min(.028, L * .28); mid = (a + b) / 2; n0 = len(src)
         parts = [(D, mid - .002, mid + .002)] if p == 'pau' else [(e, a, a + e), (max(.01, D - 2 * e), a + e, b - e), (e, b - e, b)] if p in VOWELS else [(D, a, b)]
@@ -66,10 +66,11 @@ def room(y, o):
     back = signal.fftconvolve(big, echo)[:len(y)]; z = big + o['rev'] * back * np.abs(big).max() / np.abs(back).max(); q = int(.8 * o['tail'] * SR); z[-q:] *= np.linspace(1, 0, q) ** 1.5
     z = np.tanh(1.5 * z / np.abs(z).max()); return .7 * z / np.abs(z).max()   # non oltre: l'mp3 rialza i picchi anche di un terzo
 
+def write(name, z):
+    with tempfile.NamedTemporaryFile(suffix='.wav') as t:
+        w = wave.open(t.name, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((z * 32767).astype(np.int16).tobytes()); w.close()
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '40k', '-id3v2_version', '0', '-write_id3v1', '0', str(OUT/f'{name}.mp3')], check=True)
+    print(f'{name}: {len(z) / SR:.2f} s (C.LEN in calls.js), {(OUT/f"{name}.mp3").stat().st_size} byte')
+
 if __name__ == '__main__':
-    for name in sys.argv[1:] or VOICES:
-        o = VOICES[name]; y = shout(o); z = room(y, o)
-        with tempfile.NamedTemporaryFile(suffix='.wav') as t:
-            w = wave.open(t.name, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((z * 32767).astype(np.int16).tobytes()); w.close()
-            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '40k', '-id3v2_version', '0', '-write_id3v1', '0', str(OUT/f'{name}.mp3')], check=True)
-        print(f'{name}: {len(z) / SR:.2f} s (C.LEN in calls.js), parole fino a {len(y) / SR:.2f} s, {(OUT/f"{name}.mp3").stat().st_size} byte')
+    for name in sys.argv[1:] or VOICES: o = VOICES[name]; y = shout(o); write(name, room(y, o)); print(f'  parole fino a {len(y) / SR:.2f} s')
