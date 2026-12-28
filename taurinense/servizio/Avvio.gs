@@ -1,7 +1,7 @@
 /* FUTSAFE Taurinense, avvio. Il codice vero è su GitHub (taurinense/servizio/Codice.gs), in questa versione esatta:
    si scarica una volta sola, si controlla l'impronta SHA-256 e si conserva nelle proprietà dello script. */
-var VERSIONE_GIT = 'fc1b6cf6b8d8ca09054862791fef44f9b5816710';
-var IMPRONTA = 'f51f32a48ddc39fd5bd821a0bc1f008422d1e6983fbd2b9cebffd1b964b5c1d3';
+var VERSIONE_GIT = 'ed6a90692cd2133857c007d3f9c55182b0b319e7';
+var IMPRONTA = '51bad9a11b31f1ea5d4c86229835f44ff7a5701b02eadf4e46ec14ce52891e5a';
 var M_ = null;
 function m_() {
   if (M_) return M_;
