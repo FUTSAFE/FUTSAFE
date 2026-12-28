@@ -28,7 +28,7 @@ var CFG = {
   ACWR_BASSO: 0.8, ACWR_ALTO: 1.3, ACWR_SOGLIA: 1.5,
   RPE_MAX: 11                // valore usato nel carico per il punto «•» sopra il 10
 };
-var VERSIONE = '1.1.0';
+var VERSIONE = '1.1.1';
 var RPE_OK = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 /* Infortuni secondo il consenso CIO 2020 (Bahr et al., 2020) e l'estensione FIFA per il calcio (Waldén et al., 2023):
    aree corporee, tipo di lesione, insorgenza, contatto, azione, ricaduta, giorni persi e fasce di gravità. */
@@ -70,7 +70,6 @@ function attiva() {
   righe_(imp).forEach(function (r) { gia[r[0]] = r[1]; });
   var nuove = [];
   if (!('Email dei report' in gia)) nuove.push(['Email dei report', CFG.EMAIL || Session.getEffectiveUser().getEmail(), 'Dove arrivano i PDF']);
-  CFG.SQUADRE.forEach(function (q) { if (!(('Codice ' + q.n) in gia)) nuove.push(['Codice ' + q.n, casuale_(6), 'Da dare solo ai giocatori di questa squadra: serve per registrarsi']); });
   CFG.SQUADRE.forEach(function (q) { if (!(('Giorno partita ' + q.n) in gia)) nuove.push(['Giorno partita ' + q.n, q.gara, 'Per contare i giorni che mancano alla partita']); });
   if (nuove.length) imp.getRange(imp.getLastRow() + 1, 1, nuove.length, 3).setValues(nuove);
 
@@ -79,9 +78,9 @@ function attiva() {
 
   var vuoto = ss.getSheetByName('Foglio1'); if (vuoto && vuoto.getLastRow() === 0) ss.deleteSheet(vuoto);
   SpreadsheetApp.flush(); APERTI = {};
-  var c = impostazioni_(), righe = CFG.SQUADRE.map(function (q) { var k = c['Codice ' + q.n]; return q.n + ': codice ' + k + '\n' + CFG.SITO + '#' + q.k + '.' + k; }).join('\n\n');
+  var c = impostazioni_(), righe = CFG.SQUADRE.map(function (q) { return q.n + '\n' + CFG.SITO + '#' + q.k; }).join('\n\n');
   MailApp.sendEmail({ to: c['Email dei report'], subject: 'FUTSAFE Taurinense: servizio attivo', name: 'FUTSAFE Taurinense',
-    body: 'Il servizio di raccolta è attivo e i report arriveranno a questo indirizzo, ogni sera in cui ci sono dati nuovi.\n\nPer registrarsi manda a ogni squadra il suo link, che contiene già il codice:\n\n' + righe +
+    body: 'Il servizio di raccolta è attivo e i report arriveranno a questo indirizzo, ogni sera in cui ci sono dati nuovi.\n\nPer registrarsi manda a ogni squadra il suo link:\n\n' + righe +
       '\n\nDati: ' + ss.getUrl() + '\nNomi, PIN e moduli dei genitori (non condividerlo): ' + ks.getUrl() });
 }
 
@@ -246,8 +245,6 @@ function persona_(q) {
 var PIN_FACILE = 'Questo PIN è facile da indovinare: niente anno di nascita, 1234 o quattro cifre uguali.';
 function registra_(q) {
   var sq = squadra_(q.squadra); if (!sq) return no_('squadra', 'Scegli la squadra.');
-  var fr = freno_('reg', 40); if (fr.pieno) return no_('attendi', 'Troppi codici squadra sbagliati. Riprova tra 15 minuti.');
-  if (testo_(q.codice, 12).toUpperCase() !== impostazioni_()['Codice ' + sq.n].toUpperCase()) { fr.segna(); return no_('codice', 'Il codice squadra non è corretto. Chiedilo al preparatore.'); }
   var p = persona_(q); if (!p.ok) return p;
   var oggi = oggi_(), anno0 = +oggi.slice(0, 4), nome = p.nome, cognome = p.cognome, anno = p.anno;
   if (!/^\d{4}$/.test(q.pin || '')) return no_('pin', 'Il PIN è di 4 cifre.');
@@ -270,13 +267,16 @@ function registra_(q) {
   var c = sotto_(function () {
     var ks = chiave_(), k = righe_(ks), omonimi = k.filter(function (r) { return stesso_(r, nome, cognome); });
     if (omonimi.some(function (r) { return +r[4] === anno; })) return { gia: true };
+    /* registrarsi è libero: un limite ferma chi ne crea a raffica, e i tentativi con il nome di un altro contano come PIN sbagliati */
+    var fr = freno_('reg', 60); if (fr.pieno) return no_('attendi', 'Troppe registrazioni in poco tempo. Riprova tra 15 minuti.');
+    if (omonimi.length) { var fp = freniPin_(nome, cognome); if (fp[0].pieno || fp[1].pieno) return no_('attendi', 'Troppi tentativi. Riprova tra 15 minuti.'); fp.forEach(function (f) { f.segna(); }); }
     if (omonimi.some(function (r) { return pinDi_(r, q.pin); })) return no_('pin', 'Scegli un altro PIN.');      // stesso nome e stesso PIN: non si saprebbe chi sta entrando
     var usati = {}, liberi = []; k.forEach(function (r) { usati[r[0]] = 1; });
     for (var i = 10; i < 100; i++) if (!usati[sq.k + '-' + i]) liberi.push(i);
     if (!liberi.length) return no_('piena', 'Non ci sono più codici liberi per questa squadra. Avvisa il preparatore.');
     var id = sq.k + '-' + liberi[Math.floor(Math.random() * liberi.length)], sale = casuale_(8), tok = casuale_(32);
     aggiungi_('Chiave', [id, nome, cognome, sq.n, anno, minore ? 'sì' : 'no', minore ? 'da verificare' : '-', ora, sale + ':' + sha_(sale + q.pin), sha_(tok)]);
-    scheda(id);
+    scheda(id); fr.segna();
     return { ok: true, id: id, token: tok, squadra: sq.n, nome: nome + ' ' + cognome };
   });
   /* già registrato con lo stesso PIN: la risposta di prima si era persa, quindi entra */
@@ -397,23 +397,23 @@ function wellness_(q) {
 }
 
 /* ================= area del preparatore ================= */
-/* Si entra con un link mandato all'email dei report: vale 15 minuti e una volta sola, poi quel telefono resta dentro 90 giorni.
+/* Si entra con un link mandato all'email dei report: vale 15 minuti e una volta sola, poi quel telefono resta dentro
+   senza scadenza, finché non si esce o non si chiudono gli accessi dal menu del foglio. Al massimo 5 telefoni: il sesto fa uscire il più vecchio.
    Nessuna password: chi non legge quella posta non entra. Nelle proprietà dello script restano solo le impronte degli accessi. */
-var STAFF_GIORNI = 90;
-function accessi_() { var v; try { v = JSON.parse(PropertiesService.getScriptProperties().getProperty('STAFF') || '[]'); } catch (x) { v = []; } return v.filter(function (x) { return x.f > Date.now(); }); }
+function accessi_() { var v; try { v = JSON.parse(PropertiesService.getScriptProperties().getProperty('STAFF') || '[]'); } catch (x) { v = []; } return v; }
 function staffLink_() {
   var f = freno_('slink', 3), g = freno_('slink6', 10, 21600); if (f.pieno || g.pieno) return no_('attendi', 'Ti ho già mandato più link: usa l\'ultimo arrivato, oppure riprova tra un po\'.');
   f.segna(); g.segna(); var t = casuale_(32), u = CFG.SITO + '#staff.' + t;
   CacheService.getScriptCache().put('link' + sha_(t), '1', 900);
   MailApp.sendEmail({ to: impostazioni_()['Email dei report'], name: 'FUTSAFE Taurinense', subject: 'Il tuo link per l\'area preparatore',
-    body: 'Toccalo entro 15 minuti, vale una volta sola:\n\n' + u + '\n\nDa lì vedi, correggi ed elimini i dati dei giocatori. Quel telefono resta dentro per ' + STAFF_GIORNI + ' giorni.\n\nNon inoltrarlo. Se non l\'hai chiesto tu, ignoralo: senza questo link nessuno può entrare.',
-    htmlBody: '<p style="font-size:18px"><a href="' + u + '">Entra nell\'area preparatore</a></p><p>Vale 15 minuti e una volta sola. Da lì vedi, correggi ed elimini i dati dei giocatori. Quel telefono resta dentro per ' + STAFF_GIORNI + ' giorni.</p><p>Non inoltrarlo. Se non l\'hai chiesto tu, ignoralo: senza questo link nessuno può entrare.</p>' });
+    body: 'Toccalo entro 15 minuti, vale una volta sola:\n\n' + u + '\n\nDa lì vedi, correggi ed elimini i dati dei giocatori. Quel telefono resta dentro senza scadenza.\n\nNon inoltrarlo. Se non l\'hai chiesto tu, ignoralo: senza questo link nessuno può entrare.',
+    htmlBody: '<p style="font-size:18px"><a href="' + u + '">Entra nell\'area preparatore</a></p><p>Vale 15 minuti e una volta sola. Da lì vedi, correggi ed elimini i dati dei giocatori. Quel telefono resta dentro senza scadenza.</p><p>Non inoltrarlo. Se non l\'hai chiesto tu, ignoralo: senza questo link nessuno può entrare.</p>' });
   return { ok: true };
 }
 function staffEntra_(q) {
   var t = String(q.t || ''), c = CacheService.getScriptCache(), k = 'link' + sha_(t); if (t.length !== 32 || !c.get(k)) return no_('link', 'Questo link è scaduto o è già stato usato: fattene mandare un altro.');
   c.remove(k); var s = casuale_(32);
-  sotto_(function () { PropertiesService.getScriptProperties().setProperty('STAFF', JSON.stringify([{ h: sha_(s), f: Date.now() + STAFF_GIORNI * 864e5 }].concat(accessi_()).slice(0, 5))); });
+  sotto_(function () { PropertiesService.getScriptProperties().setProperty('STAFF', JSON.stringify([{ h: sha_(s), dal: oggi_() }].concat(accessi_()).slice(0, 5))); });
   return { ok: true, token: s };
 }
 function staffOk_(q) { var t = String(q.token || ''); if (t.length !== 32) return false; var h = sha_(t); return accessi_().some(function (x) { return x.h === h; }); }
