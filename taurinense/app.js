@@ -187,7 +187,7 @@
     if (io) return VAI.casa();
     mostra(`<img class="stemma" src="logo.png" alt="Atletico Taurinense" width="650" height="591">
       <h1>Com’è andata oggi?</h1>
-      <p>Ogni giorno dici come stai. Dopo ogni allenamento o partita inserisci i minuti e lo sforzo che hai sentito. Una volta a settimana, tre salti.</p>
+      <p>Dopo ogni allenamento o partita inserisci i minuti e lo sforzo che hai sentito. Una volta a settimana, tre salti.</p>
       <div class="azioni"><button type="button" class="b" data-vai="registra">Registrati</button><button type="button" class="b due" data-vai="accedi">Sono già registrato</button></div>
       <p class="piano su">I tuoi dati li legge solo il preparatore atletico.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="staff">Area preparatore</button></p>`);
   };
