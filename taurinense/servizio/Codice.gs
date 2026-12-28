@@ -26,7 +26,7 @@ var CFG = {
   ACWR_BASSO: 0.8, ACWR_ALTO: 1.3, ACWR_SOGLIA: 1.5,
   RPE_MAX: 11                // valore usato nel carico per il punto «•» sopra il 10
 };
-var VERSIONE = '1.0';
+var VERSIONE = '1.0.1';
 var RPE_OK = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 /* Infortuni secondo il consenso CIO 2020 (Bahr et al., 2020) e l'estensione FIFA per il calcio (Waldén et al., 2023):
    aree corporee, tipo di lesione, insorgenza, contatto, azione, ricaduta, giorni persi e fasce di gravità. */
@@ -74,6 +74,8 @@ function attiva() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'invioSerale') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('invioSerale').timeBased().everyDays(1).atHour(CFG.ORA_REPORT).inTimezone(CFG.TZ).create();
 
+  var vuoto = ss.getSheetByName('Foglio1'); if (vuoto && vuoto.getLastRow() === 0) ss.deleteSheet(vuoto);
+  SpreadsheetApp.flush(); APERTI = {};
   var c = impostazioni_(), righe = CFG.SQUADRE.map(function (q) { var k = c['Codice ' + q.n]; return q.n + ': codice ' + k + '\n' + CFG.SITO + '#' + q.k + '.' + k; }).join('\n\n');
   MailApp.sendEmail({ to: c['Email dei report'], subject: 'FUTSAFE Taurinense: servizio attivo', name: 'FUTSAFE Taurinense',
     body: 'Il servizio di raccolta è attivo e i report arriveranno a questo indirizzo, ogni sera in cui ci sono dati nuovi.\n\nPer registrarsi manda a ogni squadra il suo link, che contiene già il codice:\n\n' + righe +
@@ -128,9 +130,13 @@ function prepara_(ss, nome, testa) {
   }
   return sh;
 }
-function dati_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATI')); }
+/* un solo collegamento per foglio in ogni esecuzione, e scritture confermate subito con flush: aprendo due volte lo stesso foglio
+   il secondo collegamento può non vedere ancora quello che ha scritto il primo */
+var APERTI = {};
+function apri_(k) { return APERTI[k] || (APERTI[k] = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(k))); }
+function dati_() { return apri_('DATI'); }
 function foglio_(n) { return dati_().getSheetByName(n); }
-function chiave_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('CHIAVE')).getSheetByName('Chiave'); }
+function chiave_() { return apri_('CHIAVE').getSheetByName('Chiave'); }
 /* tutto come testo: i Fogli a volte trasformano date e numeri anche in colonne di testo */
 function righe_(sh) {
   if (sh.getLastRow() < 2) return [];
@@ -139,7 +145,7 @@ function righe_(sh) {
   });
 }
 function indice_(sh, col, val) { var v = righe_(sh); for (var i = 0; i < v.length; i++) if (v[i][col] === val) return i; return -1; }
-function aggiungi_(sh, r) { var n = sh.getLastRow() + 1; sh.getRange(n, 1, 1, r.length).setNumberFormat('@').setValues([r.map(cella_)]); }
+function aggiungi_(sh, r) { var n = sh.getLastRow() + 1; sh.getRange(n, 1, 1, r.length).setNumberFormat('@').setValues([r.map(cella_)]); SpreadsheetApp.flush(); }
 /* un testo che comincia con = + - @ diventerebbe una formula */
 function cella_(v) { v = v === null || v === undefined ? '' : String(v); return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
 function impostazioni_() { var o = {}; righe_(foglio_('Impostazioni')).forEach(function (r) { o[r[0]] = String(r[1]).trim(); }); return o; }
@@ -236,6 +242,7 @@ function chi_(q) {
 var FUORI = function () { return no_('fuori', 'Entra di nuovo con codice atleta e PIN.'); };
 
 function stato_(id) {
+  SpreadsheetApp.flush();
   var oggi = oggi_(), lun = lunedi_(oggi);
   var s = righe_(foglio_('Sedute')).filter(function (r) { return r[1] === id; }).sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[7] < b[7] ? 1 : -1; });
   var c = righe_(foglio_('CMJ')).filter(function (r) { return r[2] === id && r[1] === lun; })[0];
