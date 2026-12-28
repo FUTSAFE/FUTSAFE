@@ -4,7 +4,7 @@ Sito per i giocatori di U19 Nazionale, U19 Regionale e Prima squadra C1. Ognuno 
 
 Indirizzo: https://futsafe.github.io/FUTSAFE/taurinense/
 
-Finché `servizio` in `config.js` è vuoto il sito è in **anteprima**: non invia e non salva niente.
+Finché in `config.js` c'è `attivo: false` il sito è in **anteprima**: non invia e non salva niente.
 
 ## Come è fatto
 
@@ -22,7 +22,7 @@ I dati sono quindi pseudonimi, non anonimi: chi ha il foglio Chiave può risalir
 3. In alto scegli la funzione **attiva** e premi **Esegui**. Google chiede i permessi per Fogli, email e invio serale: l'app risulta «non verificata» perché è tua, si prosegue da **Avanzate**.
 4. Arriva un'email con i link per registrarsi, uno per squadra, già con il codice.
 5. **Distribuisci › Nuova distribuzione › App web**, esegui come **Io**, accesso **Chiunque**. Copia l'indirizzo che finisce con `/exec`.
-6. Mettilo in `config.js`, alla voce `servizio`, insieme a `titolare` e `conservazione` per l'informativa.
+6. Mettilo in `config.js`, alla voce `servizio`, insieme a `titolare` e `conservazione` per l'informativa. Con `attivo: true` la raccolta si apre ai giocatori.
 
 Nell'account è installato `servizio/Avvio.gs` al posto del codice intero: scarica una volta `Codice.gs` da questo archivio in una versione fissata, controlla l'impronta SHA-256 e lo conserva nel progetto. Per aggiornare il servizio si cambiano `VERSIONE_GIT` e `IMPRONTA`. In questo caso i permessi vanno dichiarati in `appsscript.json`: fogli, invio email, esecuzione automatica, connessione esterna, finestre nel foglio, indirizzo email.
 

@@ -1,7 +1,7 @@
 /* FUTSAFE · Atletico Taurinense: sito per i giocatori. Autore: Davide Palmieri */
 (function () {
   'use strict';
-  const C = window.FUTSAFE || {}, PROVA = !C.servizio || /[?&]anteprima/.test(location.search), app = document.getElementById('app');
+  const C = window.FUTSAFE || {}, PROVA = !C.servizio || !C.attivo || /[?&]anteprima/.test(location.search), app = document.getElementById('app');
   const SQUADRE = [['U19N', 'U19 Nazionale'], ['U19R', 'U19 Regionale'], ['C1', 'Prima squadra C1']];
   /* Infortuni: aree, tipi, contatto, ricaduta e giorni secondo il consenso CIO 2020 e l'estensione FIFA per il calcio (2023) */
   const AREE = { testa: 'Testa', collo: 'Collo', spalla: 'Spalla', braccio: 'Braccio', gomito: 'Gomito', avambraccio: 'Avambraccio', polso: 'Polso', mano: 'Mano e dita', torace: 'Torace', addome: 'Addome', dorso: 'Schiena alta', lombare: 'Schiena bassa', anca: 'Anca e gluteo', inguine: 'Inguine', coscia: 'Coscia', ginocchio: 'Ginocchio', gamba: 'Gamba', caviglia: 'Caviglia', piede: 'Piede e dita' };

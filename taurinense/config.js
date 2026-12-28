@@ -1,12 +1,14 @@
-/* Collegamento al servizio di raccolta. Finché «servizio» è vuoto il sito è in anteprima: non invia e non salva niente.
+/* Collegamento al servizio di raccolta.
    servizio      indirizzo dell'app web di Google Apps Script, finisce con /exec (vedi LEGGIMI.md)
+   attivo        false: anteprima, il sito non invia e non salva niente. true: raccolta aperta ai giocatori
    titolare      chi è titolare dei dati, come va scritto nell'informativa
    salti         giorno consigliato ai giocatori per i tre CMJ
-   conservazione per quanto tempo si tengono i dati, per esempio: fino al 30 giugno 2027 */
+   conservazione per quanto tempo si tengono i dati */
 window.FUTSAFE = {
-  servizio: '',
+  servizio: 'https://script.google.com/macros/s/AKfycbxsqYIx1Q9GkHgaPUBEGQiiIy2spqkkmZyw_UmfWQqId1kgruIo-XKaQ0OuNIlMJn5wJg/exec',
+  attivo: false,
   titolare: '',
-  conservazione: '',
+  conservazione: 'fino al 30 giugno 2027',
   salti: 'mercoledì',
   contatto: 'davide.palmieri@protonmail.ch'
 };
