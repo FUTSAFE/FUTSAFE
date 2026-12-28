@@ -26,7 +26,7 @@ var CFG = {
   ACWR_BASSO: 0.8, ACWR_ALTO: 1.3, ACWR_SOGLIA: 1.5,
   RPE_MAX: 11                // valore usato nel carico per il punto «•» sopra il 10
 };
-var VERSIONE = '1.0.2';
+var VERSIONE = '1.0.3';
 var RPE_OK = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 /* Infortuni secondo il consenso CIO 2020 (Bahr et al., 2020) e l'estensione FIFA per il calcio (Waldén et al., 2023):
    aree corporee, tipo di lesione, insorgenza, contatto, azione, ricaduta, giorni persi e fasce di gravità. */
@@ -145,8 +145,8 @@ function righe_(sh) {
   });
 }
 function indice_(sh, col, val) { var v = righe_(sh); for (var i = 0; i < v.length; i++) if (v[i][col] === val) return i; return -1; }
-/* appendRow è atomico: tanti giocatori possono salvare nello stesso momento senza mettersi in fila */
-function aggiungi_(sh, r) { sh.appendRow(testi_(r)); }
+/* nome del foglio, non il foglio: va aperto dopo l'attesa del turno, mai prima (vedi sotto_) */
+function aggiungi_(n, r) { sotto_(function () { (n === 'Chiave' ? chiave_() : foglio_(n)).appendRow(testi_(r)); }); }
 function riscrivi_(sh, riga, col, r) { sh.getRange(riga, col, 1, r.length).setValues([testi_(r)]); }
 /* l'apostrofo davanti tiene il valore come testo: niente date, numeri o formule trasformati dai Fogli */
 function testi_(r) { return r.map(function (v) { v = v === null || v === undefined ? '' : String(v); return v === '' ? '' : "'" + v; }); }
@@ -173,8 +173,14 @@ function doPost(e) {
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function no_(err, msg) { return { ok: false, err: err, msg: msg }; }
-/* uno alla volta, solo per i codici nuovi e per le righe da riscrivere. Dopo l'attesa i fogli si riaprono, così si leggono aggiornati */
-function sotto_(f) { var l = LockService.getScriptLock(); l.waitLock(40000); APERTI = {}; try { var r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); } }
+/* Tutte le scritture passano di qui, una alla volta, e dopo l'attesa i fogli si riaprono. Senza, due esecuzioni contemporanee si accodano
+   alla stessa ultima riga e una copre l'altra: provato con 20 salvataggi insieme, ne restavano 7. Dentro si fa solo il minimo, per non far aspettare gli altri. */
+var DENTRO = false;
+function sotto_(f) {
+  if (DENTRO) return f();
+  var l = LockService.getScriptLock(); l.waitLock(30000); DENTRO = true; APERTI = {};
+  try { var r = f(); SpreadsheetApp.flush(); return r; } finally { DENTRO = false; l.releaseLock(); }
+}
 function freno_(k, max) {
   var c = CacheService.getScriptCache(), n = +(c.get(k) || 0);
   return { pieno: n >= max, segna: function () { c.put(k, String(n + 1), 900); }, azzera: function () { c.remove(k); } };
@@ -212,23 +218,27 @@ function registra_(q) {
   if (inf === null) return no_('infortuni', 'Aggiungi almeno un infortunio, oppure scegli un\'altra risposta.');
   if (pat === null) return no_('patologie', 'Scrivi la patologia, oppure scegli un\'altra risposta.');
 
-  var ora = adesso_(), c = sotto_(function () {
+  var ora = adesso_(), scheda = function (id) {
+    vecchi.forEach(function (x, i) { aggiungi_('Infortuni', ['pre' + i, id, sq.k, 'pregresso', x.anno, x.l.area, x.l.lato, x.l.vista, TIPI[x.tipo][0], TIPI[x.tipo][1], '', '', '', '', '', '', '', '', '', x.stop >= 0 ? FASCE[x.stop][1] : '', x.nota, ora, ora]); });
+    aggiungi_('Profili', [id, sq.k, ora, anno, peso, alt, inf, pat, q.ora, ore, q.qualita]);
+  };
+  var c = sotto_(function () {
     var ks = chiave_(), k = righe_(ks), min = function (s) { return String(s).toLowerCase(); };
     var io = k.filter(function (r) { return min(r[1]) === min(nome) && min(r[2]) === min(cognome) && +r[4] === anno; })[0]; if (io) return { gia: io[0] };
     var usati = {}, liberi = []; k.forEach(function (r) { usati[r[0]] = 1; });
     for (var i = 10; i < 100; i++) if (!usati[sq.k + '-' + i]) liberi.push(i);
     if (!liberi.length) return no_('piena', 'Non ci sono più codici liberi per questa squadra. Avvisa il preparatore.');
     var id = sq.k + '-' + liberi[Math.floor(Math.random() * liberi.length)], sale = casuale_(8), tok = casuale_(32);
-    aggiungi_(ks, [id, nome, cognome, sq.n, anno, minore ? 'sì' : 'no', minore ? 'da verificare' : '-', ora, sale + ':' + sha_(sale + q.pin), sha_(tok)]);
+    aggiungi_('Chiave', [id, nome, cognome, sq.n, anno, minore ? 'sì' : 'no', minore ? 'da verificare' : '-', ora, sale + ':' + sha_(sale + q.pin), sha_(tok)]);
+    scheda(id);
     return { ok: true, id: id, token: tok, squadra: sq.n };
   });
   /* già registrato con lo stesso PIN: la risposta di prima si era persa, rientra e vede il suo codice */
-  if (c.gia) { c = accedi_({ id: c.gia, pin: q.pin }); if (c.err === 'accesso') return no_('gia', 'Risulti già registrato: entra con codice atleta e PIN. Se li hai persi, chiedi al preparatore.'); }
-  if (!c.ok) return c;
-  if (indice_(foglio_('Profili'), 0, c.id) < 0) {
-    vecchi.forEach(function (x, i) { aggiungi_(foglio_('Infortuni'), ['pre' + i, c.id, sq.k, 'pregresso', x.anno, x.l.area, x.l.lato, x.l.vista, TIPI[x.tipo][0], TIPI[x.tipo][1], '', '', '', '', '', '', '', '', '', x.stop >= 0 ? FASCE[x.stop][1] : '', x.nota, ora, ora]); });
-    aggiungi_(foglio_('Profili'), [c.id, sq.k, ora, anno, peso, alt, inf, pat, q.ora, ore, q.qualita]); SpreadsheetApp.flush();
+  if (c.gia) {
+    c = accedi_({ id: c.gia, pin: q.pin }); if (c.err === 'accesso') return no_('gia', 'Risulti già registrato: entra con codice atleta e PIN. Se li hai persi, chiedi al preparatore.');
+    if (c.ok && indice_(foglio_('Profili'), 0, c.id) < 0) sotto_(function () { if (indice_(foglio_('Profili'), 0, c.id) < 0) scheda(c.id); });
   }
+  if (!c.ok) return c;
   c.stato = c.stato || { oggi: oggi, infortuni: [], sedute: [], cmj: null };
   return c;
 }
@@ -282,11 +292,11 @@ function seduta_(q) {
   if (rif && mie.some(function (x) { return x[8] === rif; })) return { ok: true, stato: stato_(a.id, { Sedute: v }) };
   if (uguale && q.modo !== 'sostituisci' && q.modo !== 'aggiungi') return { ok: false, err: 'doppia', msg: 'Hai già inserito un dato uguale per questo giorno.', prima: { minuti: num_(uguale[4]), rpe: num_(uguale[5]) } };
   if (uguale && q.modo === 'sostituisci') {
-    sotto_(function () { var sh = foglio_('Sedute'), i = -1; righe_(sh).forEach(function (x, j) { if (x[1] === a.id && x[0] === data && x[3] === tipo) i = j; }); if (i < 0) aggiungi_(sh, r); else riscrivi_(sh, i + 2, 1, r); });
+    sotto_(function () { var sh = foglio_('Sedute'), i = -1; righe_(sh).forEach(function (x, j) { if (x[1] === a.id && x[0] === data && x[3] === tipo) i = j; }); if (i < 0) aggiungi_('Sedute', r); else riscrivi_(sh, i + 2, 1, r); });
     return { ok: true, stato: stato_(a.id) };
   }
   if (nel.length >= 4) return no_('troppe', 'Per questo giorno ci sono già 4 sedute.');
-  aggiungi_(foglio_('Sedute'), r); SpreadsheetApp.flush();
+  aggiungi_('Sedute', r);
   return { ok: true, stato: stato_(a.id, { Sedute: v.concat([r]) }) };
 }
 
@@ -299,10 +309,10 @@ function cmj_(q) {
   if (gia && r[10] && gia[10] === r[10]) return { ok: true, stato: stato_(a.id, { CMJ: v }) };
   if (gia && !(gia[0] === oggi && q.modo === 'sostituisci')) return no_(gia[0] === oggi ? 'doppia' : 'fatto', 'I tre salti di questa settimana ci sono già. I prossimi da lunedì.');
   if (gia) {
-    sotto_(function () { var sh = foglio_('CMJ'), i = -1; righe_(sh).forEach(function (x, j) { if (x[2] === a.id && x[1] === lun) i = j; }); if (i < 0) aggiungi_(sh, r); else riscrivi_(sh, i + 2, 1, r); });
+    sotto_(function () { var sh = foglio_('CMJ'), i = -1; righe_(sh).forEach(function (x, j) { if (x[2] === a.id && x[1] === lun) i = j; }); if (i < 0) aggiungi_('CMJ', r); else riscrivi_(sh, i + 2, 1, r); });
     return { ok: true, stato: stato_(a.id) };
   }
-  aggiungi_(foglio_('CMJ'), r); SpreadsheetApp.flush();
+  aggiungi_('CMJ', r);
   return { ok: true, stato: stato_(a.id, { CMJ: v.concat([r]) }) };
 }
 
@@ -332,7 +342,7 @@ function infortunio_(q) {
   var rientro = q.stato === 'pieno' ? (dataOk_(q.rientro, q.data, oggi) ? q.rientro : q.data) : '', ora = adesso_(), rif = testo_(q.rif, 40) || 'i' + casuale_(10), g = rientro ? persi_(q.data, rientro) : '';
   var r = [rif, a.id, a.k, 'stagione', q.data, l.area, l.lato, l.vista, tipo[0], tipo[1], q.diagnosi === 'si' ? 'sì' : 'no', ins, ins === 'improvvisa' ? m(CONTATTI, q.contatto) || '' : '', quando, ins === 'improvvisa' && AZIONI.indexOf(q.azioneGioco) >= 0 ? q.azioneGioco : '', ric, disp, rientro, g, rientro ? fascia_(g) : '', testo_(q.nota, 300), ora, ora];
   var v = righe_(foglio_('Infortuni')), nuovo = !v.some(function (x) { return x[0] === rif && x[1] === a.id; });
-  if (nuovo) { aggiungi_(foglio_('Infortuni'), r); SpreadsheetApp.flush(); }
+  if (nuovo) aggiungi_('Infortuni', r);
   var fuori = { ok: true, stato: stato_(a.id, { Infortuni: nuovo ? v.concat([r]) : v }) };
   if (nuovo && CFG.AVVISO_INFORTUNI) try {
     MailApp.sendEmail({ to: impostazioni_()['Email dei report'], name: 'FUTSAFE Taurinense', subject: a.id + ', infortunio segnalato: ' + nomeArea_(l.area, l.lato, l.vista),
