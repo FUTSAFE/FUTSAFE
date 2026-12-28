@@ -180,7 +180,7 @@
       <h1>Com’è andata oggi?</h1>
       <p>Dopo ogni allenamento o partita inserisci i minuti e lo sforzo che hai sentito. Una volta a settimana, tre salti.</p>
       <div class="azioni"><button type="button" class="b" data-vai="registra">Registrati</button><button type="button" class="b due" data-vai="accedi">Ho già codice e PIN</button></div>
-      <p class="piano su">Nei report compare un codice, non il tuo nome.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button></p>`);
+      <p class="piano su">I tuoi dati li leggono il preparatore e i tecnici, non i compagni.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button></p>`);
   };
 
   VAI.info = () => {
@@ -189,7 +189,7 @@
       <p>${C.titolare ? `Il titolare, cioè chi decide come si usano i tuoi dati e ne risponde, è ${e(C.titolare)}` : 'La raccolta è curata da Davide Palmieri, preparatore atletico'}.</p>
       <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi minuti, sforzo percepito, salti e gli infortuni che segnali.</p>
       <h2>A che cosa serve</h2><p>A regolare i carichi di allenamento e a seguire il recupero di ognuno.</p>
-      <h2>Chi li vede</h2><p>Nei report ci sono solo codici, come U19N-47. Il tuo nome sta in un foglio separato, che il preparatore usa per sapere a chi corrisponde un codice. Quindi non è un questionario anonimo: lui può risalire a te.</p>
+      <h2>Chi li vede</h2><p>Nei report compaiono il tuo nome, il cognome e i tuoi dati. Li leggono il preparatore e i tecnici dell’Atletico Taurinense. Gli altri giocatori non vedono niente di tuo.</p>
       <h2>Dove stanno</h2><p>Nel Google Drive e nella posta Gmail del preparatore. Google può elaborarli anche su server fuori dall’Unione Europea. Questo sito non li pubblica e su questo telefono resta solo il tuo accesso.${C.conservazione ? ` Si conservano ${e(C.conservazione)}.` : ''}</p>
       <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>. Se pensi che siano usati male puoi rivolgerti anche al Garante per la protezione dei dati personali.</p>
       <button type="button" class="b">Chiudi</button>`;
@@ -281,7 +281,7 @@
     const r = await occupato(b, 'Registro…', () => chiama({ azione: 'registra', squadra: R.squadra, codice: R.codice, nome: R.nome, cognome: R.cognome, anno: R.anno, altezza: R.altezza, peso: R.peso, infortuni: R.infortuni, elencoInfortuni: R.infortuni === 'si' ? R.inf : [], patologie: R.patologie, testoPatologie: R.patologie === 'si' ? R.testoPatologie : '', ora: R.ora, ore: R.ore, qualita: R.qualita, pin: R.pin, maggiorenne: R.maggiorenne === 'si', genitore: !!R.genitore, consenso: !!R.consenso }));
     if (!r.ok) { const k = CAMPI.findIndex(c => c.includes(r.err)); if (k >= 0 && k !== 4) passo(k); return errore(r.err, r.msg); }
     entra(r); Object.keys(R).forEach(k => delete R[k]); R.passo = 0; R.inf = []; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    mostra(testa() + `<h1>Sei registrato</h1><p>Questo è il tuo codice. Nei report compare al posto del nome.</p><p class="num codice">${e(r.id)}</p><p>Fai uno screenshot: con il codice e il PIN rientri se cambi telefono. Su questo telefono resti già dentro.</p><div class="azioni"><button type="button" class="b" data-vai="casa">Continua</button></div>`);
+    mostra(testa() + `<h1>Sei registrato</h1><p>Questo è il tuo codice.</p><p class="num codice">${e(r.id)}</p><p>Fai uno screenshot: con il codice e il PIN rientri se cambi telefono. Su questo telefono resti già dentro.</p><div class="azioni"><button type="button" class="b" data-vai="casa">Continua</button></div>`);
   }
   function entra(r) { io = { id: r.id, token: r.token, squadra: r.squadra }; stato = r.stato; if (!PROVA) M.scrivi('io', io); }
 
