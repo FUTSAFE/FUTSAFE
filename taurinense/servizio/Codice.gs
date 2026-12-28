@@ -26,7 +26,7 @@ var CFG = {
   ACWR_BASSO: 0.8, ACWR_ALTO: 1.3, ACWR_SOGLIA: 1.5,
   RPE_MAX: 11                // valore usato nel carico per il punto «•» sopra il 10
 };
-var VERSIONE = '1.0.3';
+var VERSIONE = '1.0.4';
 var RPE_OK = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 /* Infortuni secondo il consenso CIO 2020 (Bahr et al., 2020) e l'estensione FIFA per il calcio (Waldén et al., 2023):
    aree corporee, tipo di lesione, insorgenza, contatto, azione, ricaduta, giorni persi e fasce di gravità. */
@@ -173,13 +173,14 @@ function doPost(e) {
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function no_(err, msg) { return { ok: false, err: err, msg: msg }; }
-/* Tutte le scritture passano di qui, una alla volta, e dopo l'attesa i fogli si riaprono. Senza, due esecuzioni contemporanee si accodano
-   alla stessa ultima riga e una copre l'altra: provato con 20 salvataggi insieme, ne restavano 7. Dentro si fa solo il minimo, per non far aspettare gli altri. */
+/* Tutte le scritture passano di qui, una alla volta. Senza, due esecuzioni contemporanee si accodano alla stessa ultima riga e una copre l'altra:
+   provato con 20 salvataggi insieme, ne restavano 7. Dentro si fa solo il minimo, per non far aspettare gli altri (circa mezzo secondo l'uno).
+   Il primo flush fa dimenticare le letture fatte prima dell'attesa: nella stessa esecuzione Google ridà quelle, anche riaprendo il foglio. */
 var DENTRO = false;
 function sotto_(f) {
   if (DENTRO) return f();
   var l = LockService.getScriptLock(); l.waitLock(30000); DENTRO = true; APERTI = {};
-  try { var r = f(); SpreadsheetApp.flush(); return r; } finally { DENTRO = false; l.releaseLock(); }
+  try { SpreadsheetApp.flush(); var r = f(); SpreadsheetApp.flush(); return r; } finally { DENTRO = false; l.releaseLock(); }
 }
 function freno_(k, max) {
   var c = CacheService.getScriptCache(), n = +(c.get(k) || 0);
