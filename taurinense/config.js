@@ -6,8 +6,8 @@
    conservazione per quanto tempo si tengono i dati */
 window.FUTSAFE = {
   servizio: 'https://script.google.com/macros/s/AKfycbxsqYIx1Q9GkHgaPUBEGQiiIy2spqkkmZyw_UmfWQqId1kgruIo-XKaQ0OuNIlMJn5wJg/exec',
-  attivo: false,
-  titolare: '',
+  attivo: true,
+  titolare: 'Davide Palmieri, preparatore atletico',
   conservazione: 'fino al 30 giugno 2027',
   salti: 'mercoledì',
   contatto: 'davide.palmieri@protonmail.ch'

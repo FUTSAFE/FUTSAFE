@@ -87,8 +87,17 @@
   let io = PROVA ? null : M.leggi('io'), stato = null, bozza = PROVA ? null : M.leggi('bozza');
 
   /* ---------- servizio ---------- */
+  /* se il servizio è occupato o la rete salta, riprova da solo: ogni invio ha un riferimento, quindi non si conta due volte */
   async function chiama(q) {
     if (PROVA) return finto(q);
+    for (let n = 1, t0 = Date.now(); ; n++) {
+      const r = await manda(q);
+      if (r.ok || (r.err !== 'rete' && r.err !== 'errore') || n === 3 || navigator.onLine === false || Date.now() - t0 > 50000) return r;
+      const b = $('button:disabled'); if (b) b.textContent = 'Un momento, riprovo…';
+      await new Promise(ok => setTimeout(ok, n * 2000 + Math.random() * 3000));
+    }
+  }
+  async function manda(q) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 45000);
     try {
       const r = await fetch(C.servizio, { method: 'POST', body: JSON.stringify(q), signal: ac.signal, credentials: 'omit' });   // text/plain: nessuna richiesta preliminare
@@ -177,12 +186,12 @@
   VAI.info = () => {
     const d = document.createElement('dialog');
     d.innerHTML = `<h2>Come usiamo i tuoi dati</h2>
-      <p>La raccolta è curata da Davide Palmieri, preparatore atletico${C.titolare ? `. Titolare dei dati: ${e(C.titolare)}` : ''}.</p>
+      <p>${C.titolare ? `Il titolare, cioè chi decide come si usano i tuoi dati e ne risponde, è ${e(C.titolare)}` : 'La raccolta è curata da Davide Palmieri, preparatore atletico'}.</p>
       <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi minuti, sforzo percepito, salti e gli infortuni che segnali.</p>
       <h2>A che cosa serve</h2><p>A regolare i carichi di allenamento e a seguire il recupero di ognuno.</p>
       <h2>Chi li vede</h2><p>Nei report ci sono solo codici, come U19N-47. Il tuo nome sta in un foglio separato, che il preparatore usa per sapere a chi corrisponde un codice. Quindi non è un questionario anonimo: lui può risalire a te.</p>
-      <h2>Dove stanno</h2><p>Nel Google Drive e nella posta Gmail del preparatore. Questo sito non li pubblica e su questo telefono resta solo il tuo accesso.${C.conservazione ? ` Si conservano ${e(C.conservazione)}.` : ''}</p>
-      <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>.</p>
+      <h2>Dove stanno</h2><p>Nel Google Drive e nella posta Gmail del preparatore. Google può elaborarli anche su server fuori dall’Unione Europea. Questo sito non li pubblica e su questo telefono resta solo il tuo accesso.${C.conservazione ? ` Si conservano ${e(C.conservazione)}.` : ''}</p>
+      <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>. Se pensi che siano usati male puoi rivolgerti anche al Garante per la protezione dei dati personali.</p>
       <button type="button" class="b">Chiudi</button>`;
     document.body.append(d); d.addEventListener('close', () => d.remove()); d.querySelector('.b').addEventListener('click', () => d.close()); d.showModal(); d.scrollTop = 0;
   };
@@ -314,11 +323,12 @@
       <div class="azioni"><button class="b">Salva ${part ? 'la partita' : 'l’allenamento'}</button></div></form>`, () => {
       const invia = async (modo, tasto) => {
         const q = { azione: 'seduta', data: $('#data').value, tipo, minuti: Math.round(num($('#minuti').value)), rpe: num(val('rpe')), rif: r0, modo };
-        const r = await occupato(tasto, 'Salvo…', () => chiama(mio(q)));
+        tieni(q); const r = await occupato(tasto, 'Salvo…', () => chiama(mio(q)));
         if (r.ok) { stato = r.stato; tieni(null); return fatto('Salvato', `${tipo} di ${gm(q.data)}: ${q.minuti} minuti, RPE ${rpeT(q.rpe)}.`); }
-        if (r.err === 'fuori') { tieni(q); return fuori(); }
+        if (r.err === 'fuori') return fuori();
+        if (r.err !== 'rete' && r.err !== 'errore') tieni(null);
         if (r.err === 'doppia') return doppia(r.prima, invia);
-        if (r.err === 'rete') tieni(q); errore(r.err, r.msg);
+        errore(r.err, r.msg);
       };
       $('form').addEventListener('submit', ev => {
         ev.preventDefault(); pulisci(); const m = num($('#minuti').value);
@@ -340,9 +350,9 @@
       ev.preventDefault(); pulisci(); const s = [0, 1, 2].map(i => num($('#s' + i).value));
       if (!s.every(x => x >= 5 && x <= 90)) return errore('salti', 'Servono tre altezze, tra 5 e 90 cm.');
       if (!sicuro && Math.max(...s) - Math.min(...s) > 0.2 * Math.max(...s)) { sicuro = true; return errore('salti', 'I tre salti sono molto diversi tra loro. Ricontrolla i numeri; se sono giusti, salva di nuovo.'); }
-      const q = { azione: 'cmj', salti: s, rif: r0, modo: gia ? 'sostituisci' : '' }, r = await occupato($('.azioni .b'), 'Salvo…', () => chiama(mio(q)));
+      const q = { azione: 'cmj', salti: s, rif: r0, modo: gia ? 'sostituisci' : '' }; tieni(q); const r = await occupato($('.azioni .b'), 'Salvo…', () => chiama(mio(q)));
       if (r.ok) { stato = r.stato; tieni(null); return fatto('Salvato', `Salti di questa settimana: ${s.map(it).join(', ')} cm.`); }
-      if (r.err === 'fuori') { tieni(q); return fuori(); } if (r.err === 'rete') tieni(q); else if (r.err === 'fatto' || r.err === 'doppia') tieni(null); errore(r.err === 'salti' ? 'salti' : '', r.msg);
+      if (r.err === 'fuori') return fuori(); if (r.err !== 'rete' && r.err !== 'errore') tieni(null); errore(r.err === 'salti' ? 'salti' : '', r.msg);
     }));
   };
   /* ---------- infortunio in stagione ---------- */
