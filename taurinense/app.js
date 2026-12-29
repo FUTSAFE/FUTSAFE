@@ -76,7 +76,13 @@
     ['dolori', 'Dolori muscolari', 'Hai dolori muscolari?', ['Nessuno', 'Appena un po’', 'Come al solito', 'Più del solito', 'Molto forti']],
     ['umore', 'Umore', 'Di che umore sei?', ['Ottimo', 'Buono', 'Ho meno voglia del solito', 'Nervoso', 'Molto irritato o giù']]
   ];
-  const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+  /* le stesse voci quando si chiedono insieme alla seduta: contano come stava prima di cominciare */
+  const PRIMA = [
+    ['sonno', 'Sonno', 'Come avevi dormito?', ['Benissimo, ero riposato', 'Bene', 'Avevo fatto fatica ad addormentarmi', 'Sonno agitato', 'Quasi per niente']],
+    ['dolori', 'Dolori muscolari', 'Avevi dolori muscolari?', ['Nessuno', 'Appena un po’', 'Come al solito', 'Più del solito', 'Molto forti']],
+    ['umore', 'Umore', 'Di che umore eri?', ['Ottimo', 'Buono', 'Avevo meno voglia del solito', 'Nervoso', 'Molto irritato o giù']]
+  ];
+  const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], LUNGHI = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 
   /* ---------- piccoli attrezzi ---------- */
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -89,6 +95,7 @@
   const piu = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const lunedi = d => piu(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
   const gm = d => GIORNI[new Date(d + 'T00:00:00Z').getUTCDay()] + ' ' + (+d.slice(8)) + '/' + (+d.slice(5, 7));
+  const gl = d => LUNGHI[new Date(d + 'T00:00:00Z').getUTCDay()] + gm(d).slice(3);
   const M = { leggi(k) { try { return JSON.parse(localStorage.getItem('taurinense.' + k)); } catch { return null; } }, scrivi(k, v) { try { v === null ? localStorage.removeItem('taurinense.' + k) : localStorage.setItem('taurinense.' + k, JSON.stringify(v)); } catch { /* memoria del browser non disponibile */ } } };
   let io = PROVA ? null : M.leggi('io'), stato = null, bozza = PROVA ? null : M.leggi('bozza');
 
@@ -112,18 +119,21 @@
     finally { clearTimeout(t); }
   }
   /* anteprima: stesse risposte, tutto in memoria fino alla chiusura della pagina */
-  const F = { sedute: [], cmj: null, inf: [], check: null };
+  const F = { sedute: [], cmj: null, inf: [], check: null, giorni: [], ass: [] };
   async function finto(q) {
     await new Promise(r => setTimeout(r, 350));
-    const st = () => ({ oggi: oggi(), sedute: [...F.sedute].sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 6), cmj: F.cmj, wellness: F.check, infortuni: F.inf });
+    const st = () => ({ oggi: oggi(), sedute: [...F.sedute].sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 6), cmj: F.cmj, wellness: F.check, infortuni: F.inf, check: F.giorni, mancano: [], assenze: F.ass, allena: true });
     if (q.azione === 'registra') return { ok: true, id: q.squadra + '-' + (10 + Math.floor(Math.random() * 90)), token: 'x', nome: q.nome + ' ' + q.cognome, squadra: SQUADRE.find(s => s[0] === q.squadra)[1], stato: st() };
     if (q.azione === 'accedi') return { ok: true, id: 'C1-47', token: 'x', nome: q.nome + ' ' + q.cognome, squadra: SQUADRE[2][1], stato: st() };
     if (/^staff/.test(q.azione)) return { ok: false, err: '', msg: 'Nell’anteprima quest’area non si apre.' };
-    if (q.azione === 'wellness') F.check = { sonno: q.sonno, dolori: q.dolori, umore: q.umore };
+    if (q.azione === 'wellness') { F.check = { sonno: q.sonno, dolori: q.dolori, umore: q.umore }; F.giorni.push(oggi()); }
+    if (q.azione === 'assenza') F.ass.push(q.data);
     if (q.azione === 'seduta') {
       const i = F.sedute.findIndex(s => s.data === q.data && s.tipo === q.tipo), n = { data: q.data, tipo: q.tipo, minuti: q.minuti, rpe: q.rpe, carico: q.minuti * q.rpe };
       if (i >= 0 && !q.modo) return { ok: false, err: 'doppia', prima: F.sedute[i] };
       if (i >= 0 && q.modo === 'sostituisci') F.sedute[i] = n; else F.sedute.push(n);
+      if (q.sonno) { F.giorni.push(q.data); if (q.data === oggi()) F.check = { sonno: q.sonno, dolori: q.dolori, umore: q.umore }; }
+      F.ass = F.ass.filter(d => d !== q.data);
     }
     if (q.azione === 'infortunio' && q.stato !== 'pieno') F.inf.push({ rif: q.rif, nome: q.nome, data: q.data, stato: { fermo: 'fermo', ridotto: 'si allena in modo ridotto' }[q.stato] });
     if (q.azione === 'rientro') { const x = F.inf.find(f => f.rif === q.rif); if (q.stato === 'pieno') F.inf = F.inf.filter(f => f !== x); else if (x) x.stato = q.stato === 'fermo' ? 'fermo' : 'si allena in modo ridotto'; }
@@ -196,8 +206,8 @@
     const d = document.createElement('dialog');
     d.innerHTML = `<h2>Come usiamo i tuoi dati</h2>
       <p>${C.titolare ? `Il titolare, cioè chi decide come si usano i tuoi dati e ne risponde, è ${e(C.titolare)}` : 'La raccolta è curata da Davide Palmieri, preparatore atletico'}.</p>
-      <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi quello che inserisci tu: come hai dormito, dolori muscolari e umore, minuti e sforzo delle sedute, salti e infortuni.</p>
-      <h2>A che cosa serve</h2><p>A regolare i carichi di allenamento e a seguire il recupero di ognuno.</p>
+      <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi quello che inserisci tu: come hai dormito, dolori muscolari e umore, minuti e sforzo delle sedute, assenze, salti e infortuni. Da quello che inserite si contano le presenze agli allenamenti.</p>
+      <h2>A che cosa serve</h2><p>A regolare i carichi di allenamento, a seguire il recupero di ognuno e a contare le presenze.</p>
       <h2>Chi li vede</h2><p>I tuoi dati li legge solo il preparatore atletico, Davide Palmieri. Nei report che riceve ci sono il tuo nome e il cognome. Agli allenatori può dare solo medie e conteggi di squadra, senza nomi. Gli altri giocatori non vedono niente di tuo.</p>
       <h2>Dove stanno</h2><p>Nel Google Drive e nella posta Gmail del preparatore. Google può elaborarli anche su server fuori dall’Unione Europea. Questo sito non li pubblica e su questo telefono resta solo il tuo accesso.${C.conservazione ? ` Si conservano ${e(C.conservazione)}.` : ''}</p>
       <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>. Se pensi che siano usati male puoi rivolgerti anche al Garante per la protezione dei dati personali.</p>
@@ -306,15 +316,20 @@
   VAI.casa = async () => {
     if (stato && stato.oggi !== oggi()) stato = null;                     // pagina rimasta aperta da ieri
     const disegna = () => {
-      const s = stato, c = s && s.cmj, sett = c && lunedi(c.data) === lunedi(oggi()), w = s && s.wellness, attesa = '<p class="piano attesa">Carico…</p>';
+      const s = stato, t = oggi(), chiede = s && s.mancano || [], salta = s && s.allena && !s.sedute.some(x => x.data === t), c = s && s.cmj, sett = c && lunedi(c.data) === lunedi(oggi()), w = s && s.wellness, attesa = '<p class="piano attesa">Carico…</p>';
       mostra(testa() + (bozza ? `<div class="avviso"><p><b>Hai un dato non ancora inviato.</b></p><button type="button" class="b" data-vai="bozza">Riprendi e invia</button></div>` : '') +
-        `<section class="come"><h1>Come stai oggi?</h1>${!s ? attesa : w ? `<p><b>Fatto.</b> ${e(parole(w))}</p>` : '<p class="piano">Sonno, dolori muscolari e umore. Meglio prima dell’allenamento.</p>'}${w ? '<button type="button" class="testo" data-vai="check">Correggi</button>' : `<button type="button" class="b due" data-vai="check"${s ? '' : ' disabled'}>Rispondi</button>`}</section>
-        <section class="blocco"><h2>Com’è andata?</h2><p class="piano">Meglio circa 30 minuti dopo la fine.</p>
-        <div class="oggi"><button type="button" class="b" data-vai="seduta" data-tipo="Allenamento">Allenamento</button><button type="button" class="b" data-vai="seduta" data-tipo="Partita">Partita</button></div></section>
-        <section class="blocco"><h2>I tre salti della settimana</h2>${!s ? attesa : sett ? `<p>Fatti ${gm(c.data)}: ${c.salti.map(it).join(', ')} cm. I prossimi da lunedì.</p>` : '<p class="piano">Non ancora inseriti questa settimana.</p>'}${s && (!sett || c.data === oggi()) ? `<button type="button" class="b due" data-vai="salti">${sett ? 'Correggi i salti' : 'Inserisci i tre salti'}</button>` : ''}</section>
+        `<section class="come"><h1>Come stai oggi?</h1>${!s ? attesa : w ? `<p><b>Fatto.</b> ${e(parole(w))}</p>` : '<p class="piano">Sonno, dolori muscolari e umore. Meglio prima dell’allenamento: senza, la seduta non si può inviare.</p>'}${w ? '<button type="button" class="testo" data-vai="check">Correggi</button>' : `<button type="button" class="b due" data-vai="check"${s ? '' : ' disabled'}>Rispondi</button>`}</section>
+        <section class="blocco" id="andata"><h2>Com’è andata?</h2><p class="piano">Meglio circa 30 minuti dopo la fine.</p>
+        ${chiede.slice(0, 2).map(d => `<div class="avviso chiedi"><p><b>${gl(d)} c’è stato allenamento.</b> C’eri?</p><div class="coppia"><button type="button" class="b" data-vai="seduta" data-tipo="Allenamento" data-data="${d}">C’ero</button><button type="button" class="b due" data-assente="${d}">Non c’ero</button></div></div>`).join('')}
+        <div class="oggi"><button type="button" class="b" data-vai="seduta" data-tipo="Allenamento">Allenamento</button><button type="button" class="b" data-vai="seduta" data-tipo="Partita">Partita</button></div>${!salta ? '' : s.assenze.includes(t) ? '<p class="piano">Hai segnato che oggi non ti alleni. Se poi ti alleni, inserisci la seduta.</p>' : `<button type="button" class="testo" data-assente="${t}">Oggi non mi alleno</button>`}</section>
+        <section class="blocco"><h2>I tre salti della settimana</h2>${!s ? attesa : sett ? `<p>Fatti ${gm(c.data)}: ${c.salti.map(it).join(', ')} cm. I prossimi da lunedì.</p>` : '<p class="piano">Facoltativi. Non ancora inseriti questa settimana.</p>'}${s && (!sett || c.data === oggi()) ? `<button type="button" class="b due" data-vai="salti">${sett ? 'Correggi i salti' : 'Inserisci i tre salti'}</button>` : ''}</section>
         <section class="blocco"><h2>Infortuni</h2>${s && s.infortuni.length ? s.infortuni.map(x => `<div class="aperto"><p><b>${e(x.nome)}</b><br><span class="piano">dal ${gm(x.data)}, ${e(x.stato)}</span></p><button type="button" class="b due" data-vai="rientro" data-rif="${e(x.rif)}">Aggiorna o segnala il rientro</button></div>`).join('') : ''}<button type="button" class="b due" data-vai="infortunio">Segnala un infortunio</button></section>
         <section class="blocco"><h2>Le tue ultime sedute</h2>${!s ? attesa : s.sedute.length ? `<ul class="elenco">${s.sedute.map(x => `<li><span>${gm(x.data)}</span><span>${e(x.tipo)}</span><span>${x.minuti} min, RPE ${rpeT(x.rpe)}</span></li>`).join('')}</ul>` : '<p class="piano">Qui compaiono dopo il primo inserimento.</p>'}</section>
-        <p class="blocco"><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="esci">Esci da questo telefono</button>${st ? '<br><button type="button" class="testo" data-vai="staff">Area preparatore</button>' : ''}</p>`);
+        <p class="blocco"><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="esci">Esci da questo telefono</button>${st ? '<br><button type="button" class="testo" data-vai="staff">Area preparatore</button>' : ''}</p>`, () => $$('[data-assente]').forEach(b => b.addEventListener('click', async () => {
+        pulisci(); const v = vista, q = mio({ azione: 'assenza', data: b.dataset.assente, rif: rif() }), r = await occupato(b, 'Salvo…', () => chiama(q)); if (v !== vista) return;
+        if (r.err === 'fuori') return fuori(); if (!r.ok) { const p = document.createElement('p'); p.className = 'err'; p.setAttribute('role', 'alert'); p.textContent = r.msg; b.closest('.chiedi, #andata').append(p); return; }
+        const y = window.scrollY; stato = r.stato; disegna(); window.scrollTo(0, y);
+      })));
     };
     const vecchio = !stato; disegna(); if (!vecchio) return;
     const r = await chiama(mio({ azione: 'home' })); if (r.err === 'fuori') return fuori();
@@ -326,44 +341,52 @@
   function fuori() { io = null; stato = null; M.scrivi('io', null); VAI.accedi(); errore('', 'Entra di nuovo con nome, cognome e PIN.'); }
   VAI.esci = () => mostra(testa() + `<h1>Vuoi uscire?</h1><p>Per rientrare ti servono nome, cognome e PIN. I dati già inviati restano al preparatore.</p><div class="azioni"><button type="button" class="b" id="si">Esci</button><button type="button" class="b due" data-vai="casa">Resta</button></div>`, () => $('#si').addEventListener('click', () => { io = null; stato = null; bozza = null; M.scrivi('io', null); M.scrivi('bozza', null); VAI.inizio(); }));
   const tieni = q => { bozza = q; if (!PROVA) M.scrivi('bozza', q); };
-  VAI.bozza = () => bozza.azione === 'cmj' ? VAI.salti() : VAI.seduta({ tipo: bozza.tipo });
+  VAI.bozza = () => bozza.azione === 'cmj' ? VAI.salti() : VAI.seduta({ tipo: bozza.tipo, data: bozza.data });
 
-  const votiHtml = w => CHECK.map(([k, , t, v]) => gruppo(k, t, scelte(k, v.map((x, i) => [5 - i, x]), w && w[k]))).join('');
+  const votiHtml = (w, voci = CHECK) => voci.map(([k, , t, v]) => gruppo(k, t, scelte(k, v.map((x, i) => [5 - i, x]), w && w[k]))).join('');
+  const AIUTO = 'Se va così da qualche giorno parlane con qualcuno di cui ti fidi: un familiare, un amico o il preparatore.';
   VAI.check = () => {
     const w = stato && stato.wellness, r0 = rif(); let modo = w ? 'sostituisci' : '';
     mostra(testa() + `<form novalidate>${indietro('casa')}<h1>Come stai oggi?</h1><p class="piano">Una volta al giorno, meglio prima dell’allenamento. Rispondi per come ti senti davvero: lo legge solo il preparatore atletico.</p>${votiHtml(w)}<div class="azioni"><button class="b">Salva</button></div></form>`, () => $('form').addEventListener('submit', async ev => {
       ev.preventDefault(); pulisci(); const q = { azione: 'wellness', rif: r0, modo };
       for (const [k] of CHECK) { if (!val(k)) return errore(k, 'Scegli una risposta.'); q[k] = +val(k); }
       const r = await occupato($('.azioni .b'), 'Salvo…', () => chiama(mio(q)));
-      if (r.ok) { stato = r.stato; return q.umore === 1 ? fatto('Salvato', 'Se va così da qualche giorno parlane con qualcuno di cui ti fidi: un familiare, un amico o il preparatore.') : VAI.casa(); }
+      if (r.ok) { stato = r.stato; return q.umore === 1 ? fatto('Salvato', AIUTO) : VAI.casa(); }
       if (r.err === 'fuori') return fuori();
       if (r.err === 'doppia') { modo = 'sostituisci'; return errore('', 'Il check di oggi c’è già. Per correggerlo tocca di nuovo Salva.'); }
       errore(r.err, r.msg);
     }));
   };
 
-  VAI.seduta = ({ tipo }) => {
-    const part = tipo === 'Partita', t = oggi(), b = bozza && bozza.azione === 'seduta' && bozza.tipo === tipo ? bozza : null, r0 = b ? b.rif : rif(), giorni = Array.from({ length: 8 }, (_, i) => piu(t, -i));
+  /* Per inviare servono minuti, sforzo e come stava prima: sonno, dolori muscolari e umore. Se il check di quel giorno c'è già, le tre domande non compaiono.
+     Il controllo si ripete nel servizio, quindi vale anche per una pagina vecchia rimasta aperta */
+  const checkFatto = d => !!stato && (stato.check ? stato.check.includes(d) : d === oggi() && !!stato.wellness);
+  VAI.seduta = ({ tipo, data }) => {
+    const part = tipo === 'Partita', t = oggi(), b = bozza && bozza.azione === 'seduta' && bozza.tipo === tipo && (!data || bozza.data === data) ? bozza : null, r0 = b ? b.rif : rif(), g0 = data || (b && b.data), giorni = Array.from({ length: 8 }, (_, i) => piu(t, -i));
     mostra(testa() + `<form novalidate>${indietro('casa')}<h1>${part ? 'Partita' : 'Allenamento'}</h1>
-      ${campo('data', 'Quando?', `<select id="data">${giorni.map((d, i) => `<option value="${d}"${b && b.data === d ? ' selected' : ''}>${i === 0 ? 'Oggi, ' : i === 1 ? 'Ieri, ' : ''}${gm(d)}</option>`).join('')}</select>`)}
+      ${campo('data', 'Quando?', `<select id="data">${giorni.map((d, i) => `<option value="${d}"${g0 === d ? ' selected' : ''}>${i === 0 ? 'Oggi, ' : i === 1 ? 'Ieri, ' : ''}${gm(d)}</option>`).join('')}</select>`)}
       ${campo('minuti', part ? 'Quanti minuti hai giocato?' : 'Quanti minuti è durato?', `<div class="unita"><input id="minuti" inputmode="numeric" maxlength="3" value="${b ? b.minuti : ''}"><span>minuti</span></div>`, part ? 'Solo quelli in campo.' : 'Dall’inizio del riscaldamento alla fine.')}
       <fieldset data-campo="rpe"><legend>Quanto sforzo hai sentito?</legend><p class="piano">Pensa a tutta la seduta. Leggi prima le parole, poi scegli il numero. 10 è lo sforzo più forte che ricordi di aver mai provato; se è stato ancora di più, scegli •. Conta solo quello che hai sentito tu, senza confrontarti con i compagni.</p>
         <div class="scala">${CR10.map(([v, w]) => `<label class="sc"><input type="radio" name="rpe" value="${v}"${b && b.rpe === v ? ' checked' : ''} aria-label="${v === 11 ? 'Punto, sopra il 10' : it(v)}${w ? ', ' + w : ''}"><span><b>${rpeT(v)}</b>${w}</span></label>`).join('')}</div></fieldset>
-      <div class="azioni"><button class="b">Salva ${part ? 'la partita' : 'l’allenamento'}</button></div></form>`, () => {
+      <section id="prima"><h2>Com’eri prima di cominciare?</h2><p class="piano">Rispondi per come stavi prima ${part ? 'della partita' : 'dell’allenamento'}, non dopo.</p>${votiHtml(b, PRIMA)}</section>
+      <div class="azioni"><p class="piano" id="manca" role="status"></p><button class="b">Salva ${part ? 'la partita' : 'l’allenamento'}</button></div></form>`, () => {
+      const chiedi = () => !$('#prima').hidden, manca = () => {
+        const m = num($('#minuti').value);
+        return [['minuti', 'minuti', !(m >= 1 && m <= 240), 'Scrivi i minuti, tra 1 e 240.'], ['rpe', 'sforzo', val('rpe') === '', 'Scegli un valore della scala.'], ...(chiedi() ? PRIMA.map(([k, n]) => [k, n.toLowerCase(), !val(k), 'Scegli una risposta.']) : [])].filter(x => x[2]);
+      };
+      const agg = () => { $('#prima').hidden = checkFatto($('#data').value); const p = $('#manca'), m = manca().map(x => x[1]); if (p) p.textContent = !m.length ? '' : `Per inviare ${m.length > 1 ? 'mancano' : 'manca'}: ${m.join(', ')}.`; };
       const invia = async (modo, tasto) => {
-        const q = { azione: 'seduta', data: $('#data').value, tipo, minuti: Math.round(num($('#minuti').value)), rpe: num(val('rpe')), rif: r0, modo };
+        const q = { azione: 'seduta', data: $('#data').value, tipo, minuti: Math.round(num($('#minuti').value)), rpe: num(val('rpe')), rif: r0, modo }; if (chiedi()) PRIMA.forEach(([k]) => { q[k] = +val(k); });
         tieni(q); const r = await occupato(tasto, 'Salvo…', () => chiama(mio(q)));
-        if (r.ok) { stato = r.stato; tieni(null); return fatto('Salvato', `${tipo} di ${gm(q.data)}: ${q.minuti} minuti, RPE ${rpeT(q.rpe)}.`); }
+        if (r.ok) { stato = r.stato; tieni(null); return fatto('Salvato', `${tipo} di ${gm(q.data)}: ${q.minuti} minuti, RPE ${rpeT(q.rpe)}.${q.umore === 1 ? ' ' + AIUTO : ''}`); }
         if (r.err === 'fuori') return fuori();
         if (r.err !== 'rete' && r.err !== 'errore') tieni(null);
         if (r.err === 'doppia') return doppia(r.prima, invia);
+        if (PRIMA.some(([k]) => k === r.err) && stato && stato.check) { stato.check = stato.check.filter(d => d !== q.data); agg(); }      // il check di quel giorno nel frattempo non c'è più
         errore(r.err, r.msg);
       };
-      $('form').addEventListener('submit', ev => {
-        ev.preventDefault(); pulisci(); const m = num($('#minuti').value);
-        if (!(m >= 1 && m <= 240)) return errore('minuti', 'Scrivi i minuti, tra 1 e 240.'); if (val('rpe') === '') return errore('rpe', 'Scegli un valore della scala.');
-        invia('', $('.azioni .b'));
-      });
+      $('form').addEventListener('input', agg); $('form').addEventListener('change', agg); agg();
+      $('form').addEventListener('submit', ev => { ev.preventDefault(); if ($('#corr')) return; pulisci(); const m = manca()[0]; if (m) return errore(m[0], m[3]); invia('', $('.azioni .b')); });
     });
     function doppia(p, invia) {
       const a = $('.azioni'); a.innerHTML = `<div class="avviso" role="alert"><p><b>Per questo giorno c’è già ${part ? 'una partita' : 'un allenamento'}:</b> ${p.minuti} minuti, RPE ${rpeT(p.rpe)}.</p><p>Vuoi correggerlo o ne hai fatto un altro?</p></div><button type="button" class="b" id="corr">Correggi quello di prima</button><button type="button" class="b due" id="agg">Aggiungi un’altra seduta</button><button type="button" class="b due" data-x>Annulla</button>`;
@@ -478,7 +501,7 @@
   };
   function lista(msg) {
     const omonimo = x => elenco.some(y => y !== x && y.nome === x.nome);
-    mostra(testaSt() + `<h1>Giocatori</h1>${nota(msg)}` + (elenco.length ? `<p class="piano">Tocca un nome per vedere, correggere o eliminare i suoi dati. A destra c’è l’ultimo dato inserito.</p>${campo('cerca', 'Cerca', '<input id="cerca" type="search" autocomplete="off" spellcheck="false">')}
+    mostra(testaSt() + `<h1>Giocatori</h1>${nota(msg)}` + (elenco.length ? `<button type="button" class="b due giu" data-vai="registro">Presenze agli allenamenti</button><p class="piano">Tocca un nome per vedere, correggere o eliminare i suoi dati. A destra c’è l’ultimo dato inserito.</p>${campo('cerca', 'Cerca', '<input id="cerca" type="search" autocomplete="off" spellcheck="false">')}
       ${SQUADRE.map(([k, n]) => [n, elenco.filter(x => x.squadra === k)]).filter(q => q[1].length).map(([n, g]) => `<section class="blocco gruppo"><h2>${n}, ${g.length}</h2><ul class="elenco nudo">${g.map(x => `<li data-n="${e(liscio(x.nome))}"><button type="button" class="tasto" data-id="${e(x.id)}"><span class="chiaro"><b>${e(x.nome)}</b>${omonimo(x) ? ` <small>nato nel ${x.anno}</small>` : ''}${x.modulo ? '<br><small>manca il modulo del genitore</small>' : ''}</span><span class="fine">${quandoSt(x.ultimo)}</span></button></li>`).join('')}</ul></section>`).join('')}<p class="piano" id="vuoto" hidden>Nessun giocatore con questo nome.</p>`
       : '<p>Ancora nessun giocatore registrato. Manda alle squadre l’indirizzo di questo sito.</p>') +
       `<p class="blocco"><button type="button" class="testo" id="agg">Aggiorna l’elenco</button><br><button type="button" class="testo" data-vai="inizio">Pagina dei giocatori</button><br><button type="button" class="testo" id="fuoriSt">Esci dall’area preparatore</button></p>`, () => {
@@ -488,6 +511,41 @@
       const c = $('#cerca'); if (c) c.addEventListener('input', () => {
         const q = liscio(c.value).split(/\s+/).filter(Boolean); let n = 0;
         $$('.gruppo').forEach(g => { let k = 0; $$('li', g).forEach(l => { l.hidden = !q.every(w => l.dataset.n.includes(w)); if (!l.hidden) k++; }); g.hidden = !k; n += k; }); $('#vuoto').hidden = n > 0;
+      });
+    });
+  }
+
+  /* ---------- presenze: si contano da sole, qui si correggono ---------- */
+  let reg = null, laSquadra = SQUADRE[0][0];
+  const quanti = (n, uno, piu) => n + ' ' + (n === 1 ? uno : piu);
+  const conto = p => !p || !p.su && !p.gare ? 'Ancora nessun allenamento da contare.' : [p.su ? `Allenamenti: <b>${p.c} su ${p.su}</b>` + [p.a && quanti(p.a, 'assenza', 'assenze'), p.i && p.i + ' da infortunato', p.q && p.q + ' senza risposta'].filter(Boolean).map(x => ', ' + x).join('') : '', 'Partite giocate: ' + p.gare].filter(Boolean).join('. ') + '.';
+  const appelloDi = g => { const n = s => Object.values(g.v).filter(x => s.includes(x)).length, a = n('ai'), q = n('q'), ora = g.data === oggi(); return `<b>${quanti(n('c'), 'presente', 'presenti')}</b>` + (a ? ', ' + quanti(a, 'assente', 'assenti') : '') + (q ? `, ${q} ${ora ? 'non ancora' : 'senza risposta'}` : ''); };
+  const sceltaSquadra = () => `<div class="campo">${scelte('squadra', SQUADRE, laSquadra, 1)}</div>`, ascoltaSquadra = () => $$('input[name=squadra]').forEach(i => i.addEventListener('change', () => VAI.registro({ squadra: i.value })));
+  VAI.registro = async d => {
+    if (!st) return chiediLink(); if (d && d.squadra) laSquadra = d.squadra;
+    mostra(testaSt() + `${indietro('staff', 'Tutti i giocatori')}<h1>Presenze</h1>${sceltaSquadra()}<p class="piano">Carico…</p>`, ascoltaSquadra);
+    const v = vista, r = await chiama(suo({ azione: 'staffRegistro', squadra: laSquadra })); if (v !== vista) return; if (!r.ok) return noSt(r, () => VAI.registro()); reg = r; giorniReg();
+  };
+  function giorniReg(msg, tutti) {
+    const v = reg.giorni, n = tutti ? v.length : 10;
+    mostra(testaSt() + `${indietro('staff', 'Tutti i giocatori')}<h1>Presenze</h1>${sceltaSquadra()}${nota(msg)}<p class="piano">Si contano da sole: chi inserisce l’allenamento c’era. Tocca un giorno per vedere i nomi e correggere.</p>` +
+      (v.length ? `<ul class="elenco nudo">${v.slice(0, n).map((g, i) => `<li><button type="button" class="tasto" data-g="${i}"><span class="data">${gm(g.data)}</span><span class="chiaro">${g.si ? appelloDi(g) : `<span class="spento">Non si conta: ${g.conta ? 'l’hai tolto tu' : g.n ? 'inserito solo da ' + g.n : 'nessuno l’ha inserito'}</span>`}</span></button></li>`).join('')}</ul>${v.length > n ? '<button type="button" class="testo" id="altri">Mostra tutti</button>' : ''}` : '<p>Ancora nessun giorno di allenamento.</p>'), () => {
+      ascoltaSquadra(); $$('[data-g]').forEach(b => b.addEventListener('click', () => unGiorno(reg.giorni[+b.dataset.g]))); const a = $('#altri'); if (a) a.addEventListener('click', () => giorniReg('', true));
+    });
+  }
+  function unGiorno(g) {
+    const PERCHE = { c: 'ha inserito la seduta', a: 'ha detto che non c’era', i: 'fermo per infortunio', q: g.data === oggi() ? 'non ha ancora inserito' : 'non ha risposto', '-': 'si è registrato dopo' }, prima = {};
+    reg.giocatori.forEach(p => { const s = g.v[p.id]; prima[p.id] = s === 'c' ? 'presente' : s === 'a' || s === 'i' ? 'assente' : ''; });
+    mostra(testaSt() + `<form novalidate><button type="button" class="testo indietro" id="dietro">Tutti i giorni</button><h1>${gl(g.data)}</h1><p class="piano">${squadraDi(reg.squadra)}. ${g.si ? appelloDi(g) + '.' : g.conta ? 'Hai tolto questo giorno dal conto.' : `Questo giorno non si conta: servono almeno ${reg.minimo} giocatori che lo inseriscono, oppure segna tu chi c’era.`}</p>
+      <h2 id="cera">C’era?</h2><ul class="appello">${reg.giocatori.map(p => `<li><span><b>${e(p.nome)}</b><br><small>${g.mano.includes(p.id) ? 'corretto da te' : PERCHE[g.v[p.id]]}</small></span><span class="duo" role="radiogroup" aria-label="${e(p.nome)}, c’era?">${[['presente', 'Sì'], ['assente', 'No']].map(([v, t]) => `<label class="sc"><input type="radio" name="p${e(p.id)}" value="${v}"${prima[p.id] === v ? ' checked' : ''}><span>${t}</span></label>`).join('')}</span></li>`).join('')}</ul>
+      <div class="azioni"><button class="b">Salva le presenze</button><button type="button" class="b due" id="conta">${g.si ? 'Non contare questo giorno' : 'Conta questo giorno'}</button></div></form>`, () => {
+      const manda = async (b, q, msg) => { pulisci(); const v = vista, r = await occupato(b, 'Salvo…', () => chiama(suo({ azione: 'staffAppello', squadra: reg.squadra, data: g.data, ...q }))); if (v !== vista) return; if (r.err === 'staff') return noSt(r); if (!r.ok) return errore('', r.msg); reg = r; elenco = null; giorniReg(msg); };
+      $('#dietro').addEventListener('click', () => giorniReg());
+      $('#conta').addEventListener('click', ev => manda(ev.target, { conta: !g.si }, `${gl(g.data)}: ${g.si ? 'tolto dal conto' : 'adesso si conta'}.`));
+      $('form').addEventListener('submit', ev => {
+        ev.preventDefault(); const v = {}; reg.giocatori.forEach(p => { const x = val('p' + p.id); if (x && x !== prima[p.id]) v[p.id] = x; });
+        if (!Object.keys(v).length) return giorniReg('Nessuna modifica.');
+        manda($('.azioni .b'), g.conta === 'non si conta' ? { v, conta: true } : { v }, `${gl(g.data)}: presenze salvate.`);
       });
     });
   }
@@ -506,6 +564,7 @@
   function scheda(r, dove, msg) {
     S = r; const g = r.giocatore, voce = (n, v) => `<div><dt>${n}</dt><dd>${e(v)}</dd></div>`;
     mostra(testaSt() + `${indietro('staff', 'Tutti i giocatori')}<h1>${e(pieno(g))}</h1><p class="piano">${squadraDi(g.squadra)}, nato nel ${g.anno}. Tocca un dato per correggerlo o eliminarlo.</p>` +
+      `<section class="blocco" id="zPresenze"><h2>Presenze</h2><p>${conto(r.presenze)}</p><button type="button" class="testo" data-vai="registro" data-squadra="${e(g.squadra)}">Vedi o correggi il registro</button></section>` +
       SEZIONI.map(([k, t, vuoto, riga]) => {
         const v = r[k], n = tutti[k] ? v.length : 5;
         return `<section class="blocco" id="z${k}"><h2>${t}</h2>${dove === k ? nota(msg) : ''}${k === 'Wellness' && v.length ? '<p class="piano">Voti da 1 a 5, 5 è sempre il meglio.</p>' : ''}${v.length ? `<ul class="elenco nudo">${v.slice(0, n).map((x, i) => { const [a, b] = riga(x); return `<li><button type="button" class="tasto" data-f="${k}" data-i="${i}"><span class="data">${a}</span><span class="chiaro">${b}</span></button></li>`; }).join('')}</ul>${v.length > n ? `<button type="button" class="testo" data-tutti="${k}">Mostra tutti, ${v.length}</button>` : ''}` : `<p class="piano">${vuoto}</p>`}</section>`;

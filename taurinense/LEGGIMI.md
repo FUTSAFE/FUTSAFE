@@ -3,9 +3,11 @@
 Sito per i giocatori di U19 Nazionale, U19 Regionale e Prima squadra C1. Ognuno si registra una volta con nome e cognome, poi inserisce:
 
 - ogni giorno sonno, dolori muscolari e umore;
-- dopo ogni seduta RPE (Borg CR10) e minuti;
-- una volta a settimana tre CMJ;
+- dopo ogni seduta minuti e RPE (Borg CR10);
+- una volta a settimana, se vuole, tre CMJ;
 - gli eventuali infortuni, sulla figura del corpo.
+
+**Dati obbligatori.** Una seduta si invia solo con minuti, RPE, sonno, dolori muscolari e umore di quel giorno. Se il check è già stato fatto non si richiede; altrimenti le tre domande compaiono nel modulo della seduta e valgono per prima dell'inizio. Il controllo c'è sia nel sito sia nel servizio. I salti sono facoltativi.
 
 Il preparatore atletico riceve i report in PDF via email e dal sito corregge o elimina i dati sbagliati.
 
@@ -17,14 +19,14 @@ Con `attivo: false` in `config.js` il sito torna in **anteprima**: non invia e n
 
 - **Sito** (questa cartella): solo pagine statiche, senza dati e senza servizi esterni.
 - **Servizio** (`servizio/Codice.gs`): uno script di Google nell'account del preparatore. Riceve i dati, li tiene in due Fogli nel suo Drive e spedisce i report.
-  - Foglio **Dati**: schede, sedute, salti, check e infortuni, con il nome del giocatore.
+  - Foglio **Dati**: schede, sedute, salti, check, infortuni e presenze, con il nome del giocatore.
   - Foglio **Chiave nomi**: nomi, PIN cifrati, accessi e moduli dei genitori. Non va condiviso.
 
 ## Chi vede che cosa
 
 - **Un giocatore** vede solo i propri dati. Rientra con nome, cognome e un PIN di 4 cifre: i compagni conoscono il nome, quindi il PIN non va detto. Quelli facili sono rifiutati e dopo 5 errori ci si ferma 15 minuti.
 - **Il preparatore atletico** vede tutto, come dice l'informativa del sito.
-- **I tecnici** possono ricevere il PDF «Tecnici»: medie e conteggi di squadra, senza nomi. I grafici compaiono da 5 giocatori in su, perché con meno si capirebbe di chi sono i dati.
+- **Gli allenatori** possono ricevere il PDF «Allenatori»: medie e conteggi di squadra, senza nomi. Compare da 5 giocatori in su, perché con meno si capirebbe di chi sono i dati.
 
 I PDF «Totale» e quelli singoli hanno nomi, infortuni e, nei singoli, le patologie: se servono anche ad altri va prima cambiata l'informativa in `app.js`.
 
@@ -34,15 +36,29 @@ In fondo alla pagina iniziale, **Area preparatore › Mandami il link**: arriva 
 
 Per far uscire tutti i telefoni: menu **FUTSAFE › Chiudi gli accessi all'area preparatore** nel foglio Dati.
 
+## Presenze e assenze
+
+Si contano da sole, senza che nessuno faccia l'appello:
+
+- **presente**: ha inserito la seduta;
+- **assente**: ha detto che non c'era, oppure è fermo per un infortunio che ha segnalato;
+- **non ha risposto**: non ha scritto niente. Può essere assente o essersi dimenticato: per una settimana, quando riapre il sito, gli viene chiesto se c'era.
+
+Un giorno conta come allenamento quando lo inseriscono almeno 3 giocatori della squadra, o 5 nei giorni in cui di solito non ci si allena: così feste e allenamenti saltati non diventano assenze. I giorni di allenamento di ogni squadra stanno nel foglio **Impostazioni** (all'inizio lunedì e mercoledì). L'allenamento di oggi entra nel conto di chi non l'ha inserito solo da domani.
+
+Le partite non danno assenze: chi non entra in campo non può inserirle, quindi si contano quelle giocate. Chi si allena da solo in un giorno di allenamento risulta presente.
+
+Per correggere: **Area preparatore › Presenze agli allenamenti**, si sceglie il giorno e si segna sì o no accanto a ogni nome. Da lì si toglie o si aggiunge anche un giorno intero. La correzione del preparatore vale più di tutto il resto.
+
 ## Report
 
 Ogni sera verso le 22, se ci sono dati nuovi, una sola email con:
 
-- **Totale**: le tre squadre, chi guardare, infortuni, grafici e tabella di ogni squadra;
-- **Tecnici**: dati di squadra senza nomi, da girare ad allenatori e staff;
+- **Totale**: le tre squadre, chi guardare, infortuni, grafici, registro delle presenze e tabella di ogni squadra;
+- **Allenatori**: dati di squadra senza nomi, da girare. Scritto per chi non ha studiato scienze motorie: domande e risposte, grafici senza unità di misura, e in ogni squadra l'avvertenza che i dati sono parziali (niente accelerometri né cardiofrequenzimetri) e vanno letti insieme a quello che si è visto dal vivo;
 - **un PDF per ogni giocatore** con dati nuovi.
 
-I testi sono in parole semplici; in fondo ai PDF per il preparatore ci sono i nomi tecnici. Dal menu **FUTSAFE** del foglio Dati si inviano anche subito, tutti o solo le novità. Un infortunio segnalato manda anche un'email subito.
+Nel testo dell'email c'è anche chi mancava all'ultimo allenamento. In fondo ai PDF per il preparatore ci sono i nomi tecnici. Dal menu **FUTSAFE** del foglio Dati si inviano anche subito, tutti o solo le novità. Un infortunio segnalato manda anche un'email subito.
 
 ## Attivazione (una volta sola, meglio da computer)
 
@@ -57,9 +73,9 @@ Nell'account è installato `servizio/Avvio.gs` al posto del codice intero: scari
 
 Se cambi il codice: **Distribuisci › Gestisci distribuzioni › Modifica › Nuova versione**, così l'indirizzo resta lo stesso.
 
-`servizio/Collaudo.gs` contiene le prove da eseguire su Google dopo un aggiornamento: un giocatore finto dalla registrazione all'eliminazione e 20 salvataggi nello stesso momento. Tolgono da sole quello che creano.
+`servizio/Collaudo.gs` contiene le prove da eseguire su Google per un aggiornamento: un giocatore finto dalla registrazione all'eliminazione, in schede a parte; il report sui dati veri senza inviarlo; 20 salvataggi nello stesso momento, solo finché non ci sono giocatori veri. Tolgono da sole quello che creano.
 
-Foglio **Impostazioni**: email dei report, giorno della partita di ogni squadra.
+Foglio **Impostazioni**: email dei report, giorno della partita e giorni di allenamento di ogni squadra.
 
 ## Metodi
 

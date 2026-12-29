@@ -99,6 +99,21 @@ p.et{margin:0 0 4px;font-weight:600}
 .elenco .tasto .data{width:76px}
 .tasto small{color:var(--grigio);font-size:15px;font-weight:400}
 .esito{padding:10px 14px;border-left:4px solid var(--giallo);background:var(--rilievo);font-weight:600}
+/* registro delle presenze: il nome a sinistra, sì e no a destra */
+.appello{list-style:none;margin:0;padding:0}
+.appello li{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--riga);line-height:1.3}
+.appello li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.appello small{color:var(--grigio);font-size:15px}
+.duo{display:grid;grid-template-columns:54px 54px;gap:8px}
+.duo .sc span{min-height:46px;padding:4px}
+.spento{color:var(--grigio)}
+.avviso.chiedi{border-color:var(--giallo)}
+.chiedi .coppia{gap:12px}
+.chiedi .b+.b{margin:0}
+.chiedi .err{margin-top:12px}
+.b.giu{margin:4px 0 18px}
+#prima{margin-top:36px}
+#manca:empty{display:none}
 dl{margin:0 0 16px}
 dl div{padding:9px 0;border-bottom:1px solid var(--riga)}
 dt{color:var(--grigio);font-size:15px}
