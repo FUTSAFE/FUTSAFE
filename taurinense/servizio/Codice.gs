@@ -14,7 +14,8 @@
 
 var CFG = {
   EMAIL: '',                 // vuoto: l'indirizzo dell'account Google che attiva il servizio
-  ORA_REPORT: 22,            // ora dell'invio serale (0-23)
+  ORA_REPORT: 7,             // ora dell'invio automatico (0-23): di mattina il report chiude la giornata prima
+  FINE_GIORNATA: 5,          // fino a quest'ora vale ancora la giornata prima: chi si allena la sera spesso scrive dopo mezzanotte
   TZ: 'Europe/Rome',
   SOCIETA: 'Atletico Taurinense',
   SITO: 'https://futsafe.github.io/FUTSAFE/taurinense/',
@@ -25,12 +26,12 @@ var CFG = {
   ],
   MIN_ALLENAMENTO: 3,        // un allenamento conta per le presenze se lo inseriscono almeno 3 giocatori
   MIN_ALTRO_GIORNO: 5,       // lo stesso, nei giorni in cui di solito non ci si allena
-  AVVISO_INFORTUNI: true,    // email subito, oltre al report della sera
+  AVVISO_INFORTUNI: true,    // email subito, oltre al report del mattino
   GIORNI_INDIETRO: 7,        // fino a quanti giorni fa si può inserire una seduta
   ACWR_BASSO: 0.8, ACWR_ALTO: 1.3, ACWR_SOGLIA: 1.5,
   RPE_MAX: 11                // valore usato nel carico per il punto «•» sopra il 10
 };
-var VERSIONE = '1.3.0';
+var VERSIONE = '1.4.0';
 var RPE_OK = [0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 /* Infortuni secondo il consenso CIO 2020 (Bahr et al., 2020) e l'estensione FIFA per il calcio (Waldén et al., 2023):
    aree corporee, tipo di lesione, insorgenza, contatto, azione, ricaduta, giorni persi e fasce di gravità. */
@@ -71,15 +72,21 @@ function attiva() {
 
   imposta_(ss);
 
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'invioSerale') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('invioSerale').timeBased().everyDays(1).atHour(CFG.ORA_REPORT).inTimezone(CFG.TZ).create();
+  pianifica_();
 
   var vuoto = ss.getSheetByName('Foglio1'); if (vuoto && vuoto.getLastRow() === 0) ss.deleteSheet(vuoto);
   SpreadsheetApp.flush(); APERTI = {};
   var c = impostazioni_(), righe = CFG.SQUADRE.map(function (q) { return q.n + '\n' + CFG.SITO + '#' + q.k; }).join('\n\n');
   MailApp.sendEmail({ to: c['Email dei report'], subject: 'FUTSAFE Taurinense: servizio attivo', name: 'FUTSAFE Taurinense',
-    body: 'Il servizio di raccolta è attivo e i report arriveranno a questo indirizzo, ogni sera in cui ci sono dati nuovi.\n\nPer registrarsi manda a ogni squadra il suo link:\n\n' + righe +
+    body: 'Il servizio di raccolta è attivo e i report arriveranno a questo indirizzo verso le ' + CFG.ORA_REPORT + ', nei giorni in cui ci sono dati nuovi.\n\nPer registrarsi manda a ogni squadra il suo link:\n\n' + righe +
       '\n\nDati: ' + ss.getUrl() + '\nNomi, PIN e moduli dei genitori (non condividerlo): ' + ks.getUrl() });
+}
+
+/* un solo invio automatico, all'ora di CFG. Prima si crea il nuovo e poi si tolgono i vecchi, anche quello che si chiamava invioSerale: se qualcosa va storto un invio resta */
+function pianifica_() {
+  var vecchi = ScriptApp.getProjectTriggers().filter(function (t) { return /^invio(Serale|Automatico)$/.test(t.getHandlerFunction()); });
+  ScriptApp.newTrigger('invioAutomatico').timeBased().atHour(CFG.ORA_REPORT).nearMinute(0).everyDays(1).inTimezone(CFG.TZ).create();
+  vecchi.forEach(function (t) { ScriptApp.deleteTrigger(t); });
 }
 
 /* aggiunge solo le voci che mancano: quelle cambiate a mano restano */
@@ -104,7 +111,7 @@ function onOpen() {
 }
 function inviaNovita() { var n = report_(false); SpreadsheetApp.getUi().alert(n ? 'Email inviata: totale, PDF per gli allenatori e ' + n + ' singoli.' : 'Nessun dato nuovo dopo l\'ultimo invio.'); }
 function inviaTutti() { var n = report_(true); SpreadsheetApp.getUi().alert(n ? 'Email inviata: totale, PDF per gli allenatori e ' + n + ' singoli.' : 'Nessun giocatore registrato.'); }
-function invioSerale() { report_(false); }
+function invioAutomatico() { report_(false, daChiudere_()); }
 
 /* un solo giocatore a partire da nome e cognome, dal solo cognome o dal codice interno; altrimenti dice perché e torna null */
 function cercaUno_(ui, titolo, domanda) {
@@ -231,7 +238,13 @@ function stesso_(r, nome, cognome) { var a = lettere_(r[1]), b = lettere_(r[2]),
 function nome_(v) { return maiuscole_(testo_(String(v === undefined || v === null ? '' : v).replace(/[^\p{L}\p{M}'\u2019 .-]+/gu, ' '), 40)); }
 function maiuscole_(s) { return s !== s.toLowerCase() && s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s'\u2019-])(\S)/g, function (_, a, b) { return a + b.toUpperCase(); }); }
 function giocatore_(r) { return (r[2] + ' ' + r[1]).trim(); }                // riga del foglio Chiave: «Rossi Marco»
-function oggi_() { return Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); }
+/* La giornata finisce alle 5 del mattino, qui e nel sito: dopo mezzanotte «oggi» è ancora la sera dell'allenamento */
+function oggi_() { return Utilities.formatDate(new Date(Date.now() - CFG.FINE_GIORNATA * 36e5), CFG.TZ, 'yyyy-MM-dd'); }
+function calendario_() { return Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); }
+/* una pagina vecchia, rimasta aperta dopo mezzanotte, manda come «oggi» la data del calendario */
+function giornata_(d) { d = String(d || ''); return d === calendario_() ? oggi_() : d; }
+/* la giornata raccontata dall'invio automatico: di mattina quella prima, che è finita; più tardi quella in corso */
+function daChiudere_() { var h = +Utilities.formatDate(new Date(), CFG.TZ, 'HH'); return h >= CFG.FINE_GIORNATA && h < 12 ? data_(giorno_(oggi_()) - 1) : oggi_(); }
 function adesso_() { return Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'); }
 function testo_(v, max) { return String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
 function tra_(v, a, b) { v = num_(v); return v >= a && v <= b ? v : NaN; }
@@ -364,7 +377,7 @@ function home_(q) { var a = chi_(q); return a ? { ok: true, nome: a.n, squadra: 
 
 function seduta_(q) {
   var a = chi_(q); if (!a) return FUORI();
-  var oggi = oggi_(), data = String(q.data || ''), g = /^\d{4}-\d\d-\d\d$/.test(data) ? giorno_(oggi) - giorno_(data) : NaN;
+  var oggi = oggi_(), data = giornata_(q.data), g = /^\d{4}-\d\d-\d\d$/.test(data) ? giorno_(oggi) - giorno_(data) : NaN;
   if (!(g >= 0 && g <= CFG.GIORNI_INDIETRO)) return no_('data', 'Si può inserire una seduta fino a ' + CFG.GIORNI_INDIETRO + ' giorni fa.');
   var tipo = q.tipo === 'Partita' ? 'Partita' : q.tipo === 'Allenamento' ? 'Allenamento' : null; if (!tipo) return no_('tipo', 'Scegli allenamento o partita.');
   var min = Math.round(tra_(q.minuti, 1, 240)); if (!min) return no_('minuti', 'Controlla i minuti: tra 1 e 240.');
@@ -449,7 +462,7 @@ function presenza_(x, id, ses, inf) {
   if (inf.some(function (f) { return !f.passato && f.data <= x.data && (f.rientro ? x.data < f.rientro : f.disp === DISPONIBILE.fermo); })) return 'i';
   return m || x.detto[id] ? 'a' : 'q';
 }
-/* gli allenamenti di un giocatore da quando inserisce i dati (dal); w: quello di oggi, se non l'ha ancora inserito */
+/* gli allenamenti di un giocatore da quando inserisce i dati (dal); w: quello della giornata in corso, se non l'ha ancora inserito */
 function presenzeDi_(id, app, ses, inf, dal, oggi) {
   return app.filter(function (x) { return x.si && x.data <= oggi && (x.data >= dal || x.mano[id]); }).map(function (x) { var s = presenza_(x, id, ses, inf); return { data: x.data, s: s === 'q' && x.data === oggi ? 'w' : s }; });
 }
@@ -464,7 +477,7 @@ function appello_(at, app) {
 /* il giocatore dice che non c'era: basta un tocco. Se poi inserisce la seduta, vale la seduta */
 function assenza_(q) {
   var a = chi_(q); if (!a) return FUORI();
-  var oggi = oggi_(), data = String(q.data || ''), g = /^\d{4}-\d\d-\d\d$/.test(data) ? giorno_(oggi) - giorno_(data) : NaN; if (!(g >= 0 && g <= CFG.GIORNI_INDIETRO)) return no_('data', 'Si può segnare un\'assenza fino a ' + CFG.GIORNI_INDIETRO + ' giorni fa.');
+  var oggi = oggi_(), data = giornata_(q.data), g = /^\d{4}-\d\d-\d\d$/.test(data) ? giorno_(oggi) - giorno_(data) : NaN; if (!(g >= 0 && g <= CFG.GIORNI_INDIETRO)) return no_('data', 'Si può segnare un\'assenza fino a ' + CFG.GIORNI_INDIETRO + ' giorni fa.');
   var s = righe_(foglio_('Sedute')); if (s.some(function (x) { return x[1] === a.id && x[0] === data; })) return no_('data', 'Per quel giorno hai già inserito una seduta. Se è sbagliata, dillo al preparatore.');
   var p = righe_(foglio_('Presenze')), r = [data, a.id, a.k, 'assente', 'giocatore', adesso_(), testo_(q.rif, 40), a.g]; if (p.some(function (x) { return x[1] === a.id && x[0] === data && x[4] === 'giocatore'; })) return { ok: true, stato: stato_(a, { Sedute: s, Presenze: p }) };
   aggiungi_('Presenze', r);
@@ -537,7 +550,7 @@ function staffRegistro_(q) {
 }
 /* v: { id: 'presente' | 'assente' }, solo quelli cambiati; conta: true o false per tutta la squadra. Una riga per giocatore e giorno, che si riscrive */
 function staffAppello_(q) {
-  var sq = squadra_(q.squadra), d = String(q.data || ''), v = q.v || {}, nomi = {}; if (!sq) return no_('squadra', 'Scegli la squadra.'); if (!dataOk_(d, '2020-01-01', oggi_())) return no_('data', 'Controlla la data.');
+  var sq = squadra_(q.squadra), d = String(q.data || ''), v = q.v || {}, nomi = {}; if (!sq) return no_('squadra', 'Scegli la squadra.'); if (!dataOk_(d, '2020-01-01', calendario_())) return no_('data', 'Controlla la data.');
   righe_(chiave_()).forEach(function (r) { if (kSquadra_(r) === sq.k) nomi[r[0]] = giocatore_(r); });
   var voci = Object.keys(v).filter(function (id) { return Object.prototype.hasOwnProperty.call(nomi, id) && (v[id] === 'presente' || v[id] === 'assente'); }).map(function (id) { return [id, v[id], nomi[id]]; });
   if (q.conta === true || q.conta === false) voci.push(['squadra', q.conta ? 'si conta' : 'non si conta', '']);
@@ -554,18 +567,18 @@ var CAMBIATO = function () { return no_('cambiato', 'Questo dato nel frattempo �
 var CORREGGI = {
   Sedute: function (r, v) {
     var min = Math.round(tra_(v.minuti, 1, 240)), rpe = v.rpe === null || v.rpe === '' ? NaN : num_(v.rpe);
-    if (!dataOk_(v.data, '2020-01-01', oggi_())) return no_('data', 'Controlla la data.'); if (v.tipo !== 'Allenamento' && v.tipo !== 'Partita') return no_('tipo', 'Scegli allenamento o partita.');
+    if (!dataOk_(v.data, '2020-01-01', calendario_())) return no_('data', 'Controlla la data.'); if (v.tipo !== 'Allenamento' && v.tipo !== 'Partita') return no_('tipo', 'Scegli allenamento o partita.');
     if (!min) return no_('minuti', 'Controlla i minuti: tra 1 e 240.'); if (RPE_OK.indexOf(rpe) < 0) return no_('rpe', 'Scegli un valore della scala.');
     r[0] = v.data; r[3] = v.tipo; r[4] = min; r[5] = rpe; r[6] = Math.round(min * rpe * 10) / 10; r[7] = adesso_(); return r;
   },
   CMJ: function (r, v, altre) {
     var s = (Array.isArray(v.salti) ? v.salti : []).map(function (x) { return Math.round(tra_(x, 5, 90) * 10) / 10; });
-    if (!dataOk_(v.data, '2020-01-01', oggi_())) return no_('data', 'Controlla la data.'); if (s.length !== 3 || !s.every(function (x) { return x > 0; })) return no_('salti', 'Servono tre altezze in centimetri, tra 5 e 90.');
+    if (!dataOk_(v.data, '2020-01-01', calendario_())) return no_('data', 'Controlla la data.'); if (s.length !== 3 || !s.every(function (x) { return x > 0; })) return no_('salti', 'Servono tre altezze in centimetri, tra 5 e 90.');
     var lun = lunedi_(v.data); if (altre.some(function (x) { return x[1] === lun; })) return no_('data', 'In quella settimana ci sono già tre salti.');
     r[0] = v.data; r[1] = lun; r[4] = s[0]; r[5] = s[1]; r[6] = s[2]; r[7] = Math.round(media_(s) * 10) / 10; r[8] = Math.max.apply(null, s); r[9] = adesso_(); return r;
   },
   Wellness: function (r, v, altre) {
-    var w = voti_(v), m = w.indexOf(0); if (!dataOk_(v.data, '2020-01-01', oggi_())) return no_('data', 'Controlla la data.'); if (m >= 0) return no_(VOCI[m], 'Scegli un voto da 1 a 5.');
+    var w = voti_(v), m = w.indexOf(0); if (!dataOk_(v.data, '2020-01-01', calendario_())) return no_('data', 'Controlla la data.'); if (m >= 0) return no_(VOCI[m], 'Scegli un voto da 1 a 5.');
     if (altre.some(function (x) { return x[0] === v.data; })) return no_('data', 'Per quel giorno c\'è già un check.');
     r[0] = v.data; r[3] = w[0]; r[4] = w[1]; r[5] = w[2]; r[6] = somma_(w); r[7] = adesso_(); return r;
   },
@@ -573,8 +586,8 @@ var CORREGGI = {
     var l = luogo_(v), t = Object.prototype.hasOwnProperty.call(TIPI, v.tipo) ? TIPI[v.tipo] : null; if (!l) return no_('area', 'Scegli la zona.'); if (!t) return no_('tipo', 'Scegli il tipo.');
     r[5] = l.area; r[6] = l.lato; r[7] = l.vista; r[8] = t[0]; r[9] = t[1]; r[20] = testo_(v.nota, 300); r[22] = adesso_();
     if (r[3] === 'pregresso') { var a = v.data ? Math.round(tra_(v.data, 1990, +oggi_().slice(0, 4))) : '', f = Math.round(tra_(v.stop, 0, 6)); if (v.data && !a) return no_('data', 'Controlla l\'anno.'); r[4] = a; r[19] = f >= 0 ? FASCE[f][1] : ''; return r; }
-    if (!dataOk_(v.data, '2020-01-01', oggi_())) return no_('data', 'Controlla la data.'); if (!Object.prototype.hasOwnProperty.call(DISPONIBILE, v.stato)) return no_('stato', 'Scegli come si allena adesso.');
-    var al = v.stato === 'pieno'; if (al && !dataOk_(v.rientro, v.data, oggi_())) return no_('rientro', 'Il ritorno non può essere prima dell\'infortunio.');
+    if (!dataOk_(v.data, '2020-01-01', calendario_())) return no_('data', 'Controlla la data.'); if (!Object.prototype.hasOwnProperty.call(DISPONIBILE, v.stato)) return no_('stato', 'Scegli come si allena adesso.');
+    var al = v.stato === 'pieno'; if (al && !dataOk_(v.rientro, v.data, calendario_())) return no_('rientro', 'Il ritorno non può essere prima dell\'infortunio.');
     var g = al ? persi_(v.data, v.rientro) : ''; r[4] = v.data; r[10] = v.diagnosi ? 'sì' : 'no'; r[16] = DISPONIBILE[v.stato]; r[17] = al ? v.rientro : ''; r[18] = g; r[19] = al ? fascia_(g) : ''; return r;
   }
 };
@@ -632,7 +645,7 @@ function fascia_(g) { return FASCE.filter(function (f) { return g <= f[0]; })[0]
 function dataOk_(d, dal, al) { return /^\d{4}-\d\d-\d\d$/.test(d || '') && d >= dal && d <= al; }
 
 function infortunio_(q) {
-  var a = chi_(q); if (!a) return FUORI();
+  var a = chi_(q); if (!a) return FUORI(); q.data = giornata_(q.data); q.rientro = giornata_(q.rientro);
   var oggi = oggi_(), l = luogo_(q), m = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null; };
   if (!l) return no_('area', 'Tocca la zona sulla figura o sceglila dall\'elenco.');
   if (!dataOk_(q.data, data_(giorno_(oggi) - 365), oggi)) return no_('data', 'Controlla la data dell\'infortunio.');
@@ -650,11 +663,11 @@ function infortunio_(q) {
   if (nuovo && CFG.AVVISO_INFORTUNI) try {
     MailApp.sendEmail({ to: impostazioni_()['Email dei report'], name: 'FUTSAFE Taurinense', subject: a.g + ', infortunio segnalato: ' + nomeArea_(l.area, l.lato, l.vista),
       body: a.g + ', ' + squadra_(a.k).n + '\n\n' + descrivi_(riga_(r), oggi).join('\n') + '\n\nTipo e gravità vanno confermati da un medico o da un fisioterapista.' });
-  } catch (x) { console.error(x && x.stack || x); }                     // il dato è salvato: esce comunque nel report della sera
+  } catch (x) { console.error(x && x.stack || x); }                     // il dato è salvato: esce comunque nel prossimo report
   return fuori;
 }
 function rientro_(q) {
-  var a = chi_(q); if (!a) return FUORI();
+  var a = chi_(q); if (!a) return FUORI(); q.data = giornata_(q.data);
   var oggi = oggi_(), disp = Object.prototype.hasOwnProperty.call(DISPONIBILE, q.stato) ? DISPONIBILE[q.stato] : null; if (!disp) return no_('stato', 'Scegli come riesci ad allenarti adesso.');
   var no = sotto_(function () {
     var sh = foglio_('Infortuni'), v = righe_(sh), i = -1; v.forEach(function (r, j) { if (r[0] === String(q.rif) && r[1] === a.id && r[3] === 'stagione') i = j; });
@@ -680,7 +693,7 @@ function descrivi_(x, oggi) {
   if (x.passato) { o[0] += (x.data ? ', nel ' + x.data : '') + (!x.fascia ? '' : /^0 /.test(x.fascia) ? ', senza fermarsi' : ', fermo ' + x.fascia); if (x.nota) o.push(x.nota); return o; }
   o[0] += x.sanitario ? ' (detto da un medico o da un fisioterapista)' : ' (secondo il giocatore)';
   o.push([(x.ins === 'graduale' ? 'Cominciato piano piano dal ' : 'Successo il ') + gma_(x.data) + ' ' + detto_(x.quando) + (az ? ' (' + az + ')' : ''), detto_(x.contatto)].filter(String).join(', ') + '. ' + detto_(x.ricaduta) + '.');
-  o.push(x.rientro ? (x.giorni ? 'Tornato ad allenarsi al completo il ' + gma_(x.rientro) + ', dopo ' + x.giorni + (x.giorni === 1 ? ' giorno perso.' : ' giorni persi.') : 'Non ha perso giorni.') : (x.disp === DISPONIBILE.fermo ? 'Fermo' : 'Si allena in modo ridotto') + (da ? ', sono passati ' + gg_(da) + '.' : ', è successo oggi.'));
+  o.push(x.rientro ? (x.giorni ? 'Tornato ad allenarsi al completo il ' + gma_(x.rientro) + ', dopo ' + x.giorni + (x.giorni === 1 ? ' giorno perso.' : ' giorni persi.') : 'Non ha perso giorni.') : (x.disp === DISPONIBILE.fermo ? 'Fermo' : 'Si allena in modo ridotto') + (da > 0 ? ', sono passati ' + gg_(da) + '.' : '.'));
   if (x.nota) o.push('Nota del giocatore: ' + x.nota); return o;
 }
 
@@ -691,6 +704,7 @@ function data_(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
 function lunedi_(s) { var n = giorno_(s); return data_(n - (n + 3) % 7); }          // il giorno 0 (1/1/1970) era giovedì
 function gm_(s) { return s.slice(8, 10) + '/' + s.slice(5, 7); }
 function gma_(s) { return gm_(s) + '/' + s.slice(0, 4); }
+function piena_(s) { return SETT[feriale_(s)] + ' ' + gma_(s); }                     // mercoledì 30/12/2026
 function somma_(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
 function media_(a) { return a.length ? somma_(a) / a.length : NaN; }
 function mediana_(a) { if (!a.length) return NaN; var b = a.slice().sort(function (x, y) { return x - y; }), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
@@ -743,45 +757,48 @@ function pronto_(cmj, oggi) {
 }
 var LIVELLI = ['bassa', 'ridotta', 'normale', 'alta'];
 
-function raccogli_() {
-  var oggi = oggi_(), anno0 = +oggi.slice(0, 4), A = {}, el = [];
+/* fino: la giornata che il report chiude; senza, quella in corso. Quello che riguarda i giorni dopo resta per il prossimo report,
+   tranne gli infortuni: se uno si è fatto male stamattina l'allenatore lo deve sapere */
+function raccogli_(fino) {
+  var vivo = oggi_(), oggi = fino || vivo, anno0 = +oggi.slice(0, 4), A = {}, el = [];
+  var vale = function (a, data, quando) { if (!a || data > oggi) return false; if (quando > a.ultimo) a.ultimo = quando; if (data > a.giorno) a.giorno = data; return true; };
   var cons = {}, chi = {}; righe_(chiave_()).forEach(function (r) { chi[r[0]] = r; if (r[5] === 'sì' && !modulo_(r)) cons[r[0]] = 1; });
   righe_(foglio_('Profili')).forEach(function (r) {
-    var a = { id: r[0], sq: r[1], reg: r[2], anno: +r[3], eta: anno0 - +r[3], peso: num_(r[4]), alt: num_(r[5]), infText: r[6] === 'preferisce non dirlo' ? r[6] : 'nessuno', inf: [], pat: r[7], ora: r[8], ore: num_(r[9]), sonno: r[10], sed: [], cmj: [], well: [], consenso: !!cons[r[0]], ultimo: r[2] };
+    var a = { id: r[0], sq: r[1], reg: r[2], anno: +r[3], eta: anno0 - +r[3], peso: num_(r[4]), alt: num_(r[5]), infText: r[6] === 'preferisce non dirlo' ? r[6] : 'nessuno', inf: [], pat: r[7], ora: r[8], ore: num_(r[9]), sonno: r[10], sed: [], cmj: [], well: [], consenso: !!cons[r[0]], ultimo: r[2], giorno: '' };
     /* il nome si prende dal foglio Chiave: se lo si corregge lì, i report si aggiornano */
     var c = chi[a.id]; a.nome = c ? giocatore_(c) : r[11] || a.id; a.velo = c ? velo_(c) : 'tolto'; a.ord = (c ? lettere_(c[2]) + ' ' + lettere_(c[1]) : lettere_(a.nome)) + ' ' + a.id; a.file = piane_(a.nome).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || a.id;
     A[a.id] = a; el.push(a);
   });
-  var S = leggi_('Sedute'), P = leggi_('Presenze'); S.forEach(function (r) { var a = A[r[1]]; if (!a) return; a.sed.push({ data: r[0], tipo: r[3], min: num_(r[4]), rpe: num_(r[5]), carico: num_(r[6]) }); if (r[7] > a.ultimo) a.ultimo = r[7]; });
-  leggi_('CMJ').forEach(function (r) { var a = A[r[2]]; if (!a) return; a.cmj.push({ data: r[0], sett: r[1], media: num_(r[7]), meglio: num_(r[8]) }); if (r[9] > a.ultimo) a.ultimo = r[9]; });
-  leggi_('Wellness').forEach(function (r) { var a = A[r[1]]; if (!a) return; a.well = a.well.filter(function (x) { return x.data !== r[0]; }); a.well.push({ data: r[0], v: [num_(r[3]), num_(r[4]), num_(r[5])] }); if (r[7] > a.ultimo) a.ultimo = r[7]; });
+  var S = leggi_('Sedute'), P = leggi_('Presenze'); S.forEach(function (r) { var a = A[r[1]]; if (vale(a, r[0], r[7])) a.sed.push({ data: r[0], tipo: r[3], min: num_(r[4]), rpe: num_(r[5]), carico: num_(r[6]) }); });
+  leggi_('CMJ').forEach(function (r) { var a = A[r[2]]; if (vale(a, r[0], r[9])) a.cmj.push({ data: r[0], sett: r[1], media: num_(r[7]), meglio: num_(r[8]) }); });
+  leggi_('Wellness').forEach(function (r) { var a = A[r[1]]; if (!vale(a, r[0], r[7])) return; a.well = a.well.filter(function (x) { return x.data !== r[0]; }); a.well.push({ data: r[0], v: [num_(r[3]), num_(r[4]), num_(r[5])] }); });
   leggi_('Infortuni').forEach(function (r) { var a = A[r[1]]; if (!a) return; var x = riga_(r); a.inf.push(x); if (x.agg > a.ultimo) a.ultimo = x.agg; });
-  P.forEach(function (r) { var a = A[r[1]]; if (a && r[5] > a.ultimo) a.ultimo = r[5]; });
+  P.forEach(function (r) { vale(A[r[1]], r[0], r[5]); });
   var imp = impostazioni_(), gare = gare_(imp), cal = allena_(imp), app = {}; CFG.SQUADRE.forEach(function (q) { app[q.k] = appelli_(S, P, q.k, cal[q.k]).filter(function (x) { return x.si && x.data <= oggi; }); });
   el.forEach(function (a) {
     a.gara = gare[a.sq]; a.aperti = a.inf.filter(function (x) { return !x.passato && !x.rientro; });
     var per = function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : 0; }; a.sed.sort(per); a.cmj.sort(per); a.well.sort(per);
     a.S = serie_(a.sed, oggi); a.R = pronto_(a.cmj, oggi);
-    var t = giorno_(oggi), w = a.well[a.well.length - 1]; a.W = w && t - giorno_(w.data) <= 1 ? w : null;      // ultimo check, di oggi o di ieri
+    var t = giorno_(oggi), w = a.well[a.well.length - 1]; a.W = w && t - giorno_(w.data) <= 1 ? w : null;      // ultimo check, di quella giornata o della prima
     var u = a.sed.filter(function (s) { return t - giorno_(s.data) < 7; });
     a.n7 = u.length; a.min7 = somma_(u.map(function (s) { return s.min; })); a.rpe7 = media_(u.map(function (s) { return s.rpe; }));
     a.acwr = a.S ? a.S.acwr[a.S.n - 1] : NaN;
     var ses = {}, par = {}; a.sed.forEach(function (s) { ses[s.data] = 1; if (s.tipo === 'Partita') par[s.data] = 1; });
-    a.pres = presenzeDi_(a.id, app[a.sq] || [], ses, a.inf, a.sed.length && a.sed[0].data < a.reg.slice(0, 10) ? a.sed[0].data : a.reg.slice(0, 10), oggi); a.gare = Object.keys(par).length;
+    a.pres = presenzeDi_(a.id, app[a.sq] || [], ses, a.inf, a.sed.length && a.sed[0].data < a.reg.slice(0, 10) ? a.sed[0].data : a.reg.slice(0, 10), vivo); a.gare = Object.keys(par).length;
     a.P = conta_(a.pres); a.P4 = conta_(a.pres.filter(function (x) { return t - giorno_(x.data) < 28; })); a.senza = a.pres.filter(function (x) { return x.s === 'c' && !ses[x.data]; }).length;      // senza: c'era, ma non ha inserito i dati
     a.note = note_(a, oggi);
   });
   el.sort(function (a, b) { return a.ord < b.ord ? -1 : 1; });
   el.forEach(function (a) { if (el.some(function (b) { return b !== a && b.file.toLowerCase() === a.file.toLowerCase(); })) a.doppio = true; }); el.forEach(function (a) { if (a.doppio) a.file += '_' + a.id; });
-  return { oggi: oggi, atleti: el, gare: gare, app: app, cal: cal };
+  return { oggi: oggi, corso: oggi === vivo ? oggi : '', atleti: el, gare: gare, app: app, cal: cal };      // corso: la giornata, se non è ancora finita
 }
-/* le cose da guardare, dalla più importante; urg serve a metterle in ordine */
+/* le cose da guardare, dalla più importante; urg serve a metterle in ordine. Giorni e date al posto di «oggi» e «ieri»: il report si legge la mattina dopo o quando capita */
 function note_(a, oggi) {
-  var t = giorno_(oggi), n = a.aperti.map(function (x) { var da = t - giorno_(x.data); return 'infortunato ' + (da ? 'da ' + gg_(da) : 'oggi') + ' (' + nomeArea_(x.area, x.lato, x.vista).toLowerCase() + ')' + (x.disp === DISPONIBILE.fermo ? '' : ', si allena in modo ridotto'); });
+  var t = giorno_(oggi), n = a.aperti.map(function (x) { return 'infortunato dal ' + gm_(x.data) + ' (' + nomeArea_(x.area, x.lato, x.vista).toLowerCase() + ')' + (x.disp === DISPONIBILE.fermo ? '' : ', si allena in modo ridotto'); });
   a.urg = n.length ? 0 : 1;
   if (a.W) {
     var b = [['ha dormito male', 'ha dormito malissimo'], ['ha dolori muscolari più del solito', 'ha dolori muscolari molto forti'], ['è nervoso', 'è molto giù o irritato']].map(function (p, i) { return a.W.v[i] <= 1 ? p[1] : a.W.v[i] <= 2 ? p[0] : ''; }).filter(String);
-    if (b.length) n.push(b.join(', ') + ' (check di ' + (a.W.data === oggi ? 'oggi' : 'ieri') + ')');
+    if (b.length) n.push(b.join(', ') + ' (check di ' + SETT[feriale_(a.W.data)] + ')');
   }
   /* una settimana su sei sta oltre una deviazione standard sotto solo per caso: si segnala da una e mezza */
   if (a.R && !a.R.vecchio && a.R.z < -1.5) n.push('salta ' + il_(Math.max(1, Math.round(-a.R.pct))) + '% meno del solito, può essere affaticato');
@@ -800,22 +817,23 @@ function urgenti_(at) { return at.filter(function (a) { return a.note.length; })
 
 /* ================= report ================= */
 
-function report_(tutti) {
-  /* si conta da 20 secondi prima della lettura: chi salva mentre il report si prepara entra nel prossimo */
-  var P = PropertiesService.getScriptProperties(), da = P.getProperty('ULTIMO_INVIO') || '', adesso = Utilities.formatDate(new Date(Date.now() - 20000), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), D = raccogli_();
-  var chi = D.atleti.filter(function (a) { return tutti || a.ultimo >= da; }); if (!chi.length) return 0;
+function report_(tutti, fino) {
+  /* è nuovo quello che è arrivato dopo l'ultimo invio, o che riguarda una giornata che allora non era ancora finita.
+     si conta da 20 secondi prima della lettura: chi salva mentre il report si prepara entra nel prossimo */
+  var P = PropertiesService.getScriptProperties(), da = P.getProperty('ULTIMO_INVIO') || '', visto = P.getProperty('ULTIMO_GIORNO') || da.slice(0, 10), adesso = Utilities.formatDate(new Date(Date.now() - 20000), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), D = raccogli_(fino);
+  var chi = D.atleti.filter(function (a) { return tutti || a.ultimo >= da || a.giorno > visto; }); if (!chi.length) return 0;
   var mister = pdfAllenatori_(D), file = [pdfTotale_(D)].concat(mister, chi.map(function (a) { return pdfAtleta_(a, D.oggi); })), moduli = D.atleti.filter(function (a) { return a.consenso; });
   var guarda = CFG.SQUADRE.map(function (q) { var g = urgenti_(D.atleti.filter(function (a) { return a.sq === q.k; })); return g.length ? q.n + '\n' + g.map(function (a) { return '- ' + a.nome + ': ' + a.note.join('; '); }).join('\n') : ''; }).filter(String).join('\n\n');
   var ap = CFG.SQUADRE.map(function (q) { return ultimoAppello_(q, D); }).filter(String).join('\n');
   MailApp.sendEmail({
-    to: impostazioni_()['Email dei report'], name: 'FUTSAFE Taurinense', subject: 'Report ' + CFG.SOCIETA + ' del ' + gma_(D.oggi),
+    to: impostazioni_()['Email dei report'], name: 'FUTSAFE Taurinense', subject: 'Report ' + CFG.SOCIETA + ' di ' + piena_(D.oggi),
     body: 'Solo per te: il totale delle squadre e ' + (chi.length === 1 ? 'un report singolo' : chi.length + ' report singoli') + (tutti ? '' : ', uno per ogni giocatore con dati nuovi') + '.\n' +
       (mister.length ? 'Per gli allenatori: ' + (mister.length === 1 ? 'un PDF' : mister.length + ' PDF, uno per squadra') + ', con nomi e consigli pratici. Dai a ognuno solo quello della sua squadra: il totale e i singoli hanno anche dati che i giocatori sanno riservati a te.\n' : '') + '\n' +
       (guarda ? 'Chi guardare\n\n' + guarda : 'Nessuna segnalazione.') + (ap ? '\n\nUltimo allenamento\n\n' + ap + '\nPer correggere le presenze: area preparatore del sito.' : '') +
       (moduli.length ? '\n\nModuli dei genitori da verificare: ' + moduli.map(function (a) { return a.nome; }).join(', ') + '.\nQuando ne ricevi uno segnalo nell\'area preparatore del sito, nella scheda del giocatore: fino ad allora il suo nome non compare nel PDF dell\'allenatore.' : ''),
     attachments: file
   });
-  P.setProperty('ULTIMO_INVIO', adesso);
+  P.setProperty('ULTIMO_INVIO', adesso); P.setProperty('ULTIMO_GIORNO', D.oggi);
   return chi.length;
 }
 
@@ -823,7 +841,7 @@ function report_(tutti) {
 function ultimoAppello_(q, D) {
   var at = D.atleti.filter(function (a) { return a.sq === q.k; }), v = appello_(at, D.app[q.k]), x = v[v.length - 1]; if (!x || giorno_(D.oggi) - giorno_(x.data) > 7) return '';
   var chi = function (s) { return at.filter(function (a) { return a.pres.some(function (p) { return p.data === x.data && s.indexOf(p.s) >= 0; }); }).map(function (a) { return a.nome + (a.pres.some(function (p) { return p.data === x.data && p.s === 'i'; }) ? ' (infortunato)' : ''); }).join(', '); }, a = chi('ai'), n = chi('q');
-  return '- ' + q.n + ', ' + (x.data === D.oggi ? 'oggi: finora l\'hanno inserito in ' : SETT[feriale_(x.data)] + ' ' + gm_(x.data) + ': c\'erano in ') + x.c + ' su ' + x.su + '.' + (a ? ' Assenti: ' + a + '.' : '') + (n ? ' Non hanno risposto: ' + n + '.' : '');
+  return '- ' + q.n + ', ' + (x.data === D.corso ? 'oggi: finora l\'hanno inserito in ' : SETT[feriale_(x.data)] + ' ' + gm_(x.data) + ': c\'erano in ') + x.c + ' su ' + x.su + '.' + (a ? ' Assenti: ' + a + '.' : '') + (n ? ' Non hanno risposto: ' + n + '.' : '');
 }
 
 /* PDF scritto direttamente (niente conversioni da HTML): stesso risultato ovunque, grafici vettoriali. Misure in punti, y dall'alto. */
@@ -1267,7 +1285,7 @@ function leggenda_(p, y, voci) {                                        // allin
 }
 function passo_(max, n) { var g = Math.pow(10, Math.floor(Math.log(max / n) / Math.LN10)), k = [1, 2, 2.5, 5, 10].filter(function (q) { return q * g * n >= max * 0.999; })[0] || 10; return k * g; }
 /* riquadro di un grafico: assi, griglia e scale. y0..y1 valori; nomi: funzione che dà l'etichetta, altrimenti il numero */
-var FINE = 32;                                                          // spazio a destra per il valore di oggi
+var FINE = 32;                                                          // spazio a destra per l'ultimo valore
 function riquadro_(p, h, y0, y1, passo, dec, nomi, fine) {
   var G = { x: p.M + 30, w: p.W - 2 * p.M - 30 - (fine || 0), y: p.y, h: h }, v;
   G.Y = function (q) { return G.y + G.h * (1 - (q - y0) / (y1 - y0)); };
@@ -1391,14 +1409,14 @@ function epidemia_(at, oggi) {
   var o = { nuovi: 0, aperti: 0, hA: 0, hP: 0, iA: 0, iP: 0, persi: 0, tutti: 0 };
   at.forEach(function (a) {
     a.sed.forEach(function (s) { o[s.tipo === 'Partita' ? 'hP' : 'hA'] += s.min / 60; }); var t0 = a.sed.length ? a.sed[0].data : null;
-    a.inf.forEach(function (x) { if (x.passato) return; var g = x.rientro ? x.giorni : giorno_(oggi) - giorno_(x.data); o.nuovi++; o.tutti += g; if (!x.rientro) o.aperti++; if (!t0 || x.data < t0 || !/^(Allenamento|Partita)$/.test(x.quando)) return; o[x.quando === 'Partita' ? 'iP' : 'iA']++; o.persi += g; });
+    a.inf.forEach(function (x) { if (x.passato) return; var g = x.rientro ? x.giorni : Math.max(0, giorno_(oggi) - giorno_(x.data)); o.nuovi++; o.tutti += g; if (!x.rientro) o.aperti++; if (!t0 || x.data < t0 || !/^(Allenamento|Partita)$/.test(x.quando)) return; o[x.quando === 'Partita' ? 'iP' : 'iA']++; o.persi += g; });
   });
   return o;
 }
 function infortuniSquadre_(p, D, T) {
   var tutti = []; D.atleti.forEach(function (a) { a.inf.forEach(function (x) { if (!x.passato) tutti.push(x); }); });
   if (!tutti.length) { p.posto(46); titolo_(p, 'Infortuni'); p.t(p.M, p.y + 9, 'Nessuno segnalato dopo la registrazione.', 'B', 10, K.due); p.y += 26; return; }
-  p.pagina(); testata_(p, 'Infortuni', 'Tutte le squadre, ' + gma_(D.oggi));
+  p.pagina(); testata_(p, 'Infortuni', 'Tutte le squadre, ' + piena_(D.oggi));
   var ap = []; D.atleti.forEach(function (a) { a.aperti.forEach(function (x) { ap.push([a, x]); }); });
   if (ap.length) { titolo_(p, 'Infortunati adesso', 'Li segnala il giocatore: tipo e gravità vanno confermati da un medico o da un fisioterapista.'); p.y += 2; ap.forEach(function (q) { voce_(p, q[0].nome, descrivi_(q[1], D.oggi), K.giallo, 9.5); }); p.y += 12; }
   var conta = function (ar, l, v) { return tutti.filter(function (x) { return tocca_(x, ar, l, v); }).length; }, max = Math.max.apply(null, CORPO.map(function (r) { return conta(r[0], r[1], r[2]); })), h = 270, scala = ['#6b5a1d', '#a5871b', '#fecd17'], tono = function (n) { return scala[max === 1 ? 2 : Math.min(2, Math.floor((n - 1) / (max - 1) * 2.999))]; };
@@ -1430,8 +1448,8 @@ function graficoMicro_(p, at, oggi, h, minimo) {
 /* ---------- presenze ---------- */
 var CELLE = { c: ['', K.giallo], a: ['A', '#5c5c5c'], i: ['I', '#9c5a3c'], q: ['?', '#2f2f2f'], w: ['…', '#242424'] };
 function cella_(p, x, y, w, h, s) { var c = CELLE[s]; p.r(x, y, w, h, c[1]); if (c[0]) p.t(x + w / 2, y + h / 2 + 3.4, c[0], 'C', 9.5, s === 'w' || s === 'q' ? K.due : K.testo, 'c'); }
-function legendaCelle_(p, y, oggi) {
-  var x = p.W - p.M; (oggi ? [['non ancora', 'w']] : []).concat([['non ha risposto', 'q'], ['fermo per infortunio', 'i'], ['assente', 'a'], ['c\'era', 'c']]).forEach(function (v) { p.t(x, y, v[0], 'B', 8, K.due, 'd'); x -= largo_(v[0], 'B', 8) + 5 + 11; cella_(p, x, y - 8.5, 11, 11, v[1]); x -= 12; });
+function legendaCelle_(p, y, corso) {
+  var x = p.W - p.M; (corso ? [['non ancora', 'w']] : []).concat([['non ha risposto', 'q'], ['fermo per infortunio', 'i'], ['assente', 'a'], ['c\'era', 'c']]).forEach(function (v) { p.t(x, y, v[0], 'B', 8, K.due, 'd'); x -= largo_(v[0], 'B', 8) + 5 + 11; cella_(p, x, y - 8.5, 11, 11, v[1]); x -= 12; });
 }
 function mancanze_(o) { return [o.a ? o.a + (o.a === 1 ? ' assenza' : ' assenze') : '', o.i ? o.i + ' da infortunato' : '', o.q ? o.q + ' senza risposta' : ''].filter(String).join(', '); }
 function inCorto_(o) { var a = o.a + o.i; return !a && !o.q ? 'sempre presente' : !a ? o.q + ' senza risposta' : a + (a === 1 ? ' assenza' : ' assenze') + (o.q ? ', ' + o.q + (o.q === 1 ? ' incerta' : ' incerte') : ''); }
@@ -1443,8 +1461,8 @@ function presenzeAtleta_(p, a) {
   v.forEach(function (x, i) { var X = p.M + dx * i; cella_(p, X, p.y, dx - 4, 15, x.s); p.t(X + (dx - 4) / 2, p.y + 25, gm_(x.data), 'B', 8, K.due, 'c'); }); p.y += 44;
 }
 /* la squadra: giocatori in riga, ultimi allenamenti in colonna */
-function registro_(p, t, oggi) {
-  var E = t.E.slice(-8), z = 9.5, alto = 15, L = p.W - 2 * p.M, X0 = p.M + 134, dx = 26, col = [0.8, 0.91, 1], fuori = E.some(function (e) { return e.data === oggi; });
+function registro_(p, t, corso) {
+  var E = t.E.slice(-8), z = 9.5, alto = 15, L = p.W - 2 * p.M, X0 = p.M + 134, dx = 26, col = [0.8, 0.91, 1], fuori = E.some(function (e) { return e.data === corso; });
   if (!E.length) { p.posto(46); titolo_(p, 'Presenze agli allenamenti'); p.t(p.M, p.y + 9, 'Ancora nessun allenamento inserito da almeno ' + CFG.MIN_ALLENAMENTO + ' giocatori.', 'B', 10, K.due); p.y += 30; return; }
   var testa = function () {
     E.forEach(function (e, j) { var x = X0 + dx * j + (dx - 4) / 2; p.t(x, p.y + 7, SETT[feriale_(e.data)].slice(0, 3), 'B', 7.5, K.due, 'c'); p.t(x, p.y + 16, gm_(e.data), 'B', 8, K.due, 'c'); });
@@ -1480,7 +1498,7 @@ var LEGGI = {
 
 function pdfAtleta_(a, oggi) {
   var sq = squadra_(a.sq), p = new Pdf(a.nome + ', report del ' + gma_(oggi)).pagina(), S = a.S, R = a.R, fresco = R && R.indice && !R.vecchio;
-  p.piede = p.titolo + '. Solo per il preparatore atletico.'; testata_(p, a.nome, (sq ? sq.n : a.sq) + ', ' + gma_(oggi));
+  p.piede = p.titolo + '. Solo per il preparatore atletico.'; testata_(p, a.nome, (sq ? sq.n : a.sq) + ', ' + piena_(oggi));
   numeri_(p, [
     ['Carico, 7 giorni', S ? f_(S.sette) : '–', a.n7 + (a.n7 === 1 ? ' seduta, ' : ' sedute, ') + a.min7 + ' minuti'],
     ['Rispetto al solito', piuMeno_(a.acwr), !S ? 'nessuna seduta' : S.maturo ? dice_(a.acwr) : 'indicativo, ' + gg_(S.n), S && S.maturo && a.acwr > CFG.ACWR_SOGLIA ? K.allerta : null],
@@ -1520,7 +1538,7 @@ function squadraSerie_(at) {
   for (t = t0; t < t1; t++) { var k = c.filter(function (a) { return a.S.t0 <= t; }); all.push(media_(k.map(function (a) { return a.S.all[t - a.S.t0]; }))); par.push(media_(k.map(function (a) { return a.S.par[t - a.S.t0]; }))); }
   return indici_({ t0: t0, n: t1 - t0, all: all, par: par });
 }
-/* un punto per giocatore: ACWR di oggi in ordine; la linea parte dal suo solito (ACWR 1) */
+/* un punto per giocatore: ACWR in ordine; la linea parte dal suo solito (ACWR 1) */
 function graficoAtleti_(p, at) {
   var d = at.filter(function (a) { return isFinite(a.acwr); }).sort(function (a, b) { return b.acwr - a.acwr; }); if (!d.length) return;
   var riga = 13, max = Math.max(2, Math.ceil(d[0].acwr * 2) / 2), largo = Math.min(118, Math.max.apply(null, d.map(function (a) { return largo_(a.nome, 'C', 10.5); }))), X0 = p.M + largo + 38, L = p.W - p.M - X0 - 36, X = function (v) { return X0 + L * v / max; }, i = 0;
@@ -1556,11 +1574,11 @@ function checkSquadra_(at, minimo) {
 function pdfTotale_(D) {
   var oggi = D.oggi, p = new Pdf('Report delle squadre del ' + gma_(oggi)).pagina(), T = CFG.SQUADRE.map(function (q) { return { q: q, a: D.atleti.filter(function (a) { return a.sq === q.k; }) }; });
   p.piede = p.titolo + '. Solo per il preparatore atletico: contiene i dati di tutti i giocatori.';
-  testata_(p, 'Report delle squadre', CFG.SOCIETA + ', ' + gma_(oggi) + '. Come si legge: ultima pagina.');
+  testata_(p, 'Report delle squadre', CFG.SOCIETA + ', ' + piena_(oggi) + '. Come si legge: ultima pagina.');
   T.forEach(function (t) { t.S = squadraSerie_(t.a); t.E = appello_(t.a, D.app[t.q.k]); });
   titolo_(p, 'Le squadre negli ultimi 7 giorni');
-  tabella_(p, [['Squadra', 0, 's'], ['Hanno compilato', 0.285, 'd'], ['Presenti', 0.38, 'd'], ['Salti fatti', 0.49, 'd'], ['Check di oggi', 0.595, 'd'], ['Carico rispetto al solito', 0.81, 'd'], ['Infortunati', 0.9, 'd'], ['Da guardare', 1, 'd']], T.map(function (t) {
-    var su = function (f) { return t.a.length ? t.a.filter(f).length + ' su ' + t.a.length : '–'; }, q = t.S ? t.S.acwr[t.S.n - 1] : NaN, e = t.E.filter(function (x) { return x.data < oggi && giorno_(oggi) - giorno_(x.data) <= 7; });
+  tabella_(p, [['Squadra', 0, 's'], ['Hanno compilato', 0.285, 'd'], ['Presenti', 0.375, 'd'], ['Salti fatti', 0.475, 'd'], ['Check del ' + gm_(oggi), 0.605, 'd'], ['Carico rispetto al solito', 0.81, 'd'], ['Infortunati', 0.9, 'd'], ['Da guardare', 1, 'd']], T.map(function (t) {
+    var su = function (f) { return t.a.length ? t.a.filter(f).length + ' su ' + t.a.length : '–'; }, q = t.S ? t.S.acwr[t.S.n - 1] : NaN, e = t.E.filter(function (x) { return x.data !== D.corso && giorno_(oggi) - giorno_(x.data) < (D.corso ? 8 : 7); });
     return [t.q.n, su(function (a) { return a.n7; }), e.length ? inMedia_(e) : '–', su(function (a) { return a.R && !a.R.vecchio; }), su(function (a) { return a.W && a.W.data === oggi; }), isFinite(q) ? piuMeno_(q) + ', ' + (t.S.maturo ? dice_(q) : 'indicativo') : '–', String(t.a.filter(function (a) { return a.aperti.length; }).length), String(t.a.filter(function (a) { return a.note.length; }).length)];
   }), 9.5);
   var g = D.atleti.some(function (a) { return a.note.length; });
@@ -1576,13 +1594,13 @@ function pdfTotale_(D) {
 
   T.forEach(function (t) {
     if (!t.a.length) return;
-    p.pagina(); testata_(p, t.q.n, gma_(oggi) + ', ' + t.a.length + (t.a.length === 1 ? ' giocatore' : ' giocatori'));
+    p.pagina(); testata_(p, t.q.n, piena_(oggi) + ', ' + t.a.length + (t.a.length === 1 ? ' giocatore' : ' giocatori'));
     p.y = p.capo(p.M, p.y + 2, frase_(t), 'B', 11, K.testo, p.W - 2 * p.M, 15) + 8;
     if (t.S) { graficoCarico_(p, t.S, 116, true); graficoAcwr_(p, t.S, 104, true); graficoMicro_(p, t.a, oggi, 84); }
     if (t.a.some(function (a) { return a.well.length; })) { p.posto(120); graficoCheck_(p, checkSquadra_(t.a), oggi, true); }
     if (t.S) graficoAtleti_(p, t.a);
     var tabelle = 98 + 86 + 30 * t.a.length; if (tabelle < p.H - 2 * p.M - 12) p.posto(tabelle);
-    registro_(p, t, oggi);
+    registro_(p, t, D.corso);
     p.posto(110); titolo_(p, 'Tutti i giocatori'); var poco = false;
     var voto = function (a, j) { return a.W ? [String(a.W.v[j]), a.W.v[j] <= 2 ? K.allerta : K.testo] : '–'; };
     tabella_(p, [['Giocatore', 0, 's'], ['Sedute', 0.29, 'd'], ['Minuti', 0.365, 'd'], ['Sforzo', 0.44, 'd'], ['Carico', 0.52, 'd'], ['dal solito', 0.61, 'd'], ['Sonno', 0.69, 'd'], ['Dolori', 0.755, 'd'], ['Umore', 0.82, 'd'], ['Salto', 0.89, 'd'], ['Freschezza', 1, 'd']], t.a.map(function (a) {
@@ -1615,9 +1633,10 @@ function check7_(at, oggi, s) {
   var b = giorno_(oggi) - 7 * (s || 0), per = []; at.forEach(function (a) { var v = a.well.filter(function (x) { var g = giorno_(x.data); return g > b - 7 && g <= b; }); if (v.length) per.push([0, 1, 2].map(function (j) { return media_(v.map(function (x) { return x.v[j]; })); })); });
   return per.length < MINIMO ? null : [0, 1, 2].map(function (j) { return media_(per.map(function (x) { return x[j]; })); });
 }
-/* le risposte in breve: [domanda, risposta, spiegazione, da guardare]; consigli: [che cosa dicono i dati, che cosa guardare in campo, che cosa provare se lo si vede] */
-function inBreve_(t, oggi) {
-  var S = t.S, q = S.acwr[S.n - 1], v = perc_(q), piu = q >= 1, m = check7_(t.a, oggi), f = t.a.filter(function (x) { return x.R && !x.R.vecchio && x.R.indice; }), giu = f.filter(function (x) { return x.R.livello < 2; }).length, e = t.E.filter(function (x) { return x.data < oggi; }).slice(-8), inf = t.a.filter(function (x) { return x.aperti.length; }), fermi = inf.filter(function (x) { return x.aperti.some(function (y) { return y.disp === DISPONIBILE.fermo; }); }).length, r = [];
+/* corso: la giornata, se non è ancora finita: chi non l'ha inserita può farlo ancora, quindi non entra nelle medie delle presenze.
+   le risposte in breve: [domanda, risposta, spiegazione, da guardare]; consigli: [che cosa dicono i dati, che cosa guardare in campo, che cosa provare se lo si vede] */
+function inBreve_(t, oggi, corso) {
+  var S = t.S, q = S.acwr[S.n - 1], v = perc_(q), piu = q >= 1, m = check7_(t.a, oggi), f = t.a.filter(function (x) { return x.R && !x.R.vecchio && x.R.indice; }), giu = f.filter(function (x) { return x.R.livello < 2; }).length, e = t.E.filter(function (x) { return x.data !== corso; }).slice(-8), inf = t.a.filter(function (x) { return x.aperti.length; }), fermi = inf.filter(function (x) { return x.aperti.some(function (y) { return y.disp === DISPONIBILE.fermo; }); }).length, r = [];
   var quanto = v <= 3 ? 'Quanto in una settimana media dell\'ultimo mese' : 'Circa ' + il_(v) + '% in ' + (piu ? 'più' : 'meno') + ' di una settimana media dell\'ultimo mese';
   r.push(!isFinite(q) ? ['Quanto hanno lavorato?', 'Non si sa', 'I minuti e la fatica inseriti non bastano per un confronto.'] : !S.maturo ? ['Quanto hanno lavorato?', 'È presto per dirlo', 'Per sapere se è tanto o poco serve un mese di dati: per ora ' + (S.n === 1 ? 'c\'è un giorno' : 'ci sono ' + S.n + ' giorni') + '.']
     : q > CFG.ACWR_SOGLIA ? ['Quanto hanno lavorato?', 'Molto più del solito', quanto + '. Prima di aumentare ancora, parlane con il preparatore atletico.', 1]
@@ -1627,7 +1646,7 @@ function inBreve_(t, oggi) {
   if (m) { var g = grado_(media_(m)); r.push(['Come stanno?', ['Male', 'Non bene', 'Così così', 'Bene', 'Molto bene'][g], 'Dicono: sonno ' + parola_(0, m[0]) + ', ' + MISTER.dolore[grado_(m[1])] + ', umore ' + parola_(2, m[2]) + '.', g < 2]); }
   else r.push(['Come stanno?', 'Non si sa', 'In questa settimana hanno risposto in meno di ' + MINIMO + '.']);
   if (f.length >= MINIMO) r.push(['Come sono le gambe?', giu > f.length / 2 ? 'Stanche' : giu > f.length / 4 ? 'Un po\' stanche' : 'Nella norma', giu ? (f.length - giu) + ' su ' + f.length + ' saltano come al solito o di più, ' + giu + ' di meno.' : 'Tutti e ' + f.length + ' saltano come al solito o di più.', giu > f.length / 2]);
-  if (e.length) { var nr = Math.round(media_(e.map(function (x) { return x.q; }))); r.push(['Quanti c\'erano?', inMedia_(e), (e.length === 1 ? 'Allenamento di ' + dataLunga_(e[0].data) + '.' : 'In media, negli ultimi ' + e.length + ' allenamenti' + (t.E.some(function (x) { return x.data === oggi; }) ? ' prima di oggi' : '') + '.') + (nr ? ' ' + (nr === 1 ? 'Un altro non ha risposto: può' : 'Altri ' + nr + ' non hanno risposto: possono') + ' esserci stat' + (nr === 1 ? 'o' : 'i') + '.' : '')]); }
+  if (e.length) { var nr = Math.round(media_(e.map(function (x) { return x.q; }))); r.push(['Quanti c\'erano?', inMedia_(e), (e.length === 1 ? 'Allenamento di ' + dataLunga_(e[0].data) + '.' : 'In media, negli ultimi ' + e.length + ' allenamenti' + (t.E.some(function (x) { return x.data === corso; }) ? ' prima di oggi' : '') + '.') + (nr ? ' ' + (nr === 1 ? 'Un altro non ha risposto: può' : 'Altri ' + nr + ' non hanno risposto: possono') + ' esserci stat' + (nr === 1 ? 'o' : 'i') + '.' : '')]); }
   r.push(['Quanti sono infortunati?', inf.length ? String(inf.length) : 'Nessuno', !inf.length ? 'Nessuno ha segnalato un infortunio aperto.' : fermi === inf.length ? (fermi === 1 ? 'Per ora non si allena.' : 'Per ora non si allenano.') : !fermi ? (inf.length === 1 ? 'Si allena in modo ridotto.' : 'Si allenano in modo ridotto.') : (fermi === 1 ? '1 è fermo, ' : fermi + ' sono fermi, ') + (inf.length - fermi === 1 ? '1 si allena in modo ridotto.' : (inf.length - fermi) + ' si allenano in modo ridotto.')]);
   /* consigli per la squadra, dal più importante: ne escono al massimo 4 */
   var c = [], vivi = t.a.filter(function (x) { return x.n7; }).length, w = e.slice(-4);
@@ -1682,9 +1701,9 @@ function lavoro_(a) {
 function pochi_(a) { return !a.S || !a.S.maturo || a.P4.su > 1 && a.P4.q > a.P4.su / 2; }
 /* che cosa tenere d'occhio in un giocatore: [importanza, che cosa risulta, che cosa fare]; ne restano al massimo due */
 function seguire_(a, oggi) {
-  var o = [], t = giorno_(oggi), v = a.W ? a.W.v : [9, 9], quando = a.W ? a.W.data === oggi ? ' (oggi)' : ' (ieri)' : '', q = a.S && a.S.maturo ? a.acwr : NaN, g = coda_(a.pres), fermo = false;
+  var o = [], t = giorno_(oggi), v = a.W ? a.W.v : [9, 9], quando = a.W ? ' (' + SETT[feriale_(a.W.data)] + ')' : '', q = a.S && a.S.maturo ? a.acwr : NaN, g = coda_(a.pres), fermo = false;
   a.aperti.forEach(function (x) {
-    var da = t - giorno_(x.data), s = 'Infortunato ' + (da ? 'da ' + gg_(da) : 'oggi') + ' (' + nomeArea_(x.area, x.lato, x.vista).toLowerCase() + ')';
+    var s = 'Infortunato dal ' + gm_(x.data) + ' (' + nomeArea_(x.area, x.lato, x.vista).toLowerCase() + ')';
     if (x.area === 'testa') { fermo = fermo || x.disp === DISPONIBILE.fermo; o.push([0, s + (x.disp === DISPONIBILE.fermo ? ', fermo' : ', si allena in modo ridotto'), 'Niente allenamento, nemmeno leggero, finché un medico non dice che può.']); }
     else if (x.disp === DISPONIBILE.fermo) { fermo = true; o.push([0, s + ', fermo', 'Non farlo allenare. Rientra per gradi, e solo quando un medico o un fisioterapista dice che può.']); }
     else o.push([1, s + ', si allena in modo ridotto', 'Solo esercizi che fa senza dolore. Scatti, contrasti e partita finale solo quando un medico o un fisioterapista è d\'accordo.']);
@@ -1713,7 +1732,7 @@ function nomiMister_(p, at, senza, contati, oggi, riempi) {
     fatti.forEach(function (f, i) { y = p.capo(p.M, y, f, 'B', 9.5, x.o[i][0] <= 5 ? K.allerta : K.due, X - 14, 12); }); fai.forEach(function (f) { z = p.capo(p.M + X, z, f, 'B', 10, K.testo, W - X, 13); }); p.y += alto;
   });
   if (s.length) p.y += 12;
-  var serve = Math.min(76 + 15 * at.length + (senza ? 20 : 0), 640); if (riempi && p.y + serve > p.H - p.M - 12) riempi(p); p.posto(serve); titolo_(p, 'Tutti, uno per uno', 'Presenze: ultime 4 settimane. Lavoro: ultima settimana rispetto al suo solito. Sonno e dolori: ultima risposta, di oggi o di ieri. Gambe: dai salti. Dati «pochi»: meno di 4 settimane, o più di metà degli allenamenti senza risposta.'); p.y += 3;
+  var serve = Math.min(76 + 15 * at.length + (senza ? 20 : 0), 640); if (riempi && p.y + serve > p.H - p.M - 12) riempi(p); p.posto(serve); titolo_(p, 'Tutti, uno per uno', 'Presenze: ultime 4 settimane. Lavoro: ultima settimana rispetto al suo solito. Sonno e dolori: ultima risposta, di ' + SETT[feriale_(data_(giorno_(oggi) - 1))] + ' o ' + SETT[feriale_(oggi)] + '. Gambe: dai salti. Dati «pochi»: meno di 4 settimane, o più di metà degli allenamenti senza risposta.'); p.y += 3;
   tabella_(p, [['Giocatore', 0, 's'], ['Presenze', 0.27, 's'], ['Lavoro', 0.375, 's'], ['Sonno', 0.555, 's'], ['Dolori', 0.665, 's'], ['Gambe', 0.79, 's'], ['Dati', 1, 'd']], at.map(function (a) {
     var R = a.R && !a.R.vecchio && a.R.indice ? a.R : null;
     return [a.nome, a.P4.su ? a.P4.c + ' su ' + a.P4.su : '–', lavoro_(a), voto(a, 0), voto(a, 1), R ? [MISTER.gambe[R.livello], R.livello < 2 ? K.allerta : K.testo] : '–', pochi_(a) ? ['pochi', K.due] : 'discreti'];
@@ -1743,12 +1762,12 @@ function faticaMister_(p, S, oggi, h) {
 function solitoMister_(p, S, oggi, h) {
   var N = 28, t0 = giorno_(oggi) - N + 1, da = S.salta || 0, W = p.W - 2 * p.M - LATO, dx = W / N, m = 2, g = [], i, q = S.acwr[S.n - 1];
   for (i = 0; i < N; i++) { var k = t0 + i - S.t0; if (k >= da && isFinite(S.acwr[k])) { g.push([i, S.acwr[k], k >= 27]); m = Math.max(m, S.acwr[k]); } } if (!g.length) return;
-  p.posto(h + 88); titoloMister_(p, 'Più o meno del solito?', S.maturo ? 'Oggi la squadra è ' + (q > CFG.ACWR_SOGLIA ? 'molto sopra il solito.' : q > CFG.ACWR_ALTO ? 'sopra il solito.' : q >= CFG.ACWR_BASSO ? 'nella norma.' : 'sotto il solito.') : 'Nel primo mese la linea è grigia: il «solito» si sta ancora formando, quindi non è affidabile.', 'La linea confronta l\'ultima settimana con l\'ultimo mese. Se sale, hanno lavorato più di quanto sono abituati; se scende, meno.');
+  p.posto(h + 88); titoloMister_(p, 'Più o meno del solito?', S.maturo ? 'La squadra è ' + (q > CFG.ACWR_SOGLIA ? 'molto sopra il solito.' : q > CFG.ACWR_ALTO ? 'sopra il solito.' : q >= CFG.ACWR_BASSO ? 'nella norma.' : 'sotto il solito.') : 'Nel primo mese la linea è grigia: il «solito» si sta ancora formando, quindi non è affidabile.', 'La linea confronta l\'ultima settimana con l\'ultimo mese. Se sale, hanno lavorato più di quanto sono abituati; se scende, meno.');
   var y0 = p.y + h, Y = function (v) { return y0 - h * Math.min(v, m) / m; }, X = function (i) { return p.M + dx * (i + 0.5); };
   p.r(p.M, Y(CFG.ACWR_ALTO), W, Y(CFG.ACWR_BASSO) - Y(CFG.ACWR_ALTO), K.fascia); p.r(p.M, Y(m), W, Y(CFG.ACWR_SOGLIA) - Y(m), '#33231c'); p.l([[p.M, y0], [p.M + W, y0]], '#474747', 0.8);
   [['molto di più', (CFG.ACWR_SOGLIA + m) / 2], ['di più', (CFG.ACWR_ALTO + CFG.ACWR_SOGLIA) / 2], ['nella norma', (CFG.ACWR_BASSO + CFG.ACWR_ALTO) / 2], ['di meno', CFG.ACWR_BASSO / 2]].forEach(function (z) { p.t(p.M + W + 7, Y(z[1]) + 3, z[0], 'B', 8.5, K.testo); });
   [[false, K.grigio], [true, K.giallo]].forEach(function (c) { var l = g.filter(function (x, i) { return x[2] === c[0] || !c[0] && i && !g[i - 1][2]; }).map(function (x) { return [X(x[0]), Y(x[1])]; }); if (l.length > 1) p.l(l, c[1], 2.2); });
-  var u = g[g.length - 1]; p.c(X(u[0]), Y(u[1]), 4.5, u[2] ? K.giallo : K.grigio, K.fondo); var su = Y(u[1]) - p.y > 16; p.t(X(u[0]), Y(u[1]) + (su ? -9 : 15), 'oggi', 'B', 8.5, K.testo, 'c');
+  var u = g[g.length - 1]; p.c(X(u[0]), Y(u[1]), 4.5, u[2] ? K.giallo : K.grigio, K.fondo); var su = Y(u[1]) - p.y > 16; p.t(X(u[0]) + 5, Y(u[1]) + (su ? -9 : 15), gm_(oggi), 'B', 8.5, K.testo, 'd');
   for (i = 0; i < N; i++) if (feriale_(data_(t0 + i)) === 1) p.t(X(i), y0 + 11, gm_(data_(t0 + i)), 'B', 8, K.due, 'c');
   p.y = y0 + 30;
 }
@@ -1777,13 +1796,13 @@ function comeStannoMister_(p, at, oggi) {
   p.y += h * 3 + 18;
 }
 /* quanti c'erano, allenamento per allenamento */
-function presenzeMister_(p, E, oggi, h) {
+function presenzeMister_(p, E, corso, h) {
   var v = E.slice(-8), N = Math.max(5, v.length), W = p.W - 2 * p.M, dx = W / N, b = Math.min(40, dx - 14); if (!v.length) return;
-  var top = Math.max.apply(null, v.map(function (x) { return x.su; })), c = v.filter(function (x) { return x.data < oggi; }), mx = c.slice().sort(function (x, y) { return y.c - x.c; })[0], mn = c.slice().sort(function (x, y) { return x.c - y.c; })[0];
+  var top = Math.max.apply(null, v.map(function (x) { return x.su; })), c = v.filter(function (x) { return x.data !== corso; }), mx = c.slice().sort(function (x, y) { return y.c - x.c; })[0], mn = c.slice().sort(function (x, y) { return x.c - y.c; })[0];
   p.posto(h + 88); titoloMister_(p, 'Quanti c\'erano agli allenamenti', c.length > 1 ? mx.c === mn.c ? 'Sempre in ' + mx.c + '.' : 'Da un minimo di ' + mn.c + ' (' + dataLunga_(mn.data) + ') a un massimo di ' + mx.c + ' (' + dataLunga_(mx.data) + ').' : '', 'Si contano da soli: chi inserisce l\'allenamento c\'era. Chi non ha risposto può essere assente o essersi dimenticato.');
   leggenda_(p, p.y + 2, [['c\'erano', K.giallo, 'q'], ['assenti o infortunati', K.grigio, 'q'], ['non hanno risposto', '#4a4a4a', 'q']]); p.y += 24;
   var y0 = p.y + h, H = function (n) { return h * n / top; }; p.l([[p.M, y0], [p.W - p.M, y0]], '#474747', 0.8);
-  v.forEach(function (x, i) { var X = p.M + dx * (i + 0.5), y = y0; [[x.c, K.giallo], [x.a + x.i, K.grigio], [x.q + x.w, '#4a4a4a']].forEach(function (z) { if (!z[0]) return; var k = H(z[0]); p.r(X - b / 2, y - k, b, Math.max(0.8, k - 1.4), z[1]); y -= k; }); p.t(X, y - 5, x.c + ' su ' + x.su, 'C', 11, K.testo, 'c'); p.t(X, y0 + 12, x.data === oggi ? 'oggi, finora' : SETT[feriale_(x.data)], 'B', 8.5, K.testo, 'c'); p.t(X, y0 + 22, gm_(x.data), 'B', 8, K.due, 'c'); });
+  v.forEach(function (x, i) { var X = p.M + dx * (i + 0.5), y = y0; [[x.c, K.giallo], [x.a + x.i, K.grigio], [x.q + x.w, '#4a4a4a']].forEach(function (z) { if (!z[0]) return; var k = H(z[0]); p.r(X - b / 2, y - k, b, Math.max(0.8, k - 1.4), z[1]); y -= k; }); p.t(X, y - 5, x.c + ' su ' + x.su, 'C', 11, K.testo, 'c'); p.t(X, y0 + 12, x.data === corso ? 'oggi, finora' : SETT[feriale_(x.data)], 'B', 8.5, K.testo, 'c'); p.t(X, y0 + 22, gm_(x.data), 'B', 8, K.due, 'c'); });
   p.y = y0 + 42;
 }
 var FAQ = [
@@ -1809,15 +1828,15 @@ function pdfAllenatore_(D, q) {
   var oggi = D.oggi, tutti = D.atleti.filter(function (x) { return x.sq === q.k; }), nomi = tutti.filter(function (x) { return !x.velo; }), senza = tutti.length - nomi.length; if (!tutti.length) return null;
   /* se chi non compare è uno o due, resta fuori anche dai conteggi: per differenza si capirebbe che cosa ha scritto */
   var a = senza > 0 && senza < 3 ? nomi : tutti, vivi = a.filter(function (x) { return x.n7; }).length; if (vivi < MINIMO && !nomi.length) return null;
-  var p = new Pdf('Report per l\'allenatore, ' + q.n + ', ' + gma_(oggi)), W = p.W - 2 * p.M, hanno = !a.length ? '' : 'Questa settimana ' + (vivi === 1 ? 'ha compilato 1 giocatore' : 'hanno compilato ' + vivi + ' giocatori') + ' su ' + a.length + '.', testa = function (p, s) { testata_(p, q.n, s || 'Report per l\'allenatore, ' + gma_(oggi)); };
+  var p = new Pdf('Report per l\'allenatore, ' + q.n + ', ' + gma_(oggi)), W = p.W - 2 * p.M, hanno = !a.length ? '' : 'Questa settimana ' + (vivi === 1 ? 'ha compilato 1 giocatore' : 'hanno compilato ' + vivi + ' giocatori') + ' su ' + a.length + '.', testa = function (p, s) { testata_(p, q.n, s || 'Report per l\'allenatore, ' + piena_(oggi)); };
   p.piede = p.titolo + (nomi.length ? '. Contiene nomi: non mostrarlo ai giocatori.' : '. Dati di squadra, senza nomi.');
   if (vivi < MINIMO) { p.pagina(); testa(p); p.y = p.capo(p.M, p.y + 6, hanno + ' Le pagine sulla squadra compaiono da ' + MINIMO + ' in su: con meno i numeri non la rappresentano.', 'B', 12, K.testo, W, 17) + 10; nomiMister_(p, nomi, senza, a === tutti, oggi); domandeMister_(p, testa); }
   else {
     var t = { q: q, a: a, S: squadraSerie_(a), E: appello_(a, D.app[q.k]) }, inizi = a.filter(function (x) { return x.S; }).map(function (x) { return x.S.t0; }).sort(function (x, y) { return x - y; }); t.S.salta = Math.max(0, (inizi[MINIMO - 1] || giorno_(oggi)) - t.S.t0);
-    var B = inBreve_(t, oggi), poi = prossimo_(D.cal[q.k], D.gare[q.k], oggi), messe = false, presenze = function (p) { messe = p.y + 170 < p.H - p.M; if (messe) presenzeMister_(p, t.E, oggi, 74); };
+    var B = inBreve_(t, oggi, D.corso), poi = prossimo_(D.cal[q.k], D.gare[q.k], oggi), messe = false, presenze = function (p) { messe = p.y + 170 < p.H - p.M; if (messe) presenzeMister_(p, t.E, D.corso, 74); };
     unaPagina_(p, function (p, k) { testa(p); titolo_(p, 'La settimana in breve'); risposteMister_(p, B.r); parzialiMister_(p, hanno); consigliMister_(p, poi, B.c); if (!nomi.length) p.y = p.capo(p.M, p.y + 4, 'I nomi non compaiono ancora: chiedi al preparatore atletico.', 'B', 10, K.due, W, 13) + 8; presenze(p); });
-    if (nomi.length) { p.pagina(); testa(p, 'Giocatore per giocatore, ' + gma_(oggi)); nomiMister_(p, nomi, senza, a === tutti, oggi, messe ? null : presenze); if (!messe) { p.y += 8; presenze(p); } }
-    domandeMister_(p, testa, messe ? null : function () { presenzeMister_(p, t.E, oggi, 74); });
+    if (nomi.length) { p.pagina(); testa(p, 'Giocatore per giocatore, ' + piena_(oggi)); nomiMister_(p, nomi, senza, a === tutti, oggi, messe ? null : presenze); if (!messe) { p.y += 8; presenze(p); } }
+    domandeMister_(p, testa, messe ? null : function () { presenzeMister_(p, t.E, D.corso, 74); });
     unaPagina_(p, function (p, k) { testa(p, 'I grafici: ultime 4 settimane'); faticaMister_(p, t.S, oggi, 104 * k); solitoMister_(p, t.S, oggi, 96 * k); settimanaMister_(p, a, oggi); comeStannoMister_(p, a, oggi); });
   }
   return p.blob('Allenatore_' + piane_(q.n).replace(/[^A-Za-z0-9]+/g, '_') + '_' + oggi + '.pdf');
