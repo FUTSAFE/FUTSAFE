@@ -107,7 +107,8 @@ p.et{margin:0 0 4px;font-weight:600}
 .duo{display:grid;grid-template-columns:54px 54px;gap:8px}
 .duo .sc span{min-height:46px;padding:4px}
 .spento{color:var(--grigio)}
-.avviso.chiedi{border-color:var(--giallo)}
+.avviso.chiedi,.avviso.nuovo{border-color:var(--giallo)}
+.avviso.nuovo .testo{padding-bottom:0}
 .chiedi .coppia{gap:12px}
 .chiedi .b+.b{margin:0}
 .chiedi .err{margin-top:12px}

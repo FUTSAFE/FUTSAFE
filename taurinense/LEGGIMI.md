@@ -20,19 +20,21 @@ Con `attivo: false` in `config.js` il sito torna in **anteprima**: non invia e n
 - **Sito** (questa cartella): solo pagine statiche, senza dati e senza servizi esterni.
 - **Servizio** (`servizio/Codice.gs`): uno script di Google nell'account del preparatore. Riceve i dati, li tiene in due Fogli nel suo Drive e spedisce i report.
   - Foglio **Dati**: schede, sedute, salti, check, infortuni e presenze, con il nome del giocatore.
-  - Foglio **Chiave nomi**: nomi, PIN cifrati, accessi e moduli dei genitori. Non va condiviso.
+  - Foglio **Chiave nomi**: nomi, PIN cifrati, accessi, moduli dei genitori e chi non compare nel PDF dell'allenatore. Non va condiviso.
 
 ## Chi vede che cosa
 
 - **Un giocatore** vede solo i propri dati. Rientra con nome, cognome e un PIN di 4 cifre: i compagni conoscono il nome, quindi il PIN non va detto. Quelli facili sono rifiutati e dopo 5 errori ci si ferma 15 minuti.
 - **Il preparatore atletico** vede tutto, come dice l'informativa del sito.
-- **Gli allenatori** possono ricevere il PDF «Allenatori»: medie e conteggi di squadra, senza nomi. Compare da 5 giocatori in su, perché con meno si capirebbe di chi sono i dati.
+- **Ogni allenatore** può ricevere il PDF «Allenatore» della sua squadra, con nome e cognome: presenze, lavoro rispetto al solito, sonno, dolori muscolari, salti, infortuni aperti e consigli pratici. Umore, patologie, infortuni passati, peso e altezza per nome non ci sono; l'umore compare solo come media di squadra.
 
-I PDF «Totale» e quelli singoli hanno nomi, infortuni e, nei singoli, le patologie: se servono anche ad altri va prima cambiata l'informativa in `app.js`.
+Chi non vuole comparire per nome si toglie dall'**Area preparatore**, nella sua scheda. Il nome di un minorenne compare solo quando è segnato il modulo firmato dal genitore. Se chi non compare è uno o due, resta fuori anche dai conteggi della squadra: per differenza si capirebbe che cosa ha scritto.
+
+I PDF «Totale» e quelli singoli hanno anche i dati riservati al preparatore: se servono ad altri va prima cambiata l'informativa in `app.js`. Chi si era registrato prima del 30 dicembre 2026 trova una volta, nella pagina iniziale, un avviso su che cosa vede l'allenatore.
 
 ## Area preparatore
 
-In fondo alla pagina iniziale, **Area preparatore › Mandami il link**: arriva un'email con un link che vale 15 minuti e una volta sola. Il telefono da cui lo si apre resta dentro senza scadenza (al massimo 5 telefoni) e l'indirizzo che finisce con `#staff` porta dritto lì. Da lì si cercano i giocatori, si correggono o eliminano sedute, check, salti e infortuni, si modifica la scheda, si segna il modulo del genitore, si dà un PIN nuovo e si elimina un giocatore con tutti i suoi dati.
+In fondo alla pagina iniziale, **Area preparatore › Mandami il link**: arriva un'email con un link che vale 15 minuti e una volta sola. Il telefono da cui lo si apre resta dentro senza scadenza (al massimo 5 telefoni) e l'indirizzo che finisce con `#staff` porta dritto lì. Da lì si cercano i giocatori, si correggono o eliminano sedute, check, salti e infortuni, si modifica la scheda, si segna il modulo del genitore, si toglie o si rimette il nome nel PDF dell'allenatore, si dà un PIN nuovo e si elimina un giocatore con tutti i suoi dati.
 
 Per far uscire tutti i telefoni: menu **FUTSAFE › Chiudi gli accessi all'area preparatore** nel foglio Dati.
 
@@ -55,7 +57,7 @@ Per correggere: **Area preparatore › Presenze agli allenamenti**, si sceglie i
 Ogni sera verso le 22, se ci sono dati nuovi, una sola email con:
 
 - **Totale**: le tre squadre, chi guardare, infortuni, grafici, registro delle presenze e tabella di ogni squadra;
-- **Allenatori**: dati di squadra senza nomi, da girare. Scritto per chi non ha studiato scienze motorie: domande e risposte, grafici senza unità di misura, e in ogni squadra l'avvertenza che i dati sono parziali (niente accelerometri né cardiofrequenzimetri) e vanno letti insieme a quello che si è visto dal vivo;
+- **Allenatore**, uno per squadra, da dare solo all'allenatore di quella squadra. Scritto per chi non ha studiato scienze motorie: la settimana in breve, consigli pratici per il prossimo allenamento, chi seguire da vicino e che cosa fare, tutti i giocatori uno per uno, domande e risposte, grafici senza unità di misura. In ogni pagina importante c'è scritto che i dati sono affidabili solo in parte (li scrivono i giocatori, senza accelerometri né cardiofrequenzimetri) e che conta prima quello che si vede in campo. Le pagine sulla squadra compaiono da 5 giocatori in su;
 - **un PDF per ogni giocatore** con dati nuovi.
 
 Nel testo dell'email c'è anche chi mancava all'ultimo allenamento. In fondo ai PDF per il preparatore ci sono i nomi tecnici. Dal menu **FUTSAFE** del foglio Dati si inviano anche subito, tutti o solo le novità. Un infortunio segnalato manda anche un'email subito.
@@ -85,6 +87,7 @@ Foglio **Impostazioni**: email dei report, giorno della partita e giorni di alle
 - **Check quotidiano**: le voci sonno, dolori muscolari e umore del questionario a 5 punti di McLean et al. (2010, https://pubmed.ncbi.nlm.nih.gov/20861526/), una volta al giorno. 5 è sempre il valore migliore. La traduzione italiana è nostra e non è una versione validata; il questionario originale ha anche affaticamento e stress, che qui non ci sono, quindi il totale non si confronta con quello pubblicato.
 - **Freschezza (readiness)**: solo dal CMJ. Media dei tre salti della settimana contro le ultime 6 dello stesso giocatore, in deviazioni standard: alta sopra 1, normale tra –1 e 1, ridotta tra –2 e –1, bassa sotto –2. Stesso metodo di PalmLab, ma con la media al posto del migliore (Claudino et al., 2017).
 - **Giorno dalla gara**: con la partita di venerdì il mercoledì è a due giorni (C1), con quella di sabato è a tre (U19).
+- **Consigli per l'allenatore**: regole semplici scritte per questo report, non un modello validato; vanno riviste con l'esperienza. Per nome si segnalano infortuni aperti, sonno o dolori con voto 1 o 2 nell'ultimo check, carico oltre 1,5 volte il solito dopo 4 settimane di dati, CMJ sotto di oltre 1,5 deviazioni standard, due o più allenamenti mancati. Vicino alla partita si tolgono minuti e non intensità: è il principio dello scarico (Bosquet et al., 2007, https://doi.org/10.1249/mss.0b013e31806010e0), studiato però soprattutto in nuotatori, ciclisti e corridori. Abbassare il ritmo a fine allenamento serve al sonno: può peggiorare se lo sforzo intenso finisce a meno di un'ora da quando si va a letto (Stutz et al., 2019, https://doi.org/10.1007/s40279-018-1015-0).
 - **Infortuni**: aree, tipo, insorgenza, contatto, ricaduta e giorni persi secondo il consenso CIO 2020 (Bahr et al., https://doi.org/10.1136/bjsports-2019-101969) e l'estensione FIFA per il calcio (Waldén et al., 2023, https://doi.org/10.1136/bjsports-2022-106405). I giorni persi vanno dal giorno dopo l'infortunio al giorno prima del rientro completo. Incidenza e burden per 1000 ore, da 100 ore in su.
 
 I dati sono dichiarati dai giocatori: tipo e gravità di un infortunio vanno confermati da un sanitario.

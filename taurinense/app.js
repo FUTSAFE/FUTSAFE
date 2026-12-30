@@ -97,7 +97,9 @@
   const gm = d => GIORNI[new Date(d + 'T00:00:00Z').getUTCDay()] + ' ' + (+d.slice(8)) + '/' + (+d.slice(5, 7));
   const gl = d => LUNGHI[new Date(d + 'T00:00:00Z').getUTCDay()] + gm(d).slice(3);
   const M = { leggi(k) { try { return JSON.parse(localStorage.getItem('taurinense.' + k)); } catch { return null; } }, scrivi(k, v) { try { v === null ? localStorage.removeItem('taurinense.' + k) : localStorage.setItem('taurinense.' + k, JSON.stringify(v)); } catch { /* memoria del browser non disponibile */ } } };
-  let io = PROVA ? null : M.leggi('io'), stato = null, bozza = PROVA ? null : M.leggi('bozza');
+  let io = PROVA ? null : M.leggi('io'), stato = null, bozza = PROVA ? null : M.leggi('bozza'), visto = !PROVA && !!M.leggi('visto');
+  /* chi si era registrato prima del 30/12/2026 trova una volta sola, nella pagina iniziale, che cosa vede l'allenatore; chi si registra adesso lo legge prima di acconsentire */
+  const capito = () => { visto = true; if (!PROVA) M.scrivi('visto', 1); };
 
   /* ---------- servizio ---------- */
   /* se il servizio è occupato o la rete salta, riprova da solo: ogni invio ha un riferimento, quindi non si conta due volte */
@@ -199,7 +201,7 @@
       <h1>Com’è andata oggi?</h1>
       <p>Dopo ogni allenamento o partita inserisci i minuti e lo sforzo che hai sentito. Una volta a settimana, tre salti.</p>
       <div class="azioni"><button type="button" class="b" data-vai="registra">Registrati</button><button type="button" class="b due" data-vai="accedi">Sono già registrato</button></div>
-      <p class="piano su">I tuoi dati li legge solo il preparatore atletico.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="staff">Area preparatore</button></p>`);
+      <p class="piano su">I tuoi dati li leggono il preparatore atletico e, in parte, il tuo allenatore.<br><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="staff">Area preparatore</button></p>`);
   };
 
   VAI.info = () => {
@@ -208,9 +210,9 @@
       <p>${C.titolare ? `Il titolare, cioè chi decide come si usano i tuoi dati e ne risponde, è ${e(C.titolare)}` : 'La raccolta è curata da Davide Palmieri, preparatore atletico'}.</p>
       <h2>Che cosa si raccoglie</h2><p>Nome, cognome, anno di nascita, peso, altezza, abitudini di sonno, infortuni e patologie se vuoi dirli. Poi quello che inserisci tu: come hai dormito, dolori muscolari e umore, minuti e sforzo delle sedute, assenze, salti e infortuni. Da quello che inserite si contano le presenze agli allenamenti.</p>
       <h2>A che cosa serve</h2><p>A regolare i carichi di allenamento, a seguire il recupero di ognuno e a contare le presenze.</p>
-      <h2>Chi li vede</h2><p>I tuoi dati li legge solo il preparatore atletico, Davide Palmieri. Nei report che riceve ci sono il tuo nome e il cognome. Agli allenatori può dare solo medie e conteggi di squadra, senza nomi. Gli altri giocatori non vedono niente di tuo.</p>
+      <h2>Chi li vede</h2><p>Il preparatore atletico, Davide Palmieri, legge tutto. L’allenatore della tua squadra riceve un report con nome e cognome: presenze, quanto hai lavorato rispetto al solito, sonno, dolori muscolari, salti, infortuni aperti e un consiglio su come farti allenare. Se hai meno di 18 anni il tuo nome compare solo quando un genitore ha firmato il modulo.</p><p>Umore, patologie, infortuni passati, peso e altezza li legge solo il preparatore: all’allenatore arriva l’umore medio della squadra, senza nomi. Gli altri giocatori non vedono niente di tuo.</p>
       <h2>Dove stanno</h2><p>Nel Google Drive e nella posta Gmail del preparatore. Google può elaborarli anche su server fuori dall’Unione Europea. Questo sito non li pubblica e su questo telefono resta solo il tuo accesso.${C.conservazione ? ` Si conservano ${e(C.conservazione)}.` : ''}</p>
-      <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>. Se pensi che siano usati male puoi rivolgerti anche al Garante per la protezione dei dati personali.</p>
+      <h2>Che cosa puoi chiedere</h2><p>Di vedere, correggere o cancellare i tuoi dati, di non comparire per nome nel report dell’allenatore e di ritirare il consenso, quando vuoi, a voce o scrivendo a <a href="mailto:${e(C.contatto)}">${e(C.contatto)}</a>. Se pensi che siano usati male puoi rivolgerti anche al Garante per la protezione dei dati personali.</p>
       <button type="button" class="b">Chiudi</button>`;
     document.body.append(d); d.addEventListener('close', () => d.remove()); d.querySelector('.b').addEventListener('click', () => d.close()); d.showModal(); d.scrollTop = 0;
   };
@@ -238,7 +240,7 @@
         <p><button type="button" class="testo" data-vai="info">Leggi come usiamo i tuoi dati</button></p>
         ${eta() === 18 ? gruppo('maggiorenne', 'Hai già compiuto 18 anni?', scelte('maggiorenne', [['si', 'Sì'], ['no', 'Non ancora']], R.maggiorenne, 1)) : ''}
         <div data-campo="genitore" id="gen"${eta() < 18 || (eta() === 18 && R.maggiorenne === 'no') ? '' : ' hidden'}><label class="spunta"><input type="checkbox" id="genitore"><span>Ho meno di 18 anni e un mio genitore, o chi ne fa le veci, ha letto come vengono usati i dati ed è d’accordo.</span></label></div>
-        <div data-campo="consenso"><label class="spunta"><input type="checkbox" id="consenso"><span>Ho letto come vengono usati i miei dati e acconsento, anche per quelli sulla salute.</span></label></div>`
+        <div data-campo="consenso"><label class="spunta"><input type="checkbox" id="consenso"><span>Ho letto come vengono usati i miei dati e acconsento, anche per quelli sulla salute e per il report con il mio nome che riceve l’allenatore.</span></label></div>`
     ][n]();
     mostra(testa() + `<form novalidate><p class="passo">Passo ${n + 1} di 5</p>${c}<div class="azioni"><button class="b">${n === 4 ? 'Completa la registrazione' : 'Continua'}</button><button type="button" class="b due" id="dietro">Indietro</button></div></form>`, () => {
       $('#dietro').addEventListener('click', () => { prendi(n); n ? passo(n - 1) : VAI.inizio(); });
@@ -298,7 +300,7 @@
   async function completa(b) {
     const r = await occupato(b, 'Registro…', () => chiama({ azione: 'registra', squadra: R.squadra, nome: R.nome, cognome: R.cognome, anno: R.anno, altezza: R.altezza, peso: R.peso, infortuni: R.infortuni, elencoInfortuni: R.infortuni === 'si' ? R.inf : [], patologie: R.patologie, testoPatologie: R.patologie === 'si' ? R.testoPatologie : '', ora: R.ora, ore: R.ore, qualita: R.qualita, pin: R.pin, maggiorenne: R.maggiorenne === 'si', genitore: !!R.genitore, consenso: !!R.consenso }));
     if (!r.ok) { const k = CAMPI.findIndex(c => c.includes(r.err)); if (k >= 0 && k !== 4) passo(k); return errore(r.err, r.msg); }
-    entra(r); Object.keys(R).forEach(k => delete R[k]); R.passo = 0; R.inf = []; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    entra(r); capito(); Object.keys(R).forEach(k => delete R[k]); R.passo = 0; R.inf = []; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     mostra(testa() + `<h1>Sei registrato</h1><p>Su questo telefono resti già dentro. Se lo cambi rientri con nome, cognome e PIN: tienilo a mente e non dirlo ai compagni.</p><div class="azioni"><button type="button" class="b" data-vai="casa">Continua</button></div>`);
   }
   function entra(r) { io = { id: r.id, token: r.token, nome: r.nome, squadra: r.squadra }; stato = r.stato; if (!PROVA) M.scrivi('io', io); }
@@ -318,6 +320,7 @@
     const disegna = () => {
       const s = stato, t = oggi(), chiede = s && s.mancano || [], salta = s && s.allena && !s.sedute.some(x => x.data === t), c = s && s.cmj, sett = c && lunedi(c.data) === lunedi(oggi()), w = s && s.wellness, attesa = '<p class="piano attesa">Carico…</p>';
       mostra(testa() + (bozza ? `<div class="avviso"><p><b>Hai un dato non ancora inviato.</b></p><button type="button" class="b" data-vai="bozza">Riprendi e invia</button></div>` : '') +
+        (visto ? '' : `<div class="avviso nuovo" id="novita"><p><b>Il tuo allenatore riceve un report con i nomi.</b></p><p>Di te vede presenze, quanto hai lavorato, sonno, dolori muscolari, salti e infortuni aperti. Umore e patologie li legge solo il preparatore. Se non vuoi comparire per nome, dillo a lui.</p><button type="button" class="testo" id="capito">Ho capito</button></div>`) +
         `<section class="come"><h1>Come stai oggi?</h1>${!s ? attesa : w ? `<p><b>Fatto.</b> ${e(parole(w))}</p>` : '<p class="piano">Sonno, dolori muscolari e umore. Meglio prima dell’allenamento: senza, la seduta non si può inviare.</p>'}${w ? '<button type="button" class="testo" data-vai="check">Correggi</button>' : `<button type="button" class="b due" data-vai="check"${s ? '' : ' disabled'}>Rispondi</button>`}</section>
         <section class="blocco" id="andata"><h2>Com’è andata?</h2><p class="piano">Meglio circa 30 minuti dopo la fine.</p>
         ${chiede.slice(0, 2).map(d => `<div class="avviso chiedi"><p><b>${gl(d)} c’è stato allenamento.</b> C’eri?</p><div class="coppia"><button type="button" class="b" data-vai="seduta" data-tipo="Allenamento" data-data="${d}">C’ero</button><button type="button" class="b due" data-assente="${d}">Non c’ero</button></div></div>`).join('')}
@@ -325,11 +328,11 @@
         <section class="blocco"><h2>I tre salti della settimana</h2>${!s ? attesa : sett ? `<p>Fatti ${gm(c.data)}: ${c.salti.map(it).join(', ')} cm. I prossimi da lunedì.</p>` : '<p class="piano">Facoltativi. Non ancora inseriti questa settimana.</p>'}${s && (!sett || c.data === oggi()) ? `<button type="button" class="b due" data-vai="salti">${sett ? 'Correggi i salti' : 'Inserisci i tre salti'}</button>` : ''}</section>
         <section class="blocco"><h2>Infortuni</h2>${s && s.infortuni.length ? s.infortuni.map(x => `<div class="aperto"><p><b>${e(x.nome)}</b><br><span class="piano">dal ${gm(x.data)}, ${e(x.stato)}</span></p><button type="button" class="b due" data-vai="rientro" data-rif="${e(x.rif)}">Aggiorna o segnala il rientro</button></div>`).join('') : ''}<button type="button" class="b due" data-vai="infortunio">Segnala un infortunio</button></section>
         <section class="blocco"><h2>Le tue ultime sedute</h2>${!s ? attesa : s.sedute.length ? `<ul class="elenco">${s.sedute.map(x => `<li><span>${gm(x.data)}</span><span>${e(x.tipo)}</span><span>${x.minuti} min, RPE ${rpeT(x.rpe)}</span></li>`).join('')}</ul>` : '<p class="piano">Qui compaiono dopo il primo inserimento.</p>'}</section>
-        <p class="blocco"><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="esci">Esci da questo telefono</button>${st ? '<br><button type="button" class="testo" data-vai="staff">Area preparatore</button>' : ''}</p>`, () => $$('[data-assente]').forEach(b => b.addEventListener('click', async () => {
+        <p class="blocco"><button type="button" class="testo" data-vai="info">Come usiamo i tuoi dati</button><br><button type="button" class="testo" data-vai="esci">Esci da questo telefono</button>${st ? '<br><button type="button" class="testo" data-vai="staff">Area preparatore</button>' : ''}</p>`, () => { const n = $('#capito'); if (n) n.addEventListener('click', () => { capito(); $('#novita').remove(); $('h1').focus({ preventScroll: true }); }); $$('[data-assente]').forEach(b => b.addEventListener('click', async () => {
         pulisci(); const v = vista, q = mio({ azione: 'assenza', data: b.dataset.assente, rif: rif() }), r = await occupato(b, 'Salvo…', () => chiama(q)); if (v !== vista) return;
         if (r.err === 'fuori') return fuori(); if (!r.ok) { const p = document.createElement('p'); p.className = 'err'; p.setAttribute('role', 'alert'); p.textContent = r.msg; b.closest('.chiedi, #andata').append(p); return; }
         const y = window.scrollY; stato = r.stato; disegna(); window.scrollTo(0, y);
-      })));
+      })); });
     };
     const vecchio = !stato; disegna(); if (!vecchio) return;
     const r = await chiama(mio({ azione: 'home' })); if (r.err === 'fuori') return fuori();
@@ -347,7 +350,7 @@
   const AIUTO = 'Se va così da qualche giorno parlane con qualcuno di cui ti fidi: un familiare, un amico o il preparatore.';
   VAI.check = () => {
     const w = stato && stato.wellness, r0 = rif(); let modo = w ? 'sostituisci' : '';
-    mostra(testa() + `<form novalidate>${indietro('casa')}<h1>Come stai oggi?</h1><p class="piano">Una volta al giorno, meglio prima dell’allenamento. Rispondi per come ti senti davvero: lo legge solo il preparatore atletico.</p>${votiHtml(w)}<div class="azioni"><button class="b">Salva</button></div></form>`, () => $('form').addEventListener('submit', async ev => {
+    mostra(testa() + `<form novalidate>${indietro('casa')}<h1>Come stai oggi?</h1><p class="piano">Una volta al giorno, meglio prima dell’allenamento. Rispondi per come ti senti davvero. Sonno e dolori li vede anche l’allenatore, l’umore solo il preparatore atletico.</p>${votiHtml(w)}<div class="azioni"><button class="b">Salva</button></div></form>`, () => $('form').addEventListener('submit', async ev => {
       ev.preventDefault(); pulisci(); const q = { azione: 'wellness', rif: r0, modo };
       for (const [k] of CHECK) { if (!val(k)) return errore(k, 'Scegli una risposta.'); q[k] = +val(k); }
       const r = await occupato($('.azioni .b'), 'Salvo…', () => chiama(mio(q)));
@@ -569,10 +572,11 @@
         const v = r[k], n = tutti[k] ? v.length : 5;
         return `<section class="blocco" id="z${k}"><h2>${t}</h2>${dove === k ? nota(msg) : ''}${k === 'Wellness' && v.length ? '<p class="piano">Voti da 1 a 5, 5 è sempre il meglio.</p>' : ''}${v.length ? `<ul class="elenco nudo">${v.slice(0, n).map((x, i) => { const [a, b] = riga(x); return `<li><button type="button" class="tasto" data-f="${k}" data-i="${i}"><span class="data">${a}</span><span class="chiaro">${b}</span></button></li>`; }).join('')}</ul>${v.length > n ? `<button type="button" class="testo" data-tutti="${k}">Mostra tutti, ${v.length}</button>` : ''}` : `<p class="piano">${vuoto}</p>`}</section>`;
       }).join('') +
-      `<section class="blocco" id="zScheda"><h2>Scheda</h2>${dove === 'Scheda' ? nota(msg) : ''}<dl>${voce('Altezza e peso', it(g.altezza) + ' cm, ' + it(g.peso) + ' kg')}${voce('Sonno abituale', `a letto alle ${g.ora}, ${it(g.ore)} ore, dorme ${g.qualita}`)}${voce('Patologie', g.patologie)}${g.minore ? voce('Modulo del genitore', g.modulo ? 'ricevuto' : 'manca') : ''}</dl><button type="button" class="b due" id="modScheda">Modifica la scheda</button></section>
+      `<section class="blocco" id="zScheda"><h2>Scheda</h2>${dove === 'Scheda' ? nota(msg) : ''}<dl>${voce('Altezza e peso', it(g.altezza) + ' cm, ' + it(g.peso) + ' kg')}${voce('Sonno abituale', `a letto alle ${g.ora}, ${it(g.ore)} ore, dorme ${g.qualita}`)}${voce('Patologie', g.patologie)}${g.minore ? voce('Modulo del genitore', g.modulo ? 'ricevuto' : 'manca') : ''}${voce('Nome nel report dell’allenatore', { '': 'compare', tolto: 'non compare', modulo: 'non compare finché manca il modulo' }[g.velo || ''])}</dl><button type="button" class="b due" id="modScheda">Modifica la scheda</button>${g.velo === 'modulo' ? '' : `<button type="button" class="b due" id="nomeMister">${g.velo ? 'Rimetti il nome' : 'Togli il nome'} per l’allenatore</button>`}</section>
       <section class="blocco"><h2>Accesso</h2><button type="button" class="b due" id="pinNuovo">Dai un PIN nuovo</button><button type="button" class="b due" id="viaTutto">Elimina il giocatore</button></section>`, () => {
       $$('[data-f]').forEach(b => b.addEventListener('click', () => correggi(b.dataset.f, S[b.dataset.f][+b.dataset.i])));
       $$('[data-tutti]').forEach(b => b.addEventListener('click', () => { tutti[b.dataset.tutti] = true; scheda(S, b.dataset.tutti); }));
+      const nm = $('#nomeMister'); if (nm) nm.addEventListener('click', async () => { pulisci(); const r = await occupato(nm, 'Salvo…', () => chiama(suo({ azione: 'staffNome', id: g.id, mostra: !!g.velo }))); esito(r, 'Scheda', r.ok ? { '': 'Il nome compare nel report dell’allenatore.', tolto: 'Il nome non compare più nel report dell’allenatore.', modulo: 'Il nome comparirà quando segni il modulo del genitore.' }[r.giocatore.velo] : ''); });
       $('#modScheda').addEventListener('click', modificaScheda); $('#pinNuovo').addEventListener('click', pinNuovo); $('#viaTutto').addEventListener('click', eliminaTutto);
       const z = dove && $('#z' + dove); if (z) z.scrollIntoView();
     });
