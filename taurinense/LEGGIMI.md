@@ -9,6 +9,8 @@ Sito per i giocatori di U19 Nazionale, U19 Regionale e Prima squadra C1. Ognuno 
 
 **Dati obbligatori.** Una seduta si invia solo con minuti, RPE, sonno, dolori muscolari e umore di quel giorno. Se il check è già stato fatto non si richiede; altrimenti le tre domande compaiono nel modulo della seduta e valgono per prima dell'inizio. Il controllo c'è sia nel sito sia nel servizio. I salti sono facoltativi.
 
+**La giornata finisce alle 5 del mattino.** Chi si allena la sera spesso scrive dopo mezzanotte: fino alle 5 il sito propone ancora il giorno prima, e il servizio fa lo stesso con una pagina vecchia rimasta aperta.
+
 Il preparatore atletico riceve i report in PDF via email e dal sito corregge o elimina i dati sbagliati.
 
 Indirizzo: https://futsafe.github.io/FUTSAFE/taurinense/
@@ -46,7 +48,7 @@ Si contano da sole, senza che nessuno faccia l'appello:
 - **assente**: ha detto che non c'era, oppure è fermo per un infortunio che ha segnalato;
 - **non ha risposto**: non ha scritto niente. Può essere assente o essersi dimenticato: per una settimana, quando riapre il sito, gli viene chiesto se c'era.
 
-Un giorno conta come allenamento quando lo inseriscono almeno 3 giocatori della squadra, o 5 nei giorni in cui di solito non ci si allena: così feste e allenamenti saltati non diventano assenze. I giorni di allenamento di ogni squadra stanno nel foglio **Impostazioni** (all'inizio lunedì e mercoledì). L'allenamento di oggi entra nel conto di chi non l'ha inserito solo da domani.
+Un giorno conta come allenamento quando lo inseriscono almeno 3 giocatori della squadra, o 5 nei giorni in cui di solito non ci si allena: così feste e allenamenti saltati non diventano assenze. I giorni di allenamento di ogni squadra stanno nel foglio **Impostazioni** (all'inizio lunedì e mercoledì). Chi non l'ha inserito risulta «non ha risposto» solo quando la giornata è finita, quindi nel report del mattino dopo.
 
 Le partite non danno assenze: chi non entra in campo non può inserirle, quindi si contano quelle giocate. Chi si allena da solo in un giorno di allenamento risulta presente.
 
@@ -54,19 +56,19 @@ Per correggere: **Area preparatore › Presenze agli allenamenti**, si sceglie i
 
 ## Report
 
-Ogni sera verso le 22, se ci sono dati nuovi, una sola email con:
+Ogni mattina verso le 7, se ci sono dati nuovi, una sola email sulla giornata prima: così ci sono anche i dati scritti la sera tardi. Quello che i giocatori scrivono la mattina prima dell'invio resta per il report del giorno dopo, tranne gli infortuni. Per cambiare ora: `ORA_REPORT` in `Codice.gs` e poi la funzione **orario** di `Collaudo.gs`. L'email contiene:
 
 - **Totale**: le tre squadre, chi guardare, infortuni, grafici, registro delle presenze e tabella di ogni squadra;
 - **Allenatore**, uno per squadra, da dare solo all'allenatore di quella squadra. Scritto per chi non ha studiato scienze motorie: la settimana in breve, consigli pratici per il prossimo allenamento, chi seguire da vicino e che cosa fare, tutti i giocatori uno per uno, domande e risposte, grafici senza unità di misura. In ogni pagina importante c'è scritto che i dati sono affidabili solo in parte (li scrivono i giocatori, senza accelerometri né cardiofrequenzimetri) e che conta prima quello che si vede in campo. Le pagine sulla squadra compaiono da 5 giocatori in su;
 - **un PDF per ogni giocatore** con dati nuovi.
 
-Nel testo dell'email c'è anche chi mancava all'ultimo allenamento. In fondo ai PDF per il preparatore ci sono i nomi tecnici. Dal menu **FUTSAFE** del foglio Dati si inviano anche subito, tutti o solo le novità. Un infortunio segnalato manda anche un'email subito.
+Nel testo dell'email c'è anche chi mancava all'ultimo allenamento. In fondo ai PDF per il preparatore ci sono i nomi tecnici. Date e giorni della settimana sono scritti per esteso, senza «oggi» e «ieri», perché il report si legge quando capita. Dal menu **FUTSAFE** del foglio Dati si inviano anche subito, tutti o solo le novità: in quel caso raccontano la giornata in corso. Un infortunio segnalato manda anche un'email subito.
 
 ## Attivazione (una volta sola, meglio da computer)
 
 1. Con l'account Google che deve ricevere i report apri https://sheets.new, poi **Estensioni › Apps Script**.
 2. Cancella quello che c'è, incolla tutto `servizio/Codice.gs` e salva.
-3. In alto scegli la funzione **attiva** e premi **Esegui**. Google chiede i permessi per Fogli, email e invio serale: l'app risulta «non verificata» perché è tua, si prosegue da **Avanzate**.
+3. In alto scegli la funzione **attiva** e premi **Esegui**. Google chiede i permessi per Fogli, email e invio automatico: l'app risulta «non verificata» perché è tua, si prosegue da **Avanzate**.
 4. Arriva un'email con i link per registrarsi, uno per squadra. Ci si registra anche dall'indirizzo del sito, scegliendo la squadra: non serve nessun codice, quindi un estraneo registrato per errore o per gioco si elimina dall'area preparatore.
 5. **Distribuisci › Nuova distribuzione › App web**, esegui come **Io**, accesso **Chiunque**. Copia l'indirizzo che finisce con `/exec`.
 6. Mettilo in `config.js`, alla voce `servizio`, insieme a `titolare` e `conservazione` per l'informativa. Con `attivo: true` la raccolta si apre ai giocatori.
@@ -75,7 +77,7 @@ Nell'account è installato `servizio/Avvio.gs` al posto del codice intero: scari
 
 Se cambi il codice: **Distribuisci › Gestisci distribuzioni › Modifica › Nuova versione**, così l'indirizzo resta lo stesso.
 
-`servizio/Collaudo.gs` contiene le prove da eseguire su Google per un aggiornamento: un giocatore finto dalla registrazione all'eliminazione, in schede a parte; il report sui dati veri senza inviarlo; 20 salvataggi nello stesso momento, solo finché non ci sono giocatori veri. Tolgono da sole quello che creano.
+`servizio/Collaudo.gs` contiene le prove da eseguire su Google per un aggiornamento: un giocatore finto dalla registrazione all'eliminazione, in schede a parte; il report sui dati veri senza inviarlo; 20 salvataggi nello stesso momento, solo finché non ci sono giocatori veri. Tolgono da sole quello che creano. La funzione **orario** invece riprogramma l'invio automatico, dopo un cambio di ora.
 
 Foglio **Impostazioni**: email dei report, giorno della partita e giorni di allenamento di ogni squadra.
 
