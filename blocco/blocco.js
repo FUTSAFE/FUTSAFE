@@ -54,10 +54,10 @@
     }
   }
   async function entra(testo, avvisa) {
-    const cod = testo.toUpperCase().replace(/[^A-Z0-9]/g, ''), er = M.querySelector('#errore'), bt = M.querySelector('button'), dire = t => { if (avvisa && er) { er.textContent = t; er.hidden = false; M.querySelector('input').focus(); } if (bt) bt.disabled = false; };
-    if (!cod) return dire('Scrivi il codice.'); if (bt) bt.disabled = true;
+    const cod = testo.toUpperCase().replace(/[^A-Z0-9]/g, ''), er = M.querySelector('#errore'), bt = M.querySelector('button'), dire = t => { if (avvisa && er) { er.textContent = t; er.hidden = false; M.querySelector('input').focus(); } if (bt) { bt.disabled = false; bt.textContent = 'Entra'; } };
+    if (!cod) return dire('Scrivi il codice.'); if (bt) { bt.disabled = true; bt.textContent = 'Controllo…'; }
     try {
-      const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(cod), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode(C.sale), iterations: 300000 }, k, 256);
+      const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(cod), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode(C.sale), iterations: C.giri }, k, 256);
       if ([...new Uint8Array(b)].map(x => ('0' + x.toString(16)).slice(-2)).join('') !== C.impronta) return dire('Codice non valido. Controlla di averlo scritto giusto.');
     } catch (x) { return dire('Questo browser non riesce a controllare il codice: usa Chrome aggiornato.'); }
     if (!segna('codice')) return dire('Il browser non salva i dati di questo sito: esci dalla navigazione in incognito o attiva i cookie.');

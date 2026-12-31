@@ -3,10 +3,11 @@
 
     python3 blocco/applica.py               inserisce o rinnova il blocco
     python3 blocco/applica.py --controlla   non scrive niente: esce con 1 se manca o è vecchio
+    python3 blocco/applica.py --codice      legge un nuovo codice da tastiera (o da stdin), ne salva solo l'impronta e rinnova il blocco
 
 Si può ripetere quante volte si vuole: toglie il blocco precedente e rimette quello attuale. Impostazioni in blocco/blocco.json.
 Non tocca il sito taurinense/, che ha già l'accesso con nome e PIN."""
-import hashlib, json, pathlib, re, sys
+import getpass, hashlib, json, pathlib, re, secrets, sys
 
 QUI = pathlib.Path(__file__).resolve().parent; RADICE = QUI.parent
 INIZIO, FINE = '<!-- blocco accessi: inizio -->', '<!-- blocco accessi: fine -->'
@@ -29,6 +30,14 @@ def con(pagina, dentro):
     return pagina
 
 
+def nuovo_codice():
+    """Stessa pulizia che fa la pagina: contano solo lettere e cifre, maiuscole o minuscole è lo stesso"""
+    cod = re.sub(r'[^A-Z0-9]', '', (getpass.getpass('Nuovo codice: ') if sys.stdin.isatty() else sys.stdin.read()).upper())
+    if len(cod) < 6: raise SystemExit('Codice troppo corto: almeno 6 tra lettere e cifre')
+    sale, giri = secrets.token_hex(16), 1000000
+    (QUI / 'blocco.json').write_text(json.dumps({'modo': 'codice', 'sale': sale, 'giri': giri, 'impronta': hashlib.pbkdf2_hmac('sha256', cod.encode(), sale.encode(), giri).hex()}, indent=1) + '\n', encoding='utf-8')
+
+
 def main(scrivi=True):
     imp = json.loads((QUI / 'blocco.json').read_text(encoding='utf-8')); js = (QUI / 'blocco.js').read_text(encoding='utf-8').strip(); cambiati = []
     if imp['modo'] not in ('installa', 'codice') or (imp['modo'] == 'codice' and not re.fullmatch(r'[0-9a-f]{64}', imp.get('impronta', ''))): raise SystemExit('blocco.json non valido')
@@ -43,7 +52,7 @@ def main(scrivi=True):
         f = RADICE / cart / 'index.html'
         if not f.exists(): continue
         c = {'id': cart, **dati, 'modo': imp['modo']}
-        if imp['modo'] == 'codice': c.update(sale=imp['sale'], impronta=imp['impronta'])
+        if imp['modo'] == 'codice': c.update(sale=imp['sale'], giri=imp['giri'], impronta=imp['impronta'])
         nuova = con(f.read_bytes().decode('utf-8'), ROBOT + '\n<script>\n' + js.replace('__CONFIG__', json.dumps(c, ensure_ascii=False)) + '\n</script>'); salva(f, nuova)
         v = f.with_name('version.json')
         if v.exists(): salva(v, re.sub(r'("sha256":\s*")[0-9a-f]{64}"', lambda m: m.group(1) + hashlib.sha256(nuova.encode('utf-8')).hexdigest() + '"', v.read_text(encoding='utf-8')))
@@ -54,4 +63,5 @@ def main(scrivi=True):
 
 
 if __name__ == '__main__':
+    if '--codice' in sys.argv[1:]: nuovo_codice()
     c = '--controlla' in sys.argv[1:]; m = main(not c); sys.exit(1 if c and m else 0)

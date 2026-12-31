@@ -9,7 +9,7 @@
    Resta fuori:   chi apre il link nel browser su un dispositivo nuovo. Vede come installarla e, con modo «codice», deve prima inserire il codice.
    Non tocca i dati delle app. Lo inserisce blocco/applica.py: non modificarlo dentro le pagine. */
 (() => {
-  const C = {"id": "palmride", "nome": "PalmRide", "icona": "palmride-192.png", "touch": "palmride-180.png", "modo": "installa"}, KEY = 'futsafe.accesso';
+  const C = {"id": "palmride", "nome": "PalmRide", "icona": "palmride-192.png", "touch": "palmride-180.png", "modo": "codice", "sale": "150651f71d657b4ffeed14057354b4a2", "giri": 1000000, "impronta": "be1238f5be9262954e776f559891fbfd87224f478e94eb0bc305bb1b419c9fc5"}, KEY = 'futsafe.accesso';
   if (location.hostname !== 'futsafe.github.io' || window.PalmNative) return;          // prove in locale e app Android
   const CHI = { palmhr: /^(palmhr|dualhr)\b/, palmlab: /^palmlab\b/, palmride: /^palmride\b/ }, mia = n => CHI[C.id].test(n), una = n => Object.keys(CHI).some(k => CHI[k].test(n));
   const leggi = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
@@ -60,10 +60,10 @@
     }
   }
   async function entra(testo, avvisa) {
-    const cod = testo.toUpperCase().replace(/[^A-Z0-9]/g, ''), er = M.querySelector('#errore'), bt = M.querySelector('button'), dire = t => { if (avvisa && er) { er.textContent = t; er.hidden = false; M.querySelector('input').focus(); } if (bt) bt.disabled = false; };
-    if (!cod) return dire('Scrivi il codice.'); if (bt) bt.disabled = true;
+    const cod = testo.toUpperCase().replace(/[^A-Z0-9]/g, ''), er = M.querySelector('#errore'), bt = M.querySelector('button'), dire = t => { if (avvisa && er) { er.textContent = t; er.hidden = false; M.querySelector('input').focus(); } if (bt) { bt.disabled = false; bt.textContent = 'Entra'; } };
+    if (!cod) return dire('Scrivi il codice.'); if (bt) { bt.disabled = true; bt.textContent = 'Controllo…'; }
     try {
-      const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(cod), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode(C.sale), iterations: 300000 }, k, 256);
+      const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(cod), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode(C.sale), iterations: C.giri }, k, 256);
       if ([...new Uint8Array(b)].map(x => ('0' + x.toString(16)).slice(-2)).join('') !== C.impronta) return dire('Codice non valido. Controlla di averlo scritto giusto.');
     } catch (x) { return dire('Questo browser non riesce a controllare il codice: usa Chrome aggiornato.'); }
     if (!segna('codice')) return dire('Il browser non salva i dati di questo sito: esci dalla navigazione in incognito o attiva i cookie.');

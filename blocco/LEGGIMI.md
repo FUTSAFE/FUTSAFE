@@ -1,14 +1,12 @@
 # Blocco degli accessi
 
-Le app di questo sito si usano solo da chi ha il link e le ha installate.
+PalmHR, PalmLab e PalmRide si usano solo con il codice di accesso e installate. Aperto a tutti resta solo `taurinense/`.
 
-- **App installata**: si apre come sempre, anche senza rete.
-- **Dispositivo su cui l'app era già in uso** prima del blocco: continua a funzionare, anche nel browser. Si riconosce dai dati salvati o dalla copia offline.
-- **Dispositivo nuovo, nel browser**: l'app non parte. Compare la pagina che spiega come installarla.
+- **Dispositivo nuovo**: il link mostra la richiesta del codice. Senza codice l'app non parte e il browser non la installa. Dopo il codice compare il pulsante per installarla. Il codice si inserisce una volta sola e vale per tutte e tre le app.
+- **Dispositivo su cui le app erano già in uso** prima del blocco: continuano a funzionare senza codice, anche fuori rete. Si riconosce dai dati salvati o dalla copia offline.
+- **Taurinense**: i giocatori entrano già con nome e PIN, spesso dal browser, e non vengono fermati.
 
-Con `"modo": "codice"` in `blocco.json` un dispositivo nuovo deve prima inserire un codice, una volta sola per tutte le app. Il codice non è scritto da nessuna parte in questo archivio: c'è solo la sua impronta (PBKDF2-SHA256, 300000 giri). L'invito è il link normale con `#codice=…` in fondo.
-
-`taurinense/` è escluso: i giocatori entrano già con nome e PIN, spesso dal browser.
+Il codice lo conosce Davide Palmieri e non è scritto in questo archivio: in `blocco.json` c'è solo la sua impronta (PBKDF2-SHA256, un milione di giri).
 
 ## Dopo ogni aggiornamento di un'app
 
@@ -16,8 +14,16 @@ Con `"modo": "codice"` in `blocco.json` un dispositivo nuovo deve prima inserire
 python3 blocco/applica.py
 ```
 
-va eseguito prima di ogni push su `gh-pages`: chi ricostruisce una pagina la pubblica senza blocco. Lo script si può ripetere, toglie il blocco vecchio e mette quello attuale, e in PalmHR aggiorna l'impronta in `version.json`. Con `--controlla` dice solo se manca qualcosa.
+va eseguito prima di ogni push su `gh-pages`: una pagina ricostruita dai sorgenti non ha il blocco. Non serve conoscere il codice. Lo script si può ripetere, toglie il blocco vecchio e mette quello attuale, e in PalmHR aggiorna l'impronta in `version.json`. Con `--controlla` dice solo se manca qualcosa.
+
+## Cambiare il codice
+
+```
+python3 blocco/applica.py --codice
+```
+
+chiede il codice nuovo e rinnova le pagine. Chi è già entrato non lo deve reinserire.
 
 ## Limiti
 
-È un controllo fatto dalla pagina: ferma chi apre il link, non chi sa programmare e si copia il codice. Le pagine di GitHub Pages sono pubbliche per chi conosce l'indirizzo, anche con il repository privato.
+È un controllo fatto dalla pagina: ferma chi apre il link, non chi sa programmare e si copia il codice delle app.
