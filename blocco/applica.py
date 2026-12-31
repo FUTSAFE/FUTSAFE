@@ -56,6 +56,9 @@ def main(scrivi=True):
         nuova = con(f.read_bytes().decode('utf-8'), ROBOT + '\n<script>\n' + js.replace('__CONFIG__', json.dumps(c, ensure_ascii=False)) + '\n</script>'); salva(f, nuova)
         v = f.with_name('version.json')
         if v.exists(): salva(v, re.sub(r'("sha256":\s*")[0-9a-f]{64}"', lambda m: m.group(1) + hashlib.sha256(nuova.encode('utf-8')).hexdigest() + '"', v.read_text(encoding='utf-8')))
+        if cart in ('palmlab', 'palmride'):                                    # la copia offline si rinnova solo se cambia sw.js: la firma in fondo lo fa cambiare insieme al blocco
+            w = f.with_name('sw.js'); firma = hashlib.sha256((js + json.dumps(c, sort_keys=True)).encode('utf-8')).hexdigest()[:8]
+            salva(w, re.sub(r'\n*/\* blocco [0-9a-f]{8} \*/\s*$', '', w.read_text(encoding='utf-8')).rstrip('\n') + f'\n/* blocco {firma} */\n')
     d = RADICE / 'dualhr' / 'index.html'                                       # solo un rimando a PalmHR: basta tenerlo fuori dai motori di ricerca
     if d.exists(): salva(d, con(d.read_bytes().decode('utf-8'), ROBOT))
     print(('Da aggiornare: ' if not scrivi else 'Aggiornati: ') + ', '.join(cambiati) if cambiati else 'Blocco già a posto')

@@ -5,25 +5,26 @@
 <!-- blocco accessi: inizio --><meta name="robots" content="noindex,nofollow,noarchive">
 <script>
 /* Blocco degli accessi. Sta in cima alla pagina di ogni app e decide prima che parta qualsiasi altro codice.
-   Passa subito:  chi apre l'app installata, e chi su questo dispositivo la usava già (dati salvati o copia offline).
-   Resta fuori:   chi apre il link nel browser su un dispositivo nuovo. Vede come installarla e, con modo «codice», deve prima inserire il codice.
+   Modo «codice»:   senza codice passa solo chi apre dalla sua icona un'app già in uso su questo dispositivo. A tutti gli altri serve il codice, una volta sola:
+                    chi la usava dal browser poi continua lì, su un dispositivo nuovo il passo dopo è installarla.
+   Modo «installa»: niente codice, ma su un dispositivo nuovo funziona solo installata.
    Non tocca i dati delle app. Lo inserisce blocco/applica.py: non modificarlo dentro le pagine. */
 (() => {
   const C = {"id": "palmhr", "nome": "PalmHR", "icona": "icon-192.png", "touch": "icon-192.png", "modo": "codice", "sale": "150651f71d657b4ffeed14057354b4a2", "giri": 1000000, "impronta": "be1238f5be9262954e776f559891fbfd87224f478e94eb0bc305bb1b419c9fc5"}, KEY = 'futsafe.accesso';
   if (location.hostname !== 'futsafe.github.io' || window.PalmNative) return;          // prove in locale e app Android
-  const CHI = { palmhr: /^(palmhr|dualhr)\b/, palmlab: /^palmlab\b/, palmride: /^palmride\b/ }, mia = n => CHI[C.id].test(n), una = n => Object.keys(CHI).some(k => CHI[k].test(n));
+  const mia = n => ({ palmhr: /^(palmhr|dualhr)\b/, palmlab: /^palmlab\b/, palmride: /^palmride\b/ })[C.id].test(n);      // dati e copie offline di questa app
   const leggi = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const segna = k => { try { const a = leggi(); if (!a[k]) { a[k] = new Date().toISOString().slice(0, 10); localStorage.setItem(KEY, JSON.stringify(a)); } return !!leggi()[k]; } catch (e) { return false; } };
   const finestra = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay', 'tabbed'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
   const sw = navigator.serviceWorker; let nomi = []; try { nomi = Object.keys(localStorage); } catch (e) { }
-  /* noto: può entrare. qui: l'app è installata o era già in uso su questo dispositivo */
+  /* usata: su questo dispositivo c'erano già i suoi dati. noto: può entrare. qui: è installata, o era già in uso */
   const stato = () => {
-    const a = leggi(), usata = !!a[C.id] || !!(sw && sw.controller) || nomi.some(mia);
-    return { noto: C.modo === 'installa' || !!a.codice || usata || nomi.some(una) || Object.keys(CHI).some(k => a[k]), qui: usata || finestra() };
-  };
+    const a = leggi(), usata = !!a[C.id] || !!(sw && sw.controller) || nomi.some(mia), icona = finestra();
+    return { usata, icona, noto: C.modo === 'installa' || !!a.codice || !!a['installata.' + C.id] || (icona && usata), qui: usata || icona };
+  }, entrata = () => segna(C.id) && (!finestra() || segna('installata.' + C.id));
   const passa = () => { const s = stato(); return s.noto && s.qui; }, invito = (/^#codice=([\w-]+)$/i.exec(location.hash) || [])[1];
   if (invito) history.replaceState(null, '', location.pathname + location.search);
-  if (passa()) { segna(C.id); return; }
+  if (passa()) { entrata(); return; }
 
   /* Da qui in poi l'app non parte: il resto della pagina diventa testo nascosto dentro <plaintext> e nessuno script viene eseguito */
   let pronta = null, vista = '';
@@ -48,8 +49,8 @@
   function disegna() {
     const testa = '<img src="' + C.icona + '" alt="" width="84" height="84">';
     if (vista === 'codice') {
-      M.innerHTML = testa + '<h1>' + C.nome + ' è riservata</h1><p>Su questo dispositivo serve il codice di accesso di Davide Palmieri. Si inserisce una volta sola.</p>' +
-        '<form><label for="cod">Codice di accesso</label><input id="cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20"><p id="errore" role="alert" hidden></p><button>Entra</button></form>';
+      M.innerHTML = testa + '<h1>' + C.nome + ' è riservata</h1><p>Su questo dispositivo serve il codice di accesso di Davide Palmieri. Si inserisce una volta sola.' + (stato().usata ? ' I dati salvati qui restano al loro posto.' : '') + '</p>' +
+        '<form><label for="cod">Codice di accesso</label><input id="cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20"><p id="errore" role="alert" hidden></p><button>Entra</button></form>' + (stato().icona ? '' : '<p class="nota">Se l’hai già installata, aprila dalla sua icona.</p>');
       M.querySelector('form').onsubmit = e => { e.preventDefault(); entra(M.querySelector('input').value, true); };
     } else if (vista === 'fatta') {
       M.innerHTML = testa + '<h1>' + C.nome + ' è installata</h1><p>Aprila dalla sua icona' + (android || ios ? ' nella schermata Home' : '') + '. Può volerci qualche secondo prima che compaia. Questa pagina si può chiudere.</p>';
@@ -69,7 +70,7 @@
     if (!segna('codice')) return dire('Il browser non salva i dati di questo sito: esci dalla navigazione in incognito o attiva i cookie.');
     return avanti();
   }
-  function avanti() { if (passa() && segna(C.id)) { location.reload(); return true; } vista = stato().noto ? 'installa' : 'codice'; disegna(); return true; }
+  function avanti() { if (passa() && entrata()) { location.reload(); return true; } vista = stato().noto ? 'installa' : 'codice'; disegna(); return true; }
   for (const m of ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay']) matchMedia('(display-mode: ' + m + ')').addEventListener('change', e => { if (e.matches) avanti(); });
   (async () => {
     /* tracce che non si leggono subito: archivi e copie offline lasciati dalle app */

@@ -16,3 +16,4 @@ self.addEventListener('fetch', e => {
   const f = u.pathname.slice(base.length) || 'index.html'; if (!FILES.includes(f) || (u.searchParams.has('v') && r.mode !== 'navigate')) return;
   e.respondWith(caches.open(CACHE).then(c => c.match(f)).then(h => h || fetch(r)));
 });
+/* blocco 06e13caf */

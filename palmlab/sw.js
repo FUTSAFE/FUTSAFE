@@ -28,3 +28,4 @@ self.addEventListener('fetch', e => {
   const page = isPage(u.pathname); if (!page && !FILES.includes(u.pathname.slice(base.length))) return;
   e.respondWith((async () => (await (await caches.open(CACHE)).match(page ? './' : e.request, { ignoreSearch: true })) || fetch(e.request))());
 });
+/* blocco 6f4eaf4f */
